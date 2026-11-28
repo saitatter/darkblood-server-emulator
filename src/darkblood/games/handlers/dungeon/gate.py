@@ -100,7 +100,10 @@ class DungeonGateHandlers:
             flag = body[offset + length:offset + length + 1] == bytes([1])
         except (WireError, UnicodeDecodeError):
             pass
-        self.map_code = code
+        # A gate preview can arrive while the current run still owns map_code.
+        # StartGameReq sets the next map when that run actually begins.
+        if not self.in_dungeon:
+            self.map_code = code
         room = self.room
         # The members sit in the same gate (5044 above): show the host's choice.
         sync = room is not None and room.host is self.session and room.info.name != '_singleplay'
