@@ -194,6 +194,13 @@
 - **4-client multibox (`tools/automation/multibox.py`, `tools/automation/mcp_server.py`)**:
   - Generalized to 1–4 clients with `auto`/`grid`/`row` tiling and `--with-server`.
 
+### Active dungeon map (2026-11-28, headless)
+
+Gate map previews (5009/5010) cannot change the active map used by kill, loot,
+and finish handling. The next 5013 selects the next run's map. The two-client
+test checks that previews from both players leave the original 5018 map and
+both party rewards intact. Live party checks remain open.
+
 ## Verification status
 
 - **Headless suite**: **259/259** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.

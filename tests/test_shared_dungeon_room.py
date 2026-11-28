@@ -225,6 +225,16 @@ class SharedDungeonRoomTest(ServerTestCase):
                     self.assertIn(b'\x0f' + struct.pack('<q', uid) + b'\x17', started)
                 # Only the host's client reports kills and the finish: both members
                 # get the kill's EXP and the result screen with an entry for each.
+                # A map preview during gameplay keeps the current run's map and roster.
+                host.send_event(5009, prefix + wide('Act1_G1_A11') + b'\x00')
+                _, host_preview = await host.expect_event(5010)
+                _, guest_preview = await guest.expect_event(5010)
+                self.assertEqual(guest_preview, host_preview)
+                self.assertIn(wide('Act1_G1_A11'), host_preview)
+                guest.send_event(5009, prefix + wide('Act1_G1_A12') + b'\x00')
+                _, guest_choice = await guest.expect_event(5010)
+                self.assertIn(wide('Act1_G1_A12'), guest_choice)
+
                 kill = struct.pack('<iII', 0x7fffffff, jhash('1npi01n0') & 0xFFFFFFFF, 0x03000fa2)
                 host.send_event(5063, kill)
                 _, host_exp = await host.expect_event(5086)
@@ -250,9 +260,10 @@ class SharedDungeonRoomTest(ServerTestCase):
                 host.send_event(5017, w5017.to_bytes(), correlation=56)
                 correlation, result = await host.expect_event(5018)
                 self.assertEqual(correlation, 56)
+                parsed_result = FinishGameAck.decode(result)
+                self.assertEqual(parsed_result.map_code, 'Act1_G1_A10')
                 _, member_result = await guest.expect_event(5018)
                 self.assertEqual(member_result, result)
-                parsed_result = FinishGameAck.decode(result)
                 self.assertEqual(parsed_result.rewards[host_id].rank, 3)
                 self.assertEqual(parsed_result.rewards[guest_id].rank, 2)
                 self.assertEqual(parsed_result.rank_first, 4)
