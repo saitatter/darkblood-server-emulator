@@ -466,6 +466,7 @@ class SqliteCharacterStore(ICharacterStore):
         items_json = json.dumps(items or [])
         has_item = 1 if (items and len(items) > 0) or gold > 0 else 0
         send_time = int(time.time())
+        can_return = int(sender_char_id > 0)
         with self.lock:
             conn = self._get_connection()
             cur = conn.execute('''
@@ -473,9 +474,9 @@ class SqliteCharacterStore(ICharacterStore):
                     recipient_char_id, sender_char_id, sender_name, post_type,
                     title, content, gold, extra, is_read, has_item, can_return,
                     remain_days, send_time, items_json, is_deleted
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 1, 30, ?, ?, 0)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 30, ?, ?, 0)
             ''', (recipient_char_id, sender_char_id, sender_name, post_type,
-                  title, content, gold, extra, has_item, send_time, items_json))
+                  title, content, gold, extra, has_item, can_return, send_time, items_json))
             conn.commit()
             return cur.lastrowid
 
@@ -554,7 +555,8 @@ class SqliteCharacterStore(ICharacterStore):
             conn = self._get_connection()
             row = conn.execute(
                 'SELECT recipient_char_id, sender_char_id FROM mailbox '
-                'WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0 AND can_return = 1',
+                'WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0 AND can_return = 1 '
+                'AND EXISTS (SELECT 1 FROM characters WHERE id = mailbox.sender_char_id)',
                 (mail_uid, recipient_char_id),
             ).fetchone()
             if not row:

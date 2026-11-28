@@ -217,6 +217,37 @@ class MailFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_system_reward_cannot_be_returned_to_an_unavailable_sender(self):
+        from darkblood.games.network import results
+        from darkblood.games.session import GameSession
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('RewardRecipient'))
+            _, created = await client.expect_event(2013)
+            receiver = struct.unpack_from('<Q', created, 10)[0]
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, receiver))
+            await client.expect_event(2007)
+            store = GameSession.store()
+            reward = {'uid': 100, 'code': 'Ibaga0004', 'count': 1}
+            mail_uid = store.send_mail(0, 'System', receiver, 'Dungeon Reward',
+                                       items=[reward], post_type=1)
+            self.assertFalse(store.get_mail_inbox(receiver)[0]['can_return'])
+
+            # A legacy reward may still carry the old returnable flag.
+            conn = store._get_connection()
+            with conn:
+                conn.execute('UPDATE mailbox SET can_return = 1 WHERE uid = ?', (mail_uid,))
+            client.send_event(2234, PostReturnReq(mail_id=mail_uid).encode())
+            _, refused = await client.expect_event(2235)
+            self.assertEqual(struct.unpack('<i', refused), (results.INVALID_STATE,))
+            self.assertEqual(store.get_mail_inbox(receiver)[0]['uid'], mail_uid)
+            client.send_event(2225, PostGetAppendItemReq(mail_uid=mail_uid).encode())
+            _, claimed = await client.expect_event(2226)
+            self.assertEqual(struct.unpack_from('<iq', claimed), (0, mail_uid))
+
+        self.run_async(self.with_server(scenario))
+
     def test_mail_multi_item_and_error_handling(self):
         """Test mail with multiple items, error cases (unknown recipient, insufficient gold)."""
         async def scenario(client):

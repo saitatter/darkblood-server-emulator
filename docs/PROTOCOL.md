@@ -1036,6 +1036,10 @@ Binary layout reconstructed from client senders and dispatch handlers:
 - `0x00A33907` / `0x00771470`: Opcode 2234 / 2235 (`eEGS_POST_RETURN_REQ` / `ACK`)
 - `0x007964EC` / `0x007715F0`: Opcode 2236 / 2237 (`eEGS_POST_DELETE_REQ` / `ACK`)
 
+System reward mail is nonreturnable. A legacy mail with a returnable flag
+also stays in the inbox if its original sender has no character record.
+The attachment remains claimable (headless).
+
 ### Mail Header & Payload Struct (Deserializer `0x00A55920`)
 Element tag `0x1E` preceding each mail record:
 1. `i64 mail_uid` (+0)
