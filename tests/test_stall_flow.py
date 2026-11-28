@@ -406,6 +406,22 @@ class StallWireMessagesTest(unittest.TestCase):
         self.assertEqual(res, 0)
         self.assertEqual(uid, 888)
 
+    def test_expired_listing_remains_retrievable_only_by_the_seller(self):
+        manager = BrokerManager()
+        bags = [dict(bag_id=3, b29=5, w2a=0)]
+        seller = dict(id=1, bags=bags, items=[dict(code='Wlsww0001', uid=501, container=3, slot=0)])
+        buyer = dict(id=2, bags=bags, items=[], gold=500)
+        ok, _, listing = manager.register_item(seller, 501, 1, 300, 24, None)
+        self.assertTrue(ok)
+        self.assertEqual(manager.get_listings()[1], 1)
+        listing.registered_at -= 25 * 3600
+        self.assertEqual(manager.get_listings(), ([], 0))
+        self.assertEqual(manager.get_my_listings(seller['id'])[0].expire_time, 0)
+        self.assertFalse(manager.buy_listing(buyer, listing.listing_id, None, None)[0])
+        self.assertEqual((buyer['gold'], buyer['items']), (500, []))
+        self.assertTrue(manager.cancel_listing(seller, listing.listing_id, None)[0])
+        self.assertEqual(seller['items'][0]['code'], 'Wlsww0001')
+
     def test_broker_messages_roundtrip(self):
         list_req = BrokerListReq(page=1, category=2, filter_name='Sword')
         encoded = list_req.encode()

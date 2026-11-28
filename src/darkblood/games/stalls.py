@@ -255,6 +255,10 @@ class BrokerListing:
     registered_at: float
     raw_dict: dict
 
+    @property
+    def expires_at(self) -> float:
+        return self.registered_at + self.period_hours * 3600
+
     def to_wire(self) -> 'BrokerProduct':
         wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
                          **_equipment_fields(self.raw_dict))
@@ -262,7 +266,7 @@ class BrokerListing:
             item=wire_item,
             price=self.price,
             seller_name=self.seller_name,
-            expire_time=max(0, int(self.period_hours * 3600 - (time.time() - self.registered_at))),
+            expire_time=max(0, int(self.expires_at - time.time())),
             unit_price=self.price // max(1, self.count),
             listing_id=self.listing_id
         )
@@ -371,6 +375,9 @@ class BrokerManager:
             if not listing:
                 return False, "Listing not found", 0, [], 0
 
+            if listing.expires_at <= time.time():
+                return False, "Listing expired", 0, [], 0
+
             buyer_uid = buyer_char.get('id', 1)
             if listing.seller_uid == buyer_uid:
                 return False, "Cannot buy own listing", 0, [], 0
@@ -410,7 +417,8 @@ class BrokerManager:
     def get_listings(self, page: int = 0, page_size: int = 20,
                      category: int = 0, filter_name: str = '') -> Tuple[list, int]:
         with self.lock:
-            results = list(self.listings.values())
+            now = time.time()
+            results = [entry for entry in self.listings.values() if entry.expires_at > now]
             if filter_name:
                 results = [r for r in results if filter_name.lower() in r.code.lower() or filter_name.lower() in r.seller_name.lower()]
             total = len(results)
