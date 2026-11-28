@@ -169,6 +169,22 @@ class ArenaFlowTest(ServerTestCase):
                 guest.send_event(5145, messages.ArenaJoinRoomReq(room_id=10, password="secret").encode())
                 await guest.expect_event(5146)
 
+                guest.send_event(5168, messages.ArenaChangeRoomHostReq(new_host_uid=guest_id).encode())
+                _, refused = await guest.expect_event(5169)
+                self.assertNotEqual(messages.ArenaChangeRoomHostAck.decode(refused).result, 0)
+                client.send_event(5168, messages.ArenaChangeRoomHostReq(new_host_uid=guest_id).encode(),
+                                  correlation=71)
+                correlation, handed = await client.expect_event(5169)
+                _, shared = await guest.expect_event(5169)
+                self.assertEqual(correlation, 71)
+                self.assertEqual(shared, handed)
+                self.assertEqual(messages.ArenaChangeRoomHostAck.decode(handed).new_host_uid, guest_id)
+
+                guest.send_event(2306, messages.ArenaGetRoomListReq().encode())
+                _, listing = await guest.expect_event(2307)
+                current = next(r for r in messages.ArenaGetRoomListAck.decode(listing).rooms if r.room_id == 10)
+                self.assertEqual(current.host_uid, guest_id)
+
                 client.send_event(5148, messages.ArenaLeaveRoomReq().encode())
                 _, ack5149 = await client.expect_event(5149)
                 self.assertEqual(messages.ArenaLeaveRoomAck.decode(ack5149).result, 0)
@@ -450,7 +466,7 @@ class ArenaFlowTest(ServerTestCase):
 
             client.send_event(5168, ArenaChangeRoomHostReq(new_host_uid=99).encode())
             _, r = await client.expect_event(5169)
-            self.assertEqual(ArenaChangeRoomHostAck.decode(r).new_host_uid, 99)
+            self.assertNotEqual(ArenaChangeRoomHostAck.decode(r).result, 0)  # no room
 
             client.send_event(5172, ArenaStartGameReq().encode())
             _, r = await client.expect_event(5173)

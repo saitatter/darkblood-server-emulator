@@ -50,8 +50,21 @@ class ArenaExtendedHandlers:
     @packet_handler(5168)
     async def handle_arena_change_room_host(self, correlation: int, body: bytes):
         req = ArenaChangeRoomHostReq.decode(body)
-        await self.reply(ArenaChangeRoomHostAck(result=0, new_host_uid=req.new_host_uid), correlation,
-                         note=f'arena change room host ack (host={req.new_host_uid})')
+        room_id = self._current_arena_room_id
+        room = self.arena.rooms.get(room_id)
+        char_uid, _, _, _ = self._get_active_char_info()
+        new_host_uid = self.char_id_from_uid(req.new_host_uid)
+        members = self.arena.room_members.get(room_id, [])
+        if room is None or room.host_uid != char_uid or not any(m['uid'] == new_host_uid for m in members):
+            await self.reply(ArenaChangeRoomHostAck(result=results.INVALID_STATE), correlation,
+                             note='arena change room host refused')
+            return
+
+        room.host_uid = new_host_uid
+        ack = ArenaChangeRoomHostAck(new_host_uid=new_host_uid)
+        peers = [m.get('session') for m in members if m.get('session') is not self.session]
+        await self.reply(ack, correlation, note=f'arena change room host ack (host={new_host_uid})')
+        await self.send_to(peers, ack, f'arena host changed ({new_host_uid})')
 
     @packet_handler(5172)
     async def handle_arena_start_game(self, correlation: int, body: bytes):
