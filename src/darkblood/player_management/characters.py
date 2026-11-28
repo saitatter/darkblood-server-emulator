@@ -159,6 +159,19 @@ def fits_equip_slot(code, slot):
     return False
 
 
+def clear_item_quickslots(char, item_uid):
+    """Remove bindings to one inventory UID and return the affected slot numbers."""
+    quickslots = char.get('quickslots')
+    if not isinstance(quickslots, dict):
+        return []
+    removed = []
+    for key, entry in list(quickslots.items()):
+        if entry.get('type') == 0 and entry.get('ref_uid') == item_uid:
+            removed.append(entry.get('slot', 0))
+            del quickslots[key]
+    return removed
+
+
 def next_item_uid(char):
     """Per-character item UID counter (UIDs only need to be unique per owner here)."""
     uid = int(char.get('next_item_uid', 1))

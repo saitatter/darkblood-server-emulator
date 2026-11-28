@@ -34,6 +34,7 @@ from darkblood.games.network.messages import (
 from darkblood.player_management.characters import (
     add_gold,
     add_reward_items,
+    clear_item_quickslots,
     free_bag_slots,
     gold_of,
     spend_gold,
@@ -42,6 +43,7 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
+from darkblood.games.network.messages.inventory import AssignQuickslotAck
 
 # Exact reward table from roulette.lua (DictRoulette:LoadReward).
 # Tuple: (id, reward_type, value, rate, notify)
@@ -214,8 +216,10 @@ class StoreHandlers:
         curr = target.get('count', 1)
         del_cnt = min(cnt, curr)
         sold_record = dict(target, count=del_cnt)
+        cleared_slots = []
         if curr <= del_cnt:
             items.remove(target)
+            cleared_slots = clear_item_quickslots(char, req.item_uid)
             # 0x008354D0 overwrites bag->slots[slot]; an empty cell (code='', uid=-1)
             # clears the slot so the sold item disappears from the bag immediately.
             updated_item = Item(
@@ -253,6 +257,11 @@ class StoreHandlers:
             sell_time=sold_at,
         )
         await self.reply(ack, correlation, note=f'sell item ack (uid={req.item_uid} code={target.get("code")} del={del_cnt} price={earned} gold={char_gold})')
+        for slot in cleared_slots:
+            await self.send_msg(AssignQuickslotAck(slot_type=0, slot_num=slot, ref_id=-1, ref_uid=-1),
+                                note=f'clear sold item quickslot (slot={slot})')
+        if cleared_slots:
+            await self.send_msg(DragItemAck(), note='refresh quickslot ui after sale')
 
 
     @packet_handler(RepurchaseItemReq)
