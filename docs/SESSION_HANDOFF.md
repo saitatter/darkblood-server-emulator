@@ -4,6 +4,14 @@
 
 ## Recent verified changes (2026-11-22 – 2026-11-28)
 
+- **Late 2026-11-28 (headless 336 tests; live checks pending)**:
+  - Merged PRs #110-#142 (CristianVita) after review; #118 needed `from __future__ import annotations` for Python 3.8. Deleted 122 merged remote branches and stale `origin/pr/*` refs. Kept unmerged: `codex/acknowledge-bag-sale-toggle` (one test commit after #117), `docs/cristian-handoff-2026-11-17` (PR #3 closed), `feat/shared-dungeon-room` (PR #12 merged by squash), `fix/hotbar-dungeon-results` (no PR).
+  - Mail: the 2220 trailing bool is the request's open-window flag (login request 0 from `0x007AAC52`); setting it for unread mail opened page 0x44 mid-load and crashed at `0x006241E6`.
+  - Pets: login sends the nurture pet (2007 pet block +0x0C) even when unsummoned (2471 only clears player +0x31C); duplicate/extra slot -1 pets are normalized into storage. Evolution follows `DictPet:LoadPet` (DemandPet/DemandLv/DemandAr, random branch, SkillID). Pet level cap 80 with the pet's own UPExp curve; `%petlv` clamped.
+  - Items: item dyes return the dyed item in 2211 (Dyeing_out/in blocks at +0x0C, `0x00515B40` applies only hair/skin itself); ColorPattern 4 = Dye Removal (`assets/dye_items.json`). Equipment rolls `RandomAttribute` effects into +0x32 (`assets/random_attributes.json`), replacing UI_1355 "Effect when worn: Undecided".
+  - Promotion clears quickslots of reset skills. GM channel accepts WM_COPYDATA from a non-elevated launcher (needs the rebuilt hook DLL).
+  - Open: pet damage always 1 in live play. Pet attack comes client-side from `LoadPetStat` by pet level (rows read by `0x00A81060`); level 232 had no row. Needs a runtime trace if it persists at level <= 80.
+
 - **Pets, random boxes and GM launcher params (2026-11-28 evening, user reports; headless 321 tests, live checks pending)**:
   - Pet energy follows `DictPet:LoadPetSatiety` (`assets/pet_energy.json`): Max 150, Burst 140, BurstCash 110. The pet gauge's orange segment is the Burst zone; the client picks the threshold by `bCashFood` (`0x00A773B0`, tooltip `0x0069B3B0`). Feeding adds the feed's `AdjValue` (`Ptfn1N1` +20 normal, `Ptfc1S65`/`Ptfc1Cash94` +40 special), consumes it, refuses a full pet; normal feed clears and special feed sets `bCashFood` (inferred from the tooltips). Pet EXP doubles only in Premium Burst (special feed and energy >= 110).
   - The `UI_QA_178` pet-vs-character level-difference rule is no longer applied (owner decision): every kill grants pet EXP.
