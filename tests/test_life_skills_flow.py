@@ -423,6 +423,21 @@ class LifeSkillsFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_fishing_proficiency_uses_the_quantity_remaining_in_the_stack(self):
+        from darkblood.games.network.messages import UseItemReq
+
+        async def scenario(client):
+            char, _ = await enter_town(client, 'ShrimpStack', level=10)
+            char['items'].append(dict(code='ISfiS20', uid=7820, container=3, slot=0, count=2))
+            client.send_event(2038, UseItemReq(item_uid=7820, use_count=3).encode())
+            _, used = await client.expect_event(2039)
+            self.assertEqual(struct.unpack_from('<i', used)[0], 0)
+            _, prof = await client.expect_event(2529)
+            self.assertEqual(FishingProficiencyNot.decode(prof).proficiency, 2.0)
+            self.assertFalse(any(item['uid'] == 7820 for item in char['items']))
+
+        self.run_async(self.with_server(scenario))
+
     def test_cast_time_is_max_time_minus_the_bait_reduction(self):
         handlers = life_handlers.LifeSkillHandlers.__new__(life_handlers.LifeSkillHandlers)
         kairo = {'max_time': 60}

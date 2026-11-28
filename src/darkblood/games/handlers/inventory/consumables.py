@@ -158,7 +158,12 @@ class ConsumableHandlersMixin:
                              note='rune agreement refused (all bonus slots unlocked)')
             return
         available = used_item.get('count', 1)
-        contents, box_kind = self._cash_box_contents(item_str_code, min(available, req.use_count), char)
+        use_count = min(available, req.use_count)
+        if use_count <= 0:
+            await self.reply(UseItemAck(result=results.INVALID_STATE), correlation,
+                             note='use item refused (no units selected)')
+            return
+        contents, box_kind = self._cash_box_contents(item_str_code, use_count, char)
         if box_kind == 'monster_card' and not contents:
             await self.reply(UseItemAck(result=results.INVALID_STATE), correlation,
                              note='monster card booster refused (no card reward)')
@@ -168,7 +173,7 @@ class ConsumableHandlersMixin:
             await self.reply(UseItemAck(result=results.INVALID_STATE), correlation,
                              note=f'random box refused ({item_str_code}: no item in its table)')
             return
-        count = available - req.use_count
+        count = available - use_count
         if contents and box_kind != 'monster_card':
             inventory = char
             if count <= 0:
@@ -207,9 +212,9 @@ class ConsumableHandlersMixin:
         # Reserve the shared slots before a network write can yield to another character.
         card_reward = self._store_booster_cards(card_book, contents) if card_book is not None else None
 
-        await self.reply(UseItemAck(result=0, items=updated, item_id=item_code, use_count=req.use_count),
+        await self.reply(UseItemAck(result=0, items=updated, item_id=item_code, use_count=use_count),
                          correlation, note='use item ack (uid=%d code=%08x)' % (req.item_uid, item_code))
-        await self._apply_special_consumable(char, item_str_code, item_code, req.use_count)
+        await self._apply_special_consumable(char, item_str_code, item_code, use_count)
         if card_reward is not None:
             change, new_album_codes = card_reward
             await self.send_msg(change, note=f'monster card booster opened ({item_str_code})')

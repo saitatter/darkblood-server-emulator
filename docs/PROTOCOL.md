@@ -22,6 +22,12 @@ are provisionally consumed. A successful craft can use a cell freed by one
 of several stacks of the same material. A capacity refusal preserves the
 materials and AR. Headless coverage includes a full-bag weapon recipe.
 
+### Consumed quantities
+
+Use-item replies and effects use the quantity actually removed from the
+stack. Headless verification covers a fishing proficiency item when the
+requested quantity exceeds the quantity remaining in the bag.
+
 ### Fishing catch capacity
 
 A catch (`2527`) can occupy the inventory slot that the last bait frees. When
