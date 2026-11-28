@@ -692,6 +692,7 @@ opened. The card entries arrive together in `2603`.
   `sKindNameIndex: u16` -> `result: i32, sKindNameIndex: u16`. Clears shout text.
 - `2067 eEGS_BUY_ITEM_REQ` (`0x00780000.c:10667`) -> `2068 eEGS_BUY_ITEM_ACK` (`0x0077E2F0`):
   `store_id: i32, item_id: i32, count: u16` -> On success: `result: i32 (0), tag 0x1e store record (32 bytes), prefix: i32, gold: i64, tag 0x10 items vector (0x004B94C0), u32, u16, i64, u32`. Deducts gold, adds items to inventory, and saves player state.
+  Unresolved item hashes receive a result-only error and leave the balance and inventory untouched (headless).
 - `2069 eEGS_SELL_ITEM_REQ` (`0x00780000.c:10700`) -> `2070 eEGS_SELL_ITEM_ACK` (`0x0077E8E0`):
   `npc_id: i32, item_uid: i64, count: i32` -> On success: `result: i32 (0), tag 0x10 items vector, gold: i64, tag 0x1e repurchase record (Item struct + i32 + i64), tag 0x13 map`. Removes item count, adds gold, and saves player state.
 - `2071 eEGS_REPURCHASE_ITEM_REQ` (`0x00780000.c:10735`) -> `2072 eEGS_REPURCHASE_ITEM_ACK` (`0x0077EC30`):

@@ -267,7 +267,7 @@ class InventoryFlowTest(ServerTestCase):
             # 13. Store buy item (2067 -> 2068)
             from darkblood.core.hashing import jhash
             from darkblood.games.network.messages import BuyItemAck
-            client.send_event(2067, struct.pack('<iiH', 1, jhash('Ihppa0001') & 0x7FFFFFFF, 1))
+            client.send_event(2067, struct.pack('<IIH', 1, jhash('Ihppa0001'), 1))
             _, ack2068 = await client.expect_event(2068)
             self.assertEqual(struct.unpack_from('<i', ack2068)[0], 0)
             # Verify store_record item_hash, npc_id, and trailing nItemID/sItemNum (0 crashes client 0x0077E2F0)
@@ -279,6 +279,12 @@ class InventoryFlowTest(ServerTestCase):
             buy_item_id, buy_item_num = struct.unpack_from('<IH', ack2068, len(ack2068) - 18)
             self.assertEqual(buy_item_id, jhash('Ihppa0001') & 0xFFFFFFFF)
             self.assertEqual(buy_item_num, 1)
+
+            before_buy = (char['gold'], [dict(item) for item in char['items']])
+            client.send_event(2067, struct.pack('<iiH', 1, 0, 1))
+            _, unknown = await client.expect_event(2068)
+            self.assertEqual(struct.unpack('<i', unknown), (63,))  # JERI_INVEN_01
+            self.assertEqual((char['gold'], char['items']), before_buy)
 
             # 14. Store sell item (2069 -> 2070)
             client.send_event(2069, bytes.fromhex('ffffff7f6d03416f') + struct.pack('<qH', 1, 10))
