@@ -7,9 +7,9 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network.messages.inventory import AssignQuickslotAck
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network.messages import (
-    AssignQuickslotAck,
     BeautyShopCareAck,
     BeautyShopCareReq,
     BuyItemAck,
