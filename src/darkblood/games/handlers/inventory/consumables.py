@@ -4,6 +4,7 @@ import struct
 import time
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
+from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.handlers.pets.cards import free_monster_card_slots
@@ -157,10 +158,15 @@ class ConsumableHandlersMixin:
                              note='rune agreement refused (all bonus slots unlocked)')
             return
         available = used_item.get('count', 1)
-        contents, box_kind = self._cash_box_contents(item_str_code, min(available, req.use_count))
+        contents, box_kind = self._cash_box_contents(item_str_code, min(available, req.use_count), char)
         if box_kind == 'monster_card' and not contents:
             await self.reply(UseItemAck(result=results.INVALID_STATE), correlation,
                              note='monster card booster refused (no card reward)')
+            return
+        if box_kind == 'random_box' and not contents:
+            # Keep the box rather than consuming it for nothing.
+            await self.reply(UseItemAck(result=results.INVALID_STATE), correlation,
+                             note=f'random box refused ({item_str_code}: no item in its table)')
             return
         count = available - req.use_count
         if contents and box_kind != 'monster_card':
@@ -248,7 +254,7 @@ class ConsumableHandlersMixin:
                          note='use dyeing item ack (%s target=%d color=%08x)' % (
                              dye_item.get('code'), req.target_uid, req.dye.color))
 
-    def _cash_box_contents(self, code, use_count=1):
+    def _cash_box_contents(self, code, use_count=1, char=None):
         info = client_dict.cash_items().get(code)
         if not info or not info['adj']:
             return [], ''
@@ -258,7 +264,13 @@ class ConsumableHandlersMixin:
         states, groups = client_dict.random_boxes()
         grades = states.get(adj)
         if not grades:
-            return [], ''
+            # Equipment boxes (BaseClass/ItemType states) have no item groups: the
+            # item is generated from item_equip*.lua (loot.roll_random_box_equipment).
+            criteria = client_dict.random_box_criteria().get(adj)
+            if criteria is None:
+                return [], ''
+            reward = loot.roll_random_box_equipment(criteria, int((char or {}).get('char_class', 0)))
+            return ([reward] if reward else []), 'random_box'
         weights = [p for p, _ in grades]
         # Type 58 items are sent to the card collection through 2603.
         kind = 'monster_card' if info.get('type') == 58 else 'random_box'

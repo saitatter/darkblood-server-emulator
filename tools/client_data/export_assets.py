@@ -81,9 +81,10 @@ def export_item_overlap():
 
 def export_equip_index():
     data = client_dict.equip_index()
-    lines = ['item_id\tgrade\tdemand_lv\tdemand_class']
+    bclass = client_dict.equip_base_class_masks()
+    lines = ['item_id\tgrade\tdemand_lv\tdemand_class\tdemand_bclass']
     for item_id, grade, lv, cls in data:
-        lines.append(f"{item_id}\t{grade}\t{lv}\t{cls}")
+        lines.append(f"{item_id}\t{grade}\t{lv}\t{cls}\t{bclass.get(item_id, '')}")
     out = ASSETS_DIR / 'equip_index.tsv'
     out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(f"Exported {len(lines)-1} equip index rows to {out.name}")
@@ -322,7 +323,9 @@ def export_cash_and_random_boxes():
     print(f"Exported {len(lines)-1} cash package rows to cash_packages.tsv")
 
     states, groups = client_dict.random_boxes()
-    (ASSETS_DIR / 'random_boxes.json').write_text(json.dumps({'states': states, 'groups': groups}, indent=2), encoding='utf-8')
+    criteria = client_dict.random_box_criteria()
+    (ASSETS_DIR / 'random_boxes.json').write_text(
+        json.dumps({'states': states, 'groups': groups, 'criteria': criteria}, indent=2), encoding='utf-8')
     print(f"Exported {len(states)} random box states and {len(groups)} groups to random_boxes.json")
 
 

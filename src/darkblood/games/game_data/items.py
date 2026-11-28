@@ -366,6 +366,75 @@ def random_boxes():
 
 
 @lru_cache(maxsize=None)
+def random_box_criteria():
+    """{RandomID: {'base_class', 'item_type', 'lv_min', 'lv_max', 'grades': [(prob, grade)]}}.
+
+    LoadRandomBoxState entries with BaseClass/ItemType have empty *_ItemGroup
+    lists: the box rolls a grade (N S R U M = 0..4, from *_Item_Prob) and
+    yields an item_equip*.lua item of that ItemType (0 weapon, 1 armour,
+    2 accessory) and level range. BaseClass 0..5 indexes DemandBClass; -2 is
+    the opener's class. Upg_Prob / upg_*_Prob are not applied yet.
+    """
+    json_path = bundled_asset('random_boxes.json', _env_override('item_cash.lua'))
+    if json_path:
+        data = json.loads(json_path.read_text(encoding='utf-8'))
+        if 'criteria' in data:
+            return {rid: dict(c, grades=[(float(p), int(g)) for p, g in c['grades']])
+                    for rid, c in data['criteria'].items()}
+    out = {}
+    path = data_root() / 'item_randombox.lua'
+    if not path.exists():
+        return out
+    text = path.read_text(encoding='utf-8', errors='replace')
+    pos = 0
+    while True:
+        section = _section(text[pos:], 'DictRandomBox:LoadRandomBoxState')
+        if not section:
+            break
+        for entry in _top_entries(section):
+            rid = re.search(r'RandomID = "([^"]+)"', entry)
+            base = re.search(r'\bBaseClass = (-?\d+)', entry)
+            kind = re.search(r'\bItemType = (\d+)', entry)
+            if not (rid and base and kind):
+                continue
+            lv_min = re.search(r'\bItemLvMin = (\d+)', entry)
+            lv_max = re.search(r'\bItemLvMax = (\d+)', entry)
+            grades = []
+            for idx, grade in enumerate('NSRUM'):
+                prob = re.search(r'\b%s_Item_Prob = ([0-9.eE+-]+)' % grade, entry)
+                if prob and float(prob.group(1)) > 0:
+                    grades.append((float(prob.group(1)), idx))
+            out[rid.group(1)] = {
+                'base_class': int(base.group(1)), 'item_type': int(kind.group(1)),
+                'lv_min': int(lv_min.group(1)) if lv_min else 1,
+                'lv_max': int(lv_max.group(1)) if lv_max else 99, 'grades': grades,
+            }
+        pos = text.find(section, pos) + len(section)
+    return out
+
+
+@lru_cache(maxsize=None)
+def equip_base_class_masks():
+    """{ItemID: DemandBClass} (7 chars, one per base class) for equipment entries."""
+    tsv = ASSETS_DIR / 'equip_index.tsv'
+    if tsv.is_file():
+        rows = list(tsv_rows(tsv))
+        if rows and all(len(r) >= 5 for r in rows):
+            return {r[0]: r[4] for r in rows}
+    out = {}
+    for name in ITEM_EQUIP_FILES:
+        path = data_root() / name
+        if not path.exists():
+            continue
+        for entry in _top_entries(path.read_text(encoding='utf-8', errors='replace')):
+            iid = re.search(r'ItemID = "([^"]+)"', entry)
+            cls = re.search(r'DemandBClass = "([01]+)"', entry)
+            if iid:
+                out[iid.group(1)] = cls.group(1) if cls else ''
+    return out
+
+
+@lru_cache(maxsize=None)
 def equip_index():
     """[(ItemID, Grade, DemandLv, Demand1Class)] for equipment entries."""
     tsv = ASSETS_DIR / 'equip_index.tsv'
