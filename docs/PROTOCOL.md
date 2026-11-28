@@ -15,6 +15,13 @@ unknown product ID. The product list visible in the original client comes
 from its own data. Opening the last box in a stack counts the slot that will
 become free when checking whether the rewards fit.
 
+### Crafting capacity
+
+Recipe output is checked against the inventory after the required materials
+are provisionally consumed. A successful craft can use a cell freed by one
+of several stacks of the same material. A capacity refusal preserves the
+materials and AR. Headless coverage includes a full-bag weapon recipe.
+
 ### Fishing catch capacity
 
 A catch (`2527`) can occupy the inventory slot that the last bait frees. When
