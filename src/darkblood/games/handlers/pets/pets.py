@@ -52,12 +52,31 @@ from darkblood.games.network.messages import (
     TamedMonster,
 )
 from darkblood.player_management.characters import gold_of
+from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
 from darkblood.games.progression import MAX_LEVEL
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
 PET_EXP_MAX_LEVEL_DIFF = 20
+
+
+def pet_satiety_config() -> dict:
+    """DictPet:LoadPetSatiety: Max 150, Burst 140, BurstCash 110 (client_dict.pet_energy)."""
+    return client_dict.pet_energy()['satiety']
+
+
+def pet_max_energy() -> int:
+    return int(pet_satiety_config()['Max'])
+
+
+def pet_in_premium_burst(pet: dict) -> bool:
+    """Premium Burst Mode: special feed eaten (bCashFood) and energy >= BurstCash.
+
+    Feed tooltips (ItemTip_Ptfc1S65 / Ptfc1Cash94): in Burst Mode the Premium
+    Effect raises pet skill cool-down speed by 50% and pet EXP by 100%.
+    """
+    return bool(pet.get('is_cash_food')) and         int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash'])
 
 
 async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
@@ -92,7 +111,8 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     """Grant EXP to the character's currently summoned pet and send 5324 / 5323 notifications.
 
     Uses the UPExp curve from DictPet:LoadPetStat (identical to char_level_stat(0, lv)['upexp']).
-    Pet EXP is only gained when abs(char_level - pet_level) < 20; Premium cash food doubles EXP.
+    Pet EXP is only gained when abs(char_level - pet_level) < 20; Premium Burst Mode
+    (special feed and energy >= BurstCash) doubles it.
     Returns True if the pet record was updated.
     """
     if not char or exp_amount <= 0:
@@ -112,7 +132,7 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
         return False
 
     gain = max(1, int(exp_amount))
-    if pet.get('is_cash_food'):
+    if pet_in_premium_burst(pet):
         gain *= 2
     cur_exp = max(0, int(pet.get('exp', 0))) + gain
     leveled_up = False
@@ -366,19 +386,54 @@ class PetCoreHandlersMixin:
             return summoned
         return next((p for p in pets if p.get('slot', -1) == -1), pets[0] if pets else None)
 
+    async def _feed_pet(self, correlation, item_uid, special, ack_cls):
+        """Eat one pet feed: add its AdjValue energy up to Max and consume the item.
+
+        Normal feed (Type 41, 2480) clears bCashFood and special feed (Type 42,
+        2482) sets it; the flag selects the Burst threshold (140 / 110) and the
+        buff. Clearing it on normal feed follows the feed tooltips; the original
+        server rule is not recovered. Refused, keeping the item, when the pet is
+        already at Max energy.
+        """
+        kind = 'special' if special else 'normal'
+        char = self.current_char()
+        pet = self._pet_for_feeding(char) if char else None
+        items = char.get('items', []) if char else []
+        food = next((i for i in items if i.get('uid') == item_uid), None)
+        feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
+        if pet is None:
+            await self.reply(ack_cls(result=results.INVALID_STATE), correlation, note=f'pet eat {kind} refused (no pet)')
+            return
+        if feed is None or feed['kind'] != kind:
+            await self.reply(ack_cls(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+                             note=f'pet eat {kind} refused (item uid={item_uid} is not a {kind} feed)')
+            return
+        max_energy = pet_max_energy()
+        current = max(0, int(pet.get('satiety', 0)))
+        if current >= max_energy:
+            await self.reply(ack_cls(result=results.INVALID_STATE), correlation,
+                             note=f'pet eat {kind} refused (energy {current}/{max_energy})')
+            return
+        pet['satiety'] = min(max_energy, current + int(feed['energy']))
+        pet['is_cash_food'] = bool(special)
+        count = int(food.get('count', 1)) - 1
+        if count <= 0:
+            items.remove(food)
+            update = Item(owner=UPDATE_OWNER, uid=0, code='', container=food.get('container', 1),
+                          slot=food.get('slot', 0), count=0)
+        else:
+            food['count'] = count
+            update = Item(owner=UPDATE_OWNER, **food)
+        self.save_char()
+        await self.reply(ack_cls(result=0, items=[update], satiety=pet['satiety'], **{
+            'is_cash_food' if special else 'cash_food': bool(special)}), correlation,
+            note=f'pet eat {kind} ack ({food.get("code")} {current} -> {pet["satiety"]}/{max_energy})')
+
     @packet_handler(PetEatNormalReq)
     async def handle_pet_eat_normal(self, correlation, body):
         # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
-        PetEatNormalReq.decode(body)
-        char = self.current_char()
-        satiety = 100
-        active = self._pet_for_feeding(char) if char else None
-        if active is not None:
-            active['satiety'] = min(100, active.get('satiety', 50) + 30)
-            satiety = active['satiety']
-            self.save_char()
-        await self.reply(PetEatNormalAck(result=0, satiety=satiety), correlation,
-                         note=f'pet eat normal ack (satiety={satiety})')
+        req = PetEatNormalReq.decode(body)
+        await self._feed_pet(correlation, req.item_uid, False, PetEatNormalAck)
 
     @packet_handler(PetEvolutionReq)
     async def handle_pet_evolution(self, correlation, body):
@@ -422,15 +477,7 @@ class PetCoreHandlersMixin:
     async def handle_pet_eat_cash(self, correlation, body):
         # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
         req = PetEatCashReq.decode(body)
-        char = self.current_char()
-        satiety = 100
-        active = self._pet_for_feeding(char) if char else None
-        if active is not None:
-            active['satiety'] = 100
-            active['is_cash_food'] = True
-            self.save_char()
-        await self.reply(PetEatCashAck(result=0, items=[], satiety=satiety, is_cash_food=True),
-                         correlation, note=f'pet eat cash ack (item={req.item_uid} satiety={satiety})')
+        await self._feed_pet(correlation, req.item_uid, True, PetEatCashAck)
 
     @packet_handler(2492)
     async def handle_pet_cash_food_equip(self, correlation, body):

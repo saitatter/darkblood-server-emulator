@@ -219,13 +219,18 @@ class PetsFlowTest(ServerTestCase):
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             self.assertEqual(char.get('summoned_pet'), 10)
 
-            # 7. Pet Lifecycle: Feed pet (2480 -> 2481)
-            client.send_event(2480, PetEatNormalReq(item_uid=999).encode())
-            _, ack2481 = await client.expect_event(2481)
-            self.assertEqual(struct.unpack_from('<I', ack2481, 0)[0], 0)
-
+            # 7. Pet Lifecycle: Feed pet (2480 -> 2481). Ptfn1N1 (Type 41) adds AdjValue 20
+            # energy and is consumed; a uid that is not a feed is refused.
+            from darkblood.games.network import results
             from darkblood.games.network.messages import PetEatCashReq
 
+            client.send_event(2480, PetEatNormalReq(item_uid=999).encode())
+            _, ack2481 = await client.expect_event(2481)
+            self.assertEqual(struct.unpack_from('<I', ack2481, 0)[0], results.INVEN_ITEM_NOT_FOUND)
+
+            normal = dict(code='Ptfn1N1', uid=990, container=3, slot=1, count=2)
+            special = dict(code='Ptfc1S65', uid=991, container=3, slot=2, count=1)
+            char['items'] += [normal, special]
             active = char['pets'][0]
             active['satiety'] = 50
             stored = dict(uid=887, slot=0, code='PetCall001', name='In depot', satiety=20)
@@ -233,12 +238,31 @@ class PetsFlowTest(ServerTestCase):
             client.send_event(2470, PetReleaseSummonReq().encode())
             await client.expect_event(2471)
 
-            client.send_event(2480, PetEatNormalReq(item_uid=999).encode())
+            client.send_event(2480, PetEatNormalReq(item_uid=990).encode())
+            _, ack2481 = await client.expect_event(2481)
+            self.assertEqual(struct.unpack_from('<I', ack2481, 0)[0], 0)
+            self.assertEqual((active['satiety'], stored['satiety'], normal['count']), (70, 20, 1))
+            self.assertFalse(active['is_cash_food'])
+            # Special feed (Type 42, +40) sets bCashFood and is used up.
+            client.send_event(2482, PetEatCashReq(item_uid=991).encode())
+            _, ack2483 = await client.expect_event(2483)
+            self.assertEqual(struct.unpack_from('<I', ack2483, 0)[0], 0)
+            self.assertEqual((active['satiety'], stored['satiety']), (110, 20))
+            self.assertTrue(active['is_cash_food'])
+            self.assertFalse(any(i['uid'] == 991 for i in char['items']))
+            # Energy is capped at Max 150; a pet already at Max refuses the feed and keeps it.
+            client.send_event(2480, PetEatNormalReq(item_uid=990).encode())
             await client.expect_event(2481)
-            self.assertEqual((active['satiety'], stored['satiety']), (80, 20))
-            client.send_event(2482, PetEatCashReq(item_uid=999).encode())
-            await client.expect_event(2483)
-            self.assertEqual((active['satiety'], stored['satiety']), (100, 20))
+            self.assertEqual(active['satiety'], 130)
+            self.assertFalse(any(i['code'] == 'Ptfn1N1' for i in char['items']))
+            active['satiety'] = 150
+            char['items'].append(dict(code='Ptfn1N1', uid=992, container=3, slot=1, count=1))
+            client.send_event(2480, PetEatNormalReq(item_uid=992).encode())
+            _, ack2481 = await client.expect_event(2481)
+            self.assertEqual(struct.unpack_from('<I', ack2481, 0)[0], results.INVALID_STATE)
+            self.assertTrue(any(i['uid'] == 992 for i in char['items']))
+            char['items'] = [i for i in char['items'] if i['uid'] != 992]
+            active['satiety'] = 100
             char['pets'].remove(stored)
 
             # 8. Pet Lifecycle: Change nickname (2510 -> 2511)
@@ -362,6 +386,9 @@ class PetsFlowTest(ServerTestCase):
             self.assertEqual(SteamBuyPackageAck.decode(r).result, 0)
 
             # Pets (2482, 2492, 2494, 2498, 2500, 2646)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            char.setdefault('items', []).append(dict(code='Ptfc1Cash94', uid=700, container=3, slot=4, count=1))
+            char.setdefault('pets', []).append(dict(uid=702, slot=-1, code='PetCall001', satiety=50))
             client.send_event(2482, PetEatCashReq(item_uid=700).encode())
             _, r = await client.expect_event(2483)
             self.assertEqual(struct.unpack_from('<I', r)[0], 0)
@@ -804,10 +831,14 @@ class PetsFlowTest(ServerTestCase):
         self.assertTrue(self.run_async(grant_pet_exp(_FakeSession(), char, 50)))
         self.assertEqual(pet['exp'], 50)
 
-        # Premium cash food doubles gained pet EXP (+100%)
-        pet['is_cash_food'] = True
+        # Special feed alone does not double EXP: Premium Burst needs energy >= BurstCash (110).
+        pet.update(is_cash_food=True, satiety=109)
         self.assertTrue(self.run_async(grant_pet_exp(_FakeSession(), char, 20)))
-        self.assertEqual(pet['exp'], 90)
+        self.assertEqual(pet['exp'], 70)
+        # Premium Burst Mode doubles gained pet EXP (+100%)
+        pet['satiety'] = 110
+        self.assertTrue(self.run_async(grant_pet_exp(_FakeSession(), char, 20)))
+        self.assertEqual(pet['exp'], 110)
 
     def test_pet_dungeon_energy_drain_and_auto_unsummon(self):
         """Summoned pet loses 1 Energy on dungeon entry and 1 every 30s via 2479, unsummoning at 0."""

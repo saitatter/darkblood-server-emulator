@@ -329,6 +329,12 @@ def export_cash_and_random_boxes():
     print(f"Exported {len(states)} random box states and {len(groups)} groups to random_boxes.json")
 
 
+def export_pet_energy():
+    data = client_dict.pet_energy()
+    (ASSETS_DIR / 'pet_energy.json').write_text(json.dumps(data, indent=2), encoding='utf-8')
+    print(f"Exported pet energy constants and {len(data['feeds'])} feeds to pet_energy.json")
+
+
 def export_looting():
     mon, items, groups = client_dict.looting()
     (ASSETS_DIR / 'looting.json').write_text(json.dumps({'mon_looting': mon, 'looting_items': items, 'groups': groups}, indent=2), encoding='utf-8')
@@ -364,6 +370,7 @@ def main():
     export_achievements()
     export_tutorial_rewards()
     export_cash_and_random_boxes()
+    export_pet_energy()
     export_looting()
     export_dungeon_rewards()
     export_life_targets()

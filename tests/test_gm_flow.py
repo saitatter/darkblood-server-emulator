@@ -435,7 +435,15 @@ class GmFlowTest(ServerTestCase):
             client.send_event(2488, messages.CheatPetSatietyReq(satiety=500, is_cash_food=False).encode())
             await client.expect_event(2489)
             pet = char()['pets'][0]
-            self.assertEqual((pet['satiety'], pet['is_cash_food']), (100, False))
+            self.assertEqual((pet['satiety'], pet['is_cash_food']), (150, False))  # Max 150
+            # Energy 0 on the summoned pet unsummons it like running out of energy (2479).
+            char()['summoned_pet'] = 9001
+            client.send_event(2488, messages.CheatPetSatietyReq(satiety=0, is_cash_food=False).encode())
+            await client.expect_event(2489)
+            _, drained = await client.expect_event(2479)
+            self.assertEqual(struct.unpack_from('<qh', drained), (9001, 0))
+            self.assertIsNone(char()['summoned_pet'])
+            self.assertEqual(char()['pets'][0]['satiety'], 0)
             char()['pets'] = []
             store.save()
 

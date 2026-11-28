@@ -496,3 +496,43 @@ def item_stack_limit(code: str):
         if code.startswith(prefix):
             return max(1, count)
     return None
+
+
+PET_FEED_TYPES = {41: 'normal', 42: 'special'}  # item Type of pet feeds (Petfn / Petfc delay)
+# DictPet:LoadPetSatiety defaults (pet.lua), used when neither the asset nor the Lua is present.
+PET_SATIETY_DEFAULTS = {'Max': 150, 'Burst': 140, 'BurstCash': 110, 'Consume': 1, 'Summon': 1,
+                        'BurstBuff': '1notsk', 'CashBurstBuff': '2notsk'}
+
+
+@lru_cache(maxsize=None)
+def pet_energy():
+    """{'satiety': DictPet:LoadPetSatiety entry, 'feeds': {ItemID: {'energy', 'kind'}}}.
+
+    Max is the energy cap (150). Burst Mode needs Burst (140) energy, or BurstCash
+    (110) when the pet ate special feed (bCashFood); the client picks the
+    threshold by that flag (0x00A773B0: cash ? cfg+0x40 : cfg+0x3E). Feeds are
+    the Type 41 (normal, 2480) / 42 (special, 2482) items; AdjValue is the energy
+    they restore.
+    """
+    json_path = bundled_asset('pet_energy.json', _env_override('pet.lua'))
+    if json_path:
+        return json.loads(json_path.read_text(encoding='utf-8'))
+    from darkblood.games.game_data.loader import lua_table
+    satiety = dict(PET_SATIETY_DEFAULTS)
+    pet_lua = data_root() / 'pet.lua'
+    if pet_lua.is_file():
+        rows = lua_table(pet_lua.read_text(encoding='utf-8', errors='replace'), 'DictPet:LoadPetSatiety')
+        if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+            satiety.update(rows[0])
+    feeds = {}
+    for name in ('item_disposable.lua', 'item_cash.lua'):
+        path = data_root() / name
+        if not path.is_file():
+            continue
+        for entry in _top_entries(path.read_text(encoding='utf-8', errors='replace')):
+            kind = re.search(r'\n\s*Type = (\d+)', entry)
+            iid = re.search(r'ItemID = "([^"]+)"', entry)
+            adj = re.search(r'\bAdjValue = (\d+)', entry)
+            if kind and iid and adj and int(kind.group(1)) in PET_FEED_TYPES:
+                feeds[iid.group(1)] = {'energy': int(adj.group(1)), 'kind': PET_FEED_TYPES[int(kind.group(1))]}
+    return {'satiety': satiety, 'feeds': feeds}
