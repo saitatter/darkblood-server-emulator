@@ -228,15 +228,15 @@ class LifeSkillHandlers(BaseDomainService):
         success = self.rng.random() < recipe['success_rate']
         product = self._pick(recipe['items'] if success else recipe['fail_items'])
         produced = [product] if product else []
-        freed = sum(1 for code, count in recipe['req_items']
-                    if bag_item_count(char, code) == count)  # stacks used up free their cells (upper bound)
-        if len(free_cells(char)) + freed < slots_needed(produced, char):
+        inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+        updates = []
+        for code, count in recipe['req_items']:
+            updates.extend(take_bag_items(inventory, code, count))
+        if len(free_cells(inventory)) < slots_needed(produced, inventory):
             await self.reply(ack_cls(result=results.INVEN_FULL, remain_gold=gold_of(char)), correlation,
                              note=f'making refused ({kairo_id}: bags full)')
             return
-        updates = []
-        for code, count in recipe['req_items']:
-            updates += take_bag_items(char, code, count)
+        char['items'] = inventory['items']
         add_gold(char, -recipe['buy_price'])
         stored = add_reward_items(char, produced)
         changed, proficiency = self._raise_proficiency(

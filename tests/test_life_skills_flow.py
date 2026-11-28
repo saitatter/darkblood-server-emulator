@@ -198,6 +198,25 @@ class LifeSkillsFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_crafting_uses_a_cell_freed_by_one_of_several_material_stacks(self):
+        from darkblood.player_management.characters import free_cells
+
+        async def scenario(client):
+            char, _ = await enter_town(client, 'FullBagSmith', level=20, skills={'9000': 1, '10032': 1})
+            materials = [('IMai20N', 1), ('IMai20N', 4), ('IMaia0007', 4), ('ISuba0002', 4), ('IGema0000', 3)]
+            bag = self._crafter(char, proficiency={2: 50.0}, items=materials)
+            for container, slot in free_cells(char):
+                char['items'].append(dict(code='Ihppa0000', container=container, slot=slot, uid=1000 + slot))
+            self.assertFalse(free_cells(char))
+            client.send_event(2177, ActKairoReq(kairo_id='Wmake33_Info').encode())
+            _, body = await client.expect_event(2178)
+            self.assertEqual(struct.unpack_from('<i', body)[0], 0)
+            product = next(item for item in char['items'] if item['code'] == 'Wlsww0052')
+            self.assertEqual((product['container'], product['slot']), (bag, 0))
+            self.assertEqual(sum(item.get('count', 1) for item in char['items'] if item['code'] == 'IMai20N'), 1)
+
+        self.run_async(self.with_server(scenario))
+
     def test_failed_craft_gives_a_fail_item_and_fail_proficiency(self):
         class Rolls:
             def __init__(self, values):
