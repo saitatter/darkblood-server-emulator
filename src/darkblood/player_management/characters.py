@@ -9,7 +9,8 @@ import struct
 
 from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.entities.character import Character
-from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit
+from darkblood.games.entities.character import mark_base_count
+from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit, mark_item_types
 
 
 def read_wide(data, offset):
@@ -110,6 +111,27 @@ ACCESSORY_SLOTS = {'Aclo': (7,), 'Anec': (8,), 'Aear': (9, 10), 'Arin': (11, 12)
 AVATAR_SLOTS = {'bod': 16, 'hel': 17, 'glo': 18, 'sho': 19, 'bel': 20, 'der': 21, 'clo': 22}
 
 
+# Rune Slate slots, DictMark:LoadSlot in mark.lua: EquipIdx -> (Type, SlotCnt).
+# Type 1 slots 23-27 open with the base count (Lv 30/30/30/40/50), Type 0
+# slots 28-30 with the bonus count (Agreement of Rune). A rune item fits the
+# slots whose Type equals its own mark.lua Type. The client's slate view
+# (0x00723DC0 loop) draws the same split: widgets 0x46-0x4A base, 0x4B-0x4D bonus.
+MARK_SLOTS = {23: (1, 1), 24: (1, 2), 25: (1, 3), 26: (1, 4), 27: (1, 5),
+              28: (0, 1), 29: (0, 2), 30: (0, 3)}
+
+
+def mark_slot_unlocked(char, slot):
+    """Whether Rune Slate slot `slot` is open for `char` (non-rune slots are always open)."""
+    if slot not in MARK_SLOTS:
+        return True
+    kind, cnt = MARK_SLOTS[slot]
+    if kind == 1:
+        open_cnt = max(int(char.get('mark_base_cnt', 0)), mark_base_count(char.get('level', 1)))
+    else:
+        open_cnt = int(char.get('mark_bonus_cnt', 0))
+    return cnt <= open_cnt
+
+
 def avatar_slot(code):
     if not code.startswith('C'):
         return None
@@ -144,6 +166,9 @@ def fits_equip_slot(code, slot):
     slot(s); weapons fit the hands (offhand items the left hand, others the
     right). Unknown A* prefixes fit nowhere.
     """
+    if code.startswith('MMrk'):
+        kind = mark_item_types().get(code)
+        return slot in MARK_SLOTS and MARK_SLOTS[slot][0] == kind
     part = ARMOR_SLOTS.get(code[:4])
     if part is not None:
         return slot == part

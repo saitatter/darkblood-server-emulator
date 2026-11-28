@@ -22,7 +22,9 @@ from darkblood.games.network.messages import (
     EquipItemReq,
 )
 from darkblood.games.game_data.client_dict import item_stack_limit
-from darkblood.player_management.characters import clear_item_quickslots, fits_equip_slot, free_cells, next_item_uid
+from darkblood.player_management.characters import (
+    clear_item_quickslots, fits_equip_slot, free_cells, mark_slot_unlocked, next_item_uid,
+)
 
 
 def _amount(record: dict) -> int:
@@ -106,6 +108,10 @@ class ItemHandlersMixin:
         if dest_container == EQUIPPED and not fits_equip_slot(dragged.get('code', ''), req.to_slot):
             await self.reply(DragItemAck(result=results.INVALID_STATE), correlation,
                              note='drag item fail (item does not fit equip slot %d)' % req.to_slot)
+            return
+        if dest_container == EQUIPPED and not mark_slot_unlocked(char, req.to_slot):
+            await self.reply(DragItemAck(result=results.INVALID_STATE), correlation,
+                             note='drag item fail (rune slot %d locked)' % req.to_slot)
             return
 
         def _wire_owner(container, owner_char):
@@ -214,12 +220,16 @@ class ItemHandlersMixin:
                 target_slot = req.equip_slot
             else:
                 taken = {i.get('slot') for i in items if i.get('container') == EQUIPPED}
-                fitting = [s for s in range(31) if fits_equip_slot(code, s)]
+                fitting = [s for s in range(31) if fits_equip_slot(code, s) and mark_slot_unlocked(char, s)]
                 free = [s for s in fitting if s not in taken]
                 target_slot = (free or fitting or [None])[0]
             if target_slot is None or not fits_equip_slot(code, target_slot):
                 await self.reply(EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (%s does not fit slot %s)' % (code, target_slot))
+                return
+            if not mark_slot_unlocked(char, target_slot):
+                await self.reply(EquipItemAck(result=results.INVALID_STATE), correlation,
+                                 note='equip item fail (rune slot %d locked)' % target_slot)
                 return
             previous_equipped = next(
                 (i for i in items if i.get('container') == EQUIPPED and i.get('slot') == target_slot), None)

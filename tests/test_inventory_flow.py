@@ -52,6 +52,44 @@ class InventoryFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_runes_equip_into_unlocked_rune_slate_slots(self):
+        from darkblood.games.entities.items import EQUIPPED
+        from darkblood.games.network import results
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('Runer', char_class=1))
+            _, ack2013 = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            await client.expect_event(2007)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
+            # MMrk000 is a Type 1 rune (slots 23-27), MMrk151 a Type 0 rune (slots 28-30).
+            char['items'] = [dict(code='MMrk000', uid=1, container=bag, slot=0),
+                             dict(code='MMrk001', uid=2, container=bag, slot=1),
+                             dict(code='MMrk151', uid=3, container=bag, slot=2)]
+            char.update(level=30, mark_active=True, mark_base_cnt=3, mark_bonus_cnt=0)
+            session.GameSession.store().save()
+
+            async def equip(uid, slot=-1):
+                client.send_event(2042, struct.pack('<iqi', 0x7FFFFFFF, uid, slot))
+                _, ack = await client.expect_event(2043)
+                return struct.unpack_from('<i', ack)[0]
+
+            self.assertEqual(await equip(1), 0)  # right click picks the first free slot
+            self.assertEqual((char['items'][0]['container'], char['items'][0]['slot']), (EQUIPPED, 23))
+            self.assertEqual(await equip(2, 26), results.INVALID_STATE)  # slot 4 opens at Lv 40
+            self.assertEqual(await equip(2), 0)
+            self.assertEqual(char['items'][1]['slot'], 24)
+            self.assertEqual(await equip(3), results.INVALID_STATE)  # no bonus slot yet
+            char['mark_bonus_cnt'] = 1
+            self.assertEqual(await equip(3, 23), results.INVALID_STATE)  # wrong slot type
+            self.assertEqual(await equip(3), 0)
+            self.assertEqual(char['items'][2]['slot'], 28)
+
+        self.run_async(self.with_server(scenario))
+
     def test_drag_onto_same_material_merges_stacks(self):
         from darkblood.games.entities.items import UPDATE_OWNER, Item
 

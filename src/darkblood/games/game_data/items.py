@@ -652,3 +652,27 @@ def random_attributes():
             if iid and group:
                 items[iid.group(1)] = group.group(1)
     return {'items': items, 'groups': groups}
+
+
+@lru_cache(maxsize=None)
+def mark_item_types():
+    """{rune item id: Type} from mark.lua DictItem:LoadItem (1 = 151 skill runes, 0 = 30 runes).
+
+    The item Type matches the Type of the DictMark:LoadSlot slot it may sit in
+    (see characters.MARK_SLOTS).
+    """
+    override = _env_override('mark.lua')
+    tsv = bundled_asset('mark_items.tsv', override)
+    if tsv:
+        return {r[0]: int(r[1]) for r in tsv_rows(tsv) if len(r) >= 2}
+    path = data_root() / 'mark.lua'
+    if not path.is_file():
+        return {}
+    out = {}
+    lines = _load_item_section_lines(path.read_text(encoding='utf-8', errors='replace').splitlines())
+    for entry in re.split(r'\n  \{\n', '\n' + '\n'.join(lines)):
+        iid = re.search(r'ItemID = "([^"]+)"', entry)
+        kind = re.search(r'^ {4}Type = (\d+)', entry, re.M)
+        if iid and kind:
+            out[iid.group(1)] = int(kind.group(1))
+    return out

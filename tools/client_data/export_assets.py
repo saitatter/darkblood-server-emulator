@@ -111,6 +111,14 @@ def export_item_fields():
     print(f"Exported {len(lines)-1} item fields rows to {out.name}")
 
 
+def export_mark_items():
+    data = client_dict.mark_item_types()
+    lines = ['item_id\ttype'] + [f"{iid}\t{kind}" for iid, kind in sorted(data.items())]
+    out = ASSETS_DIR / 'mark_items.tsv'
+    out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print(f"Exported {len(lines)-1} rune item rows to {out.name}")
+
+
 def export_npcs_and_stores():
     npc_data = client_dict.npc_stores()
     npc_lines = ['npc_id\tstores']
@@ -377,6 +385,7 @@ def main():
     export_equip_index()
     export_random_attributes()
     export_item_fields()
+    export_mark_items()
     export_npcs_and_stores()
     export_monsters()
     export_money_drops()
