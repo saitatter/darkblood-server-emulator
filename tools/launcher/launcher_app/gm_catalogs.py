@@ -521,12 +521,13 @@ def suggest_pin_label(command: str, ids_dir: Path = GM_IDS_DIR) -> str:
     cmd = (command or '').strip()
     if cmd.startswith('%'):
         cmd = cmd[1:].strip()
-    parts = cmd.split()
+    parts = cmd.split(maxsplit=1)
     if not parts:
         return ''
     name = parts[0].lower()
-    if len(parts) >= 2:
-        arg1 = parts[1]
+    args = split_command_args(parts[1]) if len(parts) > 1 else []
+    if args:
+        arg1 = args[0]
         cat_for_cmd = {
             'itemcall': 'item',
             'itemdrop': 'item',
@@ -543,8 +544,8 @@ def suggest_pin_label(command: str, ids_dir: Path = GM_IDS_DIR) -> str:
         if cat_for_cmd:
             entry = lookup_entry(cat_for_cmd, arg1, ids_dir=ids_dir)
             if entry and entry.name:
-                if name in ('itemcall', 'itemdrop') and len(parts) >= 3 and parts[2].isdigit() and int(parts[2]) > 1:
-                    return f'{entry.name} x{parts[2]}'
+                if name in ('itemcall', 'itemdrop') and len(args) >= 2 and args[1].isdigit() and int(args[1]) > 1:
+                    return f'{entry.name} x{args[1]}'
                 return entry.name
     return cmd
 

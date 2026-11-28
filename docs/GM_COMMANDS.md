@@ -11,6 +11,7 @@ Complete reference for the native in-game GM console (`JAppPageCheat`, `0x004EF7
    - Or run any command below directly from normal chat (`Enter`) using the **`%`** prefix (e.g. `%lv 20`, `%ar 100000`, `%itemcall IbagU160,1`; `0x00547574` -> `0x00547B38`).
 3. **Client-side vs Server-backed**: client-side commands (e.g. `notdie`, `maxatk`, `speed`, `freecamera`, `moncall`, `dunclear`) take effect immediately in the client; server-backed commands send `eEGS_CHEAT_*` / `eERC_CHEAT_*` opcodes handled by `src/darkblood/games/handlers/gm.py`.
 4. **From the launcher**: **GM Commands -> Send to Game** runs any command in the selected character's client exactly as if it had been typed in chat (hook GM channel, `client_hook/patches/gm_channel.c`), so both kinds work without typing in game.
+   A pinned item command resolves its item name and quantity in the default label, including comma-separated arguments.
 5. **Argument separators**: this list is the client's own command table (`JAppPageCheat` registration `0x004DDB00`, texts `CHEATDESC_*` in `cheat_st.dat`). Some arguments are read up to a comma (`getline(',')`, `0x004C72C0`): the syntax shows those commas and they are required (`%itemcall IbagU160,1` works; `%itemcall IbagU160 1` creates nothing). Other arguments are separated by spaces.
 
 ## ID Reference Catalogs
