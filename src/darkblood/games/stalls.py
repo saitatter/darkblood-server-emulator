@@ -11,6 +11,7 @@ from darkblood.games.network.messages import (
     BrokerProduct,
     StallItem,
 )
+from darkblood.games.game_data.client_dict import item_stack_limit
 
 
 def _equipment_fields(record):
@@ -221,6 +222,11 @@ class PersonalShopManager:
 
             # 3. Transfer item to buyer
             new_buyer_items = add_reward_items(buyer_char, reward)
+            if item_stack_limit(stall_item.code) in (None, 1):
+                attributes = {key: stall_item.raw_dict[key] for key in ('durability', 'upgrade', 'quality')
+                              if key in stall_item.raw_dict}
+                for item in new_buyer_items:
+                    item.update(attributes)
 
             # 4. Remove/decrement item from seller's inventory
             curr_cnt = seller_inv_item.get('count', 1)
