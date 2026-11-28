@@ -715,6 +715,47 @@ class SkillCostTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_equipment_rolls_its_random_effects(self):
+        """RandomAttribute items get one REF effect per slot (+0x32), so the tooltip stops
+        showing "Effect when worn: Undecided"; saved items roll theirs on login."""
+        from darkblood.core.hashing import jhash
+        from darkblood.games.entities.items import Item
+        from darkblood.games.game_data.client_dict import random_attributes
+        from darkblood.player_management.characters import add_reward_items, roll_random_attributes
+
+        table = random_attributes()
+        slots = table['groups'][table['items']['Waxew0052']]
+        char = {'items': [], 'bags': [{'bag_id': 3, 'b29': 5, 'w2a': 0}]}
+        (axe,) = add_reward_items(char, [('Waxew0052', 1)])
+        self.assertEqual(len(axe['rand_attrs']), len(slots))
+        for rolled, effects in zip(axe['rand_attrs'], slots):
+            self.assertIn(rolled, {jhash(e) & 0xFFFFFFFF for e in effects})
+        self.assertFalse(roll_random_attributes(axe))  # rolled once, kept
+        potion = {'code': 'Ihppa0000'}
+        self.assertFalse(roll_random_attributes(potion))
+        self.assertNotIn('rand_attrs', potion)
+        # +0x32 vector<u32> follows the two dye arrays and the five base fields.
+        encoded = Item(owner=-1, **dict(axe, uid=1)).encode()
+        self.assertIn(bytes([0x80 | len(slots)]) + b''.join(v.to_bytes(4, 'little') for v in axe['rand_attrs']),
+                      encoded)
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('Effects', char_class=0))
+            _, created = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', created, 10)[0]
+            stored = session.GameSession.store().get('OfflinePlayer', char_id)
+            stored['items'].append(dict(code='Waxew0052', uid=900, container=3, slot=4))
+            session.GameSession.store().save_char('OfflinePlayer', char_id)
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            _, ack2007 = await client.expect_event(2007)
+            old_axe = next(i for i in stored['items'] if i['uid'] == 900)
+            self.assertEqual(len(old_axe['rand_attrs']), len(slots))
+            rolled = bytes([0x80 | len(slots)]) + b''.join(v.to_bytes(4, 'little') for v in old_axe['rand_attrs'])
+            self.assertIn(rolled, ack2007)
+
+        self.run_async(self.with_server(scenario))
+
     def test_use_dyeing_item_replies_and_consumes_the_dye(self):
         async def scenario(client):
             await lobby_flow(client)

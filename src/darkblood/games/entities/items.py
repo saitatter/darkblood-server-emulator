@@ -64,6 +64,7 @@ class Item(WireMessage):
     upgrade: int = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
     quality: u16 = 0          # 0 = base tier (+4 Quality)
     dyes: dict = None         # {position: [part, option, color]}; 0 Dyeing_out, 1 Dyeing_in
+    rand_attrs: list = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in (0x00A4B250)
@@ -75,7 +76,7 @@ class Item(WireMessage):
         Const(boolean, False),                  # +6 RCHold
         Const(u16, 0xFFFF),                     # +0x20
         Const(EmptyVector),                     # +0x22 (0x0084FC60)
-        Const(EmptyVector),                     # +0x32 (0x004D9610)
+        Computed(Vector[h32], lambda s: [int(v) & 0xFFFFFFFF for v in s.rand_attrs or []]),  # +0x32 random effects
         Const(u32, 0),                          # +0x97
         Const(i64, 0),                          # +0x9B
         Const(i64, 0),                          # +0xA3 time64

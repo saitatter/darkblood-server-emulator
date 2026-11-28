@@ -4,6 +4,7 @@ Struct reader 0xA4AB30 (constructor 0x737BD0); offsets are in the client
 object. Field names are only given where the value was observed in a request
 or on screen; the rest are named by offset and sent as zero.
 """
+import random
 import struct
 
 from darkblood.core.serialization.jser import WireError, read_varuint
@@ -269,6 +270,33 @@ def free_bag_slots(char):
     return len(free_cells(char))
 
 
+def roll_random_attributes(record) -> bool:
+    """Give an equipment record its random "effect when worn" rolls; True if it changed.
+
+    One REF effect per slot of the item's RandomAttribute group, stored as the
+    jhash values the client reads at item +0x32. Records that already rolled, or
+    whose item has no group, are left alone.
+    """
+    if not isinstance(record, dict) or record.get('rand_attrs') is not None:
+        return False
+    from darkblood.core.hashing import jhash
+    from darkblood.games.game_data.client_dict import random_attributes
+    table = random_attributes()
+    slots = table['groups'].get(table['items'].get(record.get('code', '')), [])
+    if not slots:
+        return False
+    record['rand_attrs'] = [jhash(random.choice(effects)) & 0xFFFFFFFF for effects in slots if effects]
+    return True
+
+
+def roll_missing_random_attributes(char) -> bool:
+    """Roll effects for every item saved before random attributes existed; True if any changed."""
+    changed = False
+    for record in char.get('items', []) if char else []:
+        changed = roll_random_attributes(record) or changed
+    return changed
+
+
 def add_reward_items(char, items):
     """Store reward items in the free cells of the equipped bags, in UI order.
 
@@ -303,6 +331,7 @@ def add_reward_items(char, items):
         record = dict(code=code, uid=next_item_uid(char), container=container, slot=slot)
         if amount > 1:
             record['count'] = amount
+        roll_random_attributes(record)
         char.setdefault('items', []).append(record)
         stored.append(record)
     return stored

@@ -83,7 +83,7 @@ from darkblood.games.handlers.base import BaseDomainService
 
 from darkblood.core import options
 from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import encode_character, parse_create_request
+from darkblood.player_management.characters import encode_character, parse_create_request, roll_missing_random_attributes
 from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 class FrontendHandlers(BaseDomainService):
@@ -201,6 +201,8 @@ class FrontendHandlers(BaseDomainService):
         if ensure_base_life_skills(char):
             dirty = True
         if normalize_pet_slots(char):
+            dirty = True
+        if roll_missing_random_attributes(char):
             dirty = True
         if dirty:
             self.save_char()

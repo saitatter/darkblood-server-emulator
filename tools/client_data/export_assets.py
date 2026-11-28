@@ -90,6 +90,12 @@ def export_equip_index():
     print(f"Exported {len(lines)-1} equip index rows to {out.name}")
 
 
+def export_random_attributes():
+    data = client_dict.random_attributes()
+    (ASSETS_DIR / 'random_attributes.json').write_text(json.dumps(data, sort_keys=True, separators=(',', ':')), encoding='utf-8')
+    print(f"Exported {len(data['items'])} random-attribute items and {len(data['groups'])} groups")
+
+
 def export_item_fields():
     data = client_dict.item_int_fields()
     lines = ['item_id\tbuy_price\tsell_price\tbag_size\trepair_price']
@@ -369,6 +375,7 @@ def main():
     export_item_durabilities()
     export_item_overlap()
     export_equip_index()
+    export_random_attributes()
     export_item_fields()
     export_npcs_and_stores()
     export_monsters()

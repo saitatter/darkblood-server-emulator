@@ -620,3 +620,35 @@ def dye_items():
                 out[iid.group(1)] = {'kind': DYE_KINDS.get(int(kind.group(1)), kind.group(1)),
                                      'pattern': int(pattern.group(1))}
     return out
+
+
+@lru_cache(maxsize=None)
+def random_attributes():
+    """{'items': {ItemID: GroupID}, 'groups': {GroupID: [[effect, ...] per slot]}}.
+
+    Equipment with RandomAttribute = "REG..." gets one effect per slot of its
+    group: DictItem:LoadRandomAttribute lists the same GroupID once per slot,
+    each with the "REF..." effects it can roll. The item keeps the rolled effect
+    hashes in its +0x32 vector<u32> (reader 0x004D6E60); while that vector is
+    empty the tooltip (0x00687012) prints UI_1355 "Effect when worn: Undecided"
+    once per slot. No weights are given, so a slot's effects are equally likely.
+    """
+    json_path = bundled_asset('random_attributes.json', _env_override('item_equip1_15lv.lua'))
+    if json_path:
+        return json.loads(json_path.read_text(encoding='utf-8'))
+    from darkblood.games.game_data.loader import lua_tables
+    items, groups = {}, {}
+    for name in ITEM_EQUIP_FILES:
+        path = data_root() / name
+        if not path.exists():
+            continue
+        text = path.read_text(encoding='utf-8', errors='replace')
+        for row in lua_tables(text, 'DictItem:LoadRandomAttribute'):
+            if isinstance(row, dict) and row.get('GroupID'):
+                groups.setdefault(row['GroupID'], []).append(list(row.get('RandomAttribute') or []))
+        for entry in _top_entries(text):
+            iid = re.search(r'ItemID = "([^"]+)"', entry)
+            group = re.search(r'\bRandomAttribute = "([^"]+)"', entry)
+            if iid and group:
+                items[iid.group(1)] = group.group(1)
+    return {'items': items, 'groups': groups}

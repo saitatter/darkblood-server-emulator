@@ -62,6 +62,7 @@ from darkblood.games.game_data.items import (  # noqa: F401
     pet_max_level,
     dye_items,
     DYE_REMOVAL_PATTERN,
+    random_attributes,
 )
 from darkblood.games.game_data.progression import (  # noqa: F401
     CLASS_SECTION_MAP,
@@ -134,6 +135,7 @@ __all__ = [
     "pet_max_level",
     "dye_items",
     "DYE_REMOVAL_PATTERN",
+    "random_attributes",
     "CLASS_SECTION_MAP",
     "char_level_stats",
     "char_level_stat",
