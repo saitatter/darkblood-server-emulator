@@ -7,7 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
 from darkblood.games.network.messages import (
     BeautyShopCareAck,
     BeautyShopCareReq,
@@ -370,9 +370,49 @@ class StoreHandlers:
     async def handle_sell_item_all(self, correlation, body):
         # eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0).
         char = self.current_char()
+        if char is None:
+            await self.reply(SellItemAllAck(result=results.NO_EXIST_CHAR), correlation,
+                             note='sell item all refused (no character)')
+            return
+
+        enabled = char.get('bag_sell_enabled', {})
+        selected_bags = {
+            bag['bag_id'] for bag in char.get('bags', [])
+            if bag['bag_id'] not in (EQUIPPED, DEPOT_CONTAINER) and enabled.get(str(bag['bag_id']))
+        }
+        items = char.get('items', [])
+        repurchase = []
+        updates = []
+        deleted = []
+        earned = 0
+        sold_at = int(time.time())
+        for item in list(items):
+            if item.get('container') not in selected_bags:
+                continue
+            price = item_field(item['code'], 'SellPrice', 0) * item.get('count', 1)
+            if price <= 0:
+                continue
+            items.remove(item)
+            uid = item['uid']
+            self._repurchase_items_by_character.setdefault(char['id'], {})[uid] = (dict(item), price, sold_at)
+            repurchase.append(RepurchaseItem(item=Item(owner=0, **item), price=price, sell_time=sold_at))
+            updates.append(Item(owner=UPDATE_OWNER, code='', uid=-1, count=0,
+                                container=item['container'], slot=item['slot']))
+            deleted.append(uid)
+            earned += price
+
         cur_ar = gold_of(char)
-        await self.reply(SellItemAllAck(result=0, items=[], cur_ar=cur_ar, deleted_item_uids=[]),
-                         correlation, note=f'sell item all ack (ar={cur_ar})')
+        if deleted:
+            cur_ar = add_gold(char, earned)
+            sold_uids = set(deleted)
+            quickslots = char.get('quickslots', {})
+            for key, entry in list(quickslots.items()):
+                if entry.get('type') == 0 and entry.get('ref_uid') in sold_uids:
+                    del quickslots[key]
+            self.save_char()
+        await self.reply(SellItemAllAck(result=0, items=updates, cur_ar=cur_ar,
+                                       repurchase=repurchase, deleted_item_uids=deleted),
+                         correlation, note=f'sell item all ack (sold={len(deleted)}, ar={cur_ar})')
 
 
     @packet_handler(2386)

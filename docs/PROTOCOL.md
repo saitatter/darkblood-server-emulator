@@ -694,6 +694,7 @@ opened. The card entries arrive together in `2603`.
   `store_id: i32, item_id: i32, count: u16` -> On success: `result: i32 (0), tag 0x1e store record (32 bytes), prefix: i32, gold: i64, tag 0x10 items vector (0x004B94C0), u32, u16, i64, u32`. Deducts gold, adds items to inventory, and saves player state.
 - `2069 eEGS_SELL_ITEM_REQ` (`0x00780000.c:10700`) -> `2070 eEGS_SELL_ITEM_ACK` (`0x0077E8E0`):
   `npc_id: i32, item_uid: i64, count: i32` -> On success: `result: i32 (0), tag 0x10 items vector, gold: i64, tag 0x1e repurchase record (Item struct + i32 + i64), tag 0x13 map`. Removes item count, adds gold, and saves player state.
+- `2590 eEGS_SELL_ITEM_ALL_REQ` -> `2591`: bulk sale in the emulator includes only positive-value items in explicitly enabled inventory bags. The reply carries the cleared cells, updated AR, new buyback entries and deleted UIDs. The client reads these fields at `0x007845B0`. Headless tests verify the sale, unchanged items in the other containers and buyback. Live behavior is unverified.
 - `2071 eEGS_REPURCHASE_ITEM_REQ` (`0x00780000.c:10735`) -> `2072 eEGS_REPURCHASE_ITEM_ACK` (`0x0077EC30`):
   `item_uid: i64` -> On success: `result: i32 (0), tag 0x10 items vector, gold: i64`.
   The returned equipment keeps the durability, upgrade step and quality it had when sold.
