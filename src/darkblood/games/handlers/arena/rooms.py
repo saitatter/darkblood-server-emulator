@@ -70,6 +70,7 @@ class ArenaRoomHandlers:
             room.room_id = next(self.arena.room_ids)
         if not room.room_name:
             room.room_name = f"{char_name}'s Colosseum"
+        self.leave_room()
         room.host_uid = char_uid
         room.team_id = self._current_arena_team_id or 1
         self.arena.room_members[room.room_id] = [{
@@ -103,11 +104,14 @@ class ArenaRoomHandlers:
 
         member_entry = {'uid': char_uid, 'name': char_name, 'class': char_class, 'level': char_level}
         members = self.arena.room_members.setdefault(room.room_id, [])
-        if not any(m.get('uid') == char_uid for m in members):
-            if room.max_players and len(members) >= room.max_players:
-                await self.reply(ArenaJoinRoomAck(result=results.JOIN_FAIL_ROOM_FULL), correlation,
-                                 note=f'arena join room refused (room={req.room_id} full)')
-                return
+        existing = next((m for m in members if m['uid'] == char_uid), None)
+        if existing is None and room.max_players and len(members) >= room.max_players:
+            await self.reply(ArenaJoinRoomAck(result=results.JOIN_FAIL_ROOM_FULL), correlation,
+                             note=f'arena join room refused (room={req.room_id} full)')
+            return
+        if self._current_arena_room_id != room.room_id:
+            self.leave_room()
+        if existing is None:
             members.append(member_entry)
         self._current_arena_room_id = room.room_id
         member = next(member for member in members if member['uid'] == char_uid)

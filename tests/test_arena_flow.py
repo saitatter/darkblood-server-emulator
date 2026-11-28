@@ -540,6 +540,23 @@ class ArenaFlowTest(ServerTestCase):
                     {room.room_id: (room.room_name, room.host_uid)
                      for room in (first_room, second_room, third_room)},
                 )
+
+                replacement = messages.ArenaRoomInfo(room_id=40, room_name='Replacement')
+                client.send_event(5153, messages.ArenaCreateRoomReq(room=replacement).encode())
+                _, created = await client.expect_event(5154)
+                self.assertEqual(messages.ArenaCreateRoomAck.decode(created).result, 0)
+                client.send_event(2306, messages.ArenaGetRoomListReq().encode())
+                _, listing = await client.expect_event(2307)
+                self.assertEqual({room.room_id for room in messages.ArenaGetRoomListAck.decode(listing).rooms},
+                                 {40, second_room.room_id, third_room.room_id})
+
+                client.send_event(5145, messages.ArenaJoinRoomReq(room_id=second_room.room_id).encode())
+                _, joined = await client.expect_event(5146)
+                self.assertEqual(messages.ArenaJoinRoomAck.decode(joined).result, 0)
+                client.send_event(2306, messages.ArenaGetRoomListReq().encode())
+                _, listing = await client.expect_event(2307)
+                self.assertEqual({room.room_id for room in messages.ArenaGetRoomListAck.decode(listing).rooms},
+                                 {second_room.room_id, third_room.room_id})
             finally:
                 await third_client.close()
                 await second_client.close()

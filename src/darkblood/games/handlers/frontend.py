@@ -194,6 +194,7 @@ class FrontendHandlers(BaseDomainService):
             return
         world = GameWorldManager.get()
         if self.session.active_char_id != char_id:
+            self.session.arena.leave_room()
             await self.session.dungeon.leave_room()
             await world.remove_session_player(self.session)
         self.session.active_char_id = char_id
