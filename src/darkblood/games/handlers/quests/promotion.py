@@ -61,16 +61,18 @@ class QuestPromotionHandlers:
             skill_2_value=to_i32(quest_id),
         )
 
-    def _clear_temp_skills_for_quest(self, char, quest_id: int) -> QuestSpecialInfo:
+    def _clear_temp_skills_for_quest(self, char, quest_id: int) -> tuple[QuestSpecialInfo, list]:
         """Remove promotion trial temporary skills if `quest_id` owns them."""
         if not char:
-            return QuestSpecialInfo()
+            return QuestSpecialInfo(), []
         ts = char.get('temp_skills')
         if not isinstance(ts, dict) or ts.get('quest_id') != quest_id:
-            return QuestSpecialInfo()
+            return QuestSpecialInfo(), []
         skills_map = char.get('skills') or {}
-        for idx in ts.get('granted', ts.get('skills', [])):
-            skills_map.pop(str(idx), None)
+        removed = {str(idx) for idx in ts.get('granted', ts.get('skills', []))}
+        for idx in removed:
+            skills_map.pop(idx, None)
+        cleared = self._drop_skill_quickslots(char, lambda ref_id: ref_id in removed)
         t_skills = ts.get('skills') or []
         info = QuestSpecialInfo(
             action_type=3,
@@ -80,7 +82,7 @@ class QuestPromotionHandlers:
             skill_2_value=to_i32(quest_id),
         )
         char.pop('temp_skills', None)
-        return info
+        return info, cleared
 
     async def _promote_after_quest(self, char, quest_id):
         """Final class-promotion quests switch the class, reset combat skills and refund AP (2283).
@@ -98,35 +100,33 @@ class QuestPromotionHandlers:
                     locked_skills=[], skill_show_cooltime=[])
         char.pop('dual_skill_sets', None)
         char.pop('temp_skills', None)
-        cleared = self._drop_removed_skill_quickslots(char, life_skills)
+        cleared = self._drop_skill_quickslots(char, lambda ref_id: ref_id not in life_skills)
         self.save_char()
         await self.send_msg(PromotionNot(result=0, new_class=promo_class, sp=new_sp,
                                          skills=learned_skill_map(life_skills)),
                             note=f'promotion not (class {cur_class:#x} -> {promo_class:#x}, sp={new_sp})')
+        await self._send_cleared_skill_quickslots(cleared)
+
+    async def _send_cleared_skill_quickslots(self, cleared):
         for slot_type, slot_num in cleared:
             await self.send_msg(
                 AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),
-                note=f'clear promoted-away skill quickslot (slot={slot_num})',
+                note=f'clear removed skill quickslot (slot={slot_num})',
             )
         if cleared:
             # 2045 alone does not redraw the bar; an empty 2037 refreshes UI 7 (Quickslot),
             # as after 2041 item deletion (0x0077F570).
-            await self.send_msg(DragItemAck(result=0, items=[]), note='refresh quickslot ui after promotion')
+            await self.send_msg(DragItemAck(result=0, items=[]), note='refresh quickslot ui after skill removal')
 
     @staticmethod
-    def _drop_removed_skill_quickslots(char, kept_skills):
-        """Remove skill quickslots (type 1) whose skill the promotion reset; returns [(type, slot)].
-
-        Owner request (2026-11-28): the client would otherwise show them with its
-        "not learned" icon until the skill is learned again. Item slots (type 0) and
-        slots of kept life skills stay. Whether the original server did this is unknown.
-        """
+    def _drop_skill_quickslots(char, should_remove):
+        """Remove matching skill slots; return their (type, slot) pairs for the UI."""
         quickslots = char.get('quickslots')
         if not isinstance(quickslots, dict):
             return []
         cleared = []
         for key, entry in list(quickslots.items()):
-            if entry.get('type') == 1 and str(entry.get('ref_id')) not in kept_skills:
+            if entry.get('type') == 1 and should_remove(str(entry.get('ref_id'))):
                 cleared.append((1, int(entry.get('slot', 0))))
                 quickslots.pop(key)
         return sorted(cleared, key=lambda pair: pair[1])

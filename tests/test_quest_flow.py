@@ -602,6 +602,13 @@ class QuestFlowTest(ServerTestCase):
             _, retry = await client.expect_event(2074)
             self.assertEqual(retry[:16], ack2074[:16])
 
+            from darkblood.games.network.messages import AssignQuickslotAck, AssignQuickslotReq
+
+            for slot, ref_id in ((1, 224), (2, 295), (3, 88)):
+                client.send_event(2044, AssignQuickslotReq(slot_type=1, slot_num=slot, ref_id=ref_id,
+                                                          ref_uid=-1).encode())
+                await client.expect_event(2045)
+
             # Abandoning the trial quest removes temp skills and sends action_type=3
             client.send_event(2078, req_giveup, compressed=True)
             _, ack2079 = await client.expect_event(2079)
@@ -613,6 +620,12 @@ class QuestFlowTest(ServerTestCase):
             self.assertNotIn('224', char_after.get('skills', {}))
             self.assertNotIn('295', char_after.get('skills', {}))
             self.assertNotIn('temp_skills', char_after)
+            for slot in (1, 2):
+                _, raw = await client.expect_event(2045)
+                self.assertEqual(AssignQuickslotAck.decode(raw),
+                                 AssignQuickslotAck(slot_type=1, slot_num=slot, ref_id=-1, ref_uid=-1))
+            await client.expect_event(2037)
+            self.assertEqual(set(char_after['quickslots']), {'1:3'})
 
             # Relog after giveup no longer sends active temp skills in 2007
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
