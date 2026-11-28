@@ -7,7 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, Item, UPDATE_OWNER
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
 from darkblood.games.network.messages.pets import (
     PetCashFoodEquipAck,
@@ -99,6 +99,7 @@ def auto_feed_item(char: dict):
 
     The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
     the bag. A uid whose item is gone or is not a special feed is dropped.
+    A stack in the depot is temporarily unavailable.
     """
     uid = char.get('pet_cash_food_uid') if char else None
     if uid is None:
@@ -108,7 +109,7 @@ def auto_feed_item(char: dict):
     if feed is None or feed['kind'] != 'special':
         char.pop('pet_cash_food_uid', None)
         return None
-    return food
+    return None if food.get('container') == DEPOT_CONTAINER else food
 
 
 async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
