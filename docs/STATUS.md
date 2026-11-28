@@ -64,6 +64,12 @@
   relayed P2P messages with the server-generated keys.
 - 181 headless tests pass.
 
+### Quest reward capacity (headless)
+
+Quest turn-in checks the reward after allowing for quest items that will
+be consumed. If the reward still cannot fit, the quest stays active and
+no reward or quest item is changed. Freeing space allows the next turn-in.
+
 ## Gate history, result screen, dyeing and tutorial exit — 2026-11-20
 
 - 5018: the 40-byte mapSingleReward block is recovered (`SingleReward`). `+0x20` is
