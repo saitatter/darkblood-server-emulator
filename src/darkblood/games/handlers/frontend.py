@@ -10,7 +10,7 @@ from darkblood.games.entities.character import delete_seconds_left
 from darkblood.games.entities.items import EQUIPPED, Item
 from darkblood.games.handlers.skills import ensure_base_life_skills
 from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES, db_entry, square_entry
-from darkblood.games.handlers.character_select import build_select_char_ack
+from darkblood.games.handlers.character_select import build_select_char_ack, normalize_pet_slots
 from darkblood.games.network.messages import (
     CharNickChangeByIntegrateAck,
     CharNickChangeByIntegrateReq,
@@ -199,6 +199,8 @@ class FrontendHandlers(BaseDomainService):
         self.session.active_char_id = char_id
         dirty = refresh_character_timers(char)
         if ensure_base_life_skills(char):
+            dirty = True
+        if normalize_pet_slots(char):
             dirty = True
         if dirty:
             self.save_char()

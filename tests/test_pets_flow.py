@@ -923,6 +923,44 @@ class PetsFlowTest(ServerTestCase):
         self.assertEqual(char['pets'][0]['satiety'], 0)
         self.assertIsNone(char['summoned_pet'])
 
+    def test_login_sends_the_trained_pet_even_when_unsummoned(self):
+        """2007 +0x0C is the nurture pet, not only a summoned one; extra slot -1 pets move to storage."""
+        from darkblood.games.handlers.character_select import (
+            build_select_char_ack, normalize_pet_slots, nurture_pet_uid)
+        from darkblood.games.network.messages import SelectCharacterAck
+
+        char = {'id': 9, 'summoned_pet': None, 'pets': [
+            {'uid': 15, 'code': 'PetCall111', 'slot': -1},
+            {'uid': 18, 'code': 'PetCall001', 'slot': -1},
+            {'uid': 18, 'code': 'PetCall001', 'slot': 2},
+        ]}
+        self.assertTrue(normalize_pet_slots(char))
+        self.assertEqual([(p['uid'], p['slot']) for p in char['pets']], [(15, -1), (18, 0)])
+        self.assertFalse(normalize_pet_slots(char))
+        self.assertEqual(nurture_pet_uid(char), 15)
+        char['summoned_pet'] = 18  # a summoned pet is the trained one
+        self.assertEqual(nurture_pet_uid(char), 18)
+        self.assertEqual(nurture_pet_uid({'pets': []}), 0)
+
+    def test_login_ack_carries_the_unsummoned_nurture_pet(self):
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('Trainer'))
+            _, created = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', created, 10)[0]
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            char['pets'] = [{'uid': 15, 'code': 'PetCall111', 'slot': -1},
+                            {'uid': 18, 'code': 'PetCall001', 'slot': -1}]
+            char['summoned_pet'] = None
+            session.GameSession.store().save_char('OfflinePlayer', char_id)
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            _, ack2007 = await client.expect_event(2007)
+            # pets map, then i64 nurture pet UID and bool summoned (0x00A1E8C0 order).
+            self.assertIn(struct.pack('<q?', 15, False), ack2007)
+            self.assertEqual([(p['uid'], p['slot']) for p in char['pets']], [(15, -1), (18, 0)])
+
+        self.run_async(self.with_server(scenario))
+
     def test_selected_special_feed_auto_feeds_below_burst_cash(self):
         """With a special feed selected (2492), a drain below 110 eats one (+40) via an unsolicited 2483."""
         from darkblood.games.handlers.pets.pets import consume_pet_energy

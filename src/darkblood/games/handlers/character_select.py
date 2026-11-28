@@ -95,7 +95,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
         cash_items=[int(p) for p in (account_data or {}).get('cash_items', [])],
         ridings=_build_ridings_map(data),
         pets=_build_pets_map(data),
-        summoned_pet_uid=int(data.get('summoned_pet') or 0),
+        summoned_pet_uid=nurture_pet_uid(data),
         pet_summoned=bool(data.get('summoned_pet')),
         pet_depot_slots=_build_pet_depot_slots(data),
         monster_card_add_slots=max(0, card_max_slots - 60),
@@ -149,6 +149,56 @@ def _build_pet_depot_slots(char: dict, *, now=None) -> list:
         )
         for idx, rem in enumerate(pet_extend)
     ]
+
+
+def nurture_pet_uid(char: dict) -> int:
+    """UID of the pet being trained (2007 pet block +0x0C), 0 without one.
+
+    This is the pet in the nurture slot (slot -1), whether or not it is summoned:
+    2471 (0x0079EEE0) only clears the summoned flag (player +0x31C), and a 0 here
+    makes the pet window show "No Pet being trained." with the pets still owned.
+    """
+    pets = [p for p in char.get('pets') or [] if isinstance(p, dict) and 'uid' in p]
+    summoned = next((p for p in pets if p['uid'] == char.get('summoned_pet')), None)
+    nurture = summoned or next((p for p in pets if int(p.get('slot', -1)) == -1), None)
+    return int(nurture['uid']) if nurture else 0
+
+
+def normalize_pet_slots(char: dict) -> bool:
+    """Keep one pet per UID and one pet in the nurture slot; returns True if changed.
+
+    Older saves have two pets in slot -1 (or the same UID twice); the client shows
+    one nurture pet, so the extra ones move to free storage slots (0..).
+    """
+    pets = char.get('pets')
+    if not isinstance(pets, list):
+        return False
+    kept, seen = [], {}
+    for pet in pets:
+        if not isinstance(pet, dict) or 'uid' not in pet:
+            continue
+        uid = pet['uid']
+        if uid in seen:
+            # Same pet listed twice: keep the nurture-slot copy.
+            if int(pet.get('slot', -1)) == -1 and int(seen[uid].get('slot', -1)) != -1:
+                kept[kept.index(seen[uid])] = pet
+                seen[uid] = pet
+            continue
+        seen[uid] = pet
+        kept.append(pet)
+    nurture_uid = nurture_pet_uid(dict(char, pets=kept))
+    used = {int(p.get('slot', -1)) for p in kept if int(p.get('slot', -1)) >= 0}
+    moved = False
+    for pet in kept:
+        if int(pet.get('slot', -1)) == -1 and pet['uid'] != nurture_uid:
+            free = next(i for i in range(len(kept) + 1) if i not in used)
+            pet['slot'] = free
+            used.add(free)
+            moved = True
+    changed = moved or len(kept) != len(pets)
+    if changed:
+        char['pets'] = kept
+    return changed
 
 
 def _build_pets_map(char: dict) -> dict:
