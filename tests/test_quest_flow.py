@@ -500,6 +500,12 @@ class QuestFlowTest(ServerTestCase):
             # Switching pages archives the pre-promotion combat build in page 0.
             client.send_event(2579, DualSkillChangeIndexReq(dual_skill_index=1).encode())
             await client.expect_event(2580)
+            # Quickslots of the current page: a reset combat skill, a kept life skill and an item.
+            char['quickslots'] = {
+                '1:0': {'type': 1, 'slot': 0, 'ref_id': 30, 'ref_uid': -1},
+                '1:4': {'type': 1, 'slot': 4, 'ref_id': 9007, 'ref_uid': -1},
+                '0:1': {'type': 0, 'slot': 1, 'ref_id': 123, 'ref_uid': 77},
+            }
 
             # Complete QMA086 ("Born as Sorcerer")
             client.send_event(2076, req_complete, compressed=True)
@@ -521,8 +527,14 @@ class QuestFlowTest(ServerTestCase):
                              skills=learned_skill_map(life_skills)).encode(),
             )
 
+            # The reset skill's slot is cleared (2045 ref -1) and the bar redrawn (empty 2037).
+            _, cleared = await client.expect_event(2045)
+            self.assertEqual(struct.unpack('<iBBiq', cleared), (0, 1, 0, -1, -1))
+            await client.expect_event(2037)
+
             # Verify persisted state
             updated = store.get('OfflinePlayer', char_id)
+            self.assertEqual(sorted(updated['quickslots']), ['0:1', '1:4'])
             self.assertEqual(updated['char_class'], int(CharacterClass.SORCERER))
             self.assertEqual(updated['sp'], 58)
             self.assertEqual(updated['skills'], life_skills)

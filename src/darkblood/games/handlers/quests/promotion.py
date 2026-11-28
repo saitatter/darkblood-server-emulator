@@ -2,7 +2,9 @@
 from darkblood.games.game_data.client_dict import quest_promotion_class, quest_temp_skill_index
 from darkblood.games.handlers.quests.wire import to_i32
 from darkblood.games.handlers.skills import LIFE_SKILL_TO_PROFICIENCY, learned_skill_map
-from darkblood.games.network.messages import LearnSkillAck, PromotionNot, QuestSpecialInfo
+from darkblood.games.network.messages import (
+    AssignQuickslotAck, DragItemAck, LearnSkillAck, PromotionNot, QuestSpecialInfo,
+)
 from darkblood.games.progression import total_ap
 from darkblood.player_management.characters import gold_of
 
@@ -96,7 +98,35 @@ class QuestPromotionHandlers:
                     locked_skills=[], skill_show_cooltime=[])
         char.pop('dual_skill_sets', None)
         char.pop('temp_skills', None)
+        cleared = self._drop_removed_skill_quickslots(char, life_skills)
         self.save_char()
         await self.send_msg(PromotionNot(result=0, new_class=promo_class, sp=new_sp,
                                          skills=learned_skill_map(life_skills)),
                             note=f'promotion not (class {cur_class:#x} -> {promo_class:#x}, sp={new_sp})')
+        for slot_type, slot_num in cleared:
+            await self.send_msg(
+                AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),
+                note=f'clear promoted-away skill quickslot (slot={slot_num})',
+            )
+        if cleared:
+            # 2045 alone does not redraw the bar; an empty 2037 refreshes UI 7 (Quickslot),
+            # as after 2041 item deletion (0x0077F570).
+            await self.send_msg(DragItemAck(result=0, items=[]), note='refresh quickslot ui after promotion')
+
+    @staticmethod
+    def _drop_removed_skill_quickslots(char, kept_skills):
+        """Remove skill quickslots (type 1) whose skill the promotion reset; returns [(type, slot)].
+
+        Owner request (2026-11-28): the client would otherwise show them with its
+        "not learned" icon until the skill is learned again. Item slots (type 0) and
+        slots of kept life skills stay. Whether the original server did this is unknown.
+        """
+        quickslots = char.get('quickslots')
+        if not isinstance(quickslots, dict):
+            return []
+        cleared = []
+        for key, entry in list(quickslots.items()):
+            if entry.get('type') == 1 and str(entry.get('ref_id')) not in kept_skills:
+                cleared.append((1, int(entry.get('slot', 0))))
+                quickslots.pop(key)
+        return sorted(cleared, key=lambda pair: pair[1])
