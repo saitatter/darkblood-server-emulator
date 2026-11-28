@@ -10,6 +10,7 @@ Opcodes handled:
 """
 from __future__ import annotations
 import json
+import sqlite3
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
@@ -263,10 +264,18 @@ class MailHandlers(BaseDomainService):
         if not char:
             await self.reply(PostGetAppendArAck(result=results.NO_EXIST_CHAR), correlation, note='post get append ar fail (no char)')
             return
-        claimed_gold = self.store().claim_mail_gold(req.mail_uid)
-        if claimed_gold > 0:
-            add_gold(char, claimed_gold)
-            self.save_char()
+        try:
+            claimed_gold = self.store().claim_mail_gold(
+                req.mail_uid, account=self.account, recipient_char_id=char['id'],
+            )
+        except sqlite3.Error:
+            await self.reply(PostGetAppendArAck(result=results.INVALID_STATE), correlation,
+                             note='post get append ar refused (storage failure)')
+            return
+        if claimed_gold is None:
+            await self.reply(PostGetAppendArAck(result=results.INVALID_STATE), correlation,
+                             note='post get append ar refused (mail unavailable)')
+            return
         cur_ar = gold_of(char)
         await self.reply(
             PostGetAppendArAck(result=0, mail_uid=req.mail_uid, current_ar=cur_ar),

@@ -505,19 +505,29 @@ class SqliteCharacterStore(ICharacterStore):
             conn.commit()
             return int(row['gold']), items
 
-    def claim_mail_gold(self, mail_uid: int) -> int:
+    def claim_mail_gold(self, mail_uid: int, *, account: str, recipient_char_id: int) -> Optional[int]:
+        """Commit the inbox attachment and recipient balance together."""
+        self.get(account, recipient_char_id)
         with self.lock:
-            conn = self._get_connection()
-            row = conn.execute(
-                'SELECT gold, items_json FROM mailbox WHERE uid = ? AND is_deleted = 0', (mail_uid,)
-            ).fetchone()
-            if not row:
-                return 0
-            gold = int(row['gold'])
-            items = json.loads(row['items_json'])
-            has_item = 1 if items else 0
-            conn.execute('UPDATE mailbox SET gold = 0, has_item = ? WHERE uid = ?', (has_item, mail_uid))
-            conn.commit()
+            char = self._cache.get((account, recipient_char_id))
+            if char is None:
+                return None
+            with self._get_connection() as conn:
+                row = conn.execute(
+                    'SELECT gold, items_json FROM mailbox WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0',
+                    (mail_uid, recipient_char_id),
+                ).fetchone()
+                if row is None:
+                    return None
+                gold = int(row['gold'])
+                if gold <= 0:
+                    return 0
+                new_balance = int(char.get('gold', 0)) + gold
+                conn.execute('UPDATE mailbox SET gold = 0, has_item = ? WHERE uid = ?',
+                             (bool(json.loads(row['items_json'])), mail_uid))
+                conn.execute('UPDATE characters SET data_json = ? WHERE account = ? AND id = ?',
+                             (json.dumps(dict(char, gold=new_balance)), account, recipient_char_id))
+            char['gold'] = new_balance
             return gold
 
     def save_mail(self, mail_uid: int) -> bool:

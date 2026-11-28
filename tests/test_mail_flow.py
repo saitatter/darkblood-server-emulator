@@ -354,8 +354,26 @@ class MailFlowTest(ServerTestCase):
                 gold=12345,
             )
 
-            # Claim AR only (2248 -> 2249)
-            client.send_event(2248, PostGetAppendArReq(mail_uid=mail_uid).encode())
+            store = GameSession.store()
+            trigger = f"""
+                CREATE TEMP TRIGGER simulate_claim_failure BEFORE UPDATE OF data_json ON characters
+                WHEN NEW.id = {recv_id}
+                BEGIN SELECT RAISE(ABORT, 'write failed'); END
+            """
+            conn = store._get_connection()
+            conn.execute(trigger)
+            request = PostGetAppendArReq(mail_uid=mail_uid).encode()
+            try:
+                client.send_event(2248, request)
+                _, refused = await client.expect_event(2249)
+                self.assertNotEqual(PostGetAppendArAck.decode(refused).result, 0)
+                self.assertEqual(store.get_mail_inbox(recv_id)[0]['gold'], 12345)
+                self.assertEqual(store.get('OfflinePlayer', recv_id).get('gold', 0), 0)
+            finally:
+                conn.execute('DROP TRIGGER simulate_claim_failure')
+
+            # Claim AR only after the failed write has been rolled back.
+            client.send_event(2248, request)
             _, raw2249 = await client.expect_event(2249)
             ack2249 = PostGetAppendArAck.decode(raw2249)
             self.assertEqual(ack2249.result, 0)
