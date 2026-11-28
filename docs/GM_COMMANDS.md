@@ -2,6 +2,8 @@
 
 Complete reference for the native in-game GM console (`JAppPageCheat`, `0x004EF790`), its parameters, examples, and ID catalogs.
 
+Launcher macro changes replace the saved pin file only after the complete JSON is written. A failed save leaves the previous file available.
+
 ## How to Enable & Use
 
 1. **Enable GM Mode**: set `[server] gm_mode = 1` in `research/client/darkblood_options.ini` (enabled by default; also toggleable in `tools/launcher/launcher.py` under **Patches & Hacks -> Server Behaviour -> GM console & cheat commands**).
