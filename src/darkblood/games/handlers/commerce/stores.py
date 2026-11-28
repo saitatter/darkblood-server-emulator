@@ -9,6 +9,7 @@ from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network.messages import (
+    BagChangeSellEnableAck,
     BeautyShopCareAck,
     BeautyShopCareReq,
     BuyItemAck,
@@ -302,13 +303,23 @@ class StoreHandlers:
     async def handle_bag_change_sell_enable(self, correlation, body):
         # eEGS_BAG_CHANGE_SELL_ENABLE_REQ.
         body = strip_prefix(body)
-        if len(body) >= 9:
-            bag_id, enabled = struct.unpack_from('<Q?', body, 0)
-            char = self._shop_char()
-            if char is not None:
-                char.setdefault('bag_sell_enabled', {})[str(bag_id)] = enabled
-                self.save_char()
-            self.transport.record('bag-sell-enable', body, bag=bag_id, enabled=enabled)
+        if len(body) < 9:
+            await self.reply(BagChangeSellEnableAck(result=results.INVALID_STATE), correlation,
+                             note='bag sell enable refused (incomplete request)')
+            return
+
+        bag_id, enabled = struct.unpack_from('<q?', body)
+        char = self._shop_char()
+        if char is None:
+            result = results.NO_EXIST_CHAR
+        elif not any(bag['bag_id'] == bag_id for bag in char.get('bags', [])):
+            result = results.INVEN_ITEM_NOT_FOUND
+        else:
+            char.setdefault('bag_sell_enabled', {})[str(bag_id)] = enabled
+            self.save_char()
+            result = results.OK
+        await self.reply(BagChangeSellEnableAck(result=result, bag_uid=bag_id, enabled=enabled),
+                         correlation, note=f'bag sell enable ({bag_id}, {enabled}, result={result})')
 
 
     @packet_handler(2390)
