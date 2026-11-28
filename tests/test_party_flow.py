@@ -12,6 +12,32 @@ from darkblood.games.network.messages.party import (
 )
 from darkblood.games.world import GameWorldManager, PartyManager
 from headless_client import HeadlessClient
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+
+class PartyInvitationStateTest(ServerTestCase):
+    def test_member_invite_leaves_the_join_request_pending_for_the_host(self):
+        from darkblood.games.handlers.social import SocialHandlers
+
+        host = SimpleNamespace(active_char_id=1, current_char=lambda: {'id': 1})
+        member = SimpleNamespace(active_char_id=2, current_char=lambda: {'id': 2},
+                                 transport=SimpleNamespace(send_event=AsyncMock()))
+        requester = SimpleNamespace(dungeon=SimpleNamespace(room=None, join_room=AsyncMock()))
+        room = SimpleNamespace(host=host, join_requests={3: (requester, 27)})
+        host.dungeon = member.dungeon = SimpleNamespace(room=room)
+
+        async def scenario():
+            with patch.object(PartyManager, 'invite_player', return_value=(12, None)):
+                await SocialHandlers(member)._invite_to_party(5050, 9, 3, '')
+            self.assertIn(3, room.join_requests)
+            requester.dungeon.join_room.assert_not_awaited()
+
+            await SocialHandlers(host)._invite_to_party(5050, 10, 3, '')
+            requester.dungeon.join_room.assert_awaited_once_with(room, 27)
+            self.assertNotIn(3, room.join_requests)
+
+        self.run_async(scenario())
 
 
 class PartyWireMessagesTest(unittest.TestCase):
