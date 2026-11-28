@@ -849,11 +849,22 @@ class SkillCostTest(ServerTestCase):
             _, ack2007 = await client.expect_event(2007)
             self.assertIn(bytes.fromhex('0100ffffffff661123ff'), ack2007)
 
-            # Weapon Dye Removal (IdyeW1Cash23, ColorPattern 4) clears both blocks whatever
-            # colour the page sends; the item goes back with 0xFF default blocks.
+            # Weapon Dye Removal (IdyeW1Cash23, ColorPattern 4) clears only the selected part
+            # (live: part 1, colour 0); the other part keeps its colour.
+            weapon['dyes']['0'] = [0, -1, 0xFFC04E25]
+            char['items'].append(dict(code='IdyeW1Cash23', uid=58, container=3, slot=17))
+            client.send_event(2210, bytes.fromhex('3a000000000000002b00000000000000'
+                                                  '0100ffffffff0000000000'))
+            _, ack2211 = await client.expect_event(2211)
+            self.assertEqual(struct.unpack_from('<i', ack2211)[0], 0)
+            self.assertEqual(weapon['dyes'], {'0': [0, -1, 0xFFC04E25]})
+            kept = Item(owner=-1, **weapon).encode()
+            self.assertEqual(kept[:21], bytes.fromhex('82' + '0000ffffffff254ec0ff' + 'ff' * 10))
+            self.assertIn(kept, ack2211)
+            # Removing part 0 too leaves both blocks at the 0xFF defaults.
             char['items'].append(dict(code='IdyeW1Cash23', uid=57, container=3, slot=17))
             client.send_event(2210, bytes.fromhex('39000000000000002b00000000000000'
-                                                  '0100ffffffffffffffff00'))
+                                                  '0000ffffffffffffffff00'))
             _, ack2211 = await client.expect_event(2211)
             self.assertEqual(struct.unpack_from('<i', ack2211)[0], 0)
             self.assertEqual(weapon['dyes'], {})

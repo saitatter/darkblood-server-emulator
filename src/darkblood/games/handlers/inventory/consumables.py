@@ -257,10 +257,13 @@ class ConsumableHandlersMixin:
         if slot and req.target_uid == -1:
             char[slot] = None if removal else [req.dye.part, req.dye.option, req.dye.color]
         elif req.target_uid != -1 and removal:
-            # Dye Removal (ColorPattern 4) clears both colour blocks of the target.
+            # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
+            # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
+            # it reads the item's +0x0C block by (Lua_OnBtn_StartDyeing 0x0051B830, default case).
             target = next((i for i in items if i.get('uid') == req.target_uid), None)
             if target is not None:
-                target['dyes'] = {}
+                dyes = target.setdefault('dyes', {})
+                dyes.pop(str(req.dye.part), None)
                 items_update.append(Item(owner=UPDATE_OWNER, **target))
         elif req.target_uid != -1:
             # Item dye: 0x00515B40 copies the dye onto the character only for hair (2) and
