@@ -9,7 +9,6 @@ from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network.messages import (
-    BagChangeSellEnableAck,
     BeautyShopCareAck,
     BeautyShopCareReq,
     BuyItemAck,
@@ -40,6 +39,7 @@ from darkblood.player_management.characters import (
     slots_needed,
     next_item_uid,
 )
+from darkblood.games.network.messages.inventory import BagChangeSellEnableAck
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
 
