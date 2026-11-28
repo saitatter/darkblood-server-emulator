@@ -152,6 +152,8 @@ class GmCatalogsTest(unittest.TestCase):
         self.assertEqual(suggest_pin_label('itemcall IbagU160 1'), "Santa's Starlight Bag")
         self.assertEqual(suggest_pin_label('itemcall IbagU160 3'), "Santa's Starlight Bag x3")
         self.assertEqual(suggest_pin_label('%ar 500000'), 'ar 500000')
+        self.assertEqual(suggest_pin_label('%itemcall IbagU160,3,5'), "Santa's Starlight Bag x3")
+        self.assertEqual(suggest_pin_label('itemdrop IbagU160, 1'), "Santa's Starlight Bag")
 
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'gm_pins.json'
