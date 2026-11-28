@@ -461,6 +461,13 @@ The client sends a bag UID and boolean in 2592 (event construction at
 the bag UID and boolean read by the inventory handler at `0x00557DD0`.
 Both flag values pass headless tests.
 
+### Premium inventory transfer durability
+
+The transfer from Premium inventory (2394) commits the account product list
+and character bag in one SQLite transaction. A storage error rolls back both
+views so the client can retry. The headless test simulates an account write
+failure after the bag write and verifies both state and retry.
+
 ### Item durability and reserved container 2 (2026-11-16; static)
 
 Item base field names come from `0x006741F0`: `+0` Amount, `+2` UpgStep, `+4` Quality, `+6` RCHold, `+7` Durability (f32).

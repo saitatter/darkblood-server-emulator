@@ -236,17 +236,16 @@ class SqliteCharacterStore(ICharacterStore):
 
     def save_account_data(self, account: str):
         """Persist the shared per-account data dict."""
-        key = (account or '').lower()
-        with self.lock:
-            data = self._account_cache.get(key)
-            if data is None:
-                return
-            conn = self._get_connection()
+        with self.lock, self._get_connection() as conn:
+            self._write_account_data(conn, account)
+
+    def _write_account_data(self, conn, account):
+        data = self._account_cache.get((account or '').lower())
+        if data is not None:
             conn.execute(
                 'INSERT OR REPLACE INTO account_data (account, data_json) VALUES (?, ?)',
                 (account, json.dumps(data)),
             )
-            conn.commit()
 
     def characters(self, account: str) -> list:
         with self.lock:
@@ -378,8 +377,8 @@ class SqliteCharacterStore(ICharacterStore):
             char['name'] = new_name
             return True
 
-    def save_chars(self, pairs):
-        """Atomically persist a specific set of (account, char_id) pairs in one transaction."""
+    def save_chars(self, pairs, *, account_data_for=None):
+        """Persist character pairs and optional shared account data in one transaction."""
         with self.lock, self._get_connection() as conn:
             for account, char_id in pairs:
                 char = self._cache.get((account, char_id))
@@ -391,6 +390,8 @@ class SqliteCharacterStore(ICharacterStore):
                     (char.get('name', ''), char.get('char_class', 1), char.get('level', 1),
                      json.dumps(char), account, char_id),
                 )
+            if account_data_for is not None:
+                self._write_account_data(conn, account_data_for)
 
     def save(self):
         """Persist all active cached character changes to SQLite atomically."""

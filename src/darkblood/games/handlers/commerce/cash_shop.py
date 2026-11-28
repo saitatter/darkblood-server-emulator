@@ -1,5 +1,6 @@
 """Offline Steam Cash Shop, Premium inventory, cash packages, HTTP notices and play options."""
 import importlib
+import sqlite3
 
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
@@ -19,7 +20,7 @@ from darkblood.games.network.messages import (
     SteamFinalizeBuyItemAck,
     SteamInitBuyItemNot,
 )
-from darkblood.games.network.results import INVEN_FULL, INVEN_ITEM_NOT_FOUND, NO_EXIST_CHAR, OK
+from darkblood.games.network.results import INVALID_STATE, INVEN_FULL, INVEN_ITEM_NOT_FOUND, NO_EXIST_CHAR, OK
 from darkblood.player_management.characters import add_reward_items, slots_needed
 
 
@@ -119,10 +120,25 @@ class CashShopHandlers:
             await self.reply(BillingUseItemAck(result=INVEN_FULL), correlation,
                              note=f'premium item {req.product_id} refused (inventory full)')
             return
-        cash_items.remove(req.product_id)
-        stored = add_reward_items(char, [reward])
-        self.save_char()
-        self.store().save_account_data(self.account)
+        product_index = cash_items.index(req.product_id)
+        inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+        stored = add_reward_items(inventory, [reward])
+        inventory_fields = ('items', 'next_item_uid')
+        original = {key: char[key] for key in inventory_fields if key in char}
+        char.update({key: inventory[key] for key in inventory_fields if key in inventory})
+        cash_items.pop(product_index)
+        try:
+            self.store().save_chars([(self.account, char['id'])], account_data_for=self.account)
+        except Exception as exc:
+            cash_items.insert(product_index, req.product_id)
+            for key in inventory_fields:
+                char.pop(key, None)
+            char.update(original)
+            if not isinstance(exc, sqlite3.Error):
+                raise
+            await self.reply(BillingUseItemAck(result=INVALID_STATE), correlation,
+                             note=f'premium item {req.product_id} refused (storage failure)')
+            return
         items = [Item(owner=UPDATE_OWNER, **i) for i in stored]
         await self.reply(BillingUseItemAck(result=OK, cash_items=list(cash_items), items=items), correlation,
                          note='premium item %d -> %s' % (req.product_id, ', '.join(i['code'] for i in stored)))
