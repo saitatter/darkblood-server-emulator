@@ -83,6 +83,13 @@
 - Counter achievements (2446 to 2330/2328) track per-character division totals.
   All 176 headless tests pass.
 
+### Promotion trial hotbar cleanup (headless)
+
+Abandoning, failing or discarding a trial quest removes the hotbar entries
+for skills that the trial granted and just removed. The quest reply is
+followed by the same 2045 clear and 2037 refresh used for class promotion.
+Other skill and item bindings stay in place.
+
 ## Party invitation acceptance — Cristian, 2026-11-20
 
 The server requires a pending invitation for `2102` and `5054` and consumes it
