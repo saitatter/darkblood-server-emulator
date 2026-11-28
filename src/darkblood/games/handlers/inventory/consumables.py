@@ -13,6 +13,7 @@ from darkblood.games.network.messages import (
     BuyLifeWaterAck,
     BuyLifeWaterReq,
     DragItemAck,
+    DyeBlock,
     DualSkillActiveNot,
     InsertApNot,
     ItemDecomposeAck,
@@ -52,6 +53,11 @@ DUAL_SKILL_ITEM_DAYS = {
     'IDSk20S159': 10,
     'IDSk20R434': 30,
 }
+
+
+def _dye_block(dye) -> list:
+    """2210 DyeInfo (part, effect, colour) -> stored DyeBlock order [part, colour, effect]."""
+    return [dye.part, dye.color & 0xFFFFFFFF, dye.effect & 0xFFFFFFFF]
 
 
 class ConsumableHandlersMixin:
@@ -239,7 +245,7 @@ class ConsumableHandlersMixin:
         items = char.get('items', []) if char else []
         dye_item = next((i for i in items if i.get('uid') == req.dye_uid), None)
         if dye_item is None:
-            await self.reply(UseDyeingItemAck(result=results.INVEN_ITEM_NOT_FOUND, dye=req.dye), correlation,
+            await self.reply(UseDyeingItemAck(result=results.INVEN_ITEM_NOT_FOUND, dye=DyeBlock(*_dye_block(req.dye))), correlation,
                              note='use dyeing item fail (uid %d not found)' % req.dye_uid)
             return
         count = dye_item.get('count', 1) - 1
@@ -255,7 +261,7 @@ class ConsumableHandlersMixin:
         slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
         items_update = [update]
         if slot and req.target_uid == -1:
-            char[slot] = None if removal else [req.dye.part, req.dye.option, req.dye.color]
+            char[slot] = None if removal else _dye_block(req.dye)
         elif req.target_uid != -1 and removal:
             # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
             # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
@@ -273,10 +279,10 @@ class ConsumableHandlersMixin:
             target = next((i for i in items if i.get('uid') == req.target_uid), None)
             if target is not None and req.dye.part < 2:
                 dyes = target.setdefault('dyes', {})
-                dyes[str(req.dye.part)] = [req.dye.part, req.dye.option, req.dye.color]
+                dyes[str(req.dye.part)] = _dye_block(req.dye)
                 items_update.append(Item(owner=UPDATE_OWNER, **target))
         self.save_char()
-        await self.reply(UseDyeingItemAck(result=0, dye=req.dye, items=items_update), correlation,
+        await self.reply(UseDyeingItemAck(result=0, dye=DyeBlock(*_dye_block(req.dye)), items=items_update), correlation,
                          note='use dyeing item ack (%s target=%d color=%08x)' % (
                              dye_item.get('code'), req.target_uid, req.dye.color))
 

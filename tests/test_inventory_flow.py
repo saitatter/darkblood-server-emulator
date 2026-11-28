@@ -812,17 +812,18 @@ class SkillCostTest(ServerTestCase):
             char['items'].append(dict(code='IdyeS1Cash4', uid=40, container=3, slot=17))
             session.GameSession.store().save()
 
-            # Live 2210 body for a skin dye (target -1, color 0xFF945A4C).
+            # Live 2210 body for a skin dye (target -1, effect -1, color 0xFF945A4C). The
+            # ack block is in stored order (colour at +2, read by 0x00825CD0), effect at +6.
             client.send_event(2210, bytes.fromhex('2800000000000000ffffffffffffffff0000ffffffff4c5a94ff00'))
             _, ack2211 = await client.expect_event(2211)
-            self.assertEqual(struct.unpack_from('<iHiI', ack2211), (0, 0, -1, 0xFF945A4C))
+            self.assertEqual(struct.unpack_from('<iHII', ack2211), (0, 0, 0xFF945A4C, 0xFFFFFFFF))
             self.assertEqual(ack2211[14:16], b'\x10\x81')  # one item update: the emptied dye slot
             self.assertFalse(any(i['uid'] == 40 for i in char['items']))
-            self.assertEqual(char['skin_dye'], [0, -1, 0xFF945A4C])
+            self.assertEqual(char['skin_dye'], [0, 0xFF945A4C, 0xFFFFFFFF])
             # The skin dye comes back on the next selection (details +0x71).
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)
-            self.assertIn(struct.pack('<HiI', 0, 0, 0) + struct.pack('<HiI', 0, -1, 0xFF945A4C), ack2007)
+            self.assertIn(struct.pack('<HII', 0, 0, 0) + struct.pack('<HII', 0, 0xFF945A4C, 0xFFFFFFFF), ack2007)
 
             # Unknown dye item -> JERI_INVEN_01 (63).
             client.send_event(2210, bytes.fromhex('2800000000000000ffffffffffffffff0000ffffffff4c5a94ff00'))
@@ -838,28 +839,36 @@ class SkillCostTest(ServerTestCase):
             client.send_event(2210, bytes.fromhex('38000000000000002b00000000000000'
                                                   '0100ffffffff661123ff00'))
             _, ack2211 = await client.expect_event(2211)
-            self.assertEqual(struct.unpack_from('<iHiI', ack2211), (0, 1, -1, 0xFF231166))
+            self.assertEqual(struct.unpack_from('<iHII', ack2211), (0, 1, 0xFF231166, 0xFFFFFFFF))
             self.assertEqual(ack2211[14:16], b'\x10\x82')  # dye slot emptied + dyed weapon
-            self.assertEqual(weapon['dyes'], {'1': [1, -1, 0xFF231166]})
+            self.assertEqual(weapon['dyes'], {'1': [1, 0xFF231166, 0xFFFFFFFF]})
             dyed = Item(owner=-1, **weapon).encode()
             self.assertIn(dyed, ack2211)
-            self.assertEqual(dyed[:21], bytes.fromhex('82' + 'ff' * 10 + '0100ffffffff661123ff'))
+            self.assertEqual(dyed[:21], bytes.fromhex('82' + 'ff' * 10 + '0100661123ffffffffff'))
             # The colour comes back with the item on the next selection.
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)
-            self.assertIn(bytes.fromhex('0100ffffffff661123ff'), ack2007)
+            self.assertIn(bytes.fromhex('0100661123ffffffffff'), ack2007)
+
+            # Live Premium dye (IdyeW1Cash21): part 1, effect 0x1ADCF3FC, colour 0xFF73C597.
+            char['items'].append(dict(code='IdyeW1Cash21', uid=59, container=3, slot=17))
+            client.send_event(2210, bytes.fromhex('3b000000000000002b00000000000000'
+                                                  '0100fcf3dc1a97c573ff00'))
+            _, ack2211 = await client.expect_event(2211)
+            self.assertEqual(struct.unpack_from('<iHII', ack2211), (0, 1, 0xFF73C597, 0x1ADCF3FC))
+            self.assertEqual(weapon['dyes']['1'], [1, 0xFF73C597, 0x1ADCF3FC])
 
             # Weapon Dye Removal (IdyeW1Cash23, ColorPattern 4) clears only the selected part
             # (live: part 1, colour 0); the other part keeps its colour.
-            weapon['dyes']['0'] = [0, -1, 0xFFC04E25]
+            weapon['dyes']['0'] = [0, 0xFFC04E25, 0xFFFFFFFF]
             char['items'].append(dict(code='IdyeW1Cash23', uid=58, container=3, slot=17))
             client.send_event(2210, bytes.fromhex('3a000000000000002b00000000000000'
                                                   '0100ffffffff0000000000'))
             _, ack2211 = await client.expect_event(2211)
             self.assertEqual(struct.unpack_from('<i', ack2211)[0], 0)
-            self.assertEqual(weapon['dyes'], {'0': [0, -1, 0xFFC04E25]})
+            self.assertEqual(weapon['dyes'], {'0': [0, 0xFFC04E25, 0xFFFFFFFF]})
             kept = Item(owner=-1, **weapon).encode()
-            self.assertEqual(kept[:21], bytes.fromhex('82' + '0000ffffffff254ec0ff' + 'ff' * 10))
+            self.assertEqual(kept[:21], bytes.fromhex('82' + '0000254ec0ffffffffff' + 'ff' * 10))
             self.assertIn(kept, ack2211)
             # Removing part 0 too leaves both blocks at the 0xFF defaults.
             char['items'].append(dict(code='IdyeW1Cash23', uid=57, container=3, slot=17))
@@ -874,7 +883,7 @@ class SkillCostTest(ServerTestCase):
             self.assertFalse(any(i['uid'] == 57 for i in char['items']))
 
             # A [Gift] hair dye removal (not a cash item) clears the stored hair dye.
-            char['hair_dye'] = [0, -1, 0xFF112233]
+            char['hair_dye'] = [0, 0xFF112233, 0xFFFFFFFF]
             char['items'].append(dict(code='Idye50H1S43', uid=58, container=3, slot=17))
             client.send_event(2210, bytes.fromhex('3a00000000000000ffffffffffffffff'
                                                   '0000ffffffffffffffff00'))

@@ -22,6 +22,7 @@ __all__ = [
     'UseItemReq',
     'UseItemAck',
     'DyeInfo',
+    'DyeBlock',
     'UseDyeingItemReq',
     'UseDyeingItemAck',
     'AssignQuickslotReq',
@@ -241,13 +242,27 @@ class UseItemAck(WireMessage):
 
 @dataclass
 class DyeInfo(WireMessage):
-    """10-byte dye block shared by 2210 and 2211 (reader 0x00A49BB0). Live skin dye:
-    part 0, option -1, color 0xFF945A4C (ARGB). The first two field meanings are
-    inferred from the dye page (part / option steps) and not confirmed.
+    """10-byte dye choice of the 2210 request. Live skin dye: part 0, effect -1,
+    color 0xFF945A4C (ARGB); Premium weapon dye: part 1, effect 0x1ADCF3FC.
+    part is the coloring page's selected part (page +0x22C), effect its optional
+    effect hash (page +0x228, -1 = none; ItemTip "Optional effects also apply").
+    The stored block (DyeBlock: item +0x0C, hair, skin) swaps effect and colour.
     """
     part: u16 = 0
-    option: i32 = -1
+    effect: i32 = -1
     color: h32 = 0
+
+
+@dataclass
+class DyeBlock(WireMessage):
+    """10-byte stored dye block (reader 0x00A49BB0): part, ARGB colour at +2, effect
+    at +6. AdjustDyeingToMesh (0x00828CF0) colours hair (+0x4C), skin (+0x56) and
+    item parts from +2 via 0x00825CD0 (alpha 0 = undyed); the coloring page reads
+    +6 of an already dyed part.
+    """
+    part: u16 = 0
+    color: h32 = 0
+    effect: h32 = 0xFFFFFFFF
 
 
 @dataclass
@@ -273,7 +288,7 @@ class UseDyeingItemAck(WireMessage):
     """
     OPCODE: ClassVar[int] = 2211
     result: i32 = 0
-    dye: DyeInfo = field(default_factory=DyeInfo)
+    dye: DyeBlock = field(default_factory=DyeBlock)  # 0x00515B40 copies it onto hair (2) / skin (3)
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B94C0
 
 

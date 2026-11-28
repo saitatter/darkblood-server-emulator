@@ -333,10 +333,11 @@ class Character:
                          0, 0, 0xffffffff, 0xffffffff)
         b += struct.pack('<f', 0.0)
         b += struct.pack('<QHHHHHHHH', 0, 0, 0, 0, 0, 0, 0, 0, 0)
-        # 2 x 0xa49bb0 (untagged u16, i32, u32): hair (+0x67), skin (+0x71)
+        # 2 x 0xa49bb0 DyeBlock (u16 part, u32 ARGB colour, u32 effect): hair (+0x67),
+        # skin (+0x71); colour alpha 0 = undyed (0x00825CD0).
         for dye in (self.hair_dye, self.skin_dye):
-            part, option, color = dye or (0, 0, 0)
-            b += struct.pack('<HiI', part & 0xFFFF, option, color & 0xFFFFFFFF)
+            part, color, effect = dye or (0, 0, 0)
+            b += struct.pack('<HII', part & 0xFFFF, color & 0xFFFFFFFF, effect & 0xFFFFFFFF)
         # bool + 0xa48b40 (untagged 74 bytes)
         b += struct.pack('<?', False)
         b += (b'\x00' * 74)

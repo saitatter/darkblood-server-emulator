@@ -19,30 +19,38 @@ DEPOT_CONTAINER = 2  # item container id handled by JDepotMgr (0x009411A0) and s
 UPDATE_OWNER = -1
 
 
-# Item dye block (10 bytes, reader 0x00A49BB0), same layout as DyeInfo of 2210/2211.
+# Item dye block (10 bytes, reader 0x00A49BB0), same layout as DyeBlock of 2211:
+# u16 part (0xFFFF = undyed), +2 ARGB colour, +6 effect id. AdjustDyeingToMesh
+# (0x00828CF0) colours the mesh from +2 through 0x00825CD0 (alpha 0 = no dye);
+# the coloring page reads +6 for an already dyed part. The 2210 request carries
+# the effect and colour the other way round (see DyeInfo).
 # The item keeps two at +0x0C: Dyeing_out (position 0) and Dyeing_in (position 1)
 # (names from the Lua export 0x00785D00); +0x6B holds the same pair for LookItemID.
 # The constructor 0x004AAA00 fills unused blocks with 0xFF bytes.
-NO_DYE = (0xFFFF, -1, 0xFFFFFFFF)
+NO_DYE = (0xFFFF, 0xFFFFFFFF, 0xFFFFFFFF)
 ITEM_DYE_POSITIONS = 2
 
 
 @dataclass
 class ItemDye(WireMessage):
     part: u16 = 0xFFFF
-    option: i32 = -1
     color: h32 = 0xFFFFFFFF
+    effect: h32 = 0xFFFFFFFF
 
 
 def item_dye_blocks(dyes) -> list:
-    """Stored dyes ({position: [part, option, color]}) -> the +0x0C array.
+    """Stored dyes ({position: [part, color, effect]}) -> the +0x0C array.
 
     None (never dyed) sends an empty array; a dict, even an empty one after a
     Dye Removal, sends both blocks so removed colours go back to 0xFF defaults.
     """
     if dyes is None:
         return []
-    return [ItemDye(*(dyes.get(str(pos)) or dyes.get(pos) or NO_DYE)) for pos in range(ITEM_DYE_POSITIONS)]
+    blocks = []
+    for pos in range(ITEM_DYE_POSITIONS):
+        part, color, effect = dyes.get(str(pos)) or dyes.get(pos) or NO_DYE
+        blocks.append(ItemDye(part, color & 0xFFFFFFFF, effect & 0xFFFFFFFF))
+    return blocks
 
 
 def rune_options(code, uid, stored=None):
@@ -85,7 +93,7 @@ class Item(WireMessage):
     durability: float = None  # None -> the item's max Durability from the client tables
     upgrade: int = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
     quality: u16 = 0          # 0 = base tier (+4 Quality)
-    dyes: dict = None         # {position: [part, option, color]}; 0 Dyeing_out, 1 Dyeing_in
+    dyes: dict = None         # {position: [part, color, effect]}; 0 Dyeing_out, 1 Dyeing_in
     rand_attrs: list = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
     mark: dict = None         # rune options {adv, adv_rate, pnt, pnt_rate} (see rune_options)
 

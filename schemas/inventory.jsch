@@ -81,12 +81,24 @@ message 2039 UseItemAck
 end
 
 struct DyeInfo
-  ## 10-byte dye block shared by 2210 and 2211 (reader 0x00A49BB0). Live skin dye:
-  ## part 0, option -1, color 0xFF945A4C (ARGB). The first two field meanings are
-  ## inferred from the dye page (part / option steps) and not confirmed.
+  ## 10-byte dye choice of the 2210 request. Live skin dye: part 0, effect -1,
+  ## color 0xFF945A4C (ARGB); Premium weapon dye: part 1, effect 0x1ADCF3FC.
+  ## part is the coloring page's selected part (page +0x22C), effect its optional
+  ## effect hash (page +0x228, -1 = none; ItemTip "Optional effects also apply").
+  ## The stored block (DyeBlock: item +0x0C, hair, skin) swaps effect and colour.
   u16 part
-  i32 option = -1
+  i32 effect = -1
   h32 color
+end
+
+struct DyeBlock
+  ## 10-byte stored dye block (reader 0x00A49BB0): part, ARGB colour at +2, effect
+  ## at +6. AdjustDyeingToMesh (0x00828CF0) colours hair (+0x4C), skin (+0x56) and
+  ## item parts from +2 via 0x00825CD0 (alpha 0 = undyed); the coloring page reads
+  ## +6 of an already dyed part.
+  u16 part
+  h32 color
+  h32 effect = 0xFFFFFFFF
 end
 
 message 2210 UseDyeingItemReq
@@ -102,7 +114,7 @@ message 2211 UseDyeingItemAck
   ## Coloring page dispatch 0x00511E50 -> 0x00511B70. Without this reply the client
   ## waits on 2211 and then drops the connection.
   i32 result
-  DyeInfo dye = DyeInfo()
+  DyeBlock dye = DyeBlock()  # 0x00515B40 copies it onto hair (2) / skin (3)
   vector<Item> items         # 0x004B94C0
 end
 
