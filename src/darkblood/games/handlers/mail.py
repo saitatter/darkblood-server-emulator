@@ -134,23 +134,24 @@ class MailHandlers(BaseDomainService):
             await self.reply(ack, correlation, note='post send fail (insufficient gold)')
             return
 
-        # Deduct gold
+        inventory = char.get('items', []) if char is not None else []
+        item_by_uid = {item['uid']: item for item in inventory}
+        if len(set(req.items)) != len(req.items) or any(uid not in item_by_uid for uid in req.items):
+            await self.reply(PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+                             note='post send refused (attachment unavailable)')
+            return
+
         if req.gold > 0:
             char['gold'] = current_gold - req.gold
 
-        # Extract attached items
-        attached_items = []
+        attached_items = [dict(item_by_uid[uid]) for uid in req.items]
         cleared_slots = []
-        if req.items and char and 'items' in char:
-            for item_uid in req.items:
-                item_record = next((i for i in char['items'] if i.get('uid') == item_uid), None)
-                if item_record:
-                    char['items'].remove(item_record)
-                    attached_items.append(dict(item_record))
-                    cleared_slots.append(Item(
-                        owner=UPDATE_OWNER, uid=-1, code='', count=0,
-                        container=item_record['container'], slot=item_record['slot'],
-                    ))
+        for item in attached_items:
+            inventory.remove(item_by_uid[item['uid']])
+            cleared_slots.append(Item(
+                owner=UPDATE_OWNER, uid=-1, code='', count=0,
+                container=item['container'], slot=item['slot'],
+            ))
 
         if char:
             self.save_char()
