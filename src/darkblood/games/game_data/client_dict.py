@@ -64,6 +64,8 @@ from darkblood.games.game_data.items import (  # noqa: F401
     DYE_REMOVAL_PATTERN,
     random_attributes,
     mark_item_types,
+    mark_items,
+    mark_penalty_ids,
 )
 from darkblood.games.game_data.progression import (  # noqa: F401
     CLASS_SECTION_MAP,

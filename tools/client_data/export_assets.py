@@ -112,11 +112,14 @@ def export_item_fields():
 
 
 def export_mark_items():
-    data = client_dict.mark_item_types()
-    lines = ['item_id\ttype'] + [f"{iid}\t{kind}" for iid, kind in sorted(data.items())]
+    data = client_dict.mark_items()
+    lines = ['item_id\ttype\tadj_value'] + [f"{iid}\t{kind}\t{adv}" for iid, (kind, adv) in sorted(data.items())]
     out = ASSETS_DIR / 'mark_items.tsv'
     out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(f"Exported {len(lines)-1} rune item rows to {out.name}")
+    penalties = ['penalty_id'] + client_dict.mark_penalty_ids()
+    (ASSETS_DIR / 'mark_penalties.tsv').write_text('\n'.join(penalties) + '\n', encoding='utf-8')
+    print(f"Exported {len(penalties)-1} rune penalty ids to mark_penalties.tsv")
 
 
 def export_npcs_and_stores():

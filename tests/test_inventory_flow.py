@@ -77,6 +77,12 @@ class InventoryFlowTest(ServerTestCase):
                 _, ack = await client.expect_event(2043)
                 return struct.unpack_from('<i', ack)[0]
 
+            from darkblood.core.hashing import jhash
+            from darkblood.games.entities.items import Item
+            # The slate draws a slot from MarkAdvanID (+0x7F, AdjValue) and MarkPenalID (+0x87).
+            options = struct.pack('<IfIf', jhash('Adv000') & 0xFFFFFFFF, 1.0, jhash('Pnt001') & 0xFFFFFFFF, 1.0)
+            self.assertIn(options, Item(code='MMrk000', uid=1).encode())
+
             self.assertEqual(await equip(1), 0)  # right click picks the first free slot
             self.assertEqual((char['items'][0]['container'], char['items'][0]['slot']), (EQUIPPED, 23))
             self.assertEqual(await equip(2, 26), results.INVALID_STATE)  # slot 4 opens at Lv 40

@@ -7,7 +7,7 @@ from typing import ClassVar
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import to_i32 as _i32
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.game_data.client_dict import item_max_durability
+from darkblood.games.game_data.client_dict import item_max_durability, mark_items, mark_penalty_ids
 
 
 EQUIPPED = 1  # item container id treated as "worn" by 0x008354D0
@@ -45,6 +45,28 @@ def item_dye_blocks(dyes) -> list:
     return [ItemDye(*(dyes.get(str(pos)) or dyes.get(pos) or NO_DYE)) for pos in range(ITEM_DYE_POSITIONS)]
 
 
+def rune_options(code, uid, stored=None):
+    """(MarkAdvanID, MarkAdvanRate, MarkPenalID, MarkPenalRate) of a rune, or the -1 defaults.
+
+    Field names from the Lua item builder (0x006741F0): +0x7F MarkAdvanID,
+    +0x83 MarkAdvanRate, +0x87 MarkPenalID, +0x8B MarkPenalRate; ids are
+    jhash of DictMark AdvantageID / PenaltyID (record type 0 / 1, 0x009D3050).
+    The Rune Slate draws each slot from both records (0x00723CD0), so a rune
+    with -1 ids shows an empty slot. The advantage is the item's AdjValue.
+    HYPOTHESIS: the penalty is a per-item roll (stored as `mark`); without one
+    it is picked by uid. The rate meaning is unrecovered; 1.0 is sent.
+    """
+    info = mark_items().get(code) if code else None
+    if info is None:
+        return -1, -1.0, -1, -1.0
+    stored = stored or {}
+    penalties = mark_penalty_ids()
+    adv = stored.get('adv') or info[1]
+    pnt = stored.get('pnt') or (penalties[int(uid) % len(penalties)] if penalties else '')
+    return (jhash(adv) & 0xFFFFFFFF if adv else -1, float(stored.get('adv_rate', 1.0)),
+            jhash(pnt) & 0xFFFFFFFF if pnt else -1, float(stored.get('pnt_rate', 1.0)))
+
+
 @dataclass
 class Item(WireMessage):
     """Item struct 0x00A53F50 (0xE4 bytes in memory), used by 2007, 2077, 2116...
@@ -65,6 +87,7 @@ class Item(WireMessage):
     quality: u16 = 0          # 0 = base tier (+4 Quality)
     dyes: dict = None         # {position: [part, option, color]}; 0 Dyeing_out, 1 Dyeing_in
     rand_attrs: list = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
+    mark: dict = None         # rune options {adv, adv_rate, pnt, pnt_rate} (see rune_options)
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in (0x00A4B250)
@@ -85,10 +108,10 @@ class Item(WireMessage):
         Const(EmptyVector),                     # +0x53
         Const(i32, -1),                         # +0x63
         Const(i32, -1),                         # +0x67
-        Const(i32, -1),                         # +0x7F
-        Const(f32, -1.0),                       # +0x83
-        Const(i32, -1),                         # +0x87
-        Const(f32, -1.0),                       # +0x8B
+        Computed(h32, lambda s: rune_options(s.code, s.uid, s.mark)[0] & 0xFFFFFFFF),  # +0x7F MarkAdvanID
+        Computed(f32, lambda s: rune_options(s.code, s.uid, s.mark)[1]),  # +0x83 MarkAdvanRate
+        Computed(h32, lambda s: rune_options(s.code, s.uid, s.mark)[2] & 0xFFFFFFFF),  # +0x87 MarkPenalID
+        Computed(f32, lambda s: rune_options(s.code, s.uid, s.mark)[3]),  # +0x8B MarkPenalRate
         Const(i32, -1),                         # +0x8F
         Const(i32, -1),                         # +0x93
         Const(u8, 0),                           # +0x0B

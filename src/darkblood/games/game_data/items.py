@@ -655,16 +655,17 @@ def random_attributes():
 
 
 @lru_cache(maxsize=None)
-def mark_item_types():
-    """{rune item id: Type} from mark.lua DictItem:LoadItem (1 = 151 skill runes, 0 = 30 runes).
+def mark_items():
+    """{rune item id: (Type, AdjValue)} from mark.lua DictItem:LoadItem.
 
-    The item Type matches the Type of the DictMark:LoadSlot slot it may sit in
-    (see characters.MARK_SLOTS).
+    Type 1 = 151 skill runes, 0 = 30 runes; it matches the Type of the
+    DictMark:LoadSlot slot the rune may sit in (see characters.MARK_SLOTS).
+    AdjValue is the rune's DictMark:LoadAdvantage id (item +0x7F MarkAdvanID).
     """
     override = _env_override('mark.lua')
     tsv = bundled_asset('mark_items.tsv', override)
     if tsv:
-        return {r[0]: int(r[1]) for r in tsv_rows(tsv) if len(r) >= 2}
+        return {r[0]: (int(r[1]), r[2] if len(r) >= 3 else '') for r in tsv_rows(tsv) if len(r) >= 2}
     path = data_root() / 'mark.lua'
     if not path.is_file():
         return {}
@@ -673,6 +674,25 @@ def mark_item_types():
     for entry in re.split(r'\n  \{\n', '\n' + '\n'.join(lines)):
         iid = re.search(r'ItemID = "([^"]+)"', entry)
         kind = re.search(r'^ {4}Type = (\d+)', entry, re.M)
+        adv = re.search(r'AdjValue = "([^"]+)"', entry)
         if iid and kind:
-            out[iid.group(1)] = int(kind.group(1))
+            out[iid.group(1)] = (int(kind.group(1)), adv.group(1) if adv else '')
     return out
+
+
+@lru_cache(maxsize=None)
+def mark_penalty_ids():
+    """PenaltyID list of mark.lua DictMark:LoadPenalty, in file order (Pnt000..Pnt009)."""
+    override = _env_override('mark.lua')
+    tsv = bundled_asset('mark_penalties.tsv', override)
+    if tsv:
+        return [r[0] for r in tsv_rows(tsv) if r and r[0]]
+    path = data_root() / 'mark.lua'
+    if not path.is_file():
+        return []
+    return re.findall(r'PenaltyID = "([^"]+)"', path.read_text(encoding='utf-8', errors='replace'))
+
+
+def mark_item_types():
+    """{rune item id: Type} (see mark_items)."""
+    return {iid: kind for iid, (kind, _) in mark_items().items()}
