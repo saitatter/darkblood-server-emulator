@@ -55,7 +55,6 @@ from darkblood.games.network.messages import (
 from darkblood.player_management.characters import gold_of
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
-from darkblood.games.progression import MAX_LEVEL
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
@@ -169,7 +168,7 @@ async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
 async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     """Grant EXP to the character's currently summoned pet and send 5324 / 5323 notifications.
 
-    Uses the UPExp curve from DictPet:LoadPetStat (identical to char_level_stat(0, lv)['upexp']).
+    Uses the UPExp curve of DictPet:LoadPetStat up to its last level (80).
     Every kill grants pet EXP. UI_QA_178 ("level difference is below 20 level between
     you and the pet") is not applied: read literally it stops a new pet on a high-level
     character from ever levelling, and the original server rule is not recovered (owner
@@ -185,8 +184,9 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     if pet is None:
         return False
 
+    max_level = client_dict.pet_max_level()
     level = max(1, int(pet.get('level', 1)))
-    if level >= MAX_LEVEL:
+    if level >= max_level:
         return False
 
     gain = max(1, int(exp_amount))
@@ -194,15 +194,16 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
         gain *= 2
     cur_exp = max(0, int(pet.get('exp', 0))) + gain
     leveled_up = False
-    while level < MAX_LEVEL:
-        up_exp = max(1, int(char_level_stat(0, level)['upexp']))
+    exp_table = client_dict.pet_level_exp()
+    while level < max_level:
+        up_exp = max(1, int(exp_table.get(level) or char_level_stat(0, level)['upexp']))
         if cur_exp >= up_exp:
             cur_exp -= up_exp
             level += 1
             leveled_up = True
         else:
             break
-    if level >= MAX_LEVEL:
+    if level >= max_level:
         cur_exp = 0
 
     pet['level'] = level

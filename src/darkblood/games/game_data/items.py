@@ -567,3 +567,27 @@ def pet_forms():
             'skills': [int(x) for x in (skills if isinstance(skills, list) else [])],
         }
     return out
+
+
+@lru_cache(maxsize=None)
+def pet_level_exp():
+    """{level: UPExp} from DictPet:LoadPetStat (pet.lua): EXP to reach the next level, Lv 1..80.
+
+    The pet curve matches the character curve only at low levels (Lv 59: pet
+    3,791,811 vs character 2,353,181,997,883), so pet EXP uses its own table.
+    """
+    json_path = bundled_asset('pet_level_exp.json', _env_override('pet.lua'))
+    if json_path:
+        return {int(k): float(v) for k, v in json.loads(json_path.read_text(encoding='utf-8')).items()}
+    from darkblood.games.game_data.loader import lua_table
+    path = data_root() / 'pet.lua'
+    if not path.is_file():
+        return {}
+    rows = lua_table(path.read_text(encoding='utf-8', errors='replace'), 'DictPet:LoadPetStat')
+    return {int(r['Lv']): float(r.get('UPExp', 0)) for r in rows if isinstance(r, dict) and 'Lv' in r}
+
+
+def pet_max_level() -> int:
+    """Highest pet level in DictPet:LoadPetStat (80); 80 when the table is missing."""
+    table = pet_level_exp()
+    return max(table) if table else 80

@@ -436,8 +436,14 @@ class GmFlowTest(ServerTestCase):
             await client.expect_event(2489)
             pet = char()['pets'][0]
             self.assertEqual((pet['satiety'], pet['is_cash_food']), (150, False))  # Max 150
-            # Energy 0 on the summoned pet unsummons it like running out of energy (2479).
+            # petlv is capped at the last DictPet:LoadPetStat level (80).
             char()['summoned_pet'] = 9001
+            client.send_event(2486, messages.CheatPetLevelReq(level=232).encode())
+            _, ack = await client.expect_event(2487)
+            self.assertEqual(struct.unpack_from('<IqB', ack), (0, 9001, 80))
+            self.assertEqual(char()['pets'][0]['level'], 80)
+
+            # Energy 0 on the summoned pet unsummons it like running out of energy (2479).
             client.send_event(2488, messages.CheatPetSatietyReq(satiety=0, is_cash_food=False).encode())
             await client.expect_event(2489)
             _, drained = await client.expect_event(2479)

@@ -854,14 +854,19 @@ class PetsFlowTest(ServerTestCase):
         self.assertIn('pet level up not', sent[1][1])
         self.assertIn(struct.pack('<qqBi', 7, 42, 2, 26), sent[1][0])
 
-        from darkblood.games.progression import MAX_LEVEL
+        from darkblood.games.game_data.client_dict import pet_level_exp, pet_max_level
 
+        # Pets level past the character cap (60) up to DictPet:LoadPetStat's last level (80),
+        # on the pet curve (Lv 60 -> 61 needs 4,009,478 EXP, not the character's 3.5e12).
         pet = char['pets'][0]
-        char['level'] = MAX_LEVEL
-        pet.update(level=MAX_LEVEL, exp=0)
+        self.assertEqual(pet_max_level(), 80)
+        pet.update(level=60, exp=0)
+        self.assertTrue(self.run_async(grant_pet_exp(_FakeSession(), char, int(pet_level_exp()[60]))))
+        self.assertEqual(pet['level'], 61)
+        pet.update(level=80, exp=0)
         self.assertFalse(self.run_async(grant_pet_exp(_FakeSession(), char, 50)))
-        self.assertEqual((pet['level'], pet['exp']), (MAX_LEVEL, 0))
-        self.assertEqual(len(sent), 2)
+        self.assertEqual((pet['level'], pet['exp']), (80, 0))
+        self.assertEqual(len(sent), 3)
 
         # No level-difference limit: a level-1 pet of a level-50 character still gains EXP.
         char['level'] = 50
@@ -934,8 +939,10 @@ class PetsFlowTest(ServerTestCase):
             {'uid': 18, 'code': 'PetCall001', 'slot': -1},
             {'uid': 18, 'code': 'PetCall001', 'slot': 2},
         ]}
+        char['pets'][0]['level'] = 232  # %petlv had no cap
         self.assertTrue(normalize_pet_slots(char))
         self.assertEqual([(p['uid'], p['slot']) for p in char['pets']], [(15, -1), (18, 0)])
+        self.assertEqual(char['pets'][0]['level'], 80)
         self.assertFalse(normalize_pet_slots(char))
         self.assertEqual(nurture_pet_uid(char), 15)
         char['summoned_pet'] = 18  # a summoned pet is the trained one

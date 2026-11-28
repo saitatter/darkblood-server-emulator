@@ -58,6 +58,8 @@ from darkblood.games.game_data.items import (  # noqa: F401
     equip_base_class_masks,
     pet_energy,
     pet_forms,
+    pet_level_exp,
+    pet_max_level,
 )
 from darkblood.games.game_data.progression import (  # noqa: F401
     CLASS_SECTION_MAP,
@@ -126,6 +128,8 @@ __all__ = [
     "equip_base_class_masks",
     "pet_energy",
     "pet_forms",
+    "pet_level_exp",
+    "pet_max_level",
     "CLASS_SECTION_MAP",
     "char_level_stats",
     "char_level_stat",

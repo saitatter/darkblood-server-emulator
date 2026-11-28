@@ -336,6 +336,9 @@ def export_pet_energy():
     forms = client_dict.pet_forms()
     (ASSETS_DIR / 'pet_forms.json').write_text(json.dumps(forms, indent=2), encoding='utf-8')
     print(f"Exported {len(forms)} pet forms to pet_forms.json")
+    levels = client_dict.pet_level_exp()
+    (ASSETS_DIR / 'pet_level_exp.json').write_text(json.dumps(levels, indent=2), encoding='utf-8')
+    print(f"Exported {len(levels)} pet levels to pet_level_exp.json")
 
 
 def export_looting():

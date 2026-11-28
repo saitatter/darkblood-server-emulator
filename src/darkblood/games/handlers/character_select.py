@@ -17,6 +17,7 @@ from darkblood.games.network.messages import (
     SelectCharacterAck,
 )
 from darkblood.core.hashing import jhash
+from darkblood.games.game_data.client_dict import pet_max_level
 from darkblood.games.handlers.pets import build_ridings_map
 from darkblood.games.handlers.square import waypoint_data
 
@@ -165,7 +166,7 @@ def nurture_pet_uid(char: dict) -> int:
 
 
 def normalize_pet_slots(char: dict) -> bool:
-    """Keep one pet per UID and one pet in the nurture slot; returns True if changed.
+    """Keep one pet per UID and one in the nurture slot, cap levels; True if changed.
 
     Older saves have two pets in slot -1 (or the same UID twice); the client shows
     one nurture pet, so the extra ones move to free storage slots (0..).
@@ -194,6 +195,12 @@ def normalize_pet_slots(char: dict) -> bool:
             free = next(i for i in range(len(kept) + 1) if i not in used)
             pet['slot'] = free
             used.add(free)
+            moved = True
+    # Levels past DictPet:LoadPetStat (petlv had no cap) come back to the last level.
+    max_level = pet_max_level()
+    for pet in kept:
+        if int(pet.get('level', 1)) > max_level:
+            pet['level'], pet['exp'] = max_level, 0
             moved = True
     changed = moved or len(kept) != len(pets)
     if changed:

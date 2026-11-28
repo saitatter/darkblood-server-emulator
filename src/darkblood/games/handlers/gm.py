@@ -10,6 +10,7 @@ import time
 
 from darkblood.core.hashing import jhash
 from darkblood.core.network.proudnet import square_uid
+from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
 from darkblood.games.world import GameWorldManager
@@ -737,7 +738,7 @@ class GmHandlers(BaseDomainService):
             await self.reply(CheatPetLevelAck(result=results.INVALID_STATE), correlation,
                              note='cheat pet level refused (no summoned pet)')
             return
-        pet['level'] = max(1, int(req.level))
+        pet['level'] = max(1, min(client_dict.pet_max_level(), int(req.level)))
         pet['exp'] = 0
         self.save_char()
         await self.reply(CheatPetLevelAck(result=0, pet_uid=int(pet_uid), level=pet['level'], exp=0),
