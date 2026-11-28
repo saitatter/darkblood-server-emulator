@@ -135,9 +135,15 @@ class InventoryFlowTest(ServerTestCase):
     def test_inventory_and_skill_operations(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('InvHero', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
+            # The drag destination is ambiguous when the character's UID is
+            # also bag 3. Pick a character with a distinct UID for this flow.
+            for name in ('InvHero', 'InvDepotHero'):
+                client.send_event(2012, create_request(name, char_class=1))
+                _, ack2013 = await client.expect_event(2013)
+                char_id = struct.unpack_from('<Q', ack2013, 10)[0]
+                if char_id != 3:
+                    break
+            self.assertNotEqual(char_id, 3)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             await client.expect_event(2007)
 
