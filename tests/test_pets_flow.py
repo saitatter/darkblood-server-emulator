@@ -277,12 +277,42 @@ class PetsFlowTest(ServerTestCase):
             _, ack2007_pet = await client.expect_event(2007)
             self.assertIn('Kittie'.encode('utf-16le'), ack2007_pet)
 
-            # 9. Pet Lifecycle: Evolution (2484 -> 2485)
+            # 9. Pet Lifecycle: Evolution (2484 -> 2485) per DictPet:LoadPet.
+            from darkblood.core.hashing import jhash
+            from darkblood.games.game_data.client_dict import pet_forms
+            from darkblood.games.network import results
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            pet = char['pets'][0]
+            # The egg needs pet level 10 and 50,000 AR; below either the pet stays an egg.
+            pet['level'] = 9
+            char['gold'] = 60000
+            client.send_event(2484, PetEvolutionReq().encode())
+            _, ack2485 = await client.expect_event(2485)
+            self.assertEqual(struct.unpack_from('<i', ack2485, 0)[0], results.LEVEL_NOT_MET)
+            pet['level'] = 10
+            char['gold'] = 49999
+            client.send_event(2484, PetEvolutionReq().encode())
+            _, ack2485 = await client.expect_event(2485)
+            self.assertEqual(struct.unpack_from('<i', ack2485, 0)[0], results.NOT_ENOUGH_AR)
+            self.assertEqual(pet['code'], 'PetCall001')
+            char['gold'] = 60000
+            client.send_event(2484, PetEvolutionReq().encode())
+            _, ack2485 = await client.expect_event(2485)
+            res, uid, new_id = struct.unpack_from('<IqI', ack2485, 0)
+            self.assertEqual((res, uid), (0, 10))
+            self.assertEqual(pet_forms()[pet['code']]['demand_pet'], 'PetCall001')
+            self.assertEqual(new_id, jhash(pet['code']) & 0xFFFFFFFF)
+            self.assertEqual(struct.unpack_from('<q', ack2485, len(ack2485) - 8)[0], 10000)
+            self.assertEqual((char['gold'], pet['level']), (10000, 10))
+            # A second stage brings the form's pet skills (2485 vecSkill, PetInfo +0x31).
+            pet['level'] = 20
+            char['gold'] = 200000
             client.send_event(2484, PetEvolutionReq().encode())
             _, ack2485 = await client.expect_event(2485)
             self.assertEqual(struct.unpack_from('<I', ack2485, 0)[0], 0)
-            char = session.GameSession.store().get('OfflinePlayer', char_id)
-            self.assertEqual(char['pets'][0]['level'], 2)
+            self.assertEqual(char['gold'], 0)
+            self.assertEqual(pet['skills'], pet_forms()[pet['code']]['skills'])
+            self.assertTrue(pet['skills'])
 
             # 10. Pet Lifecycle: Dismiss / Release Summon (2470 -> 2471)
             client.send_event(2470, PetReleaseSummonReq().encode())

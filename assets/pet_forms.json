@@ -1,0 +1,243 @@
+{
+  "PetCall001": {
+    "demand_pet": "",
+    "demand_lv": 0,
+    "demand_ar": 0,
+    "type": -1,
+    "skills": []
+  },
+  "PetCall111": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 0,
+    "skills": []
+  },
+  "PetCall121": {
+    "demand_pet": "PetCall111",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 0,
+    "skills": [
+      8000,
+      8001
+    ]
+  },
+  "PetCall131": {
+    "demand_pet": "PetCall121",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8002,
+      8003,
+      8004
+    ]
+  },
+  "PetCall132": {
+    "demand_pet": "PetCall121",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8005,
+      8006,
+      8007
+    ]
+  },
+  "PetCall211": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 1,
+    "skills": []
+  },
+  "PetCall221": {
+    "demand_pet": "PetCall211",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 1,
+    "skills": [
+      8008,
+      8009
+    ]
+  },
+  "PetCall231": {
+    "demand_pet": "PetCall221",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 1,
+    "skills": [
+      8010,
+      8011,
+      8012
+    ]
+  },
+  "PetCall232": {
+    "demand_pet": "PetCall221",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 1,
+    "skills": [
+      8013,
+      8014,
+      8015
+    ]
+  },
+  "PetCall311": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 2,
+    "skills": []
+  },
+  "PetCall321": {
+    "demand_pet": "PetCall311",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 2,
+    "skills": [
+      8016,
+      8017
+    ]
+  },
+  "PetCall332": {
+    "demand_pet": "PetCall321",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 2,
+    "skills": [
+      8018,
+      8019,
+      8020
+    ]
+  },
+  "PetCall331": {
+    "demand_pet": "PetCall321",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 2,
+    "skills": [
+      8021,
+      8022,
+      8023
+    ]
+  },
+  "PetCall411": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 0,
+    "skills": []
+  },
+  "PetCall421": {
+    "demand_pet": "PetCall411",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 0,
+    "skills": [
+      8024,
+      8025
+    ]
+  },
+  "PetCall431": {
+    "demand_pet": "PetCall421",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8026,
+      8027,
+      8028
+    ]
+  },
+  "PetCall432": {
+    "demand_pet": "PetCall421",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8029,
+      8030,
+      8031
+    ]
+  },
+  "PetCall511": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 2,
+    "skills": []
+  },
+  "PetCall521": {
+    "demand_pet": "PetCall511",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 2,
+    "skills": [
+      8032,
+      8033
+    ]
+  },
+  "PetCall531": {
+    "demand_pet": "PetCall521",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 2,
+    "skills": [
+      8034,
+      8035,
+      8036
+    ]
+  },
+  "PetCall532": {
+    "demand_pet": "PetCall521",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 2,
+    "skills": [
+      8037,
+      8038,
+      8039
+    ]
+  },
+  "PetCall611": {
+    "demand_pet": "PetCall001",
+    "demand_lv": 10,
+    "demand_ar": 50000,
+    "type": 0,
+    "skills": []
+  },
+  "PetCall621": {
+    "demand_pet": "PetCall611",
+    "demand_lv": 20,
+    "demand_ar": 200000,
+    "type": 0,
+    "skills": [
+      8040,
+      8041
+    ]
+  },
+  "PetCall631": {
+    "demand_pet": "PetCall621",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8042,
+      8043,
+      8044
+    ]
+  },
+  "PetCall632": {
+    "demand_pet": "PetCall621",
+    "demand_lv": 40,
+    "demand_ar": 1000000,
+    "type": 0,
+    "skills": [
+      8045,
+      8046,
+      8047
+    ]
+  }
+}

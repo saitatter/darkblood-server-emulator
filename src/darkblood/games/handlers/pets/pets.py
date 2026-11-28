@@ -1,4 +1,5 @@
 """Pet lifecycle and monster taming domain handlers."""
+import random
 import struct
 import time
 
@@ -487,26 +488,50 @@ class PetCoreHandlersMixin:
 
     @packet_handler(PetEvolutionReq)
     async def handle_pet_evolution(self, correlation, body):
-        # eEGS_PET_EVOLUTION_REQ (0x0079FE20) -> 2485 eEGS_PET_EVOLUTION_ACK (0x0079FEF0)
+        """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
+
+        The client unsummons the pet (2470) before asking. The new form is one of the
+        DictPet:LoadPet forms whose DemandPet is the pet's form, picked at random
+        (the egg branches into six kinds, adults into two; the request names none, so
+        the choice is the server's: random is inferred). Requires the form's DemandLv
+        and DemandAr; the pet keeps its level and EXP. 0x0079FEF0 writes nCurAr to the
+        player (+0x70) and gives the pet nNewPetID and vecSkill (0x00955FB0), so a
+        wrong ID leaves the pet without a definition.
+        """
         char = self.current_char()
-        old_uid = 1
-        new_uid = 1
-        new_pet_id = 8000
-        if char:
-            pets = char.setdefault('pets', [])
-            if pets:
-                active = next((p for p in pets if p.get('uid') == char.get('summoned_pet')), pets[0])
-                old_uid = active.get('uid', 1)
-                active['level'] = active.get('level', 1) + 1
-                active['code'] = 'PetCall111' if active.get('code') == 'PetCall001' else 'PetCall121'
-                new_uid = old_uid
-                new_pet_id = 8001
-                self.save_char()
+        pet = self._pet_for_feeding(char) if char else None
+        if pet is None:
+            await self.reply(PetEvolutionAck(result=results.INVALID_STATE), correlation,
+                             note='pet evolution refused (no pet)')
+            return
+        code = str(pet.get('code') or 'PetCall001')
+        forms = client_dict.pet_forms()
+        candidates = [form_id for form_id, form in forms.items() if form['demand_pet'] == code]
+        if not candidates:
+            await self.reply(PetEvolutionAck(result=results.INVALID_STATE), correlation,
+                             note=f'pet evolution refused ({code} has no next form)')
+            return
+        new_code = random.choice(candidates)
+        form = forms[new_code]
+        level = int(pet.get('level', 1))
+        gold = gold_of(char)
+        if level < form['demand_lv']:
+            await self.reply(PetEvolutionAck(result=results.LEVEL_NOT_MET), correlation,
+                             note=f'pet evolution refused (pet lv {level} < {form["demand_lv"]})')
+            return
+        if gold < form['demand_ar']:
+            await self.reply(PetEvolutionAck(result=results.NOT_ENOUGH_AR), correlation,
+                             note=f'pet evolution refused (need {form["demand_ar"]} AR, have {gold})')
+            return
+        char['gold'] = gold - form['demand_ar']
+        pet['code'] = new_code
+        pet['skills'] = list(form['skills'])
+        self.save_char()
         await self.reply(
-            PetEvolutionAck(result=0, old_pet_uid=old_uid, new_pet_id=new_pet_id,
-                            cur_ar=gold_of(char)),
+            PetEvolutionAck(result=0, old_pet_uid=int(pet['uid']), new_pet_id=jhash(new_code) & 0xFFFFFFFF,
+                            skills=list(form['skills']), cur_ar=char['gold']),
             correlation,
-            note=f'pet evolution ack (uid={new_uid})',
+            note=f'pet evolution ack ({code} -> {new_code}, -{form["demand_ar"]} AR, skills={form["skills"]})',
         )
 
     @packet_handler(PetNickChangeReq)

@@ -536,3 +536,34 @@ def pet_energy():
             if kind and iid and adj and int(kind.group(1)) in PET_FEED_TYPES:
                 feeds[iid.group(1)] = {'energy': int(adj.group(1)), 'kind': PET_FEED_TYPES[int(kind.group(1))]}
     return {'satiety': satiety, 'feeds': feeds}
+
+
+@lru_cache(maxsize=None)
+def pet_forms():
+    """{ID: {'demand_pet', 'demand_lv', 'demand_ar', 'type', 'skills'}} from DictPet:LoadPet (pet.lua).
+
+    An evolution (2484) turns a pet of form DemandPet into one of the forms that
+    name it, when the pet has DemandLv and the player DemandAr; SkillID lists the
+    new form's pet skills (2485 vecSkill, PetInfo +0x31).
+    """
+    json_path = bundled_asset('pet_forms.json', _env_override('pet.lua'))
+    if json_path:
+        return json.loads(json_path.read_text(encoding='utf-8'))
+    from darkblood.games.game_data.loader import lua_table
+    path = data_root() / 'pet.lua'
+    if not path.is_file():
+        return {}
+    rows = lua_table(path.read_text(encoding='utf-8', errors='replace'), 'DictPet:LoadPet')
+    out = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or 'ID' not in row:
+            continue
+        skills = row.get('SkillID') or []
+        out[row['ID']] = {
+            'demand_pet': row.get('DemandPet', ''),
+            'demand_lv': int(row.get('DemandLv', 0)),
+            'demand_ar': int(row.get('DemandAr', 0)),
+            'type': int(row.get('Type', -1)),
+            'skills': [int(x) for x in (skills if isinstance(skills, list) else [])],
+        }
+    return out

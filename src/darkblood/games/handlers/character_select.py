@@ -168,6 +168,7 @@ def _build_pets_map(char: dict) -> dict:
             name=str(p.get('name') or 'Pet'),
             is_cash_food=bool(p.get('is_cash_food', False)),
             slot=int(p.get('slot', -1)),
+            skills=[int(x) for x in p.get('skills') or []],
         )
     return out
 
