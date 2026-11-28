@@ -393,10 +393,22 @@ class PetsFlowTest(ServerTestCase):
             _, r = await client.expect_event(2483)
             self.assertEqual(struct.unpack_from('<I', r)[0], 0)
 
+            # Only a special feed stack in the bag can be selected for auto-feeding.
+            client.send_event(2492, PetCashFoodEquipReq(cash_food_item_uid=701).encode())
+            _, r = await client.expect_event(2493)
+            self.assertNotEqual(PetCashFoodEquipAck.decode(r).result, 0)
+            char['items'].append(dict(code='Ptfc1Cash94', uid=701, container=3, slot=5, count=3))
             client.send_event(2492, PetCashFoodEquipReq(cash_food_item_uid=701).encode())
             _, r = await client.expect_event(2493)
             ack = PetCashFoodEquipAck.decode(r)
             self.assertEqual((ack.result, ack.cash_food_item_uid), (0, 701))
+            self.assertEqual(char['pet_cash_food_uid'], 701)
+            # The selection is re-sent after every town load (5124); the stack stays in the bag.
+            client.send_event(5124)
+            await client.expect_event(5125)
+            _, r = await client.expect_event(2493)
+            self.assertEqual(PetCashFoodEquipAck.decode(r).cash_food_item_uid, 701)
+            self.assertEqual(next(i for i in char['items'] if i['uid'] == 701)['count'], 3)
 
             client.send_event(2494, PetCashFoodUnequipReq().encode())
             _, r = await client.expect_event(2495)
@@ -884,6 +896,38 @@ class PetsFlowTest(ServerTestCase):
         self.assertTrue(self.run_async(sess.pets.tick_dungeon_energy(char, now=1000.0 + 2 * PET_DUNGEON_ENERGY_INTERVAL)))
         self.assertEqual(char['pets'][0]['satiety'], 0)
         self.assertIsNone(char['summoned_pet'])
+
+    def test_selected_special_feed_auto_feeds_below_burst_cash(self):
+        """With a special feed selected (2492), a drain below 110 eats one (+40) via an unsolicited 2483."""
+        from darkblood.games.handlers.pets.pets import consume_pet_energy
+
+        sent = []
+
+        class _FakeTransport:
+            async def send_event(self, payload, note=''):
+                sent.append((payload, note))
+
+        class _FakeSession:
+            transport = _FakeTransport()
+
+        char = {
+            'id': 7, 'summoned_pet': 42, 'pet_cash_food_uid': 5,
+            'pets': [{'uid': 42, 'code': 'PetCall001', 'satiety': 111, 'is_cash_food': False}],
+            'items': [dict(code='Ptfc1Cash94', uid=5, container=3, slot=0, count=2)],
+        }
+        pet = char['pets'][0]
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # 111 -> 110: no feed
+        self.assertEqual((pet['satiety'], char['items'][0]['count']), (110, 2))
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # 110 -> 109 -> +40
+        self.assertEqual((pet['satiety'], pet['is_cash_food'], char['items'][0]['count']), (149, True, 1))
+        self.assertIn('pet auto feed', sent[-1][1])
+        pet['satiety'] = 50
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # last feed used up
+        self.assertEqual(pet['satiety'], 89)
+        self.assertEqual(char['items'], [])
+        self.assertNotIn('pet_cash_food_uid', char)
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # nothing left to eat
+        self.assertEqual(pet['satiety'], 88)
 
 
 if __name__ == '__main__':

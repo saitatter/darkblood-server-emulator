@@ -87,6 +87,7 @@ class LifeSkillHandlers(BaseDomainService):
                          note=f'gtarget list ack ({square}: {sum(t.is_active for t in targets)}/{len(targets)} active)')
         # Sent once the town has loaded: show the players already there.
         await GameWorldManager.get().player_ready(self.session)
+        await self.session.pets.restore_cash_food()
 
     async def broadcast_targets(self, square, states):
         """5126 eERC_CHANGE_GTARGET_NOT to every player in the town `square`."""

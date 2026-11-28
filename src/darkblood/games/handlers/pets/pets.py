@@ -79,6 +79,63 @@ def pet_in_premium_burst(pet: dict) -> bool:
     return bool(pet.get('is_cash_food')) and         int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash'])
 
 
+def take_one_feed(char: dict, food: dict) -> Item:
+    """Remove one feed from its stack; the 2481/2483 item update (zero-count tombstone when used up).
+
+    Clears the auto-feed selection (2492) when the selected stack is used up.
+    """
+    count = int(food.get('count', 1)) - 1
+    if count <= 0:
+        char.get('items', []).remove(food)
+        if char.get('pet_cash_food_uid') == food.get('uid'):
+            char.pop('pet_cash_food_uid', None)
+        return Item(owner=UPDATE_OWNER, uid=0, code='', container=food.get('container', 1),
+                    slot=food.get('slot', 0), count=0)
+    food['count'] = count
+    return Item(owner=UPDATE_OWNER, **food)
+
+
+def auto_feed_item(char: dict):
+    """The special feed stack selected for auto-feeding (2492), or None.
+
+    The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
+    the bag. A uid whose item is gone or is not a special feed is dropped.
+    """
+    uid = char.get('pet_cash_food_uid') if char else None
+    if uid is None:
+        return None
+    food = next((i for i in char.get('items', []) if i.get('uid') == uid), None)
+    feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
+    if feed is None or feed['kind'] != 'special':
+        char.pop('pet_cash_food_uid', None)
+        return None
+    return food
+
+
+async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
+    """Eat one selected special feed when energy is below BurstCash (ItemTip_Ptfc1S65:
+    "Auto Feeds when Energy is less than 110").
+
+    Sent as an unsolicited 2483: its handler 0x007815F0 applies the item vector and
+    the satiety/bCashFood pair without a pending request.
+    """
+    if int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash']):
+        return False
+    food = auto_feed_item(char)
+    if food is None:
+        return False
+    energy = int(client_dict.pet_energy()['feeds'][food['code']]['energy'])
+    before = int(pet.get('satiety', 0))
+    pet['satiety'] = min(pet_max_energy(), before + energy)
+    pet['is_cash_food'] = True
+    update = take_one_feed(char, food)
+    await session.transport.send_event(
+        event(2483, PetEatCashAck(result=0, items=[update], satiety=pet['satiety'], is_cash_food=True).encode()),
+        note=f'pet auto feed ({food.get("code")} {before} -> {pet["satiety"]})',
+    )
+    return True
+
+
 async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
     """Consume Energy (satiety) from the summoned pet and send 2479 PetConsumeSatietyNot.
 
@@ -104,6 +161,8 @@ async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
         event(2479, PetConsumeSatietyNot(pet_uid=int(pet_uid), consume_satiety=new_satiety).encode()),
         note=f'pet consume satiety not (pet={pet_uid} satiety={new_satiety})',
     )
+    if new_satiety > 0:
+        await auto_feed_pet(session, char, pet)
     return True
 
 
@@ -416,14 +475,7 @@ class PetCoreHandlersMixin:
             return
         pet['satiety'] = min(max_energy, current + int(feed['energy']))
         pet['is_cash_food'] = bool(special)
-        count = int(food.get('count', 1)) - 1
-        if count <= 0:
-            items.remove(food)
-            update = Item(owner=UPDATE_OWNER, uid=0, code='', container=food.get('container', 1),
-                          slot=food.get('slot', 0), count=0)
-        else:
-            food['count'] = count
-            update = Item(owner=UPDATE_OWNER, **food)
+        update = take_one_feed(char, food)
         self.save_char()
         await self.reply(ack_cls(result=0, items=[update], satiety=pet['satiety'], **{
             'is_cash_food' if special else 'cash_food': bool(special)}), correlation,
@@ -482,13 +534,38 @@ class PetCoreHandlersMixin:
     @packet_handler(2492)
     async def handle_pet_cash_food_equip(self, correlation, body):
         # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
+        # Selects a special feed stack for auto-feeding; the stack stays in the bag.
         req = PetCashFoodEquipReq.decode(body)
         char = self.current_char()
-        if char is not None:
-            char['pet_cash_food_uid'] = req.cash_food_item_uid
-            self.save_char()
+        food = next((i for i in char.get('items', []) if i.get('uid') == req.cash_food_item_uid), None) \
+            if char else None
+        feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
+        if feed is None or feed['kind'] != 'special':
+            await self.reply(PetCashFoodEquipAck(result=results.INVEN_ITEM_NOT_FOUND,
+                                                 cash_food_item_uid=req.cash_food_item_uid),
+                             correlation, note=f'pet cash food equip refused (uid={req.cash_food_item_uid})')
+            return
+        char['pet_cash_food_uid'] = req.cash_food_item_uid
+        self.save_char()
         await self.reply(PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),
                          correlation, note=f'pet cash food equip ack (uid={req.cash_food_item_uid})')
+        pet = self._pet_for_feeding(char)
+        if pet is not None and char.get('summoned_pet') == pet.get('uid'):
+            if await auto_feed_pet(self.session, char, pet):
+                self.save_char()
+
+    async def restore_cash_food(self):
+        """Re-send the auto-feed selection after a town load (5124).
+
+        The client clears player +0x31D on login and no login packet carries it;
+        only 2493 (0x007A0A20) sets it, after finding the uid in the bag.
+        """
+        char = self.current_char()
+        food = auto_feed_item(char) if char else None
+        if food is None:
+            return
+        await self.send_msg(PetCashFoodEquipAck(result=0, cash_food_item_uid=int(food['uid'])),
+                            note=f'restore pet cash food (uid={food["uid"]})')
 
     @packet_handler(2494)
     async def handle_pet_cash_food_unequip(self, correlation, body):
