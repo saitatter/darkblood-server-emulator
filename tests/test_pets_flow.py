@@ -424,8 +424,18 @@ class PetsFlowTest(ServerTestCase):
             # Pets (2482, 2492, 2494, 2498, 2500, 2646)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char.setdefault('items', []).append(dict(code='Ptfc1Cash94', uid=700, container=3, slot=4, count=1))
-            char.setdefault('pets', []).append(dict(uid=702, slot=-1, code='PetCall001', satiety=50))
-            client.send_event(2482, PetEatCashReq(item_uid=700).encode())
+            stored_pet = dict(uid=702, slot=0, code='PetCall001', satiety=50)
+            char['pets'] = [stored_pet]
+            char.pop('summoned_pet', None)
+            request = PetEatCashReq(item_uid=700).encode()
+            client.send_event(2482, request)
+            _, refused = await client.expect_event(2483)
+            self.assertEqual(struct.unpack('<I', refused), (12,))
+            self.assertEqual(stored_pet['satiety'], 50)
+            self.assertTrue(any(item['uid'] == 700 for item in char['items']))
+
+            stored_pet['slot'] = -1
+            client.send_event(2482, request)
             _, r = await client.expect_event(2483)
             self.assertEqual(struct.unpack_from('<I', r)[0], 0)
 
