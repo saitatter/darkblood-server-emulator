@@ -24,7 +24,7 @@ end
 
 message 2219 PostListReq header
   ## Sender 0x00796270. Observed live body: ffffff7f 00.
-  bool flag                  # 0x00B35630 argument; meaning unknown
+  bool flag                  # open the mail window on reply; 0 from the login request (0x007AAC52)
 end
 
 message 2220 PostListAck ok_only
@@ -33,7 +33,7 @@ message 2220 PostListAck ok_only
   map<i64,PostEntry> inbox   # key = mail uid
   map<i64,PostEntry> outbox  # key = mail uid
   u32 unread_count
-  bool notify
+  bool notify                # echo of PostListReq.flag: 1 opens the mail page 0x44 (0x006EC020)
 end
 
 message 2221 PostSendReq header?

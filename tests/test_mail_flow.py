@@ -82,6 +82,12 @@ class MailFlowTest(ServerTestCase):
             _, ack2220_in = await client.expect_event(2220)
             self.assertEqual(struct.unpack_from('<I', ack2220_in, 0)[0], 0)
             self.assertIn(Item(**gear).encode(), ack2220_in)
+            # unread_count 1; the trailing "open window" bool echoes the request flag, so the
+            # login request (flag 0) never opens the mail page while the town is loading.
+            self.assertEqual(ack2220_in[-5:], struct.pack('<I', 1) + b'\x00')
+            client.send_event(2219, PostListReq(flag=True).encode())
+            _, opened = await client.expect_event(2220)
+            self.assertEqual(opened[-5:], struct.pack('<I', 1) + b'\x01')
 
             inbox = GameSession.store().get_mail_inbox(char2_id)
             self.assertEqual(len(inbox), 1)

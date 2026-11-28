@@ -61,7 +61,7 @@ class PostListReq(WireMessage):
     OPCODE: ClassVar[int] = 2219
     _WIRE_HEADER: ClassVar[str] = 'header'
     header: i32 = REQUEST_HEADER
-    flag: bool = False  # 0x00B35630 argument; meaning unknown
+    flag: bool = False  # open the mail window on reply; 0 from the login request (0x007AAC52)
 
 
 @dataclass
@@ -76,7 +76,7 @@ class PostListAck(WireMessage):
     inbox: Map[i64, PostEntry] = field(default_factory=dict)  # key = mail uid
     outbox: Map[i64, PostEntry] = field(default_factory=dict)  # key = mail uid
     unread_count: u32 = 0
-    notify: bool = False
+    notify: bool = False  # echo of PostListReq.flag: 1 opens the mail page 0x44 (0x006EC020)
 
 
 @dataclass

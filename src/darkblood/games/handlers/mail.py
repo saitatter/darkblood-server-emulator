@@ -96,7 +96,11 @@ class MailHandlers(BaseDomainService):
         inbox = {r['uid']: self._to_post_entry(r) for r in inbox_rows}
         outbox = {r['uid']: self._to_post_entry(r) for r in outbox_rows}
         unread_count = len([m for m in inbox.values() if not m.is_read])
-        notify = unread_count > 0
+        # The trailing bool is the request's "open the mail window" flag echoed back:
+        # with it set, 0x007AEF70 opens page 0x44 (0x006EC020). The login request
+        # (0x007AAC52, inside the 2007 handler) sends 0 while the town still loads;
+        # opening the page then dereferences a null control (0x006241E6) and crashes.
+        notify = bool(req.flag)
 
         ack = PostListAck(result=0, inbox=inbox, outbox=outbox, unread_count=unread_count, notify=notify)
         await self.reply(ack, correlation, note=f'post list ack (inbox={len(inbox)}, outbox={len(outbox)}, unread={unread_count})')
