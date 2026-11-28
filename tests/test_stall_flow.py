@@ -32,7 +32,7 @@ from darkblood.games.network.messages.stalls import (
     StallItem, StallOffer,
 )
 from darkblood.games.session import GameSession
-from darkblood.games.stalls import BrokerManager, PersonalShopManager
+from darkblood.games.stalls import BrokerListing, BrokerManager, PersonalShopManager, StallItemData
 from headless_client import HeadlessClient
 
 
@@ -340,6 +340,14 @@ class StallFlowTest(ServerTestCase):
 
 class StallWireMessagesTest(unittest.TestCase):
     """Unit tests for wire message serialization and deserialization."""
+
+    def test_market_tooltips_include_listed_equipment_attributes(self):
+        record = dict(code='Wlsww0052', uid=42, count=1, upgrade=9, quality=3, durability=12.0)
+        expected = Item(owner=UPDATE_OWNER, **record)
+        stall = StallItemData(42, record['code'], 1, 500, record)
+        broker = BrokerListing(7, 8, 'Seller', 42, record['code'], 1, 500, 24, 0, record)
+        self.assertEqual(stall.to_wire().item.encode(), expected.encode())
+        self.assertEqual(broker.to_wire().item.encode(), expected.encode())
 
     def test_stall_item_encoding(self):
         item = Item(owner=UPDATE_OWNER, uid=101, code='Ihppa0001', count=3)

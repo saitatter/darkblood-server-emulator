@@ -969,6 +969,12 @@ level with the equipped owner cleared. Releasing a card removes only that
 card from its owner's character deck. The card stays in the account collection,
 and the reply lists the requesting character's current deck.
 
+### Marketplace equipment previews
+
+Stall and broker replies include each advertised item's durability, upgrade
+step and quality. The server uses the saved listing values so the buyer's
+tooltip describes the actual equipment. Item bytes are checked headless.
+
 ### Broker item placement
 
 Broker purchases and cancellations require enough free bag cells for the

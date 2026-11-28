@@ -12,6 +12,10 @@ from darkblood.games.network.messages import (
 )
 
 
+def _equipment_fields(record):
+    return {key: record[key] for key in ('durability', 'upgrade', 'quality') if key in record}
+
+
 @dataclass
 class StallItemData:
     """Stall item offered for sale by a player."""
@@ -22,7 +26,8 @@ class StallItemData:
     raw_dict: dict
 
     def to_wire(self) -> 'StallItem':
-        wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count)
+        wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
+                         **_equipment_fields(self.raw_dict))
         return StallItem(item=wire_item, price=self.price)
 
 
@@ -247,7 +252,8 @@ class BrokerListing:
     raw_dict: dict
 
     def to_wire(self) -> 'BrokerProduct':
-        wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count)
+        wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
+                         **_equipment_fields(self.raw_dict))
         return BrokerProduct(
             item=wire_item,
             price=self.price,
@@ -329,8 +335,7 @@ class BrokerManager:
     @staticmethod
     def _restore_listing_items(char: dict, listing: BrokerListing, count: int) -> list:
         items = add_reward_items(char, [(listing.code, count)])
-        attributes = {key: listing.raw_dict[key] for key in ('durability', 'upgrade', 'quality')
-                      if key in listing.raw_dict}
+        attributes = _equipment_fields(listing.raw_dict)
         for item in items:
             item.update(attributes)
         return items
