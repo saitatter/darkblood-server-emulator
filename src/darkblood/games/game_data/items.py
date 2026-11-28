@@ -591,3 +591,32 @@ def pet_max_level() -> int:
     """Highest pet level in DictPet:LoadPetStat (80); 80 when the table is missing."""
     table = pet_level_exp()
     return max(table) if table else 80
+
+
+DYE_KINDS = {0: 'weapon', 1: 'avatar', 2: 'hair', 3: 'skin', 4: 'mount', 5: 'pet'}  # dye item Type
+DYE_REMOVAL_PATTERN = 4  # ColorPattern of the "... Dye Removal" items
+
+
+@lru_cache(maxsize=None)
+def dye_items():
+    """{ItemID: {'kind', 'pattern'}} for dye items (ColorPattern in item_cash/item_disposable.lua).
+
+    Type picks what the dye colours (DYE_KINDS); ColorPattern 4 marks the removal
+    items (Item_IdyeW1Cash23 "Weapon Dye Removal", ...), 0..3 the colour patterns.
+    """
+    json_path = bundled_asset('dye_items.json', _env_override('item_cash.lua'))
+    if json_path:
+        return json.loads(json_path.read_text(encoding='utf-8'))
+    out = {}
+    for name in ('item_cash.lua', 'item_disposable.lua'):
+        path = data_root() / name
+        if not path.is_file():
+            continue
+        for entry in _top_entries(path.read_text(encoding='utf-8', errors='replace')):
+            iid = re.search(r'ItemID = "([^"]+)"', entry)
+            pattern = re.search(r'\bColorPattern = (\d+)', entry)
+            kind = re.search(r'\n\s*Type = (\d+)', entry)
+            if iid and pattern and kind:
+                out[iid.group(1)] = {'kind': DYE_KINDS.get(int(kind.group(1)), kind.group(1)),
+                                     'pattern': int(pattern.group(1))}
+    return out

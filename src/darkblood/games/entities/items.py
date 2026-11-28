@@ -35,8 +35,12 @@ class ItemDye(WireMessage):
 
 
 def item_dye_blocks(dyes) -> list:
-    """Stored dyes ({position: [part, option, color]}) -> the +0x0C array; [] keeps the defaults."""
-    if not dyes:
+    """Stored dyes ({position: [part, option, color]}) -> the +0x0C array.
+
+    None (never dyed) sends an empty array; a dict, even an empty one after a
+    Dye Removal, sends both blocks so removed colours go back to 0xFF defaults.
+    """
+    if dyes is None:
         return []
     return [ItemDye(*(dyes.get(str(pos)) or dyes.get(pos) or NO_DYE)) for pos in range(ITEM_DYE_POSITIONS)]
 

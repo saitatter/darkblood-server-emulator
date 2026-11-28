@@ -314,6 +314,10 @@ def export_cash_and_random_boxes():
     (ASSETS_DIR / 'cash_items.tsv').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(f"Exported {len(lines)-1} cash items to cash_items.tsv")
 
+    dyes = client_dict.dye_items()
+    (ASSETS_DIR / 'dye_items.json').write_text(json.dumps(dyes, indent=2, sort_keys=True), encoding='utf-8')
+    print(f"Exported {len(dyes)} dye items to dye_items.json")
+
     pkgs = client_dict.cash_packages()
     lines = ['group_id\titem_code\tcount']
     for gid, itms in sorted(pkgs.items()):

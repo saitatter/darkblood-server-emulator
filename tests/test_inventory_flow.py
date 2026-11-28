@@ -764,6 +764,28 @@ class SkillCostTest(ServerTestCase):
             _, ack2007 = await client.expect_event(2007)
             self.assertIn(bytes.fromhex('0100ffffffff661123ff'), ack2007)
 
+            # Weapon Dye Removal (IdyeW1Cash23, ColorPattern 4) clears both blocks whatever
+            # colour the page sends; the item goes back with 0xFF default blocks.
+            char['items'].append(dict(code='IdyeW1Cash23', uid=57, container=3, slot=17))
+            client.send_event(2210, bytes.fromhex('39000000000000002b00000000000000'
+                                                  '0100ffffffffffffffff00'))
+            _, ack2211 = await client.expect_event(2211)
+            self.assertEqual(struct.unpack_from('<i', ack2211)[0], 0)
+            self.assertEqual(weapon['dyes'], {})
+            cleared = Item(owner=-1, **weapon).encode()
+            self.assertEqual(cleared[:21], bytes.fromhex('82' + 'ff' * 20))
+            self.assertIn(cleared, ack2211)
+            self.assertFalse(any(i['uid'] == 57 for i in char['items']))
+
+            # A [Gift] hair dye removal (not a cash item) clears the stored hair dye.
+            char['hair_dye'] = [0, -1, 0xFF112233]
+            char['items'].append(dict(code='Idye50H1S43', uid=58, container=3, slot=17))
+            client.send_event(2210, bytes.fromhex('3a00000000000000ffffffffffffffff'
+                                                  '0000ffffffffffffffff00'))
+            _, ack2211 = await client.expect_event(2211)
+            self.assertEqual(struct.unpack_from('<i', ack2211)[0], 0)
+            self.assertIsNone(char['hair_dye'])
+
         self.run_async(self.with_server(scenario))
 
     def test_extended_inventory_opcodes_and_recovered_fields(self):

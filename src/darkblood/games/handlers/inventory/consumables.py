@@ -245,11 +245,18 @@ class ConsumableHandlersMixin:
         else:
             dye_item['count'] = count
             update = Item(owner=UPDATE_OWNER, **dye_item)
-        stain = client_dict.cash_items().get(dye_item.get('code', ''), {}).get('type')
-        slot = {2: 'hair_dye', 3: 'skin_dye'}.get(stain)
+        dye_info = client_dict.dye_items().get(dye_item.get('code', ''), {})
+        removal = dye_info.get('pattern') == client_dict.DYE_REMOVAL_PATTERN
+        slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
         items_update = [update]
         if slot and req.target_uid == -1:
-            char[slot] = [req.dye.part, req.dye.option, req.dye.color]
+            char[slot] = None if removal else [req.dye.part, req.dye.option, req.dye.color]
+        elif req.target_uid != -1 and removal:
+            # Dye Removal (ColorPattern 4) clears both colour blocks of the target.
+            target = next((i for i in items if i.get('uid') == req.target_uid), None)
+            if target is not None:
+                target['dyes'] = {}
+                items_update.append(Item(owner=UPDATE_OWNER, **target))
         elif req.target_uid != -1:
             # Item dye: 0x00515B40 copies the dye onto the character only for hair (2) and
             # skin (3); an item takes its colour from the record in the 2211 item vector,
