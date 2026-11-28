@@ -262,6 +262,17 @@ class MailFlowTest(ServerTestCase):
             _, ack_poor = await client.expect_event(2222)
             self.assertEqual(struct.unpack_from('<i', ack_poor, 0)[0], 1)
 
+            # If the compose window still lists an item that left the bag,
+            # the message and its remaining valid attachments stay unsent.
+            stale_send = PostSendReq(recipient='Peasant', title='Stale draft',
+                                     items=[2001, 2004], gold=20000)
+            client.send_event(2221, stale_send.encode())
+            _, rejected = await client.expect_event(2222)
+            self.assertEqual(struct.unpack('<i', rejected), (63,))
+            self.assertEqual(tycoon['gold'], 100000)
+            self.assertEqual([item['uid'] for item in tycoon['items']], [2001, 2002, 2003])
+            self.assertFalse(GameSession.store().get_mail_inbox(peasant_id))
+
             # Success: Send multiple items (2 items attached) + 20,000 gold
             multi_send = PostSendReq(
                 recipient='Peasant',

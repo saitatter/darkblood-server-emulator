@@ -1069,6 +1069,10 @@ upgrade level and quality.
   - `i16 daily_send_count`: sender's mails sent today
   - `i16 max_daily_send_count`: daily limit (default 30)
 
+If an attachment is no longer present when mail is sent, 2222 reports
+the missing item before committing any of the attachments or AR. This is
+covered headless with a stale draft containing a second, valid attachment.
+
 ### Post Read Request & Ack (2223 → 2224)
 - **Request 2223 (`0x007963C0`)**: `i64 mail_uid`.
 - **Ack 2224 (`0x0075A660`)**: `i32 result, i64 mail_uid`. Marks mail as read in database.
