@@ -443,7 +443,7 @@ class PetCoreHandlersMixin:
         summoned = next((p for p in pets if p.get('uid') == char.get('summoned_pet')), None)
         if summoned is not None:
             return summoned
-        return next((p for p in pets if p.get('slot', -1) == -1), pets[0] if pets else None)
+        return next((p for p in pets if p.get('slot', -1) == -1), None)
 
     async def _feed_pet(self, correlation, item_uid, special, ack_cls):
         """Eat one pet feed: add its AdjValue energy up to Max and consume the item.
