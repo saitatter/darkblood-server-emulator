@@ -969,6 +969,12 @@ level with the equipped owner cleared. Releasing a card removes only that
 card from its owner's character deck. The card stays in the account collection,
 and the reply lists the requesting character's current deck.
 
+### Broker price lookup
+
+Opcode 2272 queries broker prices by item hash. Listing prices are indexed
+by the same hash, allowing crafted and dropped equipment outside the NPC
+store catalog to return populated price estimates (headless).
+
 ### Broker item placement
 
 Broker purchases and cancellations require enough free bag cells for the

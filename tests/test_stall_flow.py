@@ -302,7 +302,8 @@ class StallFlowTest(ServerTestCase):
             price_req = BrokerPriceReq(item_id=jhash('Wlsww0001')).encode()
             client.send_event(2272, price_req)
             _, ack2273 = await client.expect_event(2273)
-            self.assertEqual(struct.unpack_from('<i', ack2273, 0)[0], 0)
+            self.assertEqual(BrokerPriceAck.decode(ack2273),
+                             BrokerPriceAck(result=0, avg_price=12000, min_price=12000))
 
             # 5. A full inventory postpones both purchases and returns.
             from darkblood.player_management.characters import add_reward_items, free_cells
