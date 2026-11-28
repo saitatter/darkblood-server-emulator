@@ -132,6 +132,21 @@ class QuestFlowTest(ServerTestCase):
             await client.expect_event(2007)
             client.send_event(2073, req, compressed=True)
             await client.expect_event(2074)
+            from darkblood.games.network import results
+            from darkblood.player_management.characters import add_reward_items, free_cells
+
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            fillers = add_reward_items(char, [('Ibaga0004', 1)] * len(free_cells(char)))
+            self.assertFalse(free_cells(char))
+            client.send_event(2076, req, compressed=True)
+            _, refused = await client.expect_event(2077)
+            self.assertEqual(struct.unpack_from('<I', refused)[0], results.INVEN_FULL)
+            self.assertIn(str(quest), char['quests_active'])
+            self.assertEqual((char.get('gold', 0), char.get('exp', 0), char['level']), (0, 0, 1))
+            self.assertNotIn(quest, char.get('quests_done', []))
+
+            for filler in fillers:
+                char['items'].remove(filler)
             client.send_event(2076, req, compressed=True)
             _, level_up = await client.expect_event(5087)
             _, exp = await client.expect_event(5086)

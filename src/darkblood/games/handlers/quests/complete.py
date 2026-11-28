@@ -6,6 +6,7 @@ from darkblood.games.game_data.client_dict import char_level_stat, quest_rewards
 from darkblood.games.handlers.commerce.stores import add_roulette_points, contribute_roulette_jackpot
 from darkblood.games.handlers.quests.objectives import take_quest_items
 from darkblood.games.handlers.quests.wire import parse_quest_complete_body
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     ChangeExpNot,
     MarkItemActiveNot,
@@ -14,7 +15,7 @@ from darkblood.games.network.messages import (
     RoulettePointInsertNot,
 )
 from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not
-from darkblood.player_management.characters import add_reward_items, gold_of
+from darkblood.player_management.characters import add_reward_items, free_cells, gold_of, slots_needed
 
 
 class QuestCompleteHandlers:
@@ -71,6 +72,15 @@ class QuestCompleteHandlers:
         already = quest_id in char.get('quests_done', [])
         if already:
             exp = gold = gp = 0
+        inventory = None
+        if char and not already:
+            inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+            take_quest_items(inventory, quest_id)
+            if slots_needed(items, inventory) > len(free_cells(inventory)):
+                await self.reply(QuestCompleteAck(result=results.INVEN_FULL, quest_id=quest_id,
+                                                  total=gold_of(char)), correlation,
+                                 note=f'quest complete refused ({quest_id:08x}, bags full)')
+                return
         total = gold_of(char) + gold
         if char:
             char.setdefault('quests_active', {}).pop(str(quest_id), None)
@@ -78,11 +88,11 @@ class QuestCompleteHandlers:
             if quest_id not in done:
                 done.append(quest_id)
             char['gold'] = total
-            await self.grant_exp(char, exp)
             reward_items = []
-            if not already:
-                take_quest_items(char, quest_id)
+            if inventory is not None:
+                char['items'] = inventory['items']
                 reward_items = add_reward_items(char, items)
+            await self.grant_exp(char, exp)
             self.save_char()
         else:
             reward_items = []
