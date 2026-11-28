@@ -441,6 +441,13 @@ party members in random looting mode. Stack merging is covered headless.
 - 2286 not (`0x007983B0`): `u32 result, u16 -> player +0x7C` (owned coins; a gain shows UI_2653).
 - 2007 details `+0x59`/`+0x5B` initialise player `+0x7C`/`+0x7E` (`0x0095A150`).
 
+### Inventory bulk-sale preference
+
+The client sends a bag UID and boolean in 2592 (event construction at
+`0x00550F99`). The server persists the preference and replies on 2593 with
+the bag UID and boolean read by the inventory handler at `0x00557DD0`.
+Both flag values pass headless tests.
+
 ### Item durability and reserved container 2 (2026-11-16; static)
 
 Item base field names come from `0x006741F0`: `+0` Amount, `+2` UpgStep, `+4` Quality, `+6` RCHold, `+7` Durability (f32).

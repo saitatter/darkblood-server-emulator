@@ -885,6 +885,29 @@ class SkillCostTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_sell_flag_change_acknowledges_each_setting(self):
+        from darkblood.games.network.messages import BagChangeSellEnableAck
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('BagSaleFlag'))
+            _, created = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', created, 10)[0]
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            await client.expect_event(2007)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            bag_id = next(bag['bag_id'] for bag in char['bags'] if bag['bag_id'] > 2)
+            for correlation, enabled in ((91, True), (92, False)):
+                client.send_event(2592, struct.pack('<iq?', 0x7fffffff, bag_id, enabled),
+                                  correlation=correlation)
+                received, raw = await client.expect_event(2593)
+                self.assertEqual(received, correlation)
+                ack = BagChangeSellEnableAck.decode(raw)
+                self.assertEqual((ack.result, ack.bag_uid, ack.enabled), (0, bag_id, enabled))
+                self.assertIs(char['bag_sell_enabled'][str(bag_id)], enabled)
+
+        self.run_async(self.with_server(scenario))
+
     def test_sell_item_populates_repurchase_item_and_zero_count_tombstone(self):
         """2069 -> 2070 clears bag slot with empty cell, sets repurchase_price, and 2071 -> 2072 charges AR."""
         from darkblood.games.entities.items import Item, UPDATE_OWNER
