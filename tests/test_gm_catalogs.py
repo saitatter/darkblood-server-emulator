@@ -9,7 +9,9 @@ if str(ROOT / 'tools' / 'launcher') not in sys.path:
     sys.path.insert(0, str(ROOT / 'tools' / 'launcher'))
 
 from launcher_app.gm_catalogs import (  # noqa: E402
+    PARAM_HINTS,
     catalog_categories,
+    clamp_param_value,
     load_catalog,
     load_gm_pins,
     lookup_entry,
@@ -96,6 +98,44 @@ class GmCatalogsTest(unittest.TestCase):
         self.assertEqual(enum_specs[1].name, 'level')
 
         self.assertEqual(parse_command_params('—'), [])
+
+    def test_param_hints_bound_and_clamp_known_arguments(self):
+        satiety, cash = parse_command_params('<satiety> [cash_flag]', 'petsatiety')
+        self.assertEqual((satiety.hint.kind, satiety.hint.min, satiety.hint.max), ('int', 0, 150))
+        self.assertEqual(cash.hint.kind, 'bool')
+        self.assertTrue(satiety.hint.desc and cash.hint.desc)
+        self.assertEqual([clamp_param_value(satiety.hint, v) for v in ('500', '-3', '42', '7.9')],
+                         ['150', '0', '42', '7'])
+        self.assertEqual([clamp_param_value(cash.hint, v) for v in ('0', '1', '5', 'off')], ['0', '1', '1', '0'])
+        self.assertEqual(clamp_param_value(satiety.hint, 'abc'), 'abc')  # left as typed
+        self.assertEqual(clamp_param_value(satiety.hint, ''), '')
+
+        (critical,) = parse_command_params('<0..100>', 'critical')
+        self.assertEqual((critical.hint.min, critical.hint.max, critical.hint.range_label()), (0, 100, '0–100'))
+        (level,) = parse_command_params('<level>', 'lv')
+        self.assertEqual(clamp_param_value(level.hint, '99'), '60')
+        # The same argument name has no range on a command without a known one.
+        (gold,) = parse_command_params('<amount>', 'ar')
+        self.assertEqual(clamp_param_value(gold.hint, '-500'), '-500')
+        (speed,) = parse_command_params('<rate>', 'speed')
+        self.assertEqual(clamp_param_value(speed.hint, '1.5'), '1.5')
+        _, count, _ = parse_command_params('<item_id>,<count=1>,[minutes]', 'itemcall')
+        self.assertEqual(clamp_param_value(count.hint, '0'), '1')
+
+    def test_param_hints_match_documented_arguments(self):
+        from launcher_app.gm_catalogs import ROOT as LAUNCHER_ROOT
+        doc = (LAUNCHER_ROOT / 'docs' / 'GM_COMMANDS.md').read_text(encoding='utf-8')
+        rows = {}
+        for line in doc.splitlines():
+            cells = [c.strip() for c in line.split(' | ')]
+            if line.startswith('| `') and len(cells) >= 3:
+                rows[cells[0].strip('| `')] = cells[2].replace('`', '').replace('\|', '|')
+        for command, name in PARAM_HINTS:
+            if command == 'dualskill':
+                continue  # launcher-only entry (client_ops.parse_gm_commands_doc), not in the doc table
+            self.assertIn(command, rows, command)
+            names = [s.name.lower() for s in parse_command_params(rows[command], command)]
+            self.assertIn(name, names, f'{command}: {name} not in {names}')
 
     def test_gm_pins_roundtrip_and_suggested_label(self):
         self.assertEqual(suggest_pin_label('itemcall IbagU160 1'), "Santa's Starlight Bag")
