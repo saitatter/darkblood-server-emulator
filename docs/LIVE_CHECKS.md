@@ -54,6 +54,10 @@ the client if it sends 5045 for a guest outside the normal host-led return.
 | O7 | Town revive / layer / floor gold / relay leave notices | As listed in `docs/STATUS.md` (multiplayer section). | — |
 | O8 | Commerce and post (P7) | Trade, mail, stalls, broker, depot flows work end to end. | — |
 
+Expired broker listings disappear from the public results and cannot be
+purchased. The seller's list still allows retrieving an expired item
+(headless). Verify the game's retrieval controls in the client.
+
 ## Wire fixes and newly filled fields (2026-11-26)
 
 | # | Check | Expected |
