@@ -1,4 +1,6 @@
 """Quest log changes: give up (2078), fail (2080), discard (2090), tracker checkbox (2098) and quest tag (2126)."""
+from __future__ import annotations
+
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network.messages import (
     GetQuestTagAck,

@@ -1,4 +1,6 @@
 """Class-promotion trial quests: temporary skills on start, removal on give-up, class switch on completion."""
+from __future__ import annotations
+
 from darkblood.games.game_data.client_dict import quest_promotion_class, quest_temp_skill_index
 from darkblood.games.handlers.quests.wire import to_i32
 from darkblood.games.handlers.skills import LIFE_SKILL_TO_PROFICIENCY, learned_skill_map
