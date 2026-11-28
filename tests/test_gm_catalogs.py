@@ -171,6 +171,19 @@ class GmCatalogsTest(unittest.TestCase):
                 {'label': 'Starter kit', 'commands': ['itemcall IRanCashEtc260 10', 'ar 500000']},
             ])
 
+    def test_failed_gm_pin_save_preserves_existing_macros(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'gm_pins.json'
+            existing = [{'label': 'Existing', 'commands': ['ar 50']}]
+            save_gm_pins(existing, path)
+            with patch.object(Path, 'replace', side_effect=OSError('file locked')):
+                with self.assertRaises(OSError):
+                    save_gm_pins([{'label': 'New', 'commands': ['ar 20']}], path)
+            self.assertEqual(load_gm_pins(path), existing)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
     def test_move_item_reorders_and_clamps(self):
         items = ['a', 'b', 'c']
         self.assertEqual(move_item(items, 0, 1), 1)

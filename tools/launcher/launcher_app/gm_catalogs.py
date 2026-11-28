@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+import tempfile
 from typing import Dict, List, Optional, Tuple
 
 from launcher_app.theme import ROOT
@@ -588,7 +589,10 @@ def save_gm_pins(pins: List[Dict[str, object]], path: Path = GM_PINS_PATH) -> No
     """Persist pinned GM macros to data/gm_pins.json (pins without commands are dropped)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     clean = [p for p in (normalize_gm_pin(x) for x in pins) if p]
-    path.write_text(json.dumps(clean, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+        temporary = Path(staging) / path.name
+        temporary.write_text(json.dumps(clean, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        temporary.replace(path)
 
 
 def move_item(items: list, index: int, delta: int) -> int:
