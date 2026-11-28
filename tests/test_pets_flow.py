@@ -210,6 +210,12 @@ class PetsFlowTest(ServerTestCase):
             self.assertEqual(char['pets'][0]['uid'], 10)
             self.assertEqual(char['pets'][0]['code'], 'PetCall001')
 
+            # A retry from the hatch window must not create a second pet.
+            client.send_event(2464, PetCreateReq(pet_uid=10).encode())
+            _, retry = await client.expect_event(2465)
+            self.assertEqual(struct.unpack('<I', retry), (63,))
+            self.assertEqual(len(char['pets']), 1)
+
             # 6. Pet Lifecycle: Summon pet (2468 -> 2469)
             client.send_event(2468, PetSummonReq().encode())
             _, ack2469 = await client.expect_event(2469)

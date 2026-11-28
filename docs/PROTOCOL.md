@@ -994,6 +994,12 @@ The client restores a selected pet feed by finding its UID in the active bag
 is moved to the depot. Returning the stack to an inventory bag makes it
 available again. The headless energy test covers both transitions.
 
+### Pet hatching
+
+Hatching (2464) consumes one carried pet egg. If the egg was already used
+or is unavailable, 2465 carries a missing-item result and leaves the pet
+roster unchanged. The headless flow checks both hatching and retry.
+
 ### Monster Card deck release
 
 The Monster Card deck release reply (`2614`) includes the stored card ID and
