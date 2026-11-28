@@ -116,8 +116,10 @@ class PartyHandlers:
                 target_id = target.get('id', 0)
 
         room = self.session.dungeon.room
-        pending = room.join_requests.pop(target_id, None) if room is not None else None
-        if pending is not None and room.host is self.session:
+        pending = None
+        if room is not None and room.host is self.session:
+            pending = room.join_requests.pop(target_id, None)
+        if pending is not None:
             # Host accepted a 5047 join request (OnBtn_Party_Accept on the host
             # calls AcceptJoinRoomREQ = 5049): the requester joins at once and gets
             # 5004 for its pending 5047. Do not send 5050 on success: handler

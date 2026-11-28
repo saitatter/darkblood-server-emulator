@@ -350,6 +350,10 @@ dialog remains to be verified.
   Successful room entry still needs the meanings of the nested member fields, room
   membership, and relay routing.
 
+A normal invite from a room member leaves a pending join request available
+for the host. The host's later 5049 acceptance still completes the original
+5047 request (headless).
+
 ### Dungeon room host handover (2026-11-26, static analysis + headless)
 
 - `JAppPageGameRoom::ChangeHostREQ` (`0x0058D4C0`) sends `5021` only while
