@@ -186,6 +186,7 @@
   - Reorganized `docs/GM_COMMANDS.md` with parameters, examples, GM shortcuts, and generated ID catalogs under `docs/gm_ids/` (`tools/codegen/gen_gm_reference.py`).
 - **Standalone PyInstaller launcher release (`DarkBloodLauncher.exe`)**:
   - Removed legacy `.bat` wrappers; `tools/launcher/launcher.py` supports `--server`, `--check`, and `DARKBLOOD_WINDOW_RECT` 2×2 tiling for 1–4 clients; `tools/launcher/updater.py` supports Windows locked-exe self-update; `tools/launcher/build_release.py` and `.github/workflows/release.yml` build the standalone ZIP.
+- **Party dungeon starts (headless)**: The 5013 handler rejects starts from party guests and repeats from the host while the run is unfinished. Repeats preserve the current run's combat state and entry costs. The two-client test also covers starting the next run after a result. The live party checks remain in `docs/LIVE_CHECKS.md`.
 - **Starter armor preview after creation (`2013 -> 2009`, live-verified)**:
   - Sending `2009` roster after successful `2013` displays starter armor immediately in the lobby.
 - **Dungeon rank calculation (`5017/5018`), card rewards (`5090/5091`), & class promotion (`2283`)**:
