@@ -1012,7 +1012,7 @@ upgrade level and quality.
   - `bool is_cod`: COD flag
 - **Ack 2222 (`0x00795F40`)**:
   - `i32 result` (0 = success, 0xCE = recipient not found / offline, 1 = insufficient funds)
-  - `tag 0x10 vector<Item>`: updated inventory item states
+  - `tag 0x10 vector<Item>`: updated inventory item states. Successful sends return an empty-cell record for each attached item so the sender's bag can clear both the icon and its slot.
   - `i64 remain_gold`: updated sender gold balance
   - `i16 daily_send_count`: sender's mails sent today
   - `i16 max_daily_send_count`: daily limit (default 30)
