@@ -423,6 +423,22 @@ class GmFlowTest(ServerTestCase):
             _, ack = await client.expect_event(2487)
             self.assertNotEqual(struct.unpack_from('<I', ack)[0], 0)
 
+            # petsatiety stores satiety and the cash-food flag on the active pet
+            c = char()
+            c['pets'] = [{'uid': 9001, 'slot': -1, 'satiety': 100, 'is_cash_food': False}]
+            store.save()
+            client.send_event(2488, messages.CheatPetSatietyReq(satiety=40, is_cash_food=True).encode())
+            _, ack = await client.expect_event(2489)
+            self.assertEqual(messages.CheatPetSatietyAck.decode(ack).satiety, 40)
+            pet = char()['pets'][0]
+            self.assertEqual((pet['satiety'], pet['is_cash_food']), (40, True))
+            client.send_event(2488, messages.CheatPetSatietyReq(satiety=500, is_cash_food=False).encode())
+            await client.expect_event(2489)
+            pet = char()['pets'][0]
+            self.assertEqual((pet['satiety'], pet['is_cash_food']), (100, False))
+            char()['pets'] = []
+            store.save()
+
             # forceupgrade on a worn item -> 2415 with the item
             worn = next(i for i in char()['items'] if i.get('container') == 1)
             client.send_event(2414, messages.CheatForceItemUpgradeReq(item_uid=worn['uid'], level=9).encode())

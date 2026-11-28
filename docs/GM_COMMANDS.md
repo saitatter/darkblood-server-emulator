@@ -178,7 +178,7 @@ Active whenever GM Mode (`nAuthLevel >= 1`) is enabled:
 | :--- | :--- | :--- | :--- |
 | `riding` | Test mount / dismount | `<mount_id \| off>` | `%riding ridecall10` / `%riding off` — [Mount IDs](gm_ids/mounts_and_pets.md) |
 | `petlv` | Change active pet level | `<level>` | `%petlv 20` |
-| `petsatiety` | Change active pet energy/satiety | `<satiety> [cash_flag]` | `%petsatiety 100 0` |
+| `petsatiety` | Set active pet energy/satiety (0–100) and the cash-food flag (`1` = premium food, doubles pet EXP); saved on the pet | `<satiety> [cash_flag]` | `%petsatiety 100 0` |
 | `petevolution` | Evolve active pet | `<evolution_idx> [skill_idx]` | `%petevolution 1 0` — [Skill IDs](gm_ids/skills.md) |
 | `createguild` | Create a guild | `<guild_name>` | `%createguild MyGuild` |
 | `guildlv` | Change guild level | `<1..7>` | `%guildlv 7` |
