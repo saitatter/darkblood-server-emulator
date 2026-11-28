@@ -923,6 +923,24 @@ class SkillCostTest(ServerTestCase):
                 self.assertEqual(restored.get(field), weapon[field], field)
             self.assertIn(Item(owner=UPDATE_OWNER, **restored).encode(), buyback)
 
+            # The last remaining stack can absorb the buyback with every bag cell occupied.
+            sold_uid = char['items'][0]['uid']
+            client.send_event(2069, SellItemReq(npc_id=1, item_uid=sold_uid, count=1).encode())
+            _, last_sale = await client.expect_event(2070)
+            self.assertEqual(struct.unpack_from('<i', last_sale)[0], 0)
+            from darkblood.player_management.characters import free_cells, next_item_uid
+            for container, slot in free_cells(char):
+                code = 'Ihppa0000' if slot == 0 else 'IMnr20N'
+                char['items'].append(dict(code=code, uid=next_item_uid(char), container=container, slot=slot))
+            stack = next(item for item in char['items'] if item['code'] == 'Ihppa0000')
+            before_ar = char['gold']
+            before_items = len(char['items'])
+            client.send_event(2071, RepurchaseItemReq(item_uid=sold_uid).encode())
+            _, stacked_buyback = await client.expect_event(2072)
+            self.assertEqual(struct.unpack_from('<i', stacked_buyback)[0], 0)
+            self.assertEqual((stack['count'], len(char['items']), char['gold']),
+                             (2, before_items, before_ar - sell_price))
+
         self.run_async(self.with_server(scenario))
 
     def test_repurchase_list_stays_with_the_selected_character(self):
