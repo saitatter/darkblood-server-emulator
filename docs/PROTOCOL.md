@@ -1042,6 +1042,10 @@ upgrade level and quality.
   - `tag 0x10 vector<Item>`: claimed items added into player inventory bags. The item owner is set on the wire and omitted from the saved inventory record.
   Transfers attachments atomically, clears `gold = 0, items = [], has_item = 0` on the mail record.
 
+For the AR-only claim (2248), SQLite commits the recipient's balance and
+the inbox attachment in the same transaction. A failed balance write leaves
+the attachment available for retry (headless).
+
 ### Post Return & Delete (2234 → 2235, 2236 → 2237)
 - **Return 2234 / 2235 (`0x00771470`)**: `i64 mail_id` -> `i32 result, tag 0x10 vector<i64> returned_mail_uids`. Swaps recipient and sender, sets `post_type = 2`.
 - **Delete 2236 / 2237 (`0x007715F0`)**: `tag 0x10 vector<i64>` -> `i32 result, tag 0x10 vector<i64> deleted_mail_uids`. Marks mails as deleted.
