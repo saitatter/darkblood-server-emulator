@@ -248,6 +248,12 @@ notices on the game connection do not make the other player appear.
 
 Open: inventory shows "Ar : 0" although 2007 details `+0x45` carries the gold; drag-unequip to an empty cell looked wrong live (2036 acked, then a 2042 re-equipped); dungeon gate list content (2010/5043) still to inspect with the player; learning skills does not charge SP/AR.
 
+### Item sale and quickslots (headless)
+
+Selling the last unit of an item through an NPC removes bindings to that
+item UID. The server sends a 2045 clear and a 2037 refresh after the sale
+reply. Partial sales and code-based stack bindings keep their hotbar slots.
+
 ## Default equipment slots — saita machine, 2026-11-16 ~22:30 (static + headless; live retest pending)
 
 Report: the new Warrior looked wrong, and the tutorial sword did not show. `ensure_inventory` stored the default items in slots 0..7 in list order.

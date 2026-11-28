@@ -896,6 +896,13 @@ class SkillCostTest(ServerTestCase):
             session.GameSession.store().save_char('OfflinePlayer', char_id)
             sell_price = item_field('Ihppa0000', 'SellPrice', 0)
 
+            from darkblood.games.network.messages import AssignQuickslotAck, AssignQuickslotReq
+
+            client.send_event(2044, AssignQuickslotReq(slot_type=0, slot_num=0, ref_id=0, ref_uid=77).encode())
+            await client.expect_event(2045)
+            client.send_event(2044, AssignQuickslotReq(slot_type=0, slot_num=1, ref_id=123, ref_uid=-1).encode())
+            await client.expect_event(2045)
+
             # Partial sell (1 of 2) -> reduced count in items, repurchase_price == sell_price
             client.send_event(2069, SellItemReq(npc_id=1, item_uid=77, count=1).encode())
             _, body1 = await client.expect_event(2070)
@@ -903,6 +910,7 @@ class SkillCostTest(ServerTestCase):
             self.assertEqual(char['gold'], 100 + sell_price)
             self.assertEqual(char['items'][0]['count'], 1)
 
+            self.assertIn('0:0', char['quickslots'])
             # Final sell (last 1 -> empty cell clears bag slot, repurchase_price == sell_price)
             client.send_event(2069, SellItemReq(npc_id=1, item_uid=77, count=1).encode())
             _, body2 = await client.expect_event(2070)
@@ -912,6 +920,11 @@ class SkillCostTest(ServerTestCase):
             # Verify empty cell (uid -1, code -1) is encoded in items[0] and repurchase_price is non-zero
             empty_cell = Item(code='', uid=-1, owner=UPDATE_OWNER, container=3, slot=0, count=0).encode()
             self.assertIn(empty_cell, body2)
+            _, clear = await client.expect_event(2045)
+            self.assertEqual(AssignQuickslotAck.decode(clear),
+                             AssignQuickslotAck(slot_type=0, slot_num=0, ref_id=-1, ref_uid=-1))
+            await client.expect_event(2037)
+            self.assertEqual(set(char['quickslots']), {'0:1'})
 
             # Reopening the shop lists both sales in 2066 vecRePur (RepurchaseItem 0x00A1ECA0):
             # the last field is a two-entry vector (tag 0x10, count 2).
