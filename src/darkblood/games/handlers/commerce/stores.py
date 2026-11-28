@@ -272,12 +272,13 @@ class StoreHandlers:
             await self.reply(RepurchaseItemAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'repurchase fail (need {price} AR, have {char_gold})')
             return
-        if free_bag_slots(char) < 1:
+        rewards = [(sold_record['code'], sold_record.get('count', 1))]
+        if free_bag_slots(char) == 0 and slots_needed(rewards, char):
             await self.reply(RepurchaseItemAck(result=results.INVEN_FULL), correlation,
                              note='repurchase fail (inventory full)')
             return
 
-        added = add_reward_items(char, [(sold_record['code'], sold_record.get('count', 1))])
+        added = add_reward_items(char, rewards)
         if not added:
             await self.reply(RepurchaseItemAck(result=results.INVEN_FULL), correlation,
                              note='repurchase fail (placement failed)')
