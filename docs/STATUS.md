@@ -498,6 +498,10 @@ in depot storage stays in the depot after turn-in.
 
 ### Headless tests (no game window)
 
+The inventory flow uses a character UID distinct from its bag ID for depot
+drag tests. That keeps the character-UID destination unambiguous when running
+the inventory module alone, where a character can be allocated UID 3.
+
 ```powershell
 python -m unittest discover -s tests -v          # server end-to-end, ~1 s
 python tools\automation\headless_client.py --port 9400 --select 1   # against a running server
