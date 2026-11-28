@@ -96,6 +96,12 @@ The server requires a pending invitation for `2102` and `5054` and consumes it
 on acceptance. Host and party IDs resolve through separate lookups. Valid joins,
 missing invitations, and repeated acceptance are covered headlessly.
 
+### Arena host handover (headless)
+
+The arena host can transfer ownership to a current room member with
+5168. The server updates the room list and sends 5169 to the room.
+A two-client test checks refusal for a guest and the successful handover.
+
 ## Opcode ownership and town presence — 2026-11-20
 
 The startup registry rejects duplicate opcode registrations and calls domain
