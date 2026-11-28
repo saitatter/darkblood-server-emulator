@@ -116,6 +116,13 @@ An isolated two-peer relay benchmark measured a 0.43 ms worst-run p95
 with capture enabled. The town client emits revisions about every 215 ms.
 See `docs/ARCHITECTURE.md` for the benchmark limits and refactor priorities.
 
+### Arena room transitions (headless)
+
+Creating another arena room, joining a different one, or selecting a
+different character releases the previous arena membership. The arena closes
+empty rooms and transfers host ownership when players remain. Headless room
+coverage verifies that repeated creation and switching leave no empty rooms.
+
 ## Town update cadence, player labels, and cash shop — 2026-11-20
 
 Town position revisions arrived around every 2.1 seconds before the shim
