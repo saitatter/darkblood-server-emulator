@@ -427,6 +427,10 @@ The dumps and generated output remain under ignored `research/`.
    - +0x29 (b29): cell capacity (0x005509F0: BagSize = 5 for Ibaga0004). Setting 0 displayed zero cells.
    - +0x2A (w2a): UI bag slot index (0..4). UI slot 0 is 0.
 
+The server checks pickup capacity against each recipient's existing stacks.
+A full bag can accept a compatible drop, including when choosing between
+party members in random looting mode. Stack merging is covered headless.
+
 ### Death, revive and rebirth coins (2026-11-16; static + headless)
 
 - 5093 request (`0x0078EDF0`, no prefix): `u64 own_uid, bool bDie, u32, u32, u32`.

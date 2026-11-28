@@ -410,12 +410,11 @@ class DungeonRewardsHandlers:
         await self.send_to(others, event(5114, seen), 'AR picked by %s' % char.get('name'))
 
     async def _pickup_item_drop(self, drop_uid, code, drops, run, is_random, char):
-        needed = slots_needed([(code, 1)])
+        reward = [(code, 1)]
         if is_random:
-            # Random looting: choose randomly among members who have free bag space,
-            # so one member's full bag does not block the whole party from looting.
+            # A player can accept the drop in a free cell or an existing stack.
             eligible = [(m, c) for m, c in run
-                        if free_bag_slots(c) is None or free_bag_slots(c) >= needed]
+                        if free_bag_slots(c) is None or slots_needed(reward, c) <= free_bag_slots(c)]
             if not eligible:
                 await self.send_msg(
                     PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
@@ -426,7 +425,7 @@ class DungeonRewardsHandlers:
         else:
             winner = self.session
             free = free_bag_slots(char)
-            if free is not None and needed > free:
+            if free is not None and slots_needed(reward, char) > free:
                 await self.send_msg(
                     PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
                     note='pick up item refused (bag full, drop %d)' % drop_uid,
@@ -434,7 +433,7 @@ class DungeonRewardsHandlers:
                 return
         others = [member for member, _ in run if member is not winner]
         del drops[drop_uid]
-        stored = add_reward_items(char, [(code, 1)])
+        stored = add_reward_items(char, reward)
         self.store().save_char(winner.account, winner.char_id)
         entry = ItemDropEntry(drop_uid=drop_uid, item_id=jhash(code))
         result = event(5068, PickUpItemResultAck(result=0, picker_uid=char['id'], drop=entry).encode())

@@ -8,6 +8,7 @@ from tests.common import ServerTestCase, create_request, lobby_flow
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 from darkblood.games.game_data import client_dict
+from darkblood.player_management.characters import free_cells, next_item_uid
 
 # Fields copied from the client's monster.lua entry 1npi01n0.
 MONSTER_LUA = '\n'.join([
@@ -54,13 +55,19 @@ class MonsterExpTest(ServerTestCase):
         self.run_async(self.with_server(scenario))
 
     def test_monster_drop_and_pick_up(self):
+        self._monster_drop_and_pick_up('Ibaga0004')
+
+    def test_monster_drop_merges_into_stack_in_full_bag(self):
+        self._monster_drop_and_pick_up('Ihppa0000', full_bag=True)
+
+    def _monster_drop_and_pick_up(self, item_code, full_bag=False):
         dict_dir = Path(os.environ['DARKBLOOD_CLIENT_DATA']) / 'lua_src' / 'data' / 'dict'
         dict_dir.mkdir(parents=True, exist_ok=True)
         (dict_dir / 'monster.lua').write_text(MONSTER_LUA, encoding='utf-8')
         # Shapes copied from itemlooting.lua; probability forced to 1.
         (dict_dir / 'itemlooting.lua').write_text('\n'.join([
             'assert(DictItemDrop:LoadLootingItem({', '  {', '    LootingID = "1N_Bag",',
-            '    OneItemID = "Ibaga0004",', '    ItemGroup = {}', '  }', '}), "DictItemDrop:LoadLootingItem")',
+            f'    OneItemID = "{item_code}",', '    ItemGroup = {}', '  }', '}), "DictItemDrop:LoadLootingItem")',
             'assert(DictItemDrop:LoadMonLooting({', '  {', '    AdjustProbByMonHP = 0,', '    DungeonID = "Act1_G1_A1",',
             '    LootingID = "1N_Bag",', '    RotateCount = 1,', '    UsuallyProb = 1', '  }',
             '}), "DictItemDrop:LoadMonLooting")', '']), encoding='utf-8')
@@ -72,11 +79,24 @@ class MonsterExpTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Looter', char_class=1))
+            name = 'StackLooter' if full_bag else 'Looter'
+            client.send_event(2012, create_request(name, char_class=1))
             _, ack2013 = await client.expect_event(2013)
             char_id = struct.unpack_from('<Q', ack2013, 10)[0]
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             await client.expect_event(2007)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            stack = None
+            if full_bag:
+                for container, slot in free_cells(char):
+                    item = dict(code=item_code if stack is None else 'IMnr20N',
+                                uid=next_item_uid(char), container=container, slot=slot)
+                    char['items'].append(item)
+                    if stack is None:
+                        stack = item
+                self.assertIsNotNone(stack)
+                self.assertFalse(free_cells(char))
+
             # Map code as in the live 5009 (falls back to the _A1 table).
             code = 'Act1_G1_A10'.encode('utf-16le')
             client.send_event(5009, struct.pack('<i', 0x7fffffff) + bytes([0x80 | len(code)]) + code + b'\x00')
@@ -87,7 +107,7 @@ class MonsterExpTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<I', drop)[0], 77)
             self.assertEqual(drop[4:6], bytes.fromhex('1081'))
             drop_uid, code_hash = struct.unpack_from('<II', drop, 6)
-            self.assertEqual(code_hash, jhash('Ibaga0004') & 0xFFFFFFFF)
+            self.assertEqual(code_hash, jhash(item_code) & 0xFFFFFFFF)
 
             client.send_event(5065, struct.pack('<iI', 0x7fffffff, drop_uid))
             _, result = await client.expect_event(5068)
@@ -95,7 +115,10 @@ class MonsterExpTest(ServerTestCase):
             _, items = await client.expect_event(2037)
             self.assertEqual(items[4:6], bytes.fromhex('1081'))
             char = session.GameSession.store().get('OfflinePlayer', char_id)
-            self.assertIn('Ibaga0004', [i['code'] for i in char['items']])
+            self.assertIn(item_code, [i['code'] for i in char['items']])
+            if full_bag:
+                self.assertEqual(stack['count'], 2)
+                self.assertFalse(free_cells(char))
 
         self.run_async(self.with_server(scenario))
 
