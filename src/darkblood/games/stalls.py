@@ -200,6 +200,12 @@ class PersonalShopManager:
             if not seller_char:
                 return False, "Seller record not found", 0, []
 
+            seller_items = seller_char.get('items', [])
+            seller_inv_item = next((item for item in seller_items if item.get('uid') == item_uid), None)
+            if (seller_inv_item is None or seller_inv_item.get('code') != stall_item.code
+                    or seller_inv_item.get('count', 1) < buy_count):
+                return False, "Insufficient seller stock", 0, []
+
             # 1. Deduct gold from buyer
             buyer_char['gold'] = buyer_gold - total_cost
 
@@ -211,14 +217,11 @@ class PersonalShopManager:
             new_buyer_items = add_reward_items(buyer_char, reward)
 
             # 4. Remove/decrement item from seller's inventory
-            seller_items = seller_char.get('items', [])
-            seller_inv_item = next((i for i in seller_items if i.get('uid') == item_uid), None)
-            if seller_inv_item:
-                curr_cnt = seller_inv_item.get('count', 1)
-                if curr_cnt <= buy_count:
-                    seller_items.remove(seller_inv_item)
-                else:
-                    seller_inv_item['count'] = curr_cnt - buy_count
+            curr_cnt = seller_inv_item.get('count', 1)
+            if curr_cnt == buy_count:
+                seller_items.remove(seller_inv_item)
+            else:
+                seller_inv_item['count'] = curr_cnt - buy_count
 
             # 5. Update stall listing
             if stall_item.count <= buy_count:

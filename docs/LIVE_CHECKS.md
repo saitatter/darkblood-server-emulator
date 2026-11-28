@@ -88,6 +88,9 @@ team (`5271`) shows the updated values.
 Fishing stops when changing or leaving a town layer. Moving while a cast is pending
 leaves the bait in the bag without a catch notification from the old layer.
 
+A stall purchase now rechecks the seller inventory before changing either
+balance. The headless stall test covers a listed stack no longer on hand.
+
 ## Basic client checklist (from ROADMAP)
 
 - [ ] Store: buying decrements gold and adds the bag icon; selling removes it.
