@@ -732,6 +732,26 @@ class SkillCostTest(ServerTestCase):
             _, ack2211 = await client.expect_event(2211)
             self.assertEqual(struct.unpack_from('<i', ack2211)[0], 63)
 
+            # Live 2210 body of a weapon dye: dye uid 56 on item 43, part 1, color 0xFF231166.
+            # The ack returns the target with the dye in its +0x0C Dyeing_out/in block.
+            from darkblood.games.entities.items import Item
+            char['items'].append(dict(code='IdyeW1Cash9', uid=56, container=3, slot=17))
+            weapon = dict(code='Waxew0052', uid=43, container=3, slot=18)
+            char['items'].append(weapon)
+            client.send_event(2210, bytes.fromhex('38000000000000002b00000000000000'
+                                                  '0100ffffffff661123ff00'))
+            _, ack2211 = await client.expect_event(2211)
+            self.assertEqual(struct.unpack_from('<iHiI', ack2211), (0, 1, -1, 0xFF231166))
+            self.assertEqual(ack2211[14:16], b'\x10\x82')  # dye slot emptied + dyed weapon
+            self.assertEqual(weapon['dyes'], {'1': [1, -1, 0xFF231166]})
+            dyed = Item(owner=-1, **weapon).encode()
+            self.assertIn(dyed, ack2211)
+            self.assertEqual(dyed[:21], bytes.fromhex('82' + 'ff' * 10 + '0100ffffffff661123ff'))
+            # The colour comes back with the item on the next selection.
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            _, ack2007 = await client.expect_event(2007)
+            self.assertIn(bytes.fromhex('0100ffffffff661123ff'), ack2007)
+
         self.run_async(self.with_server(scenario))
 
     def test_extended_inventory_opcodes_and_recovered_fields(self):

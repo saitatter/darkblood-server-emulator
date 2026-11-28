@@ -247,10 +247,21 @@ class ConsumableHandlersMixin:
             update = Item(owner=UPDATE_OWNER, **dye_item)
         stain = client_dict.cash_items().get(dye_item.get('code', ''), {}).get('type')
         slot = {2: 'hair_dye', 3: 'skin_dye'}.get(stain)
+        items_update = [update]
         if slot and req.target_uid == -1:
             char[slot] = [req.dye.part, req.dye.option, req.dye.color]
+        elif req.target_uid != -1:
+            # Item dye: 0x00515B40 copies the dye onto the character only for hair (2) and
+            # skin (3); an item takes its colour from the record in the 2211 item vector,
+            # so the target goes back with the dye in its +0x0C block. part 0/1 is read as
+            # the Dyeing_out/Dyeing_in position (inferred: a weapon dye sent part 1).
+            target = next((i for i in items if i.get('uid') == req.target_uid), None)
+            if target is not None and req.dye.part < 2:
+                dyes = target.setdefault('dyes', {})
+                dyes[str(req.dye.part)] = [req.dye.part, req.dye.option, req.dye.color]
+                items_update.append(Item(owner=UPDATE_OWNER, **target))
         self.save_char()
-        await self.reply(UseDyeingItemAck(result=0, dye=req.dye, items=[update]), correlation,
+        await self.reply(UseDyeingItemAck(result=0, dye=req.dye, items=items_update), correlation,
                          note='use dyeing item ack (%s target=%d color=%08x)' % (
                              dye_item.get('code'), req.target_uid, req.dye.color))
 

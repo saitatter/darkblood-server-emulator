@@ -19,6 +19,28 @@ DEPOT_CONTAINER = 2  # item container id handled by JDepotMgr (0x009411A0) and s
 UPDATE_OWNER = -1
 
 
+# Item dye block (10 bytes, reader 0x00A49BB0), same layout as DyeInfo of 2210/2211.
+# The item keeps two at +0x0C: Dyeing_out (position 0) and Dyeing_in (position 1)
+# (names from the Lua export 0x00785D00); +0x6B holds the same pair for LookItemID.
+# The constructor 0x004AAA00 fills unused blocks with 0xFF bytes.
+NO_DYE = (0xFFFF, -1, 0xFFFFFFFF)
+ITEM_DYE_POSITIONS = 2
+
+
+@dataclass
+class ItemDye(WireMessage):
+    part: u16 = 0xFFFF
+    option: i32 = -1
+    color: h32 = 0xFFFFFFFF
+
+
+def item_dye_blocks(dyes) -> list:
+    """Stored dyes ({position: [part, option, color]}) -> the +0x0C array; [] keeps the defaults."""
+    if not dyes:
+        return []
+    return [ItemDye(*(dyes.get(str(pos)) or dyes.get(pos) or NO_DYE)) for pos in range(ITEM_DYE_POSITIONS)]
+
+
 @dataclass
 class Item(WireMessage):
     """Item struct 0x00A53F50 (0xE4 bytes in memory), used by 2007, 2077, 2116...
@@ -37,10 +59,11 @@ class Item(WireMessage):
     durability: float = None  # None -> the item's max Durability from the client tables
     upgrade: int = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
     quality: u16 = 0          # 0 = base tier (+4 Quality)
+    dyes: dict = None         # {position: [part, option, color]}; 0 Dyeing_out, 1 Dyeing_in
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
-        Const(EmptyArray),                      # +0x0C dye array 1 (0x00A4B250)
-        Const(EmptyArray),                      # +0x6B dye array 2 (0x00A4B250)
+        Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in (0x00A4B250)
+        Const(EmptyArray),                      # +0x6B Dyeing_out/in_Look (0x00A4B250)
         'count',                                # +0 Amount
         Computed(u16, lambda s: (int(s.upgrade) & 0xFFFF) if s.upgrade is not None else 0xFFFF),  # +2 UpgStep
         Computed(u16, lambda s: int(s.quality) & 0xFFFF),  # +4 Quality (0 = base tier)
