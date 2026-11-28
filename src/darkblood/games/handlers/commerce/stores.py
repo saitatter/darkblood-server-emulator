@@ -153,7 +153,9 @@ class StoreHandlers:
                 if item_code:
                     break
         if not item_code:
-            item_code = 'Ihppa0001'
+            await self.reply(BuyItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+                             note=f'buy item fail (unknown item {req_hash:#010x})')
+            return
 
         count = max(1, req.count)
         free = free_bag_slots(char)
