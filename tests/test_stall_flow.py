@@ -365,6 +365,25 @@ class StallWireMessagesTest(unittest.TestCase):
         encoded = stall_item.encode()
         self.assertEqual(encoded, item.encode() + struct.pack('<q', 2500))  # no 0x1E byte
 
+    def test_stall_purchase_preserves_advertised_equipment_attributes(self):
+        from unittest.mock import Mock
+
+        bags = [dict(bag_id=3, b29=5, w2a=0)]
+        equipment = dict(code='Wlsww0052', uid=51, container=3, slot=0,
+                         durability=13.0, upgrade=9, quality=3)
+        seller = dict(id=1, bags=bags, items=[equipment], gold=0)
+        buyer = dict(id=2, bags=bags, items=[], gold=800)
+        store = Mock()
+        records = {1: seller, 2: buyer}
+        store.get_by_id.side_effect = lambda uid: ('OfflinePlayer', records[uid])
+        manager = PersonalShopManager()
+        self.assertTrue(manager.open_stall(1, 'Seller', 'Gear', [(51, 1, 600)], seller)[0])
+        bought, _, price, items = manager.buy_stall_item(buyer, 1, 51, 1, store)
+        self.assertTrue(bought)
+        self.assertEqual(price, 600)
+        self.assertEqual([(item['durability'], item['upgrade'], item['quality']) for item in items],
+                         [(13.0, 9, 3)])
+
     def test_personal_shop_open_req_and_ack_roundtrip(self):
         req = PersonalShopOpenReq(title='Grand Emporium', items=[StallOffer(1001, 2, 5000), StallOffer(1002, 1, 9999)])
         encoded_req = req.encode()
