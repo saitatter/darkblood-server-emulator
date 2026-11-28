@@ -950,6 +950,13 @@ element layout is unknown and sent empty. The request body is not recovered.
 Status: static reconstruction plus headless tests. A live run that confirms the
 client enters SquarePlay after skip is still pending.
 
+### Pet auto-feed and depot storage
+
+The client restores a selected pet feed by finding its UID in the active bag
+(2493 handler at `0x007A0A20`). The emulator pauses auto-feed when that stack
+is moved to the depot. Returning the stack to an inventory bag makes it
+available again. The headless energy test covers both transitions.
+
 ### Monster Card deck release
 
 The Monster Card deck release reply (`2614`) includes the stored card ID and

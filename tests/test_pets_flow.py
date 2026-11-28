@@ -917,13 +917,22 @@ class PetsFlowTest(ServerTestCase):
         self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # 110 -> 109 -> +40
         self.assertEqual((pet['satiety'], pet['is_cash_food'], char['items'][0]['count']), (149, True, 1))
         self.assertIn('pet auto feed', sent[-1][1])
+        from darkblood.games.entities.items import DEPOT_CONTAINER
+
         pet['satiety'] = 50
-        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # last feed used up
-        self.assertEqual(pet['satiety'], 89)
+        stack = char['items'][0]
+        stack['container'] = DEPOT_CONTAINER
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))
+        self.assertEqual((pet['satiety'], stack['count'], char['pet_cash_food_uid']), (49, 1, 5))
+        self.assertIn('pet consume satiety', sent[-1][1])
+
+        stack['container'] = 3
+        self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # returned feed used up
+        self.assertEqual(pet['satiety'], 88)
         self.assertEqual(char['items'], [])
         self.assertNotIn('pet_cash_food_uid', char)
         self.run_async(consume_pet_energy(_FakeSession(), char, 1))  # nothing left to eat
-        self.assertEqual(pet['satiety'], 88)
+        self.assertEqual(pet['satiety'], 87)
 
 
 if __name__ == '__main__':
