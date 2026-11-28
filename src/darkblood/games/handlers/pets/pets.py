@@ -58,7 +58,6 @@ from darkblood.games.progression import MAX_LEVEL
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
-PET_EXP_MAX_LEVEL_DIFF = 20
 
 
 def pet_satiety_config() -> dict:
@@ -170,8 +169,10 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     """Grant EXP to the character's currently summoned pet and send 5324 / 5323 notifications.
 
     Uses the UPExp curve from DictPet:LoadPetStat (identical to char_level_stat(0, lv)['upexp']).
-    Pet EXP is only gained when abs(char_level - pet_level) < 20; Premium Burst Mode
-    (special feed and energy >= BurstCash) doubles it.
+    Every kill grants pet EXP. UI_QA_178 ("level difference is below 20 level between
+    you and the pet") is not applied: read literally it stops a new pet on a high-level
+    character from ever levelling, and the original server rule is not recovered (owner
+    decision, 2026-11-28). Premium Burst Mode (special feed and energy >= BurstCash) doubles it.
     Returns True if the pet record was updated.
     """
     if not char or exp_amount <= 0:
@@ -185,9 +186,6 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
 
     level = max(1, int(pet.get('level', 1)))
     if level >= MAX_LEVEL:
-        return False
-    char_level = max(1, int(char.get('level', 1)))
-    if abs(char_level - level) >= PET_EXP_MAX_LEVEL_DIFF:
         return False
 
     gain = max(1, int(exp_amount))

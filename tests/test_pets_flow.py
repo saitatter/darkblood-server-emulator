@@ -833,13 +833,9 @@ class PetsFlowTest(ServerTestCase):
         self.assertEqual((pet['level'], pet['exp']), (MAX_LEVEL, 0))
         self.assertEqual(len(sent), 2)
 
-        # Level difference >= 20 blocks pet EXP; diff 19 allows it
-        char['level'] = 21
+        # No level-difference limit: a level-1 pet of a level-50 character still gains EXP.
+        char['level'] = 50
         pet.update(level=1, exp=0)
-        self.assertFalse(self.run_async(grant_pet_exp(_FakeSession(), char, 50)))
-        self.assertEqual(pet['exp'], 0)
-
-        char['level'] = 20
         self.assertTrue(self.run_async(grant_pet_exp(_FakeSession(), char, 50)))
         self.assertEqual(pet['exp'], 50)
 
