@@ -345,17 +345,13 @@ class InsertTradeItemAck(WireMessage):
 class DeleteTradeItemReq(WireMessage):
     """Opcode 5077: eERC_DELETE_TRADE_ITEM_REQ (request).
 
-    Sender 0x0078E770: two 0x00B353D0 values.
+    Sender 0x0078E770: ItemUID and the return bag selected by 0x00551310.
     """
     OPCODE: ClassVar[int] = 5077
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     item_uid: i64 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'header',
-        'item_uid',
-        Const(i64, 0),
-    )
+    destination_bag_id: i64 = 0
 
 
 @dataclass

@@ -458,11 +458,11 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2481 | `eEGS_PET_EAT_NORMAL_ACK` | 0x00781260 | — | `PetEatNormalAck` |  |
 | 2482 | `eEGS_PET_EAT_CASH_REQ` | — | `pets/pets.py` (`handle_pet_eat_cash`) | `PetEatCashReq` | eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0) |
 | 2483 | `eEGS_PET_EAT_CASH_ACK` | 0x007815F0 | — | `PetEatCashAck` |  |
-| 2484 | `eEGS_PET_EVOLUTION_REQ` | — | `pets/pets.py` (`handle_pet_evolution`) | `PetEvolutionReq` | eEGS_PET_EVOLUTION_REQ (0x0079FE20) -> 2485 eEGS_PET_EVOLUTION_ACK (0x0079FEF0) |
+| 2484 | `eEGS_PET_EVOLUTION_REQ` | — | `pets/pets.py` (`handle_pet_evolution`) | `PetEvolutionReq` | 2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet. |
 | 2485 | `eEGS_PET_EVOLUTION_ACK` | 0x0079FEF0 | — | `PetEvolutionAck` |  |
 | 2486 | `eEGS_CHEAT_PET_LEVEL_REQ` | — | `gm.py` (`handle_cheat_pet_level`) | `CheatPetLevelReq` | petlv <level> (2486 -> 2487 nPetUID >> ucLv >> nExp) on the summoned pet. |
 | 2487 | `eEGS_CHEAT_PET_LEVEL_ACK` | 0x00775AA0 | — | `CheatPetLevelAck` |  |
-| 2488 | `eEGS_CHEAT_PET_SATIETY_REQ` | — | `gm.py` (`handle_cheat_pet_satiety`) | `CheatPetSatietyReq` |  |
+| 2488 | `eEGS_CHEAT_PET_SATIETY_REQ` | — | `gm.py` (`handle_cheat_pet_satiety`) | `CheatPetSatietyReq` | petsatiety <satiety> [cash_flag] (2488 -> 2489 sSatiety >> bCashFood): stored on the |
 | 2489 | `eEGS_CHEAT_PET_SATIETY_ACK` | 0x007A0280 | — | `CheatPetSatietyAck` |  |
 | 2490 | `eEGS_CHEAT_PET_EVOLUTION_REQ` | — | `gm.py` (`handle_cheat_pet_evolution`) | `CheatPetEvolutionReq` |  |
 | 2491 | `eEGS_CHEAT_PET_EVOLUTION_ACK` | 0x007A0450 | — | `CheatPetEvolutionAck` |  |

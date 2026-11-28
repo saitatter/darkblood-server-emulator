@@ -1150,10 +1150,29 @@ Decompiled directly from `0x00A40760` (invoked by handler `0x007AA4B0`):
 26. `tag 0x17 map (0x00A3EA00)`: temporary depot / warehouse slots.
 27. `2 x i64 + 1 x i32`: extended character counters.
 28. `2 x tag 0x10 vectors (0x004DA660)`: pet list & mount list.
-29. `i16 + 2 x i64`: daily mail send count and reset timestamps.
+29. `i16 + i64 + u64`: Broker extra listing count, remaining seconds, and a third field with unconfirmed login semantics.
 30. `tag 0x17 map (0x005F9190)`: cash shop purchased perks map.
 31. `tag 0x13 set (0x0076ABA0)`: unlocked emotes / gestures set.
 32. `4 x tag 0x10 vectors (0x00A1E8C0, 0x00A3EDD0, 0x00A1EEA0, 0x00A1E900)`: taming monsters, arena presets, league records. A taming deletion (`2350`) removes the selected slot when its species matches the request.
 33. `i16 + tag 0x10 vector + tag 0x17 map + i16 + tag 0x17 map`: mentorship links, guild permissions, second password status.
 34. `tag 0x10 vector (0x004B9210)`: trailing item updates vector.
+
+### Unmapped-field audit (2026-11-28)
+
+The [generated schema inventory](UNMAPPED_FIELDS.md) lists 160 fields declared
+as `_`. The largest groups are lobby (42, including 37 in `2007`), guild
+(31), dungeon (25), arena (15), and stalls (11). Named placeholders such as
+`2007.u32_vec_c` and bytes in hand-written entity serializers require a
+separate pass.
+
+| Field | Client evidence | Mapping |
+| --- | --- | --- |
+| `2007 +0x438` | Login calls `0x005A3FE0` at `0x007AAD13`. `2398` calls the same setter at `0x0077B3FF`, and its assertion at `0x00CF5268` calls the first argument `sIncrBrokerCount`. The setter stores it at page `+0x120`. | Signed 16-bit extra Broker listing count. |
+| `2007 +0x43A` | The same setter adds the second argument to `_time64(0)` and stores the deadline at page `+0x118`. `0x005A4020` subtracts the current time, and the page clears the count at `0x005B1F8C` when it expires. The `2398` assertion calls it `nIncrBrokerRemainExpireTime`. | Signed 64-bit remaining seconds for the Broker listing bonus. |
+| `2007 +0x442` | `0x00A40760` uses the same `0x00B356F0` reader here as `2398` uses for `tIncrBrokerExpireTime`. The login setter receives the first two fields. | Possible absolute Broker expiration timestamp. Still anonymous pending evidence of its login use. |
+| `5077` second `i64` | Call sites `0x00585F44` and `0x0058603E` pass the result of `0x00551310` as the second argument to sender `0x0078E770`. That helper checks each eligible bag for a free cell via `0x005509F0` and returns the bag ID or `-1`. | Destination bag ID for returning the removed trade item. |
+
+The emulator sends zero Broker bonuses. Trade records the decoded destination
+bag ID, and its existing acknowledgement remains a stub. Evidence for these
+mappings is static.
 

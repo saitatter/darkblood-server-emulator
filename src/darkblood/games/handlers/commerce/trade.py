@@ -60,7 +60,8 @@ class TradeHandlers:
     async def handle_delete_trade_item(self, correlation, body):
         # eERC_DELETE_TRADE_ITEM_REQ -> 5078 eERC_DELETE_TRADE_ITEM_ACK (0x0077DBB0).
         req = DeleteTradeItemReq.decode(body)
-        self.transport.record('trade-delete-item-req', body, item_uid=req.item_uid)
+        self.transport.record('trade-delete-item-req', body, item_uid=req.item_uid,
+                              destination_bag_id=req.destination_bag_id)
         ack = DeleteTradeItemAck(result=0, items=[])
         await self.reply(ack, correlation, note=f'trade delete item ack (item={req.item_uid})')
 

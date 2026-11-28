@@ -1,5 +1,14 @@
 # Research status and handoff
 
+## Unmapped-field audit — 2026-11-28
+
+The packed client and derived analysis fixture match the hashes under Artifact
+identities. Static Ghidra output and x86 assembly identify the Broker listing
+bonus fields in `2007` and the return bag ID in `5077`. The default login
+payload remains byte-for-byte identical. Headless checks covered 337 tests and
+the `5077` wire round trip for bag ID 3 and the `-1` sentinel. See
+[the protocol evidence](PROTOCOL.md#unmapped-field-audit-2026-11-28).
+
 - **Fishing proficiency items (headless)**. Red Shrimp and other proficiency
   items stay in the bag once Fishing has reached the cap for its learned level.
 

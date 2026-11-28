@@ -156,9 +156,9 @@ message 5076 InsertTradeItemAck
 end
 
 message 5077 DeleteTradeItemReq header?
-  ## Sender 0x0078E770: two 0x00B353D0 values.
+  ## Sender 0x0078E770: ItemUID and the return bag selected by 0x00551310.
   i64 item_uid
-  i64 _                      # meaning unknown
+  i64 destination_bag_id
 end
 
 message 5078 DeleteTradeItemAck

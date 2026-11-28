@@ -1,5 +1,17 @@
 # Session handoff — 2026-11-28
 
+## Unmapped-field audit (2026-11-28)
+
+- Started from 162 anonymous schema fields. Mapped the Broker bonus listing count in
+  `2007` and the return bag ID in `5077`, leaving 160. Corrected the Broker duration
+  field previously labeled as a life-skill reset timer. See the field audit in
+  [PROTOCOL.md](PROTOCOL.md#unmapped-field-audit-2026-11-28) for the client call sites.
+- The login field at `+0x442` has the same reader and position relative to the Broker
+  fields as the expiration timestamp in `2398`. Its login consumer remains unconfirmed.
+- Next field: the second argument of `2256 MagicEnchantEraseOptionReq`. At
+  `0x005B71AD`, the page forwards the 32-bit argument passed to `0x005B7190`.
+  Trace the UI callback or capture which value changes when selecting an enchant option.
+
 > Older per-session logs (2026-11-16 through 2026-11-21) were pruned to keep this handoff concise; they remain in Git history and their results are reflected in `README.md`, `docs/STATUS.md`, `docs/OPCODE_REGISTRY.md`, and `ROADMAP.md`.
 
 ## Recent verified changes (2026-11-22 – 2026-11-28)
@@ -82,7 +94,7 @@
 - **Field recovery, batch 3: arena (2026-11-26, asserts + reader walks)**: `5098` now follows its assert (jDuel, both skill maps, both proficiency vectors, both levels, relay address; the earlier layout stopped after one map) and is filled from both characters. `5146` gained the missing `jRelayAddr`; `2309` is `vector<RoomMemberInfo>` plus the missing `m_iCurPage`; `2551`/`2472` season time is `DateTime6`; `5173` maps typed (`learn_skills`, `quick_slots`, `league_infos`; `mapSubCharInfo` documented). Joining a room that has already closed returns `ROOM_NOT_EXISTS`. Live checks W10-W12.
 - **Field recovery, batch 2 (2026-11-26, client assert strings)**: a scan of every handler with unmapped fields for `Invalidation in jEvt.Read() >> ...` strings named `5070`/`5352` (level, job, novice), `5362` (slot, `vector<u32>` monster ids), `5366` (layer id and float `fX`/`fY`; the i16 layout was 4 bytes short), `2129` (`vector<Item>`), `2007` `vecInsertItem`, `5135` (6-byte address, was `raw[24]`). `6028` is `nItemInfoID << nTargetCharUID << own UID` and `6029` returns a full `Item` (was 16 zero bytes); the server now looks the item up on the target. Trade/teaching requests send the real target name/level/class. Refactor: `char_id_from_uid`/`find_char` moved to `BaseDomainService` (was `PartyHandlers._char_id`, used from other mixins).
 - **Field recovery across domains, batch 1 (2026-11-26, static + headless)**:
-  - `2007`: consumers traced in the handler assembly (esp tracking corrected against known anchors). Named `pcbang_coin_remain` (+0x217, same setter as `2449`), `personal_store_expire_sec` (+0x40C, `JAppPagePersonalStore::SetExpire` `0x00603130`), `life_skill_init_remain_sec` (+0x43A, `JAppPageInitLifeSkill` `0x005A3FE0`), and the `jAchieveTotalInfo` block (+0x3EB, same reader as `2328`), which login now fills via `achievements.total_info`. Other consumers are noted per field. `build_select_char_ack` was refactored to normalise the character once.
+  - `2007`: consumers traced in the handler assembly (esp tracking corrected against known anchors). Named `pcbang_coin_remain` (+0x217, same setter as `2449`), `personal_store_expire_sec` (+0x40C, `JAppPagePersonalStore::SetExpire` `0x00603130`), `broker_extra_listing_remain_sec` (+0x43A, `0x005A3FE0`, corrected in the field audit above), and the `jAchieveTotalInfo` block (+0x3EB, same reader as `2328`), which login now fills via `achievements.total_info`. Other consumers are noted per field. `build_select_char_ack` was refactored to normalise the character once.
   - Pets (asserts): `2481` is `vecItem >> satiety >> bCashFood`; `2485` ends with `nCurAr` (the server sent a pet UID there; now the player's AR); `2511` starts with `vecItemOut`; `2351` ends with `nMonsterID`; tame lists are 8-byte entries and are now sent. Taming inserts honor the requested slot, including slot zero. Pet skills are `vector<u16>`. Kills grant EXP notifications only below the pet level cap.
   - Stalls: `jPersonalShop` (`0x00A55D70`) had a date where the client reads a 6-byte address and a bool where it reads 4 bytes, so the `2341` title was misread; fixed. `5051` names the inviter flags and stress bonus (RoomMemberInfo layout).
   - Personal shop listings stay in the active stall roster. Partial sales leave a normal inventory stack for character selection (stores saved by older builds are reset, not migrated).
@@ -215,7 +227,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **259/259** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **337/337** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 

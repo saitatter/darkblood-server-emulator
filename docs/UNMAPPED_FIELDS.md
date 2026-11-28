@@ -24,7 +24,7 @@
 | `5266 ArenaChangeRoomCharInfoAck` | `map<?>` | arena.jsch:494 | mapSlotInfo (0x004AA240) |
 | `5268 ArenaChangeSlotCharInfoAck` | `map<?>` | arena.jsch:506 | m_mapSlotInfo (0x004AA240) |
 
-## commerce (6 of 155 fields)
+## commerce (5 of 155 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -33,7 +33,6 @@
 | `StoreRecord` | `raw[8]` | commerce.jsch:16 | +0x10 unknown |
 | `StoreRecord` | `i16` | commerce.jsch:18 | +0x1A: -1 = max buy count is the item's stack size (dict +0x19E) |
 | `StoreRecord` | `raw[4]` | commerce.jsch:19 | +0x1C unknown |
-| `5077 DeleteTradeItemReq` | `i64` | commerce.jsch:161 | meaning unknown |
 
 ## dungeon (25 of 284 fields)
 
@@ -118,15 +117,15 @@
 | `GuildMember` | `u32` | guild.jsch:179 | +0x4C |
 | `GuildMember` | `wstr` | guild.jsch:180 | +0x50 |
 
-## inventory (3 of 233 fields)
+## inventory (3 of 236 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `ItemDropEntry` | `u16` | inventory.jsch:21 | +0xC (ctor 0xFFFF) |
-| `2256 MagicEnchantEraseOptionReq` | `i32` | inventory.jsch:267 |  |
-| `AddedItemNotice` | `u32` | inventory.jsch:402 | +8 (u16 zero + 2 bytes struct padding) |
+| `2256 MagicEnchantEraseOptionReq` | `i32` | inventory.jsch:279 |  |
+| `AddedItemNotice` | `u32` | inventory.jsch:414 | +8 (u16 zero + 2 bytes struct padding) |
 
-## lobby (43 of 153 fields)
+## lobby (42 of 153 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -160,8 +159,7 @@
 | `2007 SelectCharacterAck` | `bool` | lobby.jsch:130 | +0x403, read but unused by 0x00481760 (as in 2328) |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:132 |  |
 | `2007 SelectCharacterAck` | `u32` | lobby.jsch:134 | +0x414 first SetExpire argument, only logged |
-| `2007 SelectCharacterAck` | `u16` | lobby.jsch:137 | +0x438 -> JAppPageInitLifeSkill (AppPage 0x46) +0x120 via 0x005A3FE0 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:139 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:139 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:145 | +0x15 unknown |
 | `2007 SelectCharacterAck` | `u32` | lobby.jsch:147 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:148 |  |

@@ -134,9 +134,9 @@ message 2007 SelectCharacterAck ok_only
   u32 _                      # +0x414 first SetExpire argument, only logged
   vector<u32> learned_proficiencies  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
   vector<u32> cash_items     # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
-  u16 _                      # +0x438 -> JAppPageInitLifeSkill (AppPage 0x46) +0x120 via 0x005A3FE0
-  i64 life_skill_init_remain_sec  # +0x43A -> 0x005A3FE0: +0x118 = _time64 + this (read back by 0x005A4020)
-  u64 _
+  i16 broker_extra_listing_count  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
+  i64 broker_extra_listing_remain_sec  # +0x43A nIncrBrokerRemainExpireTime (2398); 0x005A3FE0 adds _time64
+  u64 _                      # +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed
   map<u32,set<u32>> buff_map_a  # 0x005F9190 -> 0x005F6640
   map<h32,RidingInfo> ridings   # 0x0076ABA0 -> 0x00768250 -> 0x007656E0 (unlocked mounts)
   map<i64,PetInfo> pets      # 0x00A1E8C0 -> 0x00A54E70 -> 0x0064EA00 -> 0x00643940 -> 0x00A52CF0
