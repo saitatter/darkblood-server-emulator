@@ -7,7 +7,6 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages.inventory import AssignQuickslotAck
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network.messages import (
     BeautyShopCareAck,
@@ -43,6 +42,7 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
+from darkblood.games.network.messages.inventory import AssignQuickslotAck
 
 # Exact reward table from roulette.lua (DictRoulette:LoadReward).
 # Tuple: (id, reward_type, value, rate, notify)
