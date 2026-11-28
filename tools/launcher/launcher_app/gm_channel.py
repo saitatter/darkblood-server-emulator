@@ -18,6 +18,7 @@ CHANNEL_CLASS = 'DarkBloodGmChannel'
 CHANNEL_MAGIC = 0x444247
 WM_COPYDATA = 0x004A
 SMTO_ABORTIFHUNG = 0x0002
+ERROR_ACCESS_DENIED = 5
 TIMEOUT_MS = 5000
 
 # SendMessage results from gm_channel.c
@@ -123,8 +124,14 @@ def send_command(command: str, client_port: int = 0) -> dict:
     data = ctypes.create_unicode_buffer(text)
     cds = _CopyData(CHANNEL_MAGIC, len(text) * ctypes.sizeof(ctypes.c_wchar), ctypes.cast(data, ctypes.c_void_p))
     result = ctypes.c_size_t(0)
+    ctypes.set_last_error(0)
     if not _user32.SendMessageTimeoutW(hwnd, WM_COPYDATA, 0, ctypes.addressof(cds), SMTO_ABORTIFHUNG,
                                        TIMEOUT_MS, ctypes.byref(result)):
+        if ctypes.get_last_error() == ERROR_ACCESS_DENIED:
+            # UIPI: the client runs elevated and its hook predates the WM_COPYDATA filter.
+            return {'ok': False, 'code': 0,
+                    'message': f'Windows blocked the command: the client (pid {pid}) runs as administrator. '
+                               'Rebuild/deploy the hook and restart the client, or run the launcher as administrator.'}
         return {'ok': False, 'code': 0, 'message': f'The client (pid {pid}) did not answer in time.'}
     code = int(result.value)
     return {'ok': code == 1, 'code': code, 'pid': pid,
