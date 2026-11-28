@@ -1,5 +1,6 @@
 """Steam cash shop offline: 2712 -> 2714 (Premium inventory), 2394 -> 2395 moves a product to the bags."""
 import os
+import sqlite3
 import struct
 import tempfile
 import unittest
@@ -85,6 +86,19 @@ class CashShopFlowTest(ServerTestCase):
             client.send_event(2394, use(5))
             _, ack = await client.expect_event(2395)
             self.assertEqual(ack, struct.pack('<I', 63))
+
+            char = store.get('OfflinePlayer', char_id)
+            before = [dict(item) for item in char['items']]
+            uid_before = char['next_item_uid']
+            with patch.object(store, '_write_account_data', side_effect=sqlite3.OperationalError('disk unavailable')):
+                client.send_event(2394, use(288))
+                _, failed = await client.expect_event(2395)
+            self.assertEqual(failed, struct.pack('<I', 12))
+            self.assertEqual(char['items'], before)
+            self.assertEqual(char['next_item_uid'], uid_before)
+            self.assertEqual(store.account_data('OfflinePlayer')['cash_items'], [288, 288])
+            saved = store._get_connection().execute('SELECT data_json FROM characters WHERE id = ?', (char_id,))
+            self.assertNotIn('IRanCashEtc232', saved.fetchone()['data_json'])
 
             client.send_event(2394, use(288))
             _, ack = await client.expect_event(2395)
