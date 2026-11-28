@@ -1,6 +1,5 @@
 """Personal shops (town stalls) and Broker (Auction House) handlers."""
 from darkblood.games.network import results
-from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
@@ -36,7 +35,6 @@ from darkblood.games.network.messages import (
 )
 from darkblood.games.stalls import BrokerManager, PersonalShopManager
 from darkblood.player_management.characters import gold_of
-from darkblood.games.game_data import client_dict
 from darkblood.games.world import GameWorldManager
 
 
@@ -252,17 +250,8 @@ class StallHandlers:
     async def handle_broker_price(self, correlation, body):
         # eEGS_BROKER_PRICE_REQ -> 2273 eEGS_BROKER_PRICE_ACK
         req = BrokerPriceReq.decode(body)
-        # Lookup code if any
-        item_code = ''
-        for s_items in client_dict.store_items().values():
-            for code, _ in s_items:
-                if jhash(code) == req.item_id:
-                    item_code = code
-                    break
-            if item_code:
-                break
         mgr = BrokerManager.get()
-        avg_price, min_price = mgr.get_price_stats(item_code)
+        avg_price, min_price = mgr.get_price_stats(req.item_id)
         ack = BrokerPriceAck(result=0, avg_price=avg_price, min_price=min_price)
         await self.reply(ack, correlation, note=f'broker price ack (avg={avg_price} min={min_price})')
 

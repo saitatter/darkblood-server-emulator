@@ -5,6 +5,7 @@ import time
 from typing import Dict, List, Optional, Tuple
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.core.hashing import jhash
 from darkblood.player_management.characters import add_gold, add_reward_items, free_cells, gold_of, slots_needed
 from darkblood.games.network.messages import (
     BrokerProduct,
@@ -275,7 +276,7 @@ class BrokerManager:
     def __init__(self):
         self.listings: Dict[int, BrokerListing] = {}  # listing_id -> BrokerListing
         self.next_listing_id: int = 1
-        self.price_history: Dict[str, List[int]] = {}  # code -> [prices]
+        self.price_history: Dict[int, List[int]] = {}  # item hash -> [prices]
         self.lock = threading.Lock()
 
     @classmethod
@@ -324,7 +325,7 @@ class BrokerManager:
             self.listings[lid] = listing
 
             # Track price history
-            self.price_history.setdefault(target.get('code', ''), []).append(price)
+            self.price_history.setdefault(jhash(listing.code), []).append(price)
 
             _persist_chars(store, [char.get('id')])
             return True, "Item registered", listing
@@ -421,9 +422,9 @@ class BrokerManager:
         with self.lock:
             return [r.to_wire() for r in self.listings.values() if r.seller_uid == char_id]
 
-    def get_price_stats(self, code: str) -> Tuple[int, int]:
+    def get_price_stats(self, item_id: int) -> Tuple[int, int]:
         with self.lock:
-            prices = self.price_history.get(code, [])
+            prices = self.price_history.get(item_id, [])
             if not prices:
                 return 0, 0
             return sum(prices) // len(prices), min(prices)

@@ -990,6 +990,12 @@ Stall and broker replies include each advertised item's durability, upgrade
 step and quality. The server uses the saved listing values so the buyer's
 tooltip describes the actual equipment. Item bytes are checked headless.
 
+### Broker price lookup
+
+Opcode 2272 queries broker prices by item hash. Listing prices are indexed
+by the same hash, allowing crafted and dropped equipment outside the NPC
+store catalog to return populated price estimates (headless).
+
 ### Broker item placement
 
 Broker purchases and cancellations require enough free bag cells for the
