@@ -53,7 +53,10 @@ from darkblood.games.game_data.items import (  # noqa: F401
     cash_items,
     cash_packages,
     random_boxes,
+    random_box_criteria,
     equip_index,
+    equip_base_class_masks,
+    pet_energy,
 )
 from darkblood.games.game_data.progression import (  # noqa: F401
     CLASS_SECTION_MAP,
@@ -117,7 +120,10 @@ __all__ = [
     "cash_items",
     "cash_packages",
     "random_boxes",
+    "random_box_criteria",
     "equip_index",
+    "equip_base_class_masks",
+    "pet_energy",
     "CLASS_SECTION_MAP",
     "char_level_stats",
     "char_level_stat",

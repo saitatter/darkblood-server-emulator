@@ -39,9 +39,17 @@ def _criteria_item(looting_id, char_class):
     return random.choice(pool) if pool else None
 
 
-def _equip_pool(kind, lo, hi, grade, char_class):
-    """Equipment codes of `kind` (Weapon/Armor/Accessory), grade and level lo..hi usable by the class."""
-    base_class = int(char_class) & 0x0F
+EQUIP_KINDS = ('Weapon', 'Armor', 'Accessory')  # ItemType 0, 1, 2 in the client tables
+
+
+def equip_pool(kind, lo, hi, grade, base_class):
+    """Equipment codes of `kind` (Weapon/Armor/Accessory), grade and DemandLv lo..hi usable by `base_class`.
+
+    Usability comes from DemandBClass (one char per base class 0..6). Demand1Class
+    holds two chars per base class (sword 11000000000000 / DemandBClass 1000000,
+    bow 00001100000011 / 0010001), so it cannot be indexed by the base class.
+    """
+    masks = client_dict.equip_base_class_masks()
 
     def fits(code):
         if kind == 'Weapon':
@@ -50,9 +58,37 @@ def _equip_pool(kind, lo, hi, grade, char_class):
             return code[:4] in ARMOR_SLOTS
         return code[:4] in ACCESSORY_SLOTS
 
-    return [code for code, g, lv, cls in client_dict.equip_index()
-            if g == grade and lo <= lv <= hi and fits(code)
-            and (len(cls) <= base_class or cls[base_class] == '1')]
+    def usable(code):
+        mask = masks.get(code, '')
+        return not mask or (base_class < len(mask) and mask[base_class] == '1')
+
+    return [code for code, g, lv, _ in client_dict.equip_index()
+            if g == grade and lo <= lv <= hi and fits(code) and usable(code)]
+
+
+def _equip_pool(kind, lo, hi, grade, char_class):
+    return equip_pool(kind, lo, hi, grade, int(char_class) & 0x0F)
+
+
+def roll_random_box_equipment(criteria, char_class):
+    """(ItemID, 1) for a criteria random box (client_dict.random_box_criteria entry), or None.
+
+    Rolls the grade from the box's *_Item_Prob weights; when no item of that grade
+    exists in the level range, the remaining grades are tried by weight. BaseClass
+    -2 means the opener's class. Upgrade rolls (Upg_Prob) are not applied.
+    """
+    if criteria['item_type'] >= len(EQUIP_KINDS) or not criteria['grades']:
+        return None
+    kind = EQUIP_KINDS[criteria['item_type']]
+    base = criteria['base_class'] if criteria['base_class'] >= 0 else int(char_class) & 0x0F
+    grades = list(criteria['grades'])
+    while grades:
+        prob, grade = random.choices(grades, weights=[p for p, _ in grades])[0]
+        pool = equip_pool(kind, criteria['lv_min'], criteria['lv_max'], grade, base)
+        if pool:
+            return random.choice(pool), 1
+        grades.remove((prob, grade))
+    return None
 
 
 def pick_item(looting_id, char_class):

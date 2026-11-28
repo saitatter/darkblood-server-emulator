@@ -148,6 +148,7 @@ from darkblood.games.network.messages import (
     StressChangedNot,
 )
 from darkblood.games.handlers.pets.cards import monster_card_code
+from darkblood.games.handlers.pets.pets import PetCoreHandlersMixin, consume_pet_energy, pet_max_energy
 from darkblood.games.handlers.skills import learned_skill_map, reset_proficiency
 
 
@@ -434,9 +435,26 @@ class GmHandlers(BaseDomainService):
 
     @packet_handler(CheatPetSatietyReq)
     async def handle_cheat_pet_satiety(self, correlation: int, body: bytes):
+        # petsatiety <satiety> [cash_flag] (2488 -> 2489 sSatiety >> bCashFood): stored on the
+        # active pet (summoned, else the nurture slot) so it survives a relog.
         req = CheatPetSatietyReq.decode(body)
-        await self.reply(CheatPetSatietyAck(result=0, satiety=req.satiety, is_cash_food=req.is_cash_food),
-                         correlation, note=f'cheat pet satiety ack ({req.satiety})')
+        satiety = max(0, min(pet_max_energy(), int(req.satiety)))
+        is_cash_food = bool(req.is_cash_food)
+        char = self.current_char()
+        pet = PetCoreHandlersMixin._pet_for_feeding(char) if char else None
+        summoned = pet is not None and char.get('summoned_pet') == pet.get('uid')
+        if pet is not None:
+            pet['satiety'] = satiety
+            pet['is_cash_food'] = is_cash_food
+            self.save_char()
+        await self.reply(CheatPetSatietyAck(result=0, satiety=satiety, is_cash_food=is_cash_food),
+                         correlation, note=f'cheat pet satiety ack ({satiety}, cash_food={is_cash_food}, '
+                                           f'stored={pet is not None})')
+        if summoned and satiety <= 0:
+            # Same as running out of energy: 2479 with 0 makes the client unsummon (0x0079F980).
+            pet['satiety'] = 1
+            await consume_pet_energy(self.session, char, 1)
+            self.save_char()
 
     @packet_handler(CheatPetEvolutionReq)
     async def handle_cheat_pet_evolution(self, correlation: int, body: bytes):

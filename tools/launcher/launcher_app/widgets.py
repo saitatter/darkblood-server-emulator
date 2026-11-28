@@ -18,6 +18,56 @@ from launcher_app.gm_catalogs import (
 )
 
 
+class Tooltip:
+    """Dark hover tooltip for any widget (shown after a short delay, hidden on leave/click)."""
+
+    DELAY_MS = 350
+    WRAP_PX = 320
+
+    def __init__(self, widget, text: str):
+        self.widget = widget
+        self.text = text
+        self._after = None
+        self._tip = None
+        widget.bind('<Enter>', self._schedule, add='+')
+        widget.bind('<Leave>', self._hide, add='+')
+        widget.bind('<ButtonPress>', self._hide, add='+')
+
+    def _schedule(self, _event=None):
+        self._cancel()
+        if self.text:
+            self._after = self.widget.after(self.DELAY_MS, self._show)
+
+    def _cancel(self):
+        if self._after is not None:
+            try:
+                self.widget.after_cancel(self._after)
+            except tk.TclError:
+                pass
+            self._after = None
+
+    def _show(self):
+        self._after = None
+        if self._tip is not None or not self.widget.winfo_exists():
+            return
+        x = self.widget.winfo_rootx() + 4
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+        self._tip = tk.Toplevel(self.widget)
+        self._tip.wm_overrideredirect(True)
+        self._tip.wm_geometry(f'+{x}+{y}')
+        tk.Label(
+            self._tip, text=self.text, justify='left', wraplength=self.WRAP_PX,
+            bg=BG_CARD, fg=TEXT_MAIN, font=('Segoe UI', 8), padx=8, pady=5,
+            highlightthickness=1, highlightbackground=GOLD,
+        ).pack()
+
+    def _hide(self, _event=None):
+        self._cancel()
+        if self._tip is not None:
+            self._tip.destroy()
+            self._tip = None
+
+
 class ScrollFrame(tk.Frame):
     """Dark-themed vertical scrollable container with flicker-free atomic swaps."""
 

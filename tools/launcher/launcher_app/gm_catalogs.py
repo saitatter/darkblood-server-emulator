@@ -74,6 +74,134 @@ class CatalogEntry:
         return self.id
 
 
+@dataclass(frozen=True)
+class ParamHint:
+    """What the launcher knows about one GM argument: value kind, bounds and a tooltip.
+
+    kind is 'int', 'float', 'bool' (sent as 0/1) or 'text'. min/max are set only
+    where the range comes from the client data, the docs or the recovered code.
+    """
+    kind: str = 'text'
+    min: Optional[float] = None
+    max: Optional[float] = None
+    desc: str = ''
+
+    def range_label(self) -> str:
+        if self.kind == 'bool':
+            return '0/1'
+        if self.min is not None and self.max is not None:
+            return f'{_fmt_num(self.min)}–{_fmt_num(self.max)}'
+        if self.min is not None:
+            return f'≥{_fmt_num(self.min)}'
+        if self.max is not None:
+            return f'≤{_fmt_num(self.max)}'
+        return ''
+
+
+def _fmt_num(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else str(value)
+
+
+_INT, _FLOAT, _BOOL = 'int', 'float', 'bool'
+
+# Per-command argument hints, keyed (command, argument name as written in GM_COMMANDS.md).
+PARAM_HINTS: Dict[Tuple[str, str], ParamHint] = {
+    ('lv', 'level'): ParamHint(_INT, 1, 60, 'Character level (MAX_LEVEL 60).'),
+    ('ar', 'amount'): ParamHint(_INT, desc='Ar (gold) to add; a negative amount removes Ar.'),
+    ('ap', 'amount'): ParamHint(_INT, desc='Ability points to add; a negative amount removes them.'),
+    ('coin', 'count'): ParamHint(_INT, desc='Rebirth coins to add.'),
+    ('cash', 'amount'): ParamHint(_INT, desc='Cash Shop balance to add.'),
+    ('stress', 'daily'): ParamHint(_INT, 0, 330, 'Daily fatigue (stress) value.'),
+    ('stress', 'pcbang'): ParamHint(_INT, 0, 330, 'PC-bang fatigue value.'),
+    ('stress', 'weekly'): ParamHint(_INT, 0, 330, 'Weekly fatigue value.'),
+    ('stressall', 'daily'): ParamHint(_INT, 0, 330, 'Daily fatigue (stress) value.'),
+    ('stressall', 'pcbang'): ParamHint(_INT, 0, 330, 'PC-bang fatigue value.'),
+    ('stressall', 'weekly'): ParamHint(_INT, 0, 330, 'Weekly fatigue value.'),
+    ('defence', 'value'): ParamHint(_INT, 0, desc='Physical defense override.'),
+    ('mdefence', 'value'): ParamHint(_INT, 0, desc='Magical defense override.'),
+    ('critical', '0..100'): ParamHint(_INT, 0, 100, 'Critical chance override, in percent.'),
+    ('speed', 'rate'): ParamHint(_FLOAT, 0, desc='Movement speed multiplier (1.0 = normal).'),
+    ('atkspeed', 'rate'): ParamHint(_FLOAT, 0, desc='Attack speed multiplier (1.0 = normal).'),
+    ('burst', 'value'): ParamHint(_INT, 0, desc='Character burst (rage) gauge value.'),
+    ('chakra', 'chakra_id'): ParamHint(_INT, 0, 3, 'Chakra to create.'),
+    ('statexp', 'exp'): ParamHint(_INT, 0, desc='Seasonal combat mode stat EXP.'),
+    ('accumtime', 'seconds'): ParamHint(_INT, 0, desc='Accumulated play (indulgence) time, in seconds.'),
+    ('upgrade', 'level'): ParamHint(_INT, 0, desc='Reinforce level of the equipped weapon.'),
+    ('forceupgrade', 'level'): ParamHint(_INT, 1, desc='Reinforce level to apply to the equipped weapon or armour.'),
+    ('quality', 'quality_value'): ParamHint(_INT, 0, desc='Quality of the item in slot 0 of the basic bag.'),
+    ('durability', 'value'): ParamHint(_INT, 0, desc='Durability set on all worn equipment.'),
+    ('sharedepot', 'days'): ParamHint(_INT, 1, desc='Days of shared account storage to enable.'),
+    ('dualskill', 'days'): ParamHint(_INT, 1, desc='Days of Dual Skill to activate or add.'),
+    ('aipainatk', 'hit_count'): ParamHint(_INT, 1, desc='Hits after which monsters counter-attack.'),
+    ('missionclear', 'mission_idx'): ParamHint(_INT, 0, desc='Mission objective index in the quest, 0-based.'),
+    ('petlv', 'level'): ParamHint(_INT, 1, 80, 'Summoned pet level (DictPet:LoadPetStat has levels 1–80).'),
+    ('petsatiety', 'satiety'): ParamHint(
+        _INT, 0, 150,
+        'Pet energy (Max 150). Burst Mode starts at 140, or at 110 with special feed. '
+        '0 unsummons the summoned pet.'),
+    ('petsatiety', 'cash_flag'): ParamHint(
+        _BOOL, desc='1 = pet ate special feed: Burst threshold 110 and Premium Burst '
+                    '(+100% pet EXP). 0 = normal feed: threshold 140.'),
+    ('guildlv', '1..7'): ParamHint(_INT, 1, 7, 'Guild level.'),
+    ('guildpoint', 'points'): ParamHint(_INT, desc='Guild points to add.'),
+    ('arenatime', 'seconds'): ParamHint(_INT, 0, desc='Duel/arena timer, in seconds.'),
+    ('arenagrade', 'level'): ParamHint(_INT, 1, desc='Arena level.'),
+    ('arenagrade', 'exp_percent'): ParamHint(_INT, 0, 100, 'Arena EXP within the level, in percent.'),
+    ('arenapoint', 'points'): ParamHint(_INT, desc='Arena/duel points to add.'),
+    ('bombmail', 'count'): ParamHint(_INT, 1, desc='Number of test mails to send.'),
+    ('validguild', 'count'): ParamHint(_INT, 0, desc='Number of valid guilds.'),
+    ('pstoretime', 'value'): ParamHint(_INT, desc='Personal store time extension.'),
+    ('credit', 'act_num'): ParamHint(_INT, 1, desc='Act whose credits to play.'),
+}
+
+# Hints shared by every command that uses an argument of this name.
+GENERIC_PARAM_HINTS: Dict[str, ParamHint] = {
+    'item_id': ParamHint(desc='Item ID; type to search the item catalog.'),
+    'monster_id': ParamHint(desc='Monster ID; type to search the monster catalog.'),
+    'skill_number': ParamHint(desc='Skill ID; type to search the skill catalog.'),
+    'skill_idx': ParamHint(desc='Skill ID; type to search the skill catalog.'),
+    'quest_id': ParamHint(desc='Quest ID; type to search the quest catalog.'),
+    'buff_id': ParamHint(desc='Buff ID; type to search the buff catalog.'),
+    'npc_id': ParamHint(desc='NPC ID; type to search the NPC catalog.'),
+    'mount_id': ParamHint(desc='Mount ID, or off to dismount.'),
+    'count': ParamHint(_INT, 1, desc='How many to create.'),
+    'minutes': ParamHint(_INT, 1, desc='Lifetime of the created item, in minutes (empty = permanent).'),
+    'char_name': ParamHint(desc='Name of a character that is online.'),
+    'message': ParamHint(desc='Text to broadcast.'),
+}
+
+
+def param_hint(command: str, name: str) -> Optional[ParamHint]:
+    """Hint for argument `name` of `command` (per-command first, then by argument name)."""
+    key = (name or '').strip().lower()
+    hint = PARAM_HINTS.get(((command or '').strip().lower(), key)) or GENERIC_PARAM_HINTS.get(key)
+    if hint is None:
+        m = re.fullmatch(r'(-?\d+)\s*\.\.\s*(-?\d+)', key)  # '<0..100>' style range tokens
+        if m:
+            hint = ParamHint(_INT, int(m.group(1)), int(m.group(2)))
+    return hint
+
+
+def clamp_param_value(hint: Optional[ParamHint], text: str) -> str:
+    """Coerce a typed value into the hint's kind and range; non-numeric text is left as typed."""
+    value = (text or '').strip()
+    if hint is None or not value or hint.kind == 'text':
+        return value
+    if hint.kind == _BOOL:
+        return '0' if value.lower() in ('0', 'false', 'no', 'off') else '1'
+    try:
+        number = float(value)
+    except ValueError:
+        return value
+    if hint.min is not None:
+        number = max(hint.min, number)
+    if hint.max is not None:
+        number = min(hint.max, number)
+    if hint.kind == _INT:
+        return str(int(number))
+    return _fmt_num(number)
+
+
 @dataclass
 class ParamSpec:
     name: str
@@ -82,6 +210,7 @@ class ParamSpec:
     catalog: Optional[str] = None
     choices: List[str] = field(default_factory=list)
     sep: str = ' '  # text placed before this argument: ',' when the syntax separates it with a comma
+    hint: Optional[ParamHint] = None
 
 
 def _clean_cell(text: str) -> str:
@@ -300,7 +429,7 @@ def search_catalog(
     return all_matches[:limit], len(all_matches)
 
 
-def parse_command_params(params_str: str) -> List[ParamSpec]:
+def parse_command_params(params_str: str, command: str = '') -> List[ParamSpec]:
     """Parse GM_COMMANDS.md parameter syntax into structured ParamSpec entries.
 
     A comma between two tokens ('<item_id>,<count>,[minutes]') means the client
@@ -370,6 +499,7 @@ def parse_command_params(params_str: str) -> List[ParamSpec]:
             ))
         if len(specs) > count_before:
             specs[-1].sep = sep
+            specs[-1].hint = param_hint(command, specs[-1].name)
     return specs
 
 

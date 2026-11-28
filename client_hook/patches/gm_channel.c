@@ -139,6 +139,23 @@ static LRESULT CALLBACK GmChannelWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM 
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+/* The client can run elevated (as administrator) while the launcher does not.
+ * UIPI then rejects WM_COPYDATA from the lower-integrity launcher with
+ * ERROR_ACCESS_DENIED before it reaches the window (WM_NULL still passes), so
+ * allow it explicitly on this window. User32 exports the call from Windows 7. */
+typedef BOOL (WINAPI *ChangeWindowMessageFilterEx_t)(HWND, UINT, DWORD, void*);
+
+static void AllowCopyDataFromLauncher(HWND hwnd) {
+    ChangeWindowMessageFilterEx_t fn = (ChangeWindowMessageFilterEx_t)GetProcAddress(
+        GetModuleHandleW(L"user32.dll"), "ChangeWindowMessageFilterEx");
+    if (!fn) {
+        RawLog("[GM] channel: ChangeWindowMessageFilterEx unavailable");
+        return;
+    }
+    if (!fn(hwnd, WM_COPYDATA, 1 /* MSGFLT_ALLOW */, NULL))
+        RawLogFmt("[GM] channel: ChangeWindowMessageFilterEx failed (%lu)", GetLastError());
+}
+
 void Patch_GmChannel_Install(void) {
     WNDCLASSEXW wc;
     wchar_t title[64];
@@ -162,5 +179,6 @@ void Patch_GmChannel_Install(void) {
         RawLogFmt("[GM] channel: CreateWindowEx failed (%lu)", GetLastError());
         return;
     }
+    AllowCopyDataFromLauncher(hwnd);
     RawLogFmt("[GM] channel ready: %ls on thread %lu", title, GetCurrentThreadId());
 }

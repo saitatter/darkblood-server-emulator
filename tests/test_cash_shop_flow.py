@@ -301,6 +301,57 @@ class CashShopFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_equipment_random_box_opens_in_a_full_bag(self):
+        """IRana0146 (RboxWG1019N152: BaseClass 0, ItemType 1, Lv 11-20) has no item
+        groups; it yields a warrior armour piece. A single box frees its own cell,
+        so it opens with every other bag cell occupied. A box whose table has no
+        item is refused and kept."""
+        from darkblood.games.game_data import client_dict
+        from darkblood.games.network import results
+        from darkblood.player_management.characters import ARMOR_SLOTS
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('ArmorBoxOpener'))
+            _, created = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', created, 10)[0]
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            await client.expect_event(2007)
+            await client.expect_event(2410)
+
+            store = session.GameSession.store()
+            char = store.get('OfflinePlayer', char_id)
+            bags = [b for b in char['bags'] if b['bag_id'] != 1]
+            filler = [dict(code='Ihppa0000', uid=1000 + n, container=b['bag_id'], slot=s, count=1)
+                      for n, (b, s) in enumerate((b, s) for b in bags for s in range(int(b.get('b29', 5))))]
+            box = filler.pop(0)
+            box.update(code='IRana0146', uid=60)
+            char['items'] = [i for i in char['items'] if i.get('container') == 1] + [box] + filler
+            store.save_char('OfflinePlayer', char_id)
+
+            client.send_event(2038, struct.pack('<iqi', 0x7fffffff, 60, 1))
+            _, ack = await client.expect_event(2039)
+            self.assertEqual(struct.unpack_from('<i', ack)[0], 0)
+            await client.expect_event(2037)
+            _, result = await client.expect_event(2196)
+            self.assertEqual(struct.unpack_from('<i', result)[0], 0)
+            self.assertFalse(any(i['code'] == 'IRana0146' for i in char['items']))
+            reward = next(i for i in char['items'] if (i['container'], i['slot']) == (box['container'], box['slot']))
+            self.assertIn(reward['code'][:4], ARMOR_SLOTS)
+            self.assertEqual(client_dict.equip_base_class_masks()[reward['code']][0], '1')
+
+            # RboxWG19U117 (Unique, Lv 1-10) has no matching item: refused, box kept.
+            empty_box = next(code for code, info in client_dict.cash_items().items()
+                             if info['adj'] == 'RboxWG19U117')
+            reward.update(code=empty_box, uid=61, count=1)
+            store.save_char('OfflinePlayer', char_id)
+            client.send_event(2038, struct.pack('<iqi', 0x7fffffff, 61, 1))
+            _, ack = await client.expect_event(2039)
+            self.assertEqual(struct.unpack_from('<i', ack)[0], results.INVALID_STATE)
+            self.assertTrue(any(i['uid'] == 61 for i in char['items']))
+
+        self.run_async(self.with_server(scenario))
+
     def test_random_box_opens_without_disconnect(self):
         """Using a random box backed by assets/random_boxes.json (e.g. Gem box IRanCashbod1)
         rolls an item and grants it via 2037 without raising TypeError / disconnecting."""

@@ -12,6 +12,7 @@ Features:
 """
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -80,6 +81,7 @@ from launcher_app.theme import (  # noqa: E402
     WARN_AMBER,
 )
 from launcher_app.gm_catalogs import (  # noqa: E402
+    clamp_param_value,
     join_command_args,
     load_gm_pins,
     move_item,
@@ -88,7 +90,7 @@ from launcher_app.gm_catalogs import (  # noqa: E402
     split_command_args,
     suggest_pin_label,
 )
-from launcher_app.widgets import ScrollFrame, SearchableIdPicker  # noqa: E402
+from launcher_app.widgets import ScrollFrame, SearchableIdPicker, Tooltip  # noqa: E402
 
 GM_MACRO_STEP_DELAY = 0.3  # seconds between pinned-macro steps so the client applies each one
 
@@ -732,7 +734,7 @@ class DarkBloodLauncher(tk.Tk):
             child.destroy()
         self._gm_param_controls = []
 
-        specs = parse_command_params(cmd.get('params', ''))
+        specs = parse_command_params(cmd.get('params', ''), cmd.get('name', ''))
         if not specs:
             self.gm_params_sep.pack_forget()
             self.gm_params_bar.pack_forget()
@@ -748,11 +750,55 @@ class DarkBloodLauncher(tk.Tk):
 
         for idx, spec in enumerate(specs):
             init_val = ex_args[idx] if idx < len(ex_args) else spec.default
-            lbl_text = spec.name if spec.required else f'{spec.name} (opt)'
-            tk.Label(self.gm_params_bar, text=f'{lbl_text}:', bg=BG_CARD_ALT, fg=TEXT_DIM,
-                     font=('Segoe UI', 8)).pack(side='left', padx=(0, 4))
+            hint = spec.hint
+            # '<0..100>' style tokens carry only the range; show them as 'value'.
+            name = 'value' if re.fullmatch(r'-?\d+\s*\.\.\s*-?\d+', spec.name) else spec.name
+            rng = hint.range_label() if hint else ''
+            lbl_text = name + (f' ({rng})' if rng else '') + ('' if spec.required else ' (opt)')
+            lbl = tk.Label(self.gm_params_bar, text=f'{lbl_text}:', bg=BG_CARD_ALT, fg=TEXT_DIM,
+                           font=('Segoe UI', 8), cursor='question_arrow' if hint and hint.desc else '')
+            lbl.pack(side='left', padx=(0, 4))
+            tip = self._gm_param_tooltip(name, spec, hint)
+            Tooltip(lbl, tip)
 
-            if spec.catalog:
+            if hint and hint.kind == 'bool':
+                bool_var = tk.IntVar(value=1 if clamp_param_value(hint, init_val or '0') == '1' else 0)
+                chk = tk.Checkbutton(
+                    self.gm_params_bar, variable=bool_var, onvalue=1, offvalue=0,
+                    command=self._sync_gm_cmd_from_params,
+                    bg=BG_CARD_ALT, activebackground=BG_CARD_ALT, selectcolor=BG_INPUT,
+                    fg=TEXT_MAIN, highlightthickness=0, bd=0, cursor='hand2',
+                )
+                chk.pack(side='left', padx=(0, 10))
+                Tooltip(chk, tip)
+                self._gm_param_controls.append((spec, lambda v=bool_var: str(v.get())))
+            elif hint and hint.kind in ('int', 'float') and not spec.catalog and not spec.choices:
+                num_var = tk.StringVar(value=clamp_param_value(hint, init_val))
+                if hint.min is not None and hint.max is not None:
+                    ctl = tk.Spinbox(
+                        self.gm_params_bar, textvariable=num_var, width=7,
+                        from_=hint.min, to=hint.max, increment=1 if hint.kind == 'int' else 0.1,
+                        bg=BG_INPUT, fg=TEXT_MAIN, insertbackground=TEXT_MAIN, buttonbackground=BG_CARD,
+                        relief='flat', bd=0, highlightthickness=1, highlightbackground=BORDER,
+                        highlightcolor=ACCENT, font=('Segoe UI', 9),
+                    )
+                    # Spinbox resets an out-of-range textvariable; keep the clamped value instead.
+                    num_var.set(clamp_param_value(hint, init_val))
+                else:
+                    ctl = self._make_entry(self.gm_params_bar, num_var, width=10)
+
+                def _clamp(_e=None, v=num_var, h=hint):
+                    clamped = clamp_param_value(h, v.get())
+                    if clamped != v.get():
+                        v.set(clamped)
+
+                num_var.trace_add('write', lambda *_: self._sync_gm_cmd_from_params())
+                ctl.bind('<FocusOut>', _clamp)
+                ctl.bind('<Return>', lambda e, c=_clamp: (c(), self._send_gm_command()))
+                ctl.pack(side='left', ipady=3, padx=(0, 10))
+                Tooltip(ctl, tip)
+                self._gm_param_controls.append((spec, lambda v=num_var, h=hint: clamp_param_value(h, v.get())))
+            elif spec.catalog:
                 picker = SearchableIdPicker(
                     self.gm_params_bar,
                     catalog=spec.catalog,
@@ -762,6 +808,7 @@ class DarkBloodLauncher(tk.Tk):
                     bg=BG_CARD_ALT,
                 )
                 picker.pack(side='left', padx=(0, 10))
+                Tooltip(picker, tip)
                 self._gm_param_controls.append((spec, picker.get))
             elif spec.choices:
                 var = tk.StringVar(value=init_val if init_val in spec.choices else spec.choices[0])
@@ -776,18 +823,36 @@ class DarkBloodLauncher(tk.Tk):
                 )
                 menu['menu'].configure(bg=BG_CARD_ALT, fg=TEXT_MAIN, activebackground=ACCENT, activeforeground='white')
                 menu.pack(side='left', padx=(0, 10))
+                Tooltip(menu, tip)
                 self._gm_param_controls.append((spec, var.get))
             else:
                 var = tk.StringVar(value=init_val)
                 var.trace_add('write', lambda *_: self._sync_gm_cmd_from_params())
                 ent = self._make_entry(self.gm_params_bar, var, width=10)
                 ent.pack(side='left', ipady=3, padx=(0, 10))
+                Tooltip(ent, tip)
                 ent.bind('<Return>', lambda _e: self._send_gm_command())
                 self._gm_param_controls.append((spec, var.get))
 
         # Pack right above the bottom execution bar
         self.gm_params_sep.pack(fill='x', before=self._gm_exec_sep)
         self.gm_params_bar.pack(fill='x', before=self._gm_exec_sep)
+
+    @staticmethod
+    def _gm_param_tooltip(name, spec, hint):
+        """Hover text for a GM argument: description, accepted range and default."""
+        lines = [name + ('' if spec.required else ' (optional)')]
+        if hint and hint.desc:
+            lines.append(hint.desc)
+        if hint and hint.kind == 'bool':
+            lines.append('Flag: 0 or 1.')
+        elif hint and hint.range_label():
+            lines.append(f'Range: {hint.range_label()} (values outside are clamped).')
+        if spec.choices:
+            lines.append('Choices: ' + ', '.join(spec.choices))
+        if spec.default:
+            lines.append(f'Default: {spec.default}')
+        return '\n'.join(lines)
 
     def _sync_gm_cmd_from_params(self):
         cmd = self._gm_selected_cmd

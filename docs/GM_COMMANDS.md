@@ -178,7 +178,7 @@ Active whenever GM Mode (`nAuthLevel >= 1`) is enabled:
 | :--- | :--- | :--- | :--- |
 | `riding` | Test mount / dismount | `<mount_id \| off>` | `%riding ridecall10` / `%riding off` — [Mount IDs](gm_ids/mounts_and_pets.md) |
 | `petlv` | Change active pet level | `<level>` | `%petlv 20` |
-| `petsatiety` | Change active pet energy/satiety | `<satiety> [cash_flag]` | `%petsatiety 100 0` |
+| `petsatiety` | Set active pet energy (0–150, `Max` in `DictPet:LoadPetSatiety`) and the special-feed flag (`1` lowers the Burst Mode threshold from 140 to 110 and makes Burst Premium: +100% pet EXP); saved on the pet, 0 unsummons it | `<satiety> [cash_flag]` | `%petsatiety 150 1` |
 | `petevolution` | Evolve active pet | `<evolution_idx> [skill_idx]` | `%petevolution 1 0` — [Skill IDs](gm_ids/skills.md) |
 | `createguild` | Create a guild | `<guild_name>` | `%createguild MyGuild` |
 | `guildlv` | Change guild level | `<1..7>` | `%guildlv 7` |
