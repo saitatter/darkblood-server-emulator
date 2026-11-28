@@ -229,3 +229,6 @@ Active whenever GM Mode (`nAuthLevel >= 1`) is enabled:
 | `consoleon` | Open the debug console | — | `%consoleon` |
 | `consoleoff` | Close the debug console | — | `%consoleoff` |
 | `log` | Toggle client logging | — | `%log` |
+
+Launcher numeric fields preserve the exact digits of integer arguments.
+Non-finite numeric text is left in the field for correction.

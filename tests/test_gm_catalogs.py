@@ -122,6 +122,17 @@ class GmCatalogsTest(unittest.TestCase):
         _, count, _ = parse_command_params('<item_id>,<count=1>,[minutes]', 'itemcall')
         self.assertEqual(clamp_param_value(count.hint, '0'), '1')
 
+    def test_gm_numeric_hints_keep_full_integer_precision_and_handle_non_finite_text(self):
+        from launcher_app.gm_catalogs import clamp_param_value, param_hint
+
+        ar = param_hint('ar', 'amount')
+        self.assertEqual(clamp_param_value(ar, '9007199254740993'), '9007199254740993')
+        self.assertEqual(clamp_param_value(ar, '-9223372036854775808'), '-9223372036854775808')
+        for invalid in ('nan', 'inf', '-inf', '1e9999'):
+            self.assertEqual(clamp_param_value(ar, invalid), invalid)
+        speed = param_hint('speed', 'rate')
+        self.assertEqual(clamp_param_value(speed, '1.5'), '1.5')
+
     def test_param_hints_match_documented_arguments(self):
         from launcher_app.gm_catalogs import ROOT as LAUNCHER_ROOT
         doc = (LAUNCHER_ROOT / 'docs' / 'GM_COMMANDS.md').read_text(encoding='utf-8')

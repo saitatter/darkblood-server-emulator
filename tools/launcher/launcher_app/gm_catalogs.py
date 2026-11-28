@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from functools import lru_cache
 import json
+import math
 from pathlib import Path
 import re
 from typing import Dict, List, Optional, Tuple
@@ -190,8 +191,10 @@ def clamp_param_value(hint: Optional[ParamHint], text: str) -> str:
     if hint.kind == _BOOL:
         return '0' if value.lower() in ('0', 'false', 'no', 'off') else '1'
     try:
-        number = float(value)
+        number = int(value) if hint.kind == _INT and re.fullmatch(r'[+-]?\d+', value) else float(value)
     except ValueError:
+        return value
+    if isinstance(number, float) and not math.isfinite(number):
         return value
     if hint.min is not None:
         number = max(hint.min, number)
