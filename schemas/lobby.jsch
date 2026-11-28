@@ -134,7 +134,7 @@ message 2007 SelectCharacterAck ok_only
   map<u64,WaypointData> waypoints  # 0x00A3EA00 -> 0x00A3E490 -> 0x00A1F4E0 (u64 + WaypointData)
   u64 _
   i64 personal_store_expire_sec  # +0x40C JAppPagePersonalStore::SetExpire (0x00603130): expiry = _time64 + this
-  u32 _                      # +0x414 first SetExpireRemain argument, stored at player +0xA0 (0x00603202)
+  h32 personal_store_open_item_id  # +0x414 nOpenItemID, same SetExpireRemain argument as 2377
   vector<u32> learned_proficiencies  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
   vector<u32> cash_items     # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
   i16 broker_extra_listing_count  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
@@ -151,8 +151,8 @@ message 2007 SelectCharacterAck ok_only
   u64 _
   u64 _
   u64 _
-  map<?> _                   # +0x303 0x00A1E900: map + vector -> AppPage(0x2A).0x0058DFB0
-  vector<?> _
+  map<i16,bool> bulk_sell_equipment  # +0x303 mapSellEquipinfo (2587), page 0x2A +0x10C
+  vector<i32> bulk_sell_items        # vecCustomItemList (2589), page 0x2A +0x118
   u16 monster_card_add_slots  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
   vector<u32> u32_vec_c      # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
   map<i64,MonsterCardInfo> monster_cards  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602

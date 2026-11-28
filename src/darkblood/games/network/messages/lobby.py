@@ -181,6 +181,7 @@ class SelectCharacterAck(WireMessage):
     achieve_completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # +0x3F7 (0x00A3DC50)
     waypoints: Map[u64, Extern[WaypointData, 'encode', False]] = field(default_factory=dict)  # 0x00A3EA00 -> 0x00A3E490 -> 0x00A1F4E0 (u64 + WaypointData)
     personal_store_expire_sec: i64 = 0  # +0x40C JAppPagePersonalStore::SetExpire (0x00603130): expiry = _time64 + this
+    personal_store_open_item_id: h32 = 0  # +0x414 nOpenItemID, same SetExpireRemain argument as 2377
     learned_proficiencies: Vector[u32] = field(default_factory=list)  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
     cash_items: Vector[u32] = field(default_factory=list)  # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
     broker_extra_listing_count: i16 = 0  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
@@ -191,6 +192,8 @@ class SelectCharacterAck(WireMessage):
     summoned_pet_uid: i64 = 0  # +0x0C active summoned pet UID (0 if none)
     pet_summoned: bool = False  # +0x14 whether a pet is currently summoned
     pet_depot_slots: Vector[PetDepotSlotInfo] = field(default_factory=list)  # 0x00A3EDD0 -> 0x00A3E920 -> 0x00A1E820 (Page_Pet +0x23C, 0x1B bytes each)
+    bulk_sell_equipment: Map[i16, bool] = field(default_factory=dict)  # +0x303 mapSellEquipinfo (2587), page 0x2A +0x10C
+    bulk_sell_items: Vector[i32] = field(default_factory=list)  # vecCustomItemList (2589), page 0x2A +0x118
     monster_card_add_slots: u16 = 0  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
     u32_vec_c: Vector[u32] = field(default_factory=list)  # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
     monster_cards: Map[i64, Extern[MonsterCardInfo, 'encode', False]] = field(default_factory=dict)  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602
@@ -246,7 +249,7 @@ class SelectCharacterAck(WireMessage):
         'waypoints',
         Const(u64, 0),
         'personal_store_expire_sec',
-        Const(u32, 0),
+        'personal_store_open_item_id',
         'learned_proficiencies',
         'cash_items',
         'broker_extra_listing_count',
@@ -263,8 +266,8 @@ class SelectCharacterAck(WireMessage):
         Const(u64, 0),
         Const(u64, 0),
         Const(u64, 0),
-        Const(EmptyMap),
-        Const(EmptyVector),
+        'bulk_sell_equipment',
+        'bulk_sell_items',
         'monster_card_add_slots',
         'u32_vec_c',
         'monster_cards',

@@ -11,7 +11,13 @@
   codes as before. The login's two generically named buff maps are the server
   buffs and the Monster Card inventory.
 - `2007 +0x442` remains a candidate Broker expiration timestamp. No consumer
-  was found in the login handler. Continue the remaining inventory.
+  was found in the login handler.
+- The Arena leave reply, slot maps, wait filter, PvP rank columns, Monster Card
+  options, pet slot and friend presence fields were recovered. Login now
+  restores persisted bulk sale preferences and identifies the personal store
+  opening item and Cash Paint duration.
+- Next, trace the remaining lobby quest sets and card-page vector, the Arena
+  combat and join records, and the dungeon and guild entries in the inventory.
 
 ## Unmapped-field audit (2026-11-28)
 

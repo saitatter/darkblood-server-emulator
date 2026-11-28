@@ -4,23 +4,17 @@
 > as zero or a default because its meaning is not recovered. Fix it by recovering the client
 > reader/writer, naming the field in `schemas/<domain>.jsch`, and regenerating.
 
-## arena (13 of 212 fields)
+## arena (7 of 215 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `ArenaSquare` | `u32` | arena.jsch:95 |  |
-| `ArenaSquare` | `u32` | arena.jsch:97 |  |
-| `ArenaRoomInfo` | `map<?>` | arena.jsch:134 | custom map data (never sent) |
-| `2306 ArenaGetRoomListReq` | `bool` | arena.jsch:143 |  |
-| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:178 | vecJoinChar (0x004894D0), element layout not recovered |
-| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:188 |  |
-| `5149 ArenaLeaveRoomAck` | `raw[14]` | arena.jsch:189 |  |
-| `5149 ArenaLeaveRoomAck` | `raw[14]` | arena.jsch:190 |  |
-| `ArenaTeamInfo` | `map<?>` | arena.jsch:217 |  |
-| `5275 ArenaTeamLeaveAck` | `raw[14]` | arena.jsch:259 |  |
-| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:444 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
-| `5266 ArenaChangeRoomCharInfoAck` | `map<?>` | arena.jsch:494 | mapSlotInfo (0x004AA240) |
-| `5268 ArenaChangeSlotCharInfoAck` | `map<?>` | arena.jsch:506 | m_mapSlotInfo (0x004AA240) |
+| `ArenaSquare` | `u32` | arena.jsch:96 |  |
+| `ArenaSquare` | `u32` | arena.jsch:98 |  |
+| `ArenaRoomInfo` | `map<?>` | arena.jsch:135 | custom map data (never sent) |
+| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:179 | vecJoinChar (0x004894D0), element layout not recovered |
+| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:190 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
+| `ArenaTeamInfo` | `map<?>` | arena.jsch:219 |  |
+| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:446 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
 
 ## commerce (2 of 155 fields)
 
@@ -62,16 +56,16 @@
 | :--- | :--- | ---: | :--- |
 | `5346 CitadelRewardNot` | `map<?>` | events.jsch:68 | mapCitadelRewardItemUnit (0x0077BFB0 -> 0x0076F040), layout not recovered |
 
-## gm (6 of 155 fields)
+## gm (6 of 161 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `2099 CheatQuestStartReq` | `wstr` | gm.jsch:119 |  |
 | `2660 CheatExploreCompleteReq` | `i32` | gm.jsch:328 |  |
 | `2277 CheatKickCharReq` | `bool` | gm.jsch:425 |  |
-| `ArenaGradeInfo` | `raw[4]` | gm.jsch:449 |  |
-| `ArenaGradeInfo` | `raw[8]` | gm.jsch:451 |  |
-| `ArenaGradeInfo` | `raw[40]` | gm.jsch:455 |  |
+| `ArenaGradeInfo` | `raw[8]` | gm.jsch:451 | +0x08..+0x0F |
+| `ArenaGradeInfo` | `raw[4]` | gm.jsch:459 | +0x32..+0x35 |
+| `ArenaGradeInfo` | `raw[12]` | gm.jsch:461 | +0x3E..+0x49 |
 
 ## guild (16 of 185 fields)
 
@@ -101,7 +95,7 @@
 | `ItemDropEntry` | `u16` | inventory.jsch:21 | +0xC (ctor 0xFFFF) |
 | `AddedItemNotice` | `u32` | inventory.jsch:414 | +8 (u16 zero + 2 bytes struct padding) |
 
-## lobby (34 of 153 fields)
+## lobby (31 of 153 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -130,15 +124,12 @@
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:127 |  |
 | `2007 SelectCharacterAck` | `bool` | lobby.jsch:133 | +0x403, read but unused by 0x00481760 (as in 2328) |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:135 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:137 | +0x414 first SetExpireRemain argument, stored at player +0xA0 (0x00603202) |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:142 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:148 | +0x15 unknown |
 | `2007 SelectCharacterAck` | `u32` | lobby.jsch:150 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:151 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:152 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:153 |  |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:154 | +0x303 0x00A1E900: map + vector -> AppPage(0x2A).0x0058DFB0 |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:155 |  |
 
 ## party (5 of 93 fields)
 
@@ -149,12 +140,6 @@
 | `5051 PartyInviteNot` | `i64` | party.jsch:50 |  |
 | `5051 PartyInviteNot` | `raw[74]` | party.jsch:51 |  |
 | `PartyMemberInfo` | `i32` | party.jsch:123 |  |
-
-## pets (1 of 183 fields)
-
-| Message / struct | Type | Line | Note |
-| :--- | :--- | ---: | :--- |
-| `MonsterCardInfo` | `vector<?>` | pets.jsch:340 | 0x004B0BB0 card options |
 
 ## quests (1 of 109 fields)
 
@@ -170,13 +155,11 @@
 | `QuickSlot` | `i64` | skills.jsch:17 | meaning unknown |
 | `QuickSlot` | `u16` | skills.jsch:18 | meaning unknown |
 
-## social (4 of 139 fields)
+## social (2 of 139 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `FriendEntry` | `i64` | social.jsch:21 | +0x4A |
-| `5040 ChatReq` | `u32` | social.jsch:111 | +0x76 (1 in captures; the server answers with its server key) |
-| `5040 ChatReq` | `i64` | social.jsch:112 | +0x7A |
 | `LeagueArenaCharInfo` | `raw[16]` | social.jsch:185 | +0x10..+0x1C (4 x i32 parsed by 0x00A4A0C0, not copied by 0x00944810) |
 
 ## stalls (11 of 92 fields)

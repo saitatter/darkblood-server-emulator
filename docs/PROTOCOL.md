@@ -1190,7 +1190,15 @@ these mappings is static.
 | Login | `2007 +0x2DF` uses the dungeon-history reader shared with `5044`. `+0x255` goes to JGuildManager `+0xC4`, which `0x0092A130` compares to the notice timestamp. `+0x3BD/+0x3C1` use the same dungeon bonus EXP rate and duration destinations as `2301`. |
 | Counters | `0x00485220 → 0x00481E90 → 0x00481110 → 0x00478030 → 0x00475CB0` reads 32-bit keys and signed 16-bit counts. `2007`, `2318` and `2443` now hash the stored map codes on encode. Login `+0x4C9` uses that layout for usage limits. `2703` writes `nGroupID → sUsageCount` to the same client global `0x00F45E18` that `2704` clears. |
 
-The Broker timestamp candidate at `2007 +0x442` still has only reader and
-adjacency evidence. `0x00603130` stores the personal store field at `+0x414`
-to player `+0xA0` as well as logging it. Both fields remain anonymous.
+| Area | Further static evidence |
+| --- | --- |
+| Arena room list | `Lua_OnBtn_ShowWait` at `0x004AB480` passes the waiting-only filter to the `2306` sender via `0x004AB440`. |
+| Arena leave and slots | `5149` skips its payload on failure. Success reads a 14-byte `jNot`, a combat result vector, and two UID-keyed maps. `0x00475EC0` reads the 74-byte PvP rank record, and `0x00475D40` reads `LeagueArenaCharInfo`. PvP EXP, wins, losses, draws, streak and rank are logged by `0x00494A0E` and the adjacent call sites. `5266` and `5268` use signed 16-bit slot keys, an active flag and an occupant UID. `0x004C37DF` gates the display on the active flag. |
+| Login shop settings | `2007 +0x303` and its following vector are the bulk sell equipment options and custom item list. `0x007AAF90` calls `0x0058DFB0`, which writes page `0x2A +0x10C` and `+0x118`, the same destinations as the `2587` and `2589` handlers. The emulator sends its saved options at login. `2007 +0x414` passes the personal store `nOpenItemID` to `0x00603130`, shared with `2377`. |
+| Character details | The signed duration at world-details `+0x1A4` goes to `0x005DE5D0`, the Cash Paint time setter also used by `2623`. The emulator sends zero when no duration is supplied. |
+| Social and pets | `5118` names the presence fields in the assertion at `0x00CF4EE0`. `5040` carries the server key and sender's square UID, which `5041` already uses. `2473` and `2474` use `sSlotIndex` as named at `0x00CF40B0`. Monster Card option elements are 64 bits (`0x004B0BB0` → `0x004AFD30`). |
+
+The Broker timestamp candidate at `2007 +0x442` still has reader and adjacency
+evidence only. The Arena combat result vector is still sent empty. The client
+checks for one record before rendering that result (`0x004947C1`).
 

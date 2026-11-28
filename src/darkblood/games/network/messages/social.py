@@ -175,13 +175,13 @@ class FriendListUpdateAck(WireMessage):
 class FriendMyConnectionNot(WireMessage):
     """Opcode 5118: eERC_FRIEND_MY_CONNECTION_NOT (reply).
 
-    Handler 0x0077A8A0.
+    Handler 0x0077A8A0 (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
     """
     OPCODE: ClassVar[int] = 5118
     char_uid: i64 = 0
-    is_online: bool = True
-    param1: i64 = 0  # meaning unknown
-    param2: i64 = 0  # meaning unknown
+    show_system_notice: bool = True
+    square_uid: i64 = 0
+    layer_net_id: i64 = 0
 
 
 @dataclass
@@ -239,21 +239,11 @@ class ChatReq(WireMessage):
     sender: wstr = ''  # m_strNick
     message: wstr = ''  # m_strMsg
     paint: ChatPaint = field(default_factory=ChatPaint)
+    server_key: u32 = 1  # +0x76, set from the server list page (0x007AC5E2)
+    sender_square_uid: i64 = -1  # +0x7A, same jChatInfo field checked by 5041 display
     link_char_uid: i64 = -1  # +0x82 item link CharUID (-1 from the client; the server fills it in 5041)
     linked_item_uid: i64 = -1  # +0x8A UID of the linked item (live: 9 = Hunter2's Ihppa0000, "[HP Potion for training]")
     item_info_id: i32 = -1  # +0x92 item link ItemInfoID (-1 from the client)
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'channel',
-        'target',
-        'sender',
-        'message',
-        'paint',
-        Const(u32, 1),
-        Const(i64, -1),
-        'link_char_uid',
-        'linked_item_uid',
-        'item_info_id',
-    )
 
 
 @dataclass

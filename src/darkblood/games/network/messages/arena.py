@@ -9,6 +9,7 @@ from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
 from darkblood.games.network.messages.commerce import DateTime6
 from darkblood.games.network.messages.dungeon import RoomMemberInfo
+from darkblood.games.network.messages.gm import ArenaGradeInfo
 from darkblood.games.network.messages.lobby import PageCharTemp
 from darkblood.games.network.messages.skills import LearnedSkill, QuickSlot
 from darkblood.games.network.messages.social import LeagueArenaCharInfo
@@ -84,6 +85,7 @@ __all__ = [
     'ArenaRandomMatchingInitAck',
     'ArenaSelectSubCharAck',
     'ArenaChangeRoomCharInfoReq',
+    'ArenaSlotInfo',
     'ArenaChangeRoomCharInfoAck',
     'ArenaChangeSlotCharInfoReq',
     'ArenaChangeSlotCharInfoAck',
@@ -327,11 +329,7 @@ class ArenaGetRoomListReq(WireMessage):
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     page: i32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'header',
-        'page',
-        Const(bool, False),
-    )
+    waiting_only: bool = False  # Lua_OnBtn_ShowWait 0x004AB480 -> 0x004AB440 -> 0x004A9A06
 
 
 @dataclass
@@ -417,15 +415,20 @@ class ArenaLeaveRoomReq(WireMessage):
 class ArenaLeaveRoomAck(WireMessage):
     """Opcode 5149: eERC_ARENA_LEAVE_ROOM_ACK (reply).
 
-    Handled at 0x004BB5B0.
+    Handler 0x004BB4D0: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
     """
     OPCODE: ClassVar[int] = 5149
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
+    leave_info: Raw[14] = bytes(14)  # jNot, 0x004BB594 -> 0x00A1E720
+    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # 0x00481EE0 -> 0x00479DF0 -> 0x004781C0 -> 0x00475EC0
+    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # 0x0048C050 -> 0x00478070 -> 0x00475D40 -> 0x004754D0
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
+        'leave_info',
         Const(EmptyVector),
-        Const(Raw[14], bytes(14)),
-        Const(Raw[14], bytes(14)),
+        'arena_info',
+        'league_info',
     )
 
 
@@ -550,10 +553,7 @@ class ArenaTeamLeaveAck(WireMessage):
     """
     OPCODE: ClassVar[int] = 5275
     result: u32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'result',
-        Const(Raw[14], bytes(14)),
-    )
+    leave_info: Raw[14] = bytes(14)  # jNotInfo, shared raw record 0x00A1E720
 
 
 @dataclass
@@ -1014,6 +1014,15 @@ class ArenaChangeRoomCharInfoReq(WireMessage):
 
 
 @dataclass
+class ArenaSlotInfo(WireMessage):
+    """0x004AA240 -> 0x004A20B0 -> 0x004A1300 reads the i16 slot key and
+    0x0049F360 -> 0x00A49430 reads this value.
+    """
+    is_active: bool = True  # 0x004C37DF checks this before showing the occupant
+    occupant_uid: i64 = -1  # 0x004C37DA resolves this UID
+
+
+@dataclass
 class ArenaChangeRoomCharInfoAck(WireMessage):
     """Opcode 5266: eERC_ARENA_CHANGE_ROOMCHAR_INFO_ACK (reply).
 
@@ -1024,14 +1033,8 @@ class ArenaChangeRoomCharInfoAck(WireMessage):
     result: u32 = 0
     char_uid: i64 = 0
     team_id: i32 = 0
+    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # mapSlotInfo (0x004AA240)
     is_ready: bool = False
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'result',
-        'char_uid',
-        'team_id',
-        Const(EmptyMap),
-        'is_ready',
-    )
 
 
 @dataclass
@@ -1055,10 +1058,7 @@ class ArenaChangeSlotCharInfoAck(WireMessage):
     OPCODE: ClassVar[int] = 5268
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'result',
-        Const(EmptyMap),
-    )
+    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # m_mapSlotInfo (0x004AA240)
 
 
 @dataclass

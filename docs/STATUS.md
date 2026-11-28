@@ -9,6 +9,11 @@ hash-keyed layout. The 338 headless tests passed. `gamectl` declined to start
 the live check because a separate process owned ports 9400 and 9401.
 See [protocol evidence](PROTOCOL.md#field-audit-continuation-2026-11-29).
 
+The next pass recovered Arena slot maps and the leave-reply layout, PvP rank
+columns, pet slots, friend presence fields and two login store fields. Login
+now restores persisted bulk sale preferences. The Arena combat result record
+still needs further analysis.
+
 ## Unmapped-field audit — 2026-11-28
 
 The packed client and derived analysis fixture match the hashes under Artifact

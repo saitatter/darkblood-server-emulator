@@ -66,11 +66,11 @@ message 2134 FriendListUpdateAck
 end
 
 message 5118 FriendMyConnectionNot
-  ## Handler 0x0077A8A0.
+  ## Handler 0x0077A8A0 (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
   i64 char_uid
-  bool is_online = true
-  i64 param1                 # meaning unknown
-  i64 param2                 # meaning unknown
+  bool show_system_notice = true
+  i64 square_uid
+  i64 layer_net_id
 end
 
 message 5119 FriendMyDisconnectionNot
@@ -108,8 +108,8 @@ message 5040 ChatReq
   wstr sender                # m_strNick
   wstr message               # m_strMsg
   ChatPaint paint = ChatPaint()
-  u32 _ = 1                  # +0x76 (1 in captures; the server answers with its server key)
-  i64 _ = -1                 # +0x7A
+  u32 server_key = 1         # +0x76, set from the server list page (0x007AC5E2)
+  i64 sender_square_uid = -1 # +0x7A, same jChatInfo field checked by 5041 display
   i64 link_char_uid = -1     # +0x82 item link CharUID (-1 from the client; the server fills it in 5041)
   i64 linked_item_uid = -1   # +0x8A UID of the linked item (live: 9 = Hunter2's Ihppa0000, "[HP Potion for training]")
   i32 item_info_id = -1      # +0x92 item link ItemInfoID (-1 from the client)

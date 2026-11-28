@@ -1054,20 +1054,32 @@ class CheatInitProficiencyAck(WireMessage):
 class ArenaGradeInfo(WireMessage):
     """jInfo, 0x4A raw bytes read by 0x00A48B40. 0x009447C0 copies it to the player
     (+0x260..): +0x04 EXP, +0x10 level, +0x12 - +0x1A = current PvP points (+0x268).
-    Other bytes are copied but their meaning is not recovered (sent as zero).
+    JAppPageArenaResult::AdjustResult (0x00494780) logs the field names.
     """
+    total_pvp_exp: u32 = 0  # +0x00 m_nTotalPvPExp, 0x00494A0E
     exp: u32 = 0
     level: i16 = 0
     pvp_point_total: i64 = 0
     pvp_point_used: i64 = 0
+    win_count: u32 = 0  # +0x22 m_nWinCount
+    lose_count: u32 = 0  # +0x26 m_nLoseCount
+    draw_count: u32 = 0  # +0x2A m_nDrawCount
+    win_streak: u32 = 0  # +0x2E m_nWinStreak
+    rank: i64 = 0  # +0x36 m_nRank, 0x00494A4A
     _WIRE_LAYOUT: ClassVar[tuple] = (
-        Const(Raw[4], bytes(4)),
+        'total_pvp_exp',
         'exp',
         Const(Raw[8], bytes(8)),
         'level',
         'pvp_point_total',
         'pvp_point_used',
-        Const(Raw[40], bytes(40)),
+        'win_count',
+        'lose_count',
+        'draw_count',
+        'win_streak',
+        Const(Raw[4], bytes(4)),
+        'rank',
+        Const(Raw[12], bytes(12)),
     )
 
 

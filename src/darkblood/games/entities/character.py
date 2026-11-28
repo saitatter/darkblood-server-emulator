@@ -155,6 +155,8 @@ class Character:
     mark_bonus_cnt: int = 0
     # Details +0x84 (0x00A488F0): 24-byte PlayOption block persisted via 2216 PlayOptionUpdateReq.
     play_option: bytes = None
+    # Details +0x1A4: cash-paint duration passed to 0x005DE5D0, as in 2623.
+    cash_paint_remain_sec: int = 0
 
     @classmethod
     def from_dict(cls, data: dict) -> 'Character':
@@ -351,8 +353,9 @@ class Character:
         # 2 x tag 0x17 maps
         b += b'\x17' + varuint(0)
         b += b'\x17' + varuint(0)
-        # Details +0x18A u16 dual_skill_index, +0x18C u64, +0x194 u64 dual_skill_remain_sec, +0x19C/+0x1A4 u64, +0x1AC u32
-        b += struct.pack('<HQQQQI', self.dual_skill_index & 0xFFFF, 0, self.dual_skill_remain_sec, 0, 0, 0)
+        # Details +0x18A dual skill index, +0x194 dual skill duration, +0x1A4 cash-paint duration.
+        b += struct.pack('<HQQQqI', self.dual_skill_index & 0xFFFF, 0, self.dual_skill_remain_sec,
+                         0, self.cash_paint_remain_sec, 0)
         # tag 0x10 vector
         b += b'\x10' + varuint(0)
         # Reader 0x00A52630: +0x1C0 bool bActiveMark, +0x1C1 u16 sBaseCnt, +0x1C3 u16 sBonusCnt

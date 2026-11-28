@@ -135,13 +135,13 @@ end
 
 message 2473 PetSaveReq header?
   ## Sender 0x0079F1E0: one 2-byte value (0x00B35190).
-  u16 value                  # meaning unknown
+  u16 slot_index             # selected destination slot from the Pet page
 end
 
 message 2474 PetSaveAck ok_only
-  ## Handler 0x007758B0.
+  ## Handler 0x007758B0 (assert: sSlotIndex).
   u32 result
-  u16 value                  # meaning unknown
+  u16 slot_index
 end
 
 message 2475 PetLoadReq header?
@@ -337,7 +337,7 @@ struct MonsterCardInfo
   i16 level = 1
   i64 owner_uid
   DateTime6 expire_time = DateTime6()  # 0x1E + 0x00A49110 (6 x u16)
-  vector<?> _                # 0x004B0BB0 card options
+  vector<i64> options        # 0x004B0BB0 -> 0x004AFD30; eight-byte options
 end
 
 struct MonsterCardLottoEntry

@@ -401,12 +401,18 @@ class PetsFlowTest(ServerTestCase):
             ack = SaleByBulkOptionAck.decode(r)
             self.assertEqual(ack.result, 0)
             self.assertTrue(ack.sell_equip_info.get(3))
+            equipment_wire = r[4:]
 
             client.send_event(2588, SaleByBulkRegistReq(reg_item_id=555, is_add=True).encode())
             _, r = await client.expect_event(2589)
             ack = SaleByBulkRegistAck.decode(r)
             self.assertEqual(ack.result, 0)
             self.assertIn(555, ack.custom_item_list)
+            item_list_wire = r[4:]
+
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            _, login = await client.expect_event(2007)
+            self.assertIn(equipment_wire + item_list_wire, login)
 
             # Commerce: BeautyShop (2416), SellItemAll (2590), SteamBuyPackage (2721)
             client.send_event(2416, BeautyShopCareReq(info=BeautyShopInfo(style_slots=[1, 2, 3], style_param1=0, style_param2=0)).encode())

@@ -41,8 +41,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Multiple accounts and profile switching.
 - [ ] Continue field recovery in [the schema inventory](docs/UNMAPPED_FIELDS.md).
   The broad pass recovered town, attendance, guild, party, shop and login fields.
-  It also corrected the dungeon entry and clear count key encoding. Continue
-  with the remaining anonymous fields and provisional names.
+  It also corrected the dungeon entry and clear count key encoding and restored
+  bulk sell preferences at login. Trace the remaining lobby quest and card
+  collections, Arena combat records and guild and dungeon structures.
 
 ### Gameplay (P3)
 - [x] Attendance calendar (CRONOS 2289-2300), native GM cheat opcodes, fishing (9/9), guild domain sweep.

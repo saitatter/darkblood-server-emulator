@@ -51,7 +51,8 @@ class ArenaRoomHandlers:
         Returns list of open arena match rooms.
         """
         req = ArenaGetRoomListReq.decode(body)
-        self.transport.record('arena-get-roomlist-req', body, page=req.page)
+        self.transport.record('arena-get-roomlist-req', body, page=req.page,
+                              waiting_only=req.waiting_only)
         rooms = list(self.arena.rooms.values())
         ack = ArenaGetRoomListAck(result=0, flag=True, room_count=len(rooms), rooms=rooms)
         await self.reply(ack, correlation, note='arena get room list ack')

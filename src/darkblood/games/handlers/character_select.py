@@ -99,6 +99,8 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
         summoned_pet_uid=nurture_pet_uid(data),
         pet_summoned=bool(data.get('summoned_pet')),
         pet_depot_slots=_build_pet_depot_slots(data),
+        bulk_sell_equipment={int(k): bool(v) for k, v in data.get('sale_by_bulk_options', {}).items()},
+        bulk_sell_items=list(data.get('sale_by_bulk_custom', [])),
         monster_card_add_slots=max(0, card_max_slots - 60),
         citadel_play_count=int(data.get('citadel_play_count', 3)),
         personal_store_expire_sec=max(0, int(data.get('personal_store_expire_at', 0)) - int(time.time())),

@@ -411,7 +411,9 @@ class PetCoreHandlersMixin:
     @packet_handler(PetSaveReq)
     async def handle_pet_save(self, correlation, body):
         # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK (0x007758B0)
-        await self.reply(PetSaveAck(result=0, value=1), correlation, note='pet save ack')
+        req = PetSaveReq.decode(body)
+        await self.reply(PetSaveAck(result=0, slot_index=req.slot_index), correlation,
+                         note='pet save ack')
 
     @packet_handler(PetLoadReq)
     async def handle_pet_load(self, correlation, body):

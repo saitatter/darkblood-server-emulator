@@ -325,19 +325,19 @@ class PetSaveReq(WireMessage):
     OPCODE: ClassVar[int] = 2473
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
-    value: u16 = 0  # meaning unknown
+    slot_index: u16 = 0  # selected destination slot from the Pet page
 
 
 @dataclass
 class PetSaveAck(WireMessage):
     """Opcode 2474: eEGS_PET_SAVE_ACK (reply).
 
-    Handler 0x007758B0.
+    Handler 0x007758B0 (assert: sSlotIndex).
     """
     OPCODE: ClassVar[int] = 2474
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    value: u16 = 0  # meaning unknown
+    slot_index: u16 = 0
 
 
 @dataclass
@@ -704,14 +704,7 @@ class MonsterCardInfo(WireMessage):
     level: i16 = 1
     owner_uid: i64 = 0
     expire_time: DateTime6 = field(default_factory=DateTime6)  # 0x1E + 0x00A49110 (6 x u16)
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'card_uid',
-        'card_id',
-        'level',
-        'owner_uid',
-        'expire_time',
-        Const(EmptyVector),
-    )
+    options: Vector[i64] = field(default_factory=list)  # 0x004B0BB0 -> 0x004AFD30; eight-byte options
 
 
 @dataclass

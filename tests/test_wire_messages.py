@@ -552,7 +552,8 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<iiiq', not_ar), (0, 500, 1, 123))
 
     def test_friend_presence_and_char_info_messages(self):
-        not_conn = messages.FriendMyConnectionNot(char_uid=777, is_online=True).encode()
+        not_conn = messages.FriendMyConnectionNot(char_uid=777, show_system_notice=True,
+                                                  square_uid=12, layer_net_id=34).encode()
         self.assertEqual(struct.unpack_from('<q?', not_conn[:9]), (777, True))
 
         not_disc = messages.FriendMyDisconnectionNot(char_uid=777, notify=True).encode()
@@ -974,6 +975,7 @@ class WireMessagesTest(unittest.TestCase):
         leave_req = messages.ArenaLeaveRoomReq()
         self.assertIsInstance(messages.ArenaLeaveRoomReq.decode(b''), messages.ArenaLeaveRoomReq)  # header optional
         leave_ack = messages.ArenaLeaveRoomAck(result=0)
+        self.assertEqual(leave_ack.encode(), bytes(18) + bytes.fromhex('108017801780'))
         dec_leave_ack = messages.ArenaLeaveRoomAck.decode(leave_ack.encode())
         self.assertEqual(dec_leave_ack.result, 0)
 

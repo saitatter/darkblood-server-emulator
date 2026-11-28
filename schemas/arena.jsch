@@ -14,6 +14,7 @@ extern LearnedSkill from darkblood.games.network.messages.skills readable
 extern DateTime6 from darkblood.games.network.messages.commerce readable
 extern QuickSlot from darkblood.games.network.messages.skills readable
 extern LeagueArenaCharInfo from darkblood.games.network.messages.social readable
+extern ArenaGradeInfo from darkblood.games.network.messages.gm readable
 
 message 5100 DuelRequestReq header?
   ## Sender 0x006B7410.
@@ -140,7 +141,7 @@ end
 message 2306 ArenaGetRoomListReq header?
   ## Sender 0x004A99A0: 0x00B352B0 (4 bytes), 0x00B35630.
   i32 page
-  bool _
+  bool waiting_only          # Lua_OnBtn_ShowWait 0x004AB480 -> 0x004AB440 -> 0x004A9A06
 end
 
 message 2307 ArenaGetRoomListAck
@@ -182,12 +183,13 @@ end
 message 5148 ArenaLeaveRoomReq header?
 end
 
-message 5149 ArenaLeaveRoomAck
-  ## Handled at 0x004BB5B0.
+message 5149 ArenaLeaveRoomAck ok_only
+  ## Handler 0x004BB4D0: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
   u32 result
-  vector<?> _
-  raw[14] _
-  raw[14] _
+  raw[14] leave_info          # jNot, 0x004BB594 -> 0x00A1E720
+  vector<?> _                # vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50)
+  map<i64,ArenaGradeInfo> arena_info  # 0x00481EE0 -> 0x00479DF0 -> 0x004781C0 -> 0x00475EC0
+  map<i64,LeagueArenaCharInfo> league_info  # 0x0048C050 -> 0x00478070 -> 0x00475D40 -> 0x004754D0
 end
 
 message 2308 ArenaGetInviteListReq header?
@@ -256,7 +258,7 @@ end
 message 5275 ArenaTeamLeaveAck
   ## Table case in 0x0049D180 -> 0x00490100: result, 14 raw bytes.
   u32 result
-  raw[14] _
+  raw[14] leave_info          # jNotInfo, shared raw record 0x00A1E720
 end
 
 struct LeagueRankEntry
@@ -486,12 +488,19 @@ message 5265 ArenaChangeRoomCharInfoReq header?
   bool is_ready
 end
 
+struct ArenaSlotInfo
+  ## 0x004AA240 -> 0x004A20B0 -> 0x004A1300 reads the i16 slot key and
+  ## 0x0049F360 -> 0x00A49430 reads this value.
+  bool is_active = true      # 0x004C37DF checks this before showing the occupant
+  i64 occupant_uid = -1     # 0x004C37DA resolves this UID
+end
+
 message 5266 ArenaChangeRoomCharInfoAck ok_only
   ## Handler 0x004C4A20 (assert: nCharUID >> nTeamID >> mapSlotInfo >> bIsReady).
   u32 result
   i64 char_uid
   i32 team_id
-  map<?> _                   # mapSlotInfo (0x004AA240)
+  map<i16,ArenaSlotInfo> slots  # mapSlotInfo (0x004AA240)
   bool is_ready
 end
 
@@ -503,7 +512,7 @@ end
 message 5268 ArenaChangeSlotCharInfoAck ok_only
   ## Handler 0x004C5010 (assert: m_spCurRoom->m_mapSlotInfo).
   u32 result
-  map<?> _                   # m_mapSlotInfo (0x004AA240)
+  map<i16,ArenaSlotInfo> slots  # m_mapSlotInfo (0x004AA240)
 end
 
 message 5276 ArenaTeamLeaveNot ok_only
