@@ -840,10 +840,10 @@ class DungeonBonusExpChangeNot(WireMessage):
 class DailyDunEnterCountUpdateNot(WireMessage):
     """Opcode 2318: eEGS_DAILY_DUN_ENTER_COUNT_UPDATE_NOT (reply).
 
-    Handler 0x00798D20 (assert: mapDailyDunEnterCount, map<wstr, i16> 0x00481110).
+    Handler 0x00798D20 (assert: mapDailyDunEnterCount, pair reader 0x00475CB0).
     """
     OPCODE: ClassVar[int] = 2318
-    enter_counts: Map[wstr, i16] = field(default_factory=dict)
+    enter_counts: Map[h32, i16] = field(default_factory=dict)
 
 
 @dataclass
@@ -884,10 +884,10 @@ class MonsterDeadNot(WireMessage):
 class DailyDunClearCountUpdateNot(WireMessage):
     """Opcode 2443: eEGS_DAILY_DUN_CLEAR_COUNT_UPDATE_NOT (reply).
 
-    Handler 0x0079D0A0 (assert: mapDailyDunClearCount, map<wstr, i16> 0x00481110).
+    Handler 0x0079D0A0 (assert: mapDailyDunClearCount, pair reader 0x00475CB0).
     """
     OPCODE: ClassVar[int] = 2443
-    clear_counts: Map[wstr, i16] = field(default_factory=dict)
+    clear_counts: Map[h32, i16] = field(default_factory=dict)
 
 
 @dataclass
@@ -897,10 +897,11 @@ class KeepBuffChange(WireMessage):
     """
     uid: i64 = -1  # +0x00 map key (0x00764500); 2518 removes by this UID
     remain_ms: i64 = 0  # +0x08 the handler sets +0x10 = now_ms + this
+    end_time_ms: i64 = 0  # +0x10 overwritten by the client with now_ms + remain_ms
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'uid',
         'remain_ms',
-        Const(i64, 0),
+        'end_time_ms',
         Const(u64, 0),
     )
 
@@ -1193,16 +1194,10 @@ class CronosCalendarNot(WireMessage):
     """
     OPCODE: ClassVar[int] = 2291
     today: Raw[12] = bytes(12)  # 0x00AC82A0
+    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): date (0x00AC82A0) -> entry (0x00A48CD0)
     data_limit: Raw[12] = bytes(12)  # 0x00AC82A0
     count_from: i32 = 0
     gmt_minute: i32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'today',
-        Const(EmptyMap),
-        'data_limit',
-        'count_from',
-        'gmt_minute',
-    )
 
 
 @dataclass
@@ -1304,14 +1299,9 @@ class CronosStampAck(WireMessage):
     OPCODE: ClassVar[int] = 2300
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
+    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # mapInfo (0x004D4710): same date -> entry layout as 2291
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
     item_id: i32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'result',
-        Const(EmptyMap),
-        'items',
-        'item_id',
-    )
 
 
 @dataclass

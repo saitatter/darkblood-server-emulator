@@ -86,8 +86,8 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
         quickslots=[QuickSlot(*q) for q in sorted(
             (q['type'], q['slot'], q['ref_id'], q['ref_uid'])
             for q in data.get('quickslots', {}).values() if 'slot' in q)],
-        daily_dun_enter_counts={str(k): int(v) for k, v in data.get('daily_dun_enter_counts', {}).items()},
-        daily_dun_clear_counts={str(k): int(v) for k, v in data.get('daily_dun_clear_counts', {}).items()},
+        daily_dun_enter_counts={jhash(k): int(v) for k, v in data.get('daily_dun_enter_counts', {}).items()},
+        daily_dun_clear_counts={jhash(k): int(v) for k, v in data.get('daily_dun_clear_counts', {}).items()},
         custom_keys=str(data.get('custom_keys', '')),
         achieve_divisions=divisions,
         achieve_completed=completed,

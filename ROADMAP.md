@@ -40,9 +40,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Account and lobby (P2)
 - [ ] Multiple accounts and profile switching.
 - [ ] Continue field recovery in [the schema inventory](docs/UNMAPPED_FIELDS.md).
-  The audit mapped fields in `2007`, `5077`, and `2256` and corrected the Broker
-  bonus timer. Next confirm the candidate Broker expiration timestamp at
-  `2007 +0x442`.
+  The broad pass recovered town, attendance, guild, party, shop and login fields.
+  It also corrected the dungeon entry and clear count key encoding. Continue
+  with the remaining anonymous fields and provisional names.
 
 ### Gameplay (P3)
 - [x] Attendance calendar (CRONOS 2289-2300), native GM cheat opcodes, fishing (9/9), guild domain sweep.

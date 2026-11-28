@@ -3,6 +3,7 @@ import random
 import time
 
 from darkblood.games.network import results
+from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
@@ -194,7 +195,7 @@ class DungeonEntryHandlers:
                 counts[map_code] = int(counts.get(map_code, 0)) + 1
                 changed = True
                 await self.send_to([member], DailyDunEnterCountUpdateNot(
-                    enter_counts={str(k): int(v) for k, v in counts.items()}),
+                    enter_counts={jhash(k): int(v) for k, v in counts.items()}),
                     f'daily dun enter count ({map_code}={counts[map_code]})')
 
             req_item = rule.get('enter_item_id') or ''

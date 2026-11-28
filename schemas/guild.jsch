@@ -138,11 +138,11 @@ struct GuildInfo
   ## jGuild, reader 0x00A49A10 (variable length: two J-wstrings; the earlier raw[64]
   ## could not match it). Consumed by JGuildManager::OnGuildInfoNot 0x0092A2A0, which
   ## copies the whole struct (0x0091A150) and sets the player's +0x210 guild UID,
-  ## a string from +0x0C and +0x234 from +0x29.
+  ## a string from +0x0C and guild level (+0x234) from +0x29.
   i64 guild_uid              # +0x00 -> player +0x210
   wstr name                  # +0x0C, assigned to the player with the UID (assumed guild name)
-  u8 _                       # +0x28
-  u16 my_grade = 1           # +0x29 -> player +0x234 and JGuildManager +0x10 (read by Lua_TryChangeGrade 0x005A5C30)
+  u8 guild_state             # +0x28 -> JGuildManager +0x28, state 2 changes controls (0x005167D0)
+  u16 level = 1              # +0x29 -> JGuildManager +0x38, used as level in 0x005169D0
   u32 _                      # +0x2B
   u32 _                      # +0x2F
   u32 _                      # +0x33
@@ -150,9 +150,9 @@ struct GuildInfo
   u32 _                      # +0x3B
   u32 _                      # +0x3F
   i64 _                      # +0x43
-  wstr _                     # +0x4B
-  u64 _                      # +0x67 (0x00B356F0)
-  i64 _                      # +0x6F
+  wstr notice                # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
+  u64 notice_time            # +0x67 -> JGuildManager +0xB4, date in the same notice view
+  i64 leader_uid             # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
   u64 _                      # +0x77
   u64 _                      # +0x7F
   u64 _                      # +0x87
@@ -161,23 +161,23 @@ end
 
 struct GuildMember
   ## Element of 2158 vecModifyPersonList: 0x00763970 -> 0x0074CF70 -> 0x00A49950.
-  ## Field meanings are not recovered; types follow the reader.
-  i64 _                      # +0x00
+  ## 0x00919FF0 maps the wire record to the roster rendered by 0x00508C40.
+  i64 char_uid               # +0x00 compared to local character UID in 0x0092B490
   i64 _                      # +0x08
-  wstr _                     # +0x10
-  u16 _                      # +0x2C
+  wstr name                  # +0x10 memberlist_nick
+  u16 grade                  # +0x2C roster +0x30; -1 is the removal sentinel in 0x0092B490
   u16 _                      # +0x2E
-  u8 _                       # +0x30
-  u8 _                       # +0x31
+  u8 char_class              # +0x30 roster +0x2E; memberlist_class
+  u8 level                   # +0x31 roster +0x2C; memberlist_lv
   u16 _                      # +0x32
   u32 _                      # +0x34
-  u64 _                      # +0x38
-  u64 _                      # +0x40
-  i64 _                      # +0x6C
+  u64 connect_time           # +0x38 memberlist_connect_time
+  u64 join_time              # +0x40 memberlist_join_time
+  i64 square_uid             # +0x6C roster +0x08; -1 = offline, otherwise looked up by 0x0062D540
   i64 _                      # +0x74
-  u32 _                      # +0x48
-  u32 _                      # +0x4C
-  wstr _                     # +0x50
+  u32 contribution           # +0x48 roster +0x4C; memberlist_contribution
+  u32 weekly_contribution    # +0x4C roster +0x50; memberlist_contribution_week
+  wstr memo                  # +0x50 roster +0x54; memberlist_memo
 end
 
 message 2157 GuildInfoNot

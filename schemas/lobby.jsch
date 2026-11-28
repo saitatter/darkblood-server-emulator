@@ -13,6 +13,9 @@ extern QuestSpecialInfo from darkblood.games.network.messages.quests
 extern RidingInfo from darkblood.games.network.messages.pets
 extern PetInfo from darkblood.games.network.messages.pets
 extern AchieveEntry from darkblood.games.network.messages.system readable
+extern TargetState from darkblood.games.network.messages.system readable
+extern DungeonHistory from darkblood.games.network.messages.dungeon readable
+extern MonsterCardInfo from darkblood.games.network.messages.pets
 import layer_net_id from darkblood.games.entities.character
 
 struct GameServer
@@ -99,7 +102,7 @@ message 2007 SelectCharacterAck ok_only
   vector<QuickSlot> quickslots  # 0x004B2C30 (+0x2B3)
   vector<?> _                # 0x00A3EEC0
   map<u16,LearnedSkill> skills  # 0x004B1240, element reader 0x004ACB80 (as 2698)
-  map<?> _                   # 0x0076E560
+  map<wstr,DungeonHistory> dungeon_history  # +0x2DF 0x0076E560 -> 0x0076AD10; 0x007AA731 applies it via 0x0090B0E0, also used by 3108
   set<wstr> cleared_maps     # 0x0076A8C0 -> 0x00765450 (set of map codes)
   map<?> _                   # 0x00A3E410
   u64 _
@@ -116,14 +119,14 @@ message 2007 SelectCharacterAck ok_only
   u64 _
   u64 _
   vector<?> _                # 0x004B1A60
-  u64 _                      # +0x255 -> JGuildManager (singleton 0x0049F7F0) +0xC4
+  u64 guild_notice_viewed_at  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4 in 0x0092A130
   bool _
   bool _
-  f32 _                      # +0x3BD -> player +0xB0
-  i64 _                      # +0x3C1 -> player 0x009465D0: seconds, end = now_ms + s*1000 at player +0xC0
+  f32 dungeon_bonus_exp_rate  # +0x3BD -> +0xB0; same as fDunBonusExpRate in 2301
+  i64 dungeon_bonus_exp_remain_sec  # +0x3C1 -> 0x009465D0; same setter as 2301
   u64 _
-  map<wstr,i16> daily_dun_enter_counts  # 0x00485220 (+0x3D1 -> 0x009646F0)
-  map<wstr,i16> daily_dun_clear_counts  # 0x00485220 (+0x3DD -> 0x00964A00)
+  map<h32,i16> daily_dun_enter_counts  # 0x00485220 (+0x3D1 -> 0x009646F0)
+  map<h32,i16> daily_dun_clear_counts  # 0x00485220 (+0x3DD -> 0x00964A00)
   wstr custom_keys           # 0x00B35AB0 (+0x25D -> 0x0045FCF0 custom keyboard bindings)
   map<u32,i64> achieve_divisions  # +0x3EB jAchieveTotalInfo (0x0074C1D0 -> 0x00A3E760, as 2328) -> AppPage(0x6B).0x00481760
   map<h32,AchieveEntry> achieve_completed  # +0x3F7 (0x00A3DC50)
@@ -131,13 +134,13 @@ message 2007 SelectCharacterAck ok_only
   map<u64,WaypointData> waypoints  # 0x00A3EA00 -> 0x00A3E490 -> 0x00A1F4E0 (u64 + WaypointData)
   u64 _
   i64 personal_store_expire_sec  # +0x40C JAppPagePersonalStore::SetExpire (0x00603130): expiry = _time64 + this
-  u32 _                      # +0x414 first SetExpire argument, only logged
+  u32 _                      # +0x414 first SetExpireRemain argument, stored at player +0xA0 (0x00603202)
   vector<u32> learned_proficiencies  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
   vector<u32> cash_items     # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
   i16 broker_extra_listing_count  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
   i64 broker_extra_listing_remain_sec  # +0x43A nIncrBrokerRemainExpireTime (2398); 0x005A3FE0 adds _time64
   u64 _                      # +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed
-  map<u32,set<u32>> buff_map_a  # 0x005F9190 -> 0x005F6640
+  map<u32,set<u32>> server_buffs  # 0x005F9190 -> 0x005F8020 -> 0x005F6640, applied to the same map as 2418/2419
   map<h32,RidingInfo> ridings   # 0x0076ABA0 -> 0x00768250 -> 0x007656E0 (unlocked mounts)
   map<i64,PetInfo> pets      # 0x00A1E8C0 -> 0x00A54E70 -> 0x0064EA00 -> 0x00643940 -> 0x00A52CF0
   i64 summoned_pet_uid       # +0x0C active summoned pet UID (0 if none)
@@ -151,10 +154,10 @@ message 2007 SelectCharacterAck ok_only
   map<?> _                   # +0x303 0x00A1E900: map + vector -> AppPage(0x2A).0x0058DFB0
   vector<?> _
   u16 monster_card_add_slots  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
-  vector<u32> u32_vec_c      # 0x004DA660
-  map<u32,set<u32>> buff_map_b  # 0x005F9150 -> 0x005F6640
+  vector<u32> u32_vec_c      # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
+  map<i64,MonsterCardInfo> monster_cards  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602
   i16 citadel_play_count     # 0x00B351E0 (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
-  map<?> _                   # +0x4C9 0x00485220: map<wstr,i16> (as the daily counts) -> 0x00F45E18.0x006B6640
+  map<h32,i16> usage_limits  # +0x4C9 -> 0x00F45E18; 2703 writes nGroupID -> sUsageCount, 2704 clears
   vector<Item> insert_items  # vecInsertItem (assert 0x007AA4B0: jAck >> vecInsertItem; 0x004B9210)
 end
 
@@ -179,7 +182,7 @@ message 5046 BackToSquareAck
   u32 result
   u64 square_uid = 1
   u64 layer_net_id = layer_net_id()
-  vector<?> _                # vecTargetState (0x00773870), element layout unknown
+  vector<TargetState> target_states  # vecTargetState (0x00773870 -> 0x0076E7A0 -> 0x0074CE10 -> 0x00A49B50)
   bool use_waypoint
   i64 cur_ar                 # iCurAr: current AR; 0 showed 0 AR in town until relog
 end
@@ -187,7 +190,7 @@ end
 struct RelayJoinGroupAck
   ## ProudNet relay RMI 3001 JoinGroupACK (relay PIDL), not a JEvent.
   lit 0003
-  u16 _ = 3001               # RMI id
+  lit B90B                   # RMI id 3001
   u32 group_host_id = 0x10000
 end
 
@@ -208,7 +211,7 @@ end
 message 5027 JoinLayerNot
   ## Handler 0x00787790: vecPageCharTemp, vecDuel. Spawns players in the town layer.
   vector<PageCharTemp> players
-  vector<?> _                # vecDuel
+  vector<raw[36]> duels      # vecDuel (0x0076E6F0 -> 0x006AD1D0 -> 0x00A489F0)
 end
 
 message 2014 DeleteCharacterReq header

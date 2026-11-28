@@ -1014,14 +1014,7 @@ class MonsterCardLottoInfoNot(WireMessage):
     event_end_date: Raw[12] = bytes(12)
     lotto_start_date: Raw[12] = bytes(12)
     win_card_decks: Map[u32, Set[u32]] = field(default_factory=dict)  # m_mapWinCardDeck (0x005F6640)
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'cur_lotto_key',
-        'event_start_date',
-        'event_end_date',
-        'lotto_start_date',
-        'win_card_decks',
-        Const(EmptyMap),
-    )
+    win_counts: Map[u32, Vector[u32]] = field(default_factory=dict)  # m_mapWinCnt (0x005F6730 -> 0x005F42B0 -> 0x005F2830)
 
 
 @dataclass

@@ -10,10 +10,11 @@ from darkblood.core.serialization.wire import *  # noqa: F403
 from darkblood.games.entities.character import Character, layer_net_id
 from darkblood.games.entities.items import Bag, Item
 from darkblood.games.missions.quests import ActiveQuest
-from darkblood.games.network.messages.pets import PetInfo, RidingInfo
+from darkblood.games.network.messages.dungeon import DungeonHistory
+from darkblood.games.network.messages.pets import MonsterCardInfo, PetInfo, RidingInfo
 from darkblood.games.network.messages.quests import QuestSpecialInfo, WaypointData
 from darkblood.games.network.messages.skills import LearnedSkill, QuickSlot
-from darkblood.games.network.messages.system import AchieveEntry
+from darkblood.games.network.messages.system import AchieveEntry, TargetState
 
 __all__ = [
     'GameServer',
@@ -163,14 +164,18 @@ class SelectCharacterAck(WireMessage):
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9830 (+0x2A3), inserted by 0x00835990 after the bags
     quickslots: Vector[Extern[QuickSlot, 'encode', False]] = field(default_factory=list)  # 0x004B2C30 (+0x2B3)
     skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # 0x004B1240, element reader 0x004ACB80 (as 2698)
+    dungeon_history: Map[wstr, DungeonHistory] = field(default_factory=dict)  # +0x2DF 0x0076E560 -> 0x0076AD10; 0x007AA731 applies it via 0x0090B0E0, also used by 3108
     cleared_maps: Set[wstr] = field(default_factory=list)  # 0x0076A8C0 -> 0x00765450 (set of map codes)
     active_quests: Pairs[Extern[ActiveQuest, 'encode_entry', False]] = field(default_factory=list)  # 0x00A3E450 (0x00A209B0); same map 2074 fills via 0x00A60960
     u32_set_a: Set[u32] = field(default_factory=list)  # 0x005EE0F0
     quest_special_info: Extern[QuestSpecialInfo, 'encode', False] = field(default_factory=QuestSpecialInfo)  # 0x00641E00 -> JQuestMgr::Init (restores TempSkillSet on relog)
     u32_set_b: Set[u32] = field(default_factory=list)  # 0x005EE0F0
     pcbang_coin_remain: u32 = 0  # +0x217 -> AppPage(0x12).0x0054A1E0, the same setter as 2449
-    daily_dun_enter_counts: Map[wstr, i16] = field(default_factory=dict)  # 0x00485220 (+0x3D1 -> 0x009646F0)
-    daily_dun_clear_counts: Map[wstr, i16] = field(default_factory=dict)  # 0x00485220 (+0x3DD -> 0x00964A00)
+    guild_notice_viewed_at: u64 = 0  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4 in 0x0092A130
+    dungeon_bonus_exp_rate: f32 = 0.0  # +0x3BD -> +0xB0; same as fDunBonusExpRate in 2301
+    dungeon_bonus_exp_remain_sec: i64 = 0  # +0x3C1 -> 0x009465D0; same setter as 2301
+    daily_dun_enter_counts: Map[h32, i16] = field(default_factory=dict)  # 0x00485220 (+0x3D1 -> 0x009646F0)
+    daily_dun_clear_counts: Map[h32, i16] = field(default_factory=dict)  # 0x00485220 (+0x3DD -> 0x00964A00)
     custom_keys: wstr = ''  # 0x00B35AB0 (+0x25D -> 0x0045FCF0 custom keyboard bindings)
     achieve_divisions: Map[u32, i64] = field(default_factory=dict)  # +0x3EB jAchieveTotalInfo (0x0074C1D0 -> 0x00A3E760, as 2328) -> AppPage(0x6B).0x00481760
     achieve_completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # +0x3F7 (0x00A3DC50)
@@ -180,16 +185,17 @@ class SelectCharacterAck(WireMessage):
     cash_items: Vector[u32] = field(default_factory=list)  # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
     broker_extra_listing_count: i16 = 0  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
     broker_extra_listing_remain_sec: i64 = 0  # +0x43A nIncrBrokerRemainExpireTime (2398); 0x005A3FE0 adds _time64
-    buff_map_a: Map[u32, Set[u32]] = field(default_factory=dict)  # 0x005F9190 -> 0x005F6640
+    server_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # 0x005F9190 -> 0x005F8020 -> 0x005F6640, applied to the same map as 2418/2419
     ridings: Map[h32, Extern[RidingInfo, 'encode', False]] = field(default_factory=dict)  # 0x0076ABA0 -> 0x00768250 -> 0x007656E0 (unlocked mounts)
     pets: Map[i64, Extern[PetInfo, 'encode', False]] = field(default_factory=dict)  # 0x00A1E8C0 -> 0x00A54E70 -> 0x0064EA00 -> 0x00643940 -> 0x00A52CF0
     summoned_pet_uid: i64 = 0  # +0x0C active summoned pet UID (0 if none)
     pet_summoned: bool = False  # +0x14 whether a pet is currently summoned
     pet_depot_slots: Vector[PetDepotSlotInfo] = field(default_factory=list)  # 0x00A3EDD0 -> 0x00A3E920 -> 0x00A1E820 (Page_Pet +0x23C, 0x1B bytes each)
     monster_card_add_slots: u16 = 0  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
-    u32_vec_c: Vector[u32] = field(default_factory=list)  # 0x004DA660
-    buff_map_b: Map[u32, Set[u32]] = field(default_factory=dict)  # 0x005F9150 -> 0x005F6640
+    u32_vec_c: Vector[u32] = field(default_factory=list)  # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
+    monster_cards: Map[i64, Extern[MonsterCardInfo, 'encode', False]] = field(default_factory=dict)  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602
     citadel_play_count: i16 = 0  # 0x00B351E0 (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
+    usage_limits: Map[h32, i16] = field(default_factory=dict)  # +0x4C9 -> 0x00F45E18; 2703 writes nGroupID -> sUsageCount, 2704 clears
     insert_items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecInsertItem (assert 0x007AA4B0: jAck >> vecInsertItem; 0x004B9210)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
@@ -208,7 +214,7 @@ class SelectCharacterAck(WireMessage):
         'quickslots',
         Const(EmptyVector),
         'skills',
-        Const(EmptyMap),
+        'dungeon_history',
         'cleared_maps',
         Const(EmptyMap),
         Const(u64, 0),
@@ -225,11 +231,11 @@ class SelectCharacterAck(WireMessage):
         Const(u64, 0),
         Const(u64, 0),
         Const(EmptyVector),
-        Const(u64, 0),
+        'guild_notice_viewed_at',
         Const(bool, False),
         Const(bool, False),
-        Const(f32, 0.0),
-        Const(i64, 0),
+        'dungeon_bonus_exp_rate',
+        'dungeon_bonus_exp_remain_sec',
         Const(u64, 0),
         'daily_dun_enter_counts',
         'daily_dun_clear_counts',
@@ -246,7 +252,7 @@ class SelectCharacterAck(WireMessage):
         'broker_extra_listing_count',
         'broker_extra_listing_remain_sec',
         Const(u64, 0),
-        'buff_map_a',
+        'server_buffs',
         'ridings',
         'pets',
         'summoned_pet_uid',
@@ -261,9 +267,9 @@ class SelectCharacterAck(WireMessage):
         Const(EmptyVector),
         'monster_card_add_slots',
         'u32_vec_c',
-        'buff_map_b',
+        'monster_cards',
         'citadel_play_count',
-        Const(EmptyMap),
+        'usage_limits',
         'insert_items',
     )
 
@@ -304,16 +310,9 @@ class BackToSquareAck(WireMessage):
     result: u32 = 0
     square_uid: u64 = 1
     layer_net_id: u64 = field(default_factory=layer_net_id)
+    target_states: Vector[TargetState] = field(default_factory=list)  # vecTargetState (0x00773870 -> 0x0076E7A0 -> 0x0074CE10 -> 0x00A49B50)
     use_waypoint: bool = False
     cur_ar: i64 = 0  # iCurAr: current AR; 0 showed 0 AR in town until relog
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'result',
-        'square_uid',
-        'layer_net_id',
-        Const(EmptyVector),
-        'use_waypoint',
-        'cur_ar',
-    )
 
 
 @dataclass
@@ -322,7 +321,7 @@ class RelayJoinGroupAck(WireMessage):
     group_host_id: u32 = 0x10000
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Lit(b'\x00\x03'),
-        Const(u16, 3001),
+        Lit(b'\xb9\x0b'),
         'group_host_id',
     )
 
@@ -350,10 +349,7 @@ class JoinLayerNot(WireMessage):
     """
     OPCODE: ClassVar[int] = 5027
     players: Vector[PageCharTemp] = field(default_factory=list)
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'players',
-        Const(EmptyVector),
-    )
+    duels: Vector[Raw[36]] = field(default_factory=list)  # vecDuel (0x0076E6F0 -> 0x006AD1D0 -> 0x00A489F0)
 
 
 @dataclass

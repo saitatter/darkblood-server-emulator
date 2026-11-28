@@ -81,6 +81,8 @@ class PartyHandlers:
         Client handler: 0x00758700. Invites target player to co-op party.
         """
         req = PartyInviteReq.decode(body)
+        self.transport.record('party-invite-req', body, target_uid=req.target_uid,
+                              is_invite=req.is_invite)
         await self._invite_to_party(5050, correlation, req.target_uid, '')
 
 

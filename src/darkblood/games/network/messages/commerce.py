@@ -83,15 +83,18 @@ class StoreRecord(WireMessage):
     """
     item_hash: h32 = 0  # +0x00 jhash(item id)
     price: u32 = 0  # +0x04 AR price: flag 1 when it exceeds player gold (+0x70)
+    pvp_point_price: u32 = 0  # +0x08 parent_pvppoint; compared to player +0x268 (flag 2)
+    league_point_price: i32 = 0  # +0x0C parent_leaguepoint; compared to player +0x27C (flag 4)
     stock: i16 = -1  # +0x18: 0 disables the item ("JERI_STOREMAXNUM_00"); -1 unlimited
+    max_buy_count: i16 = -1  # +0x1A: -1 uses the item's stack size (dict +0x19E)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'item_hash',
         'price',
-        Const(u32, 0),
-        Const(i32, 0),
+        'pvp_point_price',
+        'league_point_price',
         Const(Raw[8], bytes(8)),
         'stock',
-        Const(i16, -1),
+        'max_buy_count',
         Const(Raw[4], bytes(4)),
     )
 

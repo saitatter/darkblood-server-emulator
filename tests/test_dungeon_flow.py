@@ -753,7 +753,8 @@ class DungeonFlowTest(ServerTestCase):
             })
             client.send_event(5013, messages.StartGameReq(map_code='Act4_G2_R13').encode())
             _, not2318 = await client.expect_event(2318)
-            self.assertIn('Act4_G2_R13'.encode('utf-16-le'), not2318)
+            map_hash = hashing.jhash('Act4_G2_R13')
+            self.assertEqual(not2318, b'\x17\x81\x0f' + struct.pack('<Ih', map_hash, 1))
             await client.expect_event(2037)  # consumed ticket tombstone
             _, ack5014_ok = await client.expect_event(5014)
             self.assertEqual(struct.unpack_from('<i', ack5014_ok, 0)[0], 0)
@@ -766,7 +767,8 @@ class DungeonFlowTest(ServerTestCase):
             char['daily_dun_clear_counts'] = {'Act4_G2_R13': 2, 'Act2_G2_R13': 1}
             client.send_event(5017, b'\x01')
             _, not2443 = await client.expect_event(2443)
-            self.assertEqual(messages.DailyDunClearCountUpdateNot.decode(not2443).clear_counts, {'Act4_G2_R13': 1})
+            self.assertEqual(messages.DailyDunClearCountUpdateNot.decode(not2443).clear_counts,
+                             {map_hash: 1})
             await client.expect_event(5018)
             self.assertEqual(char['daily_dun_clear_counts'], {'Act4_G2_R13': 1})
             self.assertEqual(char['daily_dun_enter_counts'], {})

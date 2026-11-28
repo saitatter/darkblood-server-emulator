@@ -430,8 +430,8 @@ message 2301 DungeonBonusExpChangeNot
 end
 
 message 2318 DailyDunEnterCountUpdateNot
-  ## Handler 0x00798D20 (assert: mapDailyDunEnterCount, map<wstr, i16> 0x00481110).
-  map<wstr,i16> enter_counts
+  ## Handler 0x00798D20 (assert: mapDailyDunEnterCount, pair reader 0x00475CB0).
+  map<h32,i16> enter_counts
 end
 
 message 2418 ServerBuffAddNot
@@ -454,8 +454,8 @@ message 2421 MonsterDeadNot
 end
 
 message 2443 DailyDunClearCountUpdateNot
-  ## Handler 0x0079D0A0 (assert: mapDailyDunClearCount, map<wstr, i16> 0x00481110).
-  map<wstr,i16> clear_counts
+  ## Handler 0x0079D0A0 (assert: mapDailyDunClearCount, pair reader 0x00475CB0).
+  map<h32,i16> clear_counts
 end
 
 struct KeepBuffChange
@@ -463,7 +463,7 @@ struct KeepBuffChange
   ## 0x00A4A030 (i64, i64, i64, 8 bytes; ctor 0x0074DED0: uid -1, rest 0).
   i64 uid = -1               # +0x00 map key (0x00764500); 2518 removes by this UID
   i64 remain_ms              # +0x08 the handler sets +0x10 = now_ms + this
-  i64 _                      # +0x10 overwritten by the client (end time in ms)
+  i64 end_time_ms            # +0x10 overwritten by the client with now_ms + remain_ms
   u64 _                      # +0x18 (0x00B356F0), not recovered
 end
 
@@ -611,10 +611,7 @@ end
 message 2291 CronosCalendarNot
   ## Handler 0x004D9ED0 (assert: m_jToday >> m_mapDailyInfo >> m_jDataLimit >> m_iCountFrom >> nGMTMinute).
   raw[12] today              # 0x00AC82A0
-  map<?> _                   # m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): key 12-byte date
-                             # (0x00AC82A0; ctor 0x00A4A400: u16 year/month/day, +8 u32 yyyymmdd via 0x00A48C90),
-                             # value the 28-byte info block (0x00A48CD0, ctor 0x00A4A6C0); struct keys are not
-                             # supported by the generator
+  map<raw[12],raw[28]> daily_info  # m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): date (0x00AC82A0) -> entry (0x00A48CD0)
   raw[12] data_limit         # 0x00AC82A0
   i32 count_from
   i32 gmt_minute
@@ -662,7 +659,7 @@ end
 message 2300 CronosStampAck ok_only
   ## Handler 0x004E3BA0 (assert: mapInfo >> vecItem >> nItemID).
   u32 result
-  map<?> _                   # mapInfo (0x004D4710): same date -> 28-byte info map as 2291 m_mapDailyInfo
+  map<raw[12],raw[28]> daily_info  # mapInfo (0x004D4710): same date -> entry layout as 2291
   vector<Item> items
   i32 item_id
 end

@@ -255,7 +255,7 @@ class DungeonRewardsHandlers:
         refresh_dungeon_entry_limits(char)
         counts = char.setdefault('daily_dun_clear_counts', {})
         counts[map_code] = int(counts.get(map_code, 0)) + 1
-        notice = DailyDunClearCountUpdateNot(clear_counts={str(k): int(v) for k, v in counts.items()})
+        notice = DailyDunClearCountUpdateNot(clear_counts={jhash(k): int(v) for k, v in counts.items()})
         await self.send_to([member], notice, f'daily dun clear count ({map_code}={counts[map_code]})')
 
     async def _drop_loot(self, source_id, monster, char):

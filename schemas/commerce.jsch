@@ -11,11 +11,11 @@ struct StoreRecord
   ## Build with darkblood.games.handlers.commerce.store_record.
   h32 item_hash              # +0x00 jhash(item id)
   u32 price                  # +0x04 AR price: flag 1 when it exceeds player gold (+0x70)
-  u32 _                      # +0x08 price in the currency at player +0x268 (flag 2)
-  i32 _                      # +0x0C price in the currency at player +0x27C (flag 4)
+  u32 pvp_point_price        # +0x08 parent_pvppoint; compared to player +0x268 (flag 2)
+  i32 league_point_price     # +0x0C parent_leaguepoint; compared to player +0x27C (flag 4)
   raw[8] _                   # +0x10 unknown
   i16 stock = -1             # +0x18: 0 disables the item ("JERI_STOREMAXNUM_00"); -1 unlimited
-  i16 _ = -1                 # +0x1A: -1 = max buy count is the item's stack size (dict +0x19E)
+  i16 max_buy_count = -1     # +0x1A: -1 uses the item's stack size (dict +0x19E)
   raw[4] _                   # +0x1C unknown
 end
 

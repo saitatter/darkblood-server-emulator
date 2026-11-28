@@ -4,7 +4,7 @@
 > as zero or a default because its meaning is not recovered. Fix it by recovering the client
 > reader/writer, naming the field in `schemas/<domain>.jsch`, and regenerating.
 
-## arena (15 of 212 fields)
+## arena (13 of 212 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -18,23 +18,18 @@
 | `5149 ArenaLeaveRoomAck` | `raw[14]` | arena.jsch:190 |  |
 | `ArenaTeamInfo` | `map<?>` | arena.jsch:217 |  |
 | `5275 ArenaTeamLeaveAck` | `raw[14]` | arena.jsch:259 |  |
-| `2537 LeagueSeasonCharAwardNot` | `map<?>` | arena.jsch:306 | awards (0x007682A0) |
-| `2538 LeagueSeasonGuildAwardNot` | `map<?>` | arena.jsch:311 | guild awards (0x007682A0) |
 | `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:444 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
 | `5266 ArenaChangeRoomCharInfoAck` | `map<?>` | arena.jsch:494 | mapSlotInfo (0x004AA240) |
 | `5268 ArenaChangeSlotCharInfoAck` | `map<?>` | arena.jsch:506 | m_mapSlotInfo (0x004AA240) |
 
-## commerce (5 of 155 fields)
+## commerce (2 of 155 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `StoreRecord` | `u32` | commerce.jsch:14 | +0x08 price in the currency at player +0x268 (flag 2) |
-| `StoreRecord` | `i32` | commerce.jsch:15 | +0x0C price in the currency at player +0x27C (flag 4) |
 | `StoreRecord` | `raw[8]` | commerce.jsch:16 | +0x10 unknown |
-| `StoreRecord` | `i16` | commerce.jsch:18 | +0x1A: -1 = max buy count is the item's stack size (dict +0x19E) |
 | `StoreRecord` | `raw[4]` | commerce.jsch:19 | +0x1C unknown |
 
-## dungeon (25 of 284 fields)
+## dungeon (22 of 284 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -50,7 +45,6 @@
 | `RoomMemberInfo` | `i64` | dungeon.jsch:342 | +0x3C, not read by the row filler 0x0062DF90 or 0x00756F40 |
 | `RoomMemberInfo` | `raw[74]` | dungeon.jsch:343 | +0x44, 0x00A48B40 reads 0x4A raw bytes; not read by the row filler |
 | `5061 RoomMemInfoAck` | `vector<?>` | dungeon.jsch:353 | +0x1C, 0x004B0BB0 -> 0x004AFD30: vector<i64>; the 5061 handler passes only the members to 0x0062DF90 |
-| `KeepBuffChange` | `i64` | dungeon.jsch:466 | +0x10 overwritten by the client (end time in ms) |
 | `KeepBuffChange` | `u64` | dungeon.jsch:467 | +0x18 (0x00B356F0), not recovered |
 | `KeepCooltimeInfo` | `astr` | dungeon.jsch:474 | +0x04 narrow string (0x00B359B0), not recovered |
 | `KeepCooltimeInfo` | `i64` | dungeon.jsch:475 | +0x20 |
@@ -59,10 +53,8 @@
 | `KeepCooltimeInfo` | `u64` | dungeon.jsch:478 | +0x30 (0x00B356F0) |
 | `ServerBuffFishingInfo` | `u32` | dungeon.jsch:514 |  |
 | `ServerBuffFishingInfo` | `f32` | dungeon.jsch:515 | 0x00B35560 (4 bytes) |
-| `2291 CronosCalendarNot` | `map<?>` | dungeon.jsch:614 | m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): key 12-byte date |
-| `2300 CronosStampAck` | `map<?>` | dungeon.jsch:665 | mapInfo (0x004D4710): same date -> 28-byte info map as 2291 m_mapDailyInfo |
-| `DungeonClearRankInfo` | `map<?>` | dungeon.jsch:773 | 0x00A51060 -> 0x00A50530 -> 0x00A4B9E0: i64 key, value 0x00A49E90 = |
-| `DungeonClearRankInfo` | `vector<?>` | dungeon.jsch:775 | 0x00A3EA40 -> 0x00A3E600: vector<wstr>, meaning not recovered |
+| `DungeonClearRankInfo` | `map<?>` | dungeon.jsch:770 | 0x00A51060 -> 0x00A50530 -> 0x00A4B9E0: i64 key, value 0x00A49E90 = |
+| `DungeonClearRankInfo` | `vector<?>` | dungeon.jsch:772 | 0x00A3EA40 -> 0x00A3E600: vector<wstr>, meaning not recovered |
 
 ## events (1 of 36 fields)
 
@@ -81,11 +73,10 @@
 | `ArenaGradeInfo` | `raw[8]` | gm.jsch:451 |  |
 | `ArenaGradeInfo` | `raw[40]` | gm.jsch:455 |  |
 
-## guild (31 of 185 fields)
+## guild (16 of 185 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `GuildInfo` | `u8` | guild.jsch:144 | +0x28 |
 | `GuildInfo` | `u32` | guild.jsch:146 | +0x2B |
 | `GuildInfo` | `u32` | guild.jsch:147 | +0x2F |
 | `GuildInfo` | `u32` | guild.jsch:148 | +0x33 |
@@ -93,29 +84,15 @@
 | `GuildInfo` | `u32` | guild.jsch:150 | +0x3B |
 | `GuildInfo` | `u32` | guild.jsch:151 | +0x3F |
 | `GuildInfo` | `i64` | guild.jsch:152 | +0x43 |
-| `GuildInfo` | `wstr` | guild.jsch:153 | +0x4B |
-| `GuildInfo` | `u64` | guild.jsch:154 | +0x67 (0x00B356F0) |
-| `GuildInfo` | `i64` | guild.jsch:155 | +0x6F |
 | `GuildInfo` | `u64` | guild.jsch:156 | +0x77 |
 | `GuildInfo` | `u64` | guild.jsch:157 | +0x7F |
 | `GuildInfo` | `u64` | guild.jsch:158 | +0x87 |
 | `GuildInfo` | `u32` | guild.jsch:159 | +0x08 (read last) |
-| `GuildMember` | `i64` | guild.jsch:165 | +0x00 |
 | `GuildMember` | `i64` | guild.jsch:166 | +0x08 |
-| `GuildMember` | `wstr` | guild.jsch:167 | +0x10 |
-| `GuildMember` | `u16` | guild.jsch:168 | +0x2C |
 | `GuildMember` | `u16` | guild.jsch:169 | +0x2E |
-| `GuildMember` | `u8` | guild.jsch:170 | +0x30 |
-| `GuildMember` | `u8` | guild.jsch:171 | +0x31 |
 | `GuildMember` | `u16` | guild.jsch:172 | +0x32 |
 | `GuildMember` | `u32` | guild.jsch:173 | +0x34 |
-| `GuildMember` | `u64` | guild.jsch:174 | +0x38 |
-| `GuildMember` | `u64` | guild.jsch:175 | +0x40 |
-| `GuildMember` | `i64` | guild.jsch:176 | +0x6C |
 | `GuildMember` | `i64` | guild.jsch:177 | +0x74 |
-| `GuildMember` | `u32` | guild.jsch:178 | +0x48 |
-| `GuildMember` | `u32` | guild.jsch:179 | +0x4C |
-| `GuildMember` | `wstr` | guild.jsch:180 | +0x50 |
 
 ## inventory (2 of 236 fields)
 
@@ -124,70 +101,60 @@
 | `ItemDropEntry` | `u16` | inventory.jsch:21 | +0xC (ctor 0xFFFF) |
 | `AddedItemNotice` | `u32` | inventory.jsch:414 | +8 (u16 zero + 2 bytes struct padding) |
 
-## lobby (42 of 153 fields)
+## lobby (34 of 153 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `PetDepotSlotInfo` | `u64` | lobby.jsch:55 |  |
-| `DepotInfo` | `i64` | lobby.jsch:66 | +0x54 unknown |
-| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:87 | 0x00A3ED30, max 3 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:90 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:91 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:92 |  |
+| `PetDepotSlotInfo` | `u64` | lobby.jsch:58 |  |
+| `DepotInfo` | `i64` | lobby.jsch:69 | +0x54 unknown |
+| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:90 | 0x00A3ED30, max 3 |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:93 |  |
-| `2007 SelectCharacterAck` | `u8` | lobby.jsch:94 |  |
-| `2007 SelectCharacterAck` | `u8` | lobby.jsch:95 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:100 | 0x00A3EEC0 |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:102 | 0x0076E560 |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:104 | 0x00A3E410 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:105 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:106 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:107 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:112 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:113 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:114 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:94 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:95 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:96 |  |
+| `2007 SelectCharacterAck` | `u8` | lobby.jsch:97 |  |
+| `2007 SelectCharacterAck` | `u8` | lobby.jsch:98 |  |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:103 | 0x00A3EEC0 |
+| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:107 | 0x00A3E410 |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:108 |  |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:109 |  |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:110 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:115 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:116 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:117 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:118 | 0x004B1A60 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:119 | +0x255 -> JGuildManager (singleton 0x0049F7F0) +0xC4 |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:120 |  |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:121 |  |
-| `2007 SelectCharacterAck` | `f32` | lobby.jsch:122 | +0x3BD -> player +0xB0 |
-| `2007 SelectCharacterAck` | `i64` | lobby.jsch:123 | +0x3C1 -> player 0x009465D0: seconds, end = now_ms + s*1000 at player +0xC0 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:124 |  |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:130 | +0x403, read but unused by 0x00481760 (as in 2328) |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:132 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:134 | +0x414 first SetExpire argument, only logged |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:139 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:145 | +0x15 unknown |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:147 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:148 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:149 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:150 |  |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:151 | +0x303 0x00A1E900: map + vector -> AppPage(0x2A).0x0058DFB0 |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:152 |  |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:157 | +0x4C9 0x00485220: map<wstr,i16> (as the daily counts) -> 0x00F45E18.0x006B6640 |
-| `5046 BackToSquareAck` | `vector<?>` | lobby.jsch:182 | vecTargetState (0x00773870), element layout unknown |
-| `RelayJoinGroupAck` | `u16` | lobby.jsch:190 | RMI id |
-| `5027 JoinLayerNot` | `vector<?>` | lobby.jsch:211 | vecDuel |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:119 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:120 |  |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:121 | 0x004B1A60 |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:123 |  |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:124 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:127 |  |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:133 | +0x403, read but unused by 0x00481760 (as in 2328) |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:135 |  |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:137 | +0x414 first SetExpireRemain argument, stored at player +0xA0 (0x00603202) |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:142 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:148 | +0x15 unknown |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:150 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:151 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:152 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:153 |  |
+| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:154 | +0x303 0x00A1E900: map + vector -> AppPage(0x2A).0x0058DFB0 |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:155 |  |
 
-## party (6 of 93 fields)
+## party (5 of 93 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `5049 PartyInviteReq` | `bool` | party.jsch:24 | meaning unknown |
 | `5051 PartyInviteNot` | `bool` | party.jsch:41 |  |
 | `5051 PartyInviteNot` | `i64` | party.jsch:49 |  |
 | `5051 PartyInviteNot` | `i64` | party.jsch:50 |  |
 | `5051 PartyInviteNot` | `raw[74]` | party.jsch:51 |  |
 | `PartyMemberInfo` | `i32` | party.jsch:123 |  |
 
-## pets (2 of 184 fields)
+## pets (1 of 183 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `MonsterCardInfo` | `vector<?>` | pets.jsch:340 | 0x004B0BB0 card options |
-| `2643 MonsterCardLottoInfoNot` | `map<?>` | pets.jsch:498 | m_mapWinCnt (0x005F6730) |
 
 ## quests (1 of 109 fields)
 

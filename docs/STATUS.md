@@ -1,5 +1,14 @@
 # Research status and handoff
 
+## Full field audit — 2026-11-29
+
+Verified the two client hashes in Artifact identities. Static analysis confirmed
+town vectors, attendance maps, guild roster fields, shop prices, party invite
+mode and login state. The dungeon entry and clear counters now use the client's
+hash-keyed layout. The 338 headless tests passed. `gamectl` declined to start
+the live check because a separate process owned ports 9400 and 9401.
+See [protocol evidence](PROTOCOL.md#field-audit-continuation-2026-11-29).
+
 ## Unmapped-field audit — 2026-11-28
 
 The packed client and derived analysis fixture match the hashes under Artifact

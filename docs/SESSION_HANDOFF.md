@@ -1,4 +1,17 @@
-# Session handoff — 2026-11-28
+# Session handoff — 2026-11-29
+
+## Full field audit (2026-11-29)
+
+- First pass reduced previously anonymous schema fields from 159 to 126. Confirmed
+  town target and duel vectors, CRONOS day maps, roster and notice fields, store
+  currencies, party invite mode, award maps, and several `2007` fields. See
+  [protocol evidence](PROTOCOL.md#field-audit-continuation-2026-11-29).
+- Corrected the already-named daily dungeon count maps in `2007`, `2318`, and
+  `2443` from strings to 32-bit map hashes. Stored character data uses map
+  codes as before. The login's two generically named buff maps are the server
+  buffs and the Monster Card inventory.
+- `2007 +0x442` remains a candidate Broker expiration timestamp. No consumer
+  was found in the login handler. Continue the remaining inventory.
 
 ## Unmapped-field audit (2026-11-28)
 

@@ -73,13 +73,8 @@ class PartyInviteReq(WireMessage):
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     target_square_uid: i64 = 0
+    is_invite: bool = False  # true in JUserClient::InviteREQ, false in AcceptJoinRoomREQ
     target_uid: i64 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'header',
-        'target_square_uid',
-        Const(bool, False),
-        'target_uid',
-    )
 
 
 @dataclass

@@ -75,7 +75,7 @@ end
 | `rest` | remaining bytes (last field) | bytes |
 | `vector<T>` | tag `0x10`, J-varuint count, elements | list |
 | `set<T>` | tag `0x13`, count, elements sorted | list |
-| `map<K,V>` | tag `0x17`, count, `0x0F` + key + value per pair, sorted by key | dict |
+| `map<K,V>` | tag `0x17`, count, `0x0F` + key + value per pair, sorted by key. Keys can be scalars, `wstr`, or fixed-width raw bytes. | dict |
 | `array<T>` | J-varuint count, elements (untagged fixed array) | list |
 | `pairs<T>` | tag `0x17`, count, extern elements that write `0x0F`, key and value | list |
 | `vector<?> set<?> map<?> array<?>` | empty container whose element layout is unknown (anonymous only) | — |

@@ -1177,3 +1177,20 @@ The emulator sends zero Broker bonuses. Trade and enchant removal record their
 decoded fields and still send their existing stub acknowledgements. Evidence for
 these mappings is static.
 
+### Field audit continuation (2026-11-29)
+
+| Area | Static evidence |
+| --- | --- |
+| Town | `5046` reads six-byte `TargetState` entries via `0x00773870 → 0x0076E7A0 → 0x0074CE10 → 0x00A49B50`, shared with `5125`. `5027` reads 36-byte duel records via `0x0076E6F0 → 0x006AD1D0 → 0x00A489F0`, shared with `5098`. Relay JoinGroup ACK's RMI ID is the literal 3001. |
+| Attendance | `2291` and `2300` use the same map at `0x004D4710 → 0x004CA490 → 0x004C7FC0`. `0x00AC82A0` copies a 12-byte date key and `0x00A48CD0` copies a 28-byte record value. The schema uses fixed-width byte keys and values. |
+| Guild | `0x0091A150` copies guild state, level, notice, notice time and leader UID to the manager. `0x005169D0` looks up the level, `0x005167D0` branches on state, and `0x005AAEE0` displays the notice and time. The member copy at `0x00919FF0` gives the source offsets for the `memberlist_*` labels in `0x00508C40`. `0x0092B490` compares member UID to the local character UID and removes entries whose grade is `0xFFFF`. |
+| Commerce | `0x0059A5DC` pairs store record `+0x08` with `parent_pvppoint` and `+0x0C` with `parent_leaguepoint`. The affordability check at `0x0059A280` compares them to the corresponding player balances. `+0x1A` is the purchase count limit. |
+| Party | `0x007AB9DA` writes true in the InviteREQ path for `5049`. `0x0058B86C` writes false in AcceptJoinRoomREQ. The server logs the mode and still resolves invitations and pending join requests through its existing rules. |
+| Arena and cards | Both league award maps (`2537`, `2538`) read two 32-bit scalars per pair via `0x0074D7F0`. The `2643` win-count map reads a u32 key and vector of u32 values at `0x005F2830`. The login's `0x005F9150 → 0x005F7FD0 → 0x005F6540` field is a monster-card inventory map, as in `2602`, and the card page gets it via `0x005F8A40`. |
+| Login | `2007 +0x2DF` uses the dungeon-history reader shared with `5044`. `+0x255` goes to JGuildManager `+0xC4`, which `0x0092A130` compares to the notice timestamp. `+0x3BD/+0x3C1` use the same dungeon bonus EXP rate and duration destinations as `2301`. |
+| Counters | `0x00485220 → 0x00481E90 → 0x00481110 → 0x00478030 → 0x00475CB0` reads 32-bit keys and signed 16-bit counts. `2007`, `2318` and `2443` now hash the stored map codes on encode. Login `+0x4C9` uses that layout for usage limits. `2703` writes `nGroupID → sUsageCount` to the same client global `0x00F45E18` that `2704` clears. |
+
+The Broker timestamp candidate at `2007 +0x442` still has only reader and
+adjacency evidence. `0x00603130` stores the personal store field at `+0x414`
+to player `+0xA0` as well as logging it. Both fields remain anonymous.
+

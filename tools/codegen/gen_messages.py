@@ -164,8 +164,10 @@ class Parser:
             args = [self.parse_type(a) for a in split_type_args(inner)]
             if len(args) != (2 if kind == 'map' else 1):
                 self.fail('wrong number of type arguments in %s' % text)
-            if kind in ('map', 'set') and args[0].kind not in ('scalar', 'wstr'):
-                self.fail('%s keys must be scalars or wstr' % kind)
+            if kind == 'map' and args[0].kind not in ('scalar', 'wstr', 'raw'):
+                self.fail('map keys must be scalars, wstr or fixed-width raw bytes')
+            if kind == 'set' and args[0].kind not in ('scalar', 'wstr'):
+                self.fail('set elements must be scalars or wstr')
             if kind == 'pairs' and args[0].kind != 'extern':
                 self.fail('pairs<T> needs an extern type whose encoder writes 0x0F, key and value')
             return Type(kind, args=args)

@@ -627,10 +627,7 @@ class LeagueSeasonCharAwardNot(WireMessage):
     """
     OPCODE: ClassVar[int] = 2537
     season_id: i32 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'season_id',
-        Const(EmptyMap),
-    )
+    awards: Map[u32, u32] = field(default_factory=dict)  # 0x007682A0 -> 0x007657B0 -> 0x00751EB0 -> 0x0074D7F0
 
 
 @dataclass
@@ -640,9 +637,7 @@ class LeagueSeasonGuildAwardNot(WireMessage):
     Handler 0x007A2560.
     """
     OPCODE: ClassVar[int] = 2538
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        Const(EmptyMap),
-    )
+    guild_awards: Map[u32, u32] = field(default_factory=dict)  # same pair reader as 2537
 
 
 @dataclass

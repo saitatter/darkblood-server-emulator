@@ -303,12 +303,12 @@ end
 message 2537 LeagueSeasonCharAwardNot
   ## Handler 0x007A22D0.
   i32 season_id
-  map<?> _                   # awards (0x007682A0)
+  map<u32,u32> awards        # 0x007682A0 -> 0x007657B0 -> 0x00751EB0 -> 0x0074D7F0
 end
 
 message 2538 LeagueSeasonGuildAwardNot
   ## Handler 0x007A2560.
-  map<?> _                   # guild awards (0x007682A0)
+  map<u32,u32> guild_awards  # same pair reader as 2537
 end
 
 message 2715 MinigameGbbStartReq header?

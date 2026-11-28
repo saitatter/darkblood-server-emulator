@@ -13,6 +13,15 @@ from darkblood.games.network import messages
 
 
 class WireMessagesTest(unittest.TestCase):
+    def test_cronos_daily_info_map_uses_fixed_width_dates_and_entries(self):
+        date = bytes(range(12))
+        entry = bytes(range(28))
+        payload = b'\x17\x81\x0f' + date + entry
+        calendar = messages.CronosCalendarNot(today=date, daily_info={date: entry})
+        self.assertEqual(calendar.encode()[12:12 + len(payload)], payload)
+        self.assertEqual(messages.CronosCalendarNot.decode(calendar.encode()).daily_info,
+                         {date: entry})
+
     def test_saved_play_options_validate_hex_and_preserve_valid_values(self):
         options = bytes(range(24))
         self.assertEqual(Character.from_dict({'play_option': options.hex()}).play_option, options)

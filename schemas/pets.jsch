@@ -495,7 +495,7 @@ message 2643 MonsterCardLottoInfoNot
   raw[12] event_end_date
   raw[12] lotto_start_date
   map<u32,set<u32>> win_card_decks  # m_mapWinCardDeck (0x005F6640)
-  map<?> _                   # m_mapWinCnt (0x005F6730)
+  map<u32,vector<u32>> win_counts  # m_mapWinCnt (0x005F6730 -> 0x005F42B0 -> 0x005F2830)
 end
 
 message 2644 MonsterCardLottoNotifyNot

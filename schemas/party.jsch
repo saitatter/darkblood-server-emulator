@@ -21,7 +21,7 @@ message 5049 PartyInviteReq header?
   ## 0x07C0000000000001); the last is the target character id (2 for Warrior1), as in
   ## Lua_OnBtn_Party_Accept (nSquareUID, nCharUID). Using the first made every invite fail.
   i64 target_square_uid
-  bool _                     # meaning unknown
+  bool is_invite             # true in JUserClient::InviteREQ, false in AcceptJoinRoomREQ
   i64 target_uid
 end
 

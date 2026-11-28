@@ -381,16 +381,20 @@ class GuildInfo(WireMessage):
     """jGuild, reader 0x00A49A10 (variable length: two J-wstrings; the earlier raw[64]
     could not match it). Consumed by JGuildManager::OnGuildInfoNot 0x0092A2A0, which
     copies the whole struct (0x0091A150) and sets the player's +0x210 guild UID,
-    a string from +0x0C and +0x234 from +0x29.
+    a string from +0x0C and guild level (+0x234) from +0x29.
     """
     guild_uid: i64 = 0  # +0x00 -> player +0x210
     name: wstr = ''  # +0x0C, assigned to the player with the UID (assumed guild name)
-    my_grade: u16 = 1  # +0x29 -> player +0x234 and JGuildManager +0x10 (read by Lua_TryChangeGrade 0x005A5C30)
+    guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28, state 2 changes controls (0x005167D0)
+    level: u16 = 1  # +0x29 -> JGuildManager +0x38, used as level in 0x005169D0
+    notice: wstr = ''  # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
+    notice_time: u64 = 0  # +0x67 -> JGuildManager +0xB4, date in the same notice view
+    leader_uid: i64 = 0  # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'guild_uid',
         'name',
-        Const(u8, 0),
-        'my_grade',
+        'guild_state',
+        'level',
         Const(u32, 0),
         Const(u32, 0),
         Const(u32, 0),
@@ -398,9 +402,9 @@ class GuildInfo(WireMessage):
         Const(u32, 0),
         Const(u32, 0),
         Const(i64, 0),
-        Const(wstr, ''),
-        Const(u64, 0),
-        Const(i64, 0),
+        'notice',
+        'notice_time',
+        'leader_uid',
         Const(u64, 0),
         Const(u64, 0),
         Const(u64, 0),
@@ -411,25 +415,36 @@ class GuildInfo(WireMessage):
 @dataclass
 class GuildMember(WireMessage):
     """Element of 2158 vecModifyPersonList: 0x00763970 -> 0x0074CF70 -> 0x00A49950.
-    Field meanings are not recovered; types follow the reader.
+    0x00919FF0 maps the wire record to the roster rendered by 0x00508C40.
     """
+    char_uid: i64 = 0  # +0x00 compared to local character UID in 0x0092B490
+    name: wstr = ''  # +0x10 memberlist_nick
+    grade: u16 = 0  # +0x2C roster +0x30; -1 is the removal sentinel in 0x0092B490
+    char_class: u8 = 0  # +0x30 roster +0x2E; memberlist_class
+    level: u8 = 0  # +0x31 roster +0x2C; memberlist_lv
+    connect_time: u64 = 0  # +0x38 memberlist_connect_time
+    join_time: u64 = 0  # +0x40 memberlist_join_time
+    square_uid: i64 = 0  # +0x6C roster +0x08; -1 = offline, otherwise looked up by 0x0062D540
+    contribution: u32 = 0  # +0x48 roster +0x4C; memberlist_contribution
+    weekly_contribution: u32 = 0  # +0x4C roster +0x50; memberlist_contribution_week
+    memo: wstr = ''  # +0x50 roster +0x54; memberlist_memo
     _WIRE_LAYOUT: ClassVar[tuple] = (
+        'char_uid',
         Const(i64, 0),
-        Const(i64, 0),
-        Const(wstr, ''),
+        'name',
+        'grade',
         Const(u16, 0),
-        Const(u16, 0),
-        Const(u8, 0),
-        Const(u8, 0),
+        'char_class',
+        'level',
         Const(u16, 0),
         Const(u32, 0),
-        Const(u64, 0),
-        Const(u64, 0),
+        'connect_time',
+        'join_time',
+        'square_uid',
         Const(i64, 0),
-        Const(i64, 0),
-        Const(u32, 0),
-        Const(u32, 0),
-        Const(wstr, ''),
+        'contribution',
+        'weekly_contribution',
+        'memo',
     )
 
 
