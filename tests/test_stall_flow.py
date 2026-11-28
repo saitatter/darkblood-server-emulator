@@ -162,6 +162,15 @@ class StallFlowTest(ServerTestCase):
                 _, selected = await client1.expect_event(2007)
                 self.assertEqual(struct.unpack_from('<i', selected)[0], 0)
 
+                # A listed stack can disappear before checkout. Cancel the
+                # purchase without changing either balance or crediting goods.
+                seller_updated['items'].clear()
+                client2.send_event(5242, buy_req)
+                _, out_of_stock = await client2.expect_event(5243)
+                self.assertNotEqual(struct.unpack_from('<i', out_of_stock)[0], 0)
+                self.assertEqual((buyer_updated['gold'], seller_updated['gold']), (22000, 4000))
+                self.assertEqual(bought.get('count', 1), 1)
+
                 # 6. Seller closes stall via Opcode 2342
                 close_req = PersonalShopCloseReq(owner_uid=seller_id).encode()
                 client1.send_event(2342, close_req)
