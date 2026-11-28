@@ -272,6 +272,13 @@ class MailFlowTest(ServerTestCase):
             client.send_event(2221, multi_send)
             _, ack_multi = await client.expect_event(2222)
             self.assertEqual(struct.unpack_from('<i', ack_multi, 0)[0], 0)
+            from darkblood.games.entities.items import Item, UPDATE_OWNER
+
+            self.assertEqual(ack_multi[4:6], bytes.fromhex('1082'))
+            for slot in (0, 1):
+                tombstone = Item(owner=UPDATE_OWNER, uid=-1, code='', container=3, slot=slot, count=0)
+                self.assertIn(tombstone.encode(), ack_multi)
+            self.assertEqual([item['uid'] for item in tycoon['items']], [2003])
 
             # Switch to Peasant and verify receiving 2 items
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, peasant_id))

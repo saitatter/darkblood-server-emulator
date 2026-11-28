@@ -11,7 +11,7 @@ Opcodes handled:
 from __future__ import annotations
 import json
 
-from darkblood.games.entities.items import Item
+from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network.messages.mail import (
     PostDeleteAck,
@@ -140,12 +140,17 @@ class MailHandlers(BaseDomainService):
 
         # Extract attached items
         attached_items = []
+        cleared_slots = []
         if req.items and char and 'items' in char:
             for item_uid in req.items:
                 item_record = next((i for i in char['items'] if i.get('uid') == item_uid), None)
                 if item_record:
                     char['items'].remove(item_record)
                     attached_items.append(dict(item_record))
+                    cleared_slots.append(Item(
+                        owner=UPDATE_OWNER, uid=-1, code='', count=0,
+                        container=item_record['container'], slot=item_record['slot'],
+                    ))
 
         if char:
             self.save_char()
@@ -169,7 +174,7 @@ class MailHandlers(BaseDomainService):
             await self.send_to([recipient.session], PostNewArrivalNot(),
                                note=f'post new arrival not to {recipient_char.get("name")}')
 
-        ack = PostSendAck(result=0, items=[], remain_gold=gold_of(char))
+        ack = PostSendAck(result=0, items=cleared_slots, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'post send ack to {req.recipient}')
 
     @packet_handler(PostReadReq)
