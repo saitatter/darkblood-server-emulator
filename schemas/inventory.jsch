@@ -274,9 +274,9 @@ message 2255 MagicEnchantEnchantAck
 end
 
 message 2256 MagicEnchantEraseOptionReq header?
-  ## Sender 0x00797060: 0x00B353D0 uid, 0x00B352B0 (4 bytes, meaning unknown).
+  ## Sender 0x00797060: item UID and nEnchantID from the removal dialog.
   i64 item_uid
-  i32 _
+  i32 enchant_id
 end
 
 message 2257 MagicEnchantEraseOptionAck

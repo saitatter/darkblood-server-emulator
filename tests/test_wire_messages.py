@@ -508,8 +508,10 @@ class WireMessagesTest(unittest.TestCase):
         ack_enc = messages.MagicEnchantEnchantAck(result=0, items=[], gold=1000).encode()
         self.assertEqual(struct.unpack_from('<i', ack_enc)[0], 0)
 
-        req_era = messages.MagicEnchantEraseOptionReq.decode(struct.pack('<qi', 1, 0))
-        self.assertEqual(req_era.item_uid, 1)
+        erase_body = struct.pack('<qi', 1, -0x12345678)
+        req_era = messages.MagicEnchantEraseOptionReq.decode(erase_body)
+        self.assertEqual((req_era.item_uid, req_era.enchant_id), (1, -0x12345678))
+        self.assertEqual(req_era.encode(), bytes.fromhex('ffffff7f') + erase_body)
         ack_era = messages.MagicEnchantEraseOptionAck(result=0, items=[], gold=1000).encode()
         self.assertEqual(struct.unpack_from('<i', ack_era)[0], 0)
 

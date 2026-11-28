@@ -40,9 +40,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Account and lobby (P2)
 - [ ] Multiple accounts and profile switching.
 - [ ] Continue field recovery in [the schema inventory](docs/UNMAPPED_FIELDS.md).
-  The first audit mapped two anonymous fields in `2007` and `5077` and corrected
-  the Broker bonus timer. Next trace the second argument of `2256`, then revisit
-  the candidate Broker expiration timestamp at `2007 +0x442`.
+  The audit mapped fields in `2007`, `5077`, and `2256` and corrected the Broker
+  bonus timer. Next confirm the candidate Broker expiration timestamp at
+  `2007 +0x442`.
 
 ### Gameplay (P3)
 - [x] Attendance calendar (CRONOS 2289-2300), native GM cheat opcodes, fishing (9/9), guild domain sweep.

@@ -9,6 +9,10 @@ payload remains byte-for-byte identical. Headless checks covered 337 tests and
 the `5077` wire round trip for bag ID 3 and the `-1` sentinel. See
 [the protocol evidence](PROTOCOL.md#unmapped-field-audit-2026-11-28).
 
+The `2256` follow-up traced the option's `nEnchantID` from the enchant row
+and confirmation dialog to the native request sender. The wire test now checks
+a nonzero ID with its high bit set. Static mapping, with no live client test.
+
 - **Fishing proficiency items (headless)**. Red Shrimp and other proficiency
   items stay in the bag once Fishing has reached the cap for its learned level.
 

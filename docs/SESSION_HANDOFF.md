@@ -3,14 +3,18 @@
 ## Unmapped-field audit (2026-11-28)
 
 - Started from 162 anonymous schema fields. Mapped the Broker bonus listing count in
-  `2007` and the return bag ID in `5077`, leaving 160. Corrected the Broker duration
+  `2007`, the return bag ID in `5077`, and the enchant option ID in `2256`, leaving
+  159. Corrected the Broker duration
   field previously labeled as a life-skill reset timer. See the field audit in
   [PROTOCOL.md](PROTOCOL.md#unmapped-field-audit-2026-11-28) for the client call sites.
 - The login field at `+0x442` has the same reader and position relative to the Broker
   fields as the expiration timestamp in `2398`. Its login consumer remains unconfirmed.
-- Next field: the second argument of `2256 MagicEnchantEraseOptionReq`. At
-  `0x005B71AD`, the page forwards the 32-bit argument passed to `0x005B7190`.
-  Trace the UI callback or capture which value changes when selecting an enchant option.
+- `2256`: the enchant row and the confirmation dialog carry `nEnchantID`.
+  The Lua binding `SendRemovePacket` forwards the ID through `0x005B7190`
+  to `0x00797060`. The server decodes and logs it. Implementing enchant
+  mutation requires recovering the item option storage and removal cost.
+- Next field: look for a consumer or capture of `2007 +0x442` with a Broker
+  bonus. The login setter reads the adjacent count and duration.
 
 > Older per-session logs (2026-11-16 through 2026-11-21) were pruned to keep this handoff concise; they remain in Git history and their results are reflected in `README.md`, `docs/STATUS.md`, `docs/OPCODE_REGISTRY.md`, and `ROADMAP.md`.
 

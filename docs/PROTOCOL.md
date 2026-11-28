@@ -797,7 +797,7 @@ opened. The card entries arrive together in `2603`.
 - `2254 eEGS_MAGICENCHANT_ENCHANT_REQ` -> `2255 eEGS_MAGICENCHANT_ENCHANT_ACK` (`0x00796DC0`):
   `item_uid: i64, catalyst_uid: i64, scroll_uid: i64` -> `result: i32 (0), items: tag 0x10 vector, gold: i64`.
 - `2256 eEGS_MAGICENCHANT_ERASE_OPTION_REQ` -> `2257 eEGS_MAGICENCHANT_ERASE_OPTION_ACK` (`0x00797120`):
-  `item_uid: i64` -> `result: i32 (0), items: tag 0x10 vector, gold: i64`.
+  `item_uid: i64, enchant_id: i32` -> `result: i32 (0), items: tag 0x10 vector, gold: i64`.
 - `2258 eEGS_MAGICENCHANT_EXPEND_SLOT_REQ` -> `2259 eEGS_MAGICENCHANT_EXPEND_SLOT_ACK` (`0x0077FC60`):
   `item_uid: i64, stone_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
 - `2284 eEGS_RANDOM_ITEM_UPGRADE_REQ` -> `2285 eEGS_RANDOM_ITEM_UPGRADE_ACK` (`0x0077FED0`):
@@ -1159,7 +1159,7 @@ Decompiled directly from `0x00A40760` (invoked by handler `0x007AA4B0`):
 
 ### Unmapped-field audit (2026-11-28)
 
-The [generated schema inventory](UNMAPPED_FIELDS.md) lists 160 fields declared
+The [generated schema inventory](UNMAPPED_FIELDS.md) lists 159 fields declared
 as `_`. The largest groups are lobby (42, including 37 in `2007`), guild
 (31), dungeon (25), arena (15), and stalls (11). Named placeholders such as
 `2007.u32_vec_c` and bytes in hand-written entity serializers require a
@@ -1171,8 +1171,9 @@ separate pass.
 | `2007 +0x43A` | The same setter adds the second argument to `_time64(0)` and stores the deadline at page `+0x118`. `0x005A4020` subtracts the current time, and the page clears the count at `0x005B1F8C` when it expires. The `2398` assertion calls it `nIncrBrokerRemainExpireTime`. | Signed 64-bit remaining seconds for the Broker listing bonus. |
 | `2007 +0x442` | `0x00A40760` uses the same `0x00B356F0` reader here as `2398` uses for `tIncrBrokerExpireTime`. The login setter receives the first two fields. | Possible absolute Broker expiration timestamp. Still anonymous pending evidence of its login use. |
 | `5077` second `i64` | Call sites `0x00585F44` and `0x0058603E` pass the result of `0x00551310` as the second argument to sender `0x0078E770`. That helper checks each eligible bag for a free cell via `0x005509F0` and returns the bag ID or `-1`. | Destination bag ID for returning the removed trade item. |
+| `2256` second `i32` | The enchant row builder loads the first 32-bit value of each 8-byte option entry at `0x005BDA48`, uses it for dictionary lookup at `0x005BDA5B`, and sets the row's `nEnchantID` at `0x005BDB3A`. The removal dialog at `0x005C57D0` looks up its argument in the same dictionary and copies it to the dialog's `nEnchantID` at `0x005C5A03`. `0x005C7779` binds `SendRemovePacket` to `0x005B7190`, which forwards its numeric Lua argument with the target item's UID to `0x00797060`. The sender writes that argument as a 4-byte scalar at `0x007970CA`. | ID of the enchant option to remove. |
 
-The emulator sends zero Broker bonuses. Trade records the decoded destination
-bag ID, and its existing acknowledgement remains a stub. Evidence for these
-mappings is static.
+The emulator sends zero Broker bonuses. Trade and enchant removal record their
+decoded fields and still send their existing stub acknowledgements. Evidence for
+these mappings is static.
 

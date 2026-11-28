@@ -161,7 +161,8 @@ class CraftingHandlersMixin:
     async def handle_magic_enchant_erase_option(self, correlation, body):
         """Opcode 2256 (eEGS_MAGICENCHANT_ERASE_OPTION_REQ) -> 2257: erase an enchant option from an item."""
         req = MagicEnchantEraseOptionReq.decode(body)
-        self.transport.record('magicenchant-erase-option-req', body, item_uid=req.item_uid)
+        self.transport.record('magicenchant-erase-option-req', body, item_uid=req.item_uid,
+                              enchant_id=req.enchant_id)
         char = self.current_char()
         gold = gold_of(char)
         await self.reply(MagicEnchantEraseOptionAck(result=0, items=[], gold=gold), correlation,

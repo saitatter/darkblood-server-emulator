@@ -591,17 +591,13 @@ class MagicEnchantEnchantAck(WireMessage):
 class MagicEnchantEraseOptionReq(WireMessage):
     """Opcode 2256: eEGS_MAGICENCHANT_ERASE_OPTION_REQ (request).
 
-    Sender 0x00797060: 0x00B353D0 uid, 0x00B352B0 (4 bytes, meaning unknown).
+    Sender 0x00797060: item UID and nEnchantID from the removal dialog.
     """
     OPCODE: ClassVar[int] = 2256
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     item_uid: i64 = 0
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'header',
-        'item_uid',
-        Const(i32, 0),
-    )
+    enchant_id: i32 = 0
 
 
 @dataclass

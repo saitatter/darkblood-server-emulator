@@ -117,12 +117,11 @@
 | `GuildMember` | `u32` | guild.jsch:179 | +0x4C |
 | `GuildMember` | `wstr` | guild.jsch:180 | +0x50 |
 
-## inventory (3 of 236 fields)
+## inventory (2 of 236 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `ItemDropEntry` | `u16` | inventory.jsch:21 | +0xC (ctor 0xFFFF) |
-| `2256 MagicEnchantEraseOptionReq` | `i32` | inventory.jsch:279 |  |
 | `AddedItemNotice` | `u32` | inventory.jsch:414 | +8 (u16 zero + 2 bytes struct padding) |
 
 ## lobby (42 of 153 fields)
