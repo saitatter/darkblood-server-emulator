@@ -873,54 +873,6 @@ class SkillCostTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
-    def test_shop_sell_all_only_sells_eligible_items_from_enabled_bags(self):
-        from darkblood.games.game_data.client_dict import item_field
-        from darkblood.games.network.messages import RepurchaseItemReq, SellItemAllReq
-
-        async def scenario(client):
-            await lobby_flow(client)
-            client.send_event(2012, create_request('BulkShopSeller'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
-            char = session.GameSession.store().get('OfflinePlayer', char_id)
-            char['bags'].append(dict(bag_id=77, code='Ibaga0004', b28=0, b29=5, w2a=1))
-            char['bag_sell_enabled'] = {'1': True, '2': True, '3': True, '77': False}
-            code = 'Ihppa0000'
-            char['items'] = [
-                dict(code=code, uid=500, container=3, slot=0, count=2),
-                dict(code=code, uid=501, container=77, slot=0),
-                dict(code=code, uid=502, container=1, slot=0),
-                dict(code=code, uid=503, container=2, slot=0),
-                dict(code='UnknownUnsellable', uid=504, container=3, slot=1),
-            ]
-            char['quickslots'] = {
-                '0:0': dict(type=0, slot=0, ref_uid=500),
-                '0:1': dict(type=0, slot=1, ref_uid=501),
-            }
-            char['gold'] = 100
-            price = 2 * item_field(code, 'SellPrice', 0)
-            self.assertGreater(price, 0)
-
-            client.send_event(2590, SellItemAllReq().encode())
-            _, sold = await client.expect_event(2591)
-            self.assertEqual(struct.unpack_from('<i', sold), (0,))
-            self.assertEqual([item['uid'] for item in char['items']], [501, 502, 503, 504])
-            self.assertEqual(char['gold'], 100 + price)
-            self.assertEqual(list(char['quickslots']), ['0:1'])
-
-            client.send_event(2590, SellItemAllReq().encode())
-            _, repeated = await client.expect_event(2591)
-            self.assertEqual(struct.unpack_from('<i', repeated), (0,))
-            self.assertEqual(char['gold'], 100 + price)
-            client.send_event(2071, RepurchaseItemReq(item_uid=500).encode())
-            _, buyback = await client.expect_event(2072)
-            self.assertEqual(struct.unpack_from('<i', buyback), (0,))
-            self.assertEqual(char['gold'], 100)
-
-        self.run_async(self.with_server(scenario))
-
     def test_sell_item_populates_repurchase_item_and_zero_count_tombstone(self):
         """2069 -> 2070 clears bag slot with empty cell, sets repurchase_price, and 2071 -> 2072 charges AR."""
         from darkblood.games.entities.items import Item, UPDATE_OWNER
@@ -1069,6 +1021,54 @@ class SkillCostTest(ServerTestCase):
             self.assertEqual(refresh2037_full, b'\x00\x00\x00\x00\x10\x80')
             self.assertNotIn('0:1', char['quickslots'])
             self.assertIn('0:0', char['quickslots'])
+
+        self.run_async(self.with_server(scenario))
+
+    def test_shop_sell_all_only_sells_eligible_items_from_enabled_bags(self):
+        from darkblood.games.game_data.client_dict import item_field
+        from darkblood.games.network.messages import RepurchaseItemReq, SellItemAllReq
+
+        async def scenario(client):
+            await lobby_flow(client)
+            client.send_event(2012, create_request('BulkShopSeller'))
+            _, created = await client.expect_event(2013)
+            char_id = struct.unpack_from('<Q', created, 10)[0]
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            await client.expect_event(2007)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            char['bags'].append(dict(bag_id=77, code='Ibaga0004', b28=0, b29=5, w2a=1))
+            char['bag_sell_enabled'] = {'1': True, '2': True, '3': True, '77': False}
+            code = 'Ihppa0000'
+            char['items'] = [
+                dict(code=code, uid=500, container=3, slot=0, count=2),
+                dict(code=code, uid=501, container=77, slot=0),
+                dict(code=code, uid=502, container=1, slot=0),
+                dict(code=code, uid=503, container=2, slot=0),
+                dict(code='UnknownUnsellable', uid=504, container=3, slot=1),
+            ]
+            char['quickslots'] = {
+                '0:0': dict(type=0, slot=0, ref_uid=500),
+                '0:1': dict(type=0, slot=1, ref_uid=501),
+            }
+            char['gold'] = 100
+            price = 2 * item_field(code, 'SellPrice', 0)
+            self.assertGreater(price, 0)
+
+            client.send_event(2590, SellItemAllReq().encode())
+            _, sold = await client.expect_event(2591)
+            self.assertEqual(struct.unpack_from('<i', sold), (0,))
+            self.assertEqual([item['uid'] for item in char['items']], [501, 502, 503, 504])
+            self.assertEqual(char['gold'], 100 + price)
+            self.assertEqual(list(char['quickslots']), ['0:1'])
+
+            client.send_event(2590, SellItemAllReq().encode())
+            _, repeated = await client.expect_event(2591)
+            self.assertEqual(struct.unpack_from('<i', repeated), (0,))
+            self.assertEqual(char['gold'], 100 + price)
+            client.send_event(2071, RepurchaseItemReq(item_uid=500).encode())
+            _, buyback = await client.expect_event(2072)
+            self.assertEqual(struct.unpack_from('<i', buyback), (0,))
+            self.assertEqual(char['gold'], 100)
 
         self.run_async(self.with_server(scenario))
 
