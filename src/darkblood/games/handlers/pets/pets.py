@@ -7,7 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
 from darkblood.games.network.messages.pets import (
     PetCashFoodEquipAck,
@@ -276,24 +276,21 @@ class PetCoreHandlersMixin:
             return
         items = char.get('items', [])
         egg = next((i for i in items if i.get('uid') == req.pet_uid), None)
-        wire_items = []
-        egg_code = 'Pegg1Cash96'
-        if egg is not None:
-            egg_code = egg.get('code', egg_code)
-            rem = egg.get('count', 1) - 1
-            if rem <= 0:
-                items.remove(egg)
-                wire_items.append(Item(
-                    owner=UPDATE_OWNER,
-                    uid=0,
-                    code='',
-                    container=egg.get('container', 3),
-                    slot=egg.get('slot', 0),
-                    count=0,
-                ))
-            else:
-                egg['count'] = rem
-                wire_items.append(Item(owner=UPDATE_OWNER, **egg))
+        egg_code = egg.get('code', '') if egg is not None else ''
+        if (not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
+                or egg.get('container') in (DEPOT_CONTAINER, EQUIPPED)):
+            await self.reply(PetCreateAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+                             note='pet create refused (no carried egg)')
+            return
+
+        remaining = egg.get('count', 1) - 1
+        if remaining:
+            egg['count'] = remaining
+            egg_update = Item(owner=UPDATE_OWNER, **egg)
+        else:
+            items.remove(egg)
+            egg_update = Item(owner=UPDATE_OWNER, uid=0, code='', count=0,
+                              container=egg['container'], slot=egg['slot'])
 
         pets = char.setdefault('pets', [])
         existing_uids = {int(pet['uid']) for pet in pets}
@@ -317,7 +314,7 @@ class PetCoreHandlersMixin:
         await self.reply(
             PetCreateAck(
                 result=0,
-                items=wire_items,
+                items=[egg_update],
                 item_id=jhash(egg_code),
                 pet=PetInfo(
                     pet_uid=new_uid,

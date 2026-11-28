@@ -962,6 +962,12 @@ element layout is unknown and sent empty. The request body is not recovered.
 Status: static reconstruction plus headless tests. A live run that confirms the
 client enters SquarePlay after skip is still pending.
 
+### Pet hatching
+
+Hatching (2464) consumes one carried pet egg. If the egg was already used
+or is unavailable, 2465 carries a missing-item result and leaves the pet
+roster unchanged. The headless flow checks both hatching and retry.
+
 ### Monster Card deck release
 
 The Monster Card deck release reply (`2614`) includes the stored card ID and
