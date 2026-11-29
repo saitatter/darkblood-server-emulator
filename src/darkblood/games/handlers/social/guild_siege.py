@@ -7,8 +7,8 @@ from darkblood.games.handlers.social.service_base import SocialServiceBase
 
 
 class GuildSiegeHandlers(SocialServiceBase):
-    @packet_handler(2678)
-    async def handle_guild_broker_list(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GuildBrokerListReq)
+    async def handle_guild_broker_list(self, correlation: int, req: proto.GuildBrokerListReq) -> None:
         # eEGS_GUILD_BROKER_LIST_REQ (0x007A6880) -> 2679 eEGS_GUILD_BROKER_LIST_ACK (0x00776950).
         await self.reply(proto.GuildBrokerListAck(result=0, brokers={}, remain_second=3600), correlation,
                          note='guild broker list ack')

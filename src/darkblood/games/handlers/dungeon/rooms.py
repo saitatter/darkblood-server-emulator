@@ -309,8 +309,8 @@ class DungeonRoomHandlers(DungeonServiceBase):
         return char
 
 
-    @packet_handler(5005)
-    async def handle_leave_room(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.LeaveRoomReq)
+    async def handle_leave_room(self, correlation: int, req: proto.LeaveRoomReq) -> None:
         # eERC_LEAVE_ROOM_REQ (0x0058B240) -> 5006 eERC_LEAVE_ROOM_ACK (0x00598A00).
         # In town/gate this only leaves the party room. Inside a dungeon (eAS_GamePlay,
         # JAppStateGamePlay__OnBtn_GamePlayExit 0x006CE740), the client sends 5005
@@ -350,14 +350,14 @@ class DungeonRoomHandlers(DungeonServiceBase):
         await self.reply(ack, correlation, note=f'change team ack (team={req.team_id})')
 
 
-    @packet_handler(5236)
-    async def handle_training_join_room(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.TrainingJoinRoomReq)
+    async def handle_training_join_room(self, correlation: int, req: proto.TrainingJoinRoomReq) -> None:
         # eERC_TRAINING_JOIN_ROOM_REQ (0x00798F80) -> 5237 eERC_TRAINING_JOIN_ROOM_ACK (0x0075AEC0).
         await self.reply(proto.TrainingJoinRoomAck(result=0), correlation, note='training join room ack')
 
 
-    @packet_handler(5238)
-    async def handle_training_leave_room(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.TrainingLeaveRoomReq)
+    async def handle_training_leave_room(self, correlation: int, req: proto.TrainingLeaveRoomReq) -> None:
         # eERC_TRAINING_LEAVE_ROOM_REQ (0x007990D0) -> 5239 eERC_TRAINING_LEAVE_ROOM_ACK (0x0074B830).
         # 0x0074B830 only reads result and returns 1 without transitioning back to town;
         # follow with 5046 BackToSquareAck (like 5005 dungeon exit) to return to town.

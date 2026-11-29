@@ -108,8 +108,8 @@ class DungeonGateHandlers(DungeonServiceBase):
         await self._reply_and_sync(proto.ChangeMapCodeAck(map_code=code, flag=flag), correlation,
                                    'change mapcode ack (%s)' % code, 'change mapcode (party gate %s)' % code, sync)
 
-    @packet_handler(5052)
-    async def handle_again_select_dungeon(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.AgainSelectDungeonReq)
+    async def handle_again_select_dungeon(self, correlation: int, req: proto.AgainSelectDungeonReq) -> None:
         # eERC_AGAIN_SELECT_DUNGEON_REQ (0x007AC480) -> 5053 eERC_AGAIN_SELECT_DUNGEON_ACK (0x00770A80).
         char = self.current_char() or {}
         gate_id = self.gate_id or 'Act1_G1'

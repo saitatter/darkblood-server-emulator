@@ -173,8 +173,8 @@ class GmCharacterHandlers(BaseDomainService):
     # ---- Cheats recovered from the client's command table (JAppPageCheat 0x004EF790) ----
 
 
-    @packet_handler(proto.CheatInitSkillReq, raw=True)
-    async def handle_cheat_init_skill(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatInitSkillReq)
+    async def handle_cheat_init_skill(self, correlation: int, req: proto.CheatInitSkillReq) -> None:
         # skillinit (2279 -> 2280 eEGS_INIT_SKILL_NOT: refunded AP and the skill map).
         char = self.current_char()
         sp = 0

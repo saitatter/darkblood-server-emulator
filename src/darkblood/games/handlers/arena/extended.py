@@ -41,8 +41,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
         await self.reply(ack, correlation, note=f'arena change room host ack (host={new_host_uid})')
         await self.send_to(peers, ack, f'arena host changed ({new_host_uid})')
 
-    @packet_handler(5172)
-    async def handle_arena_start_game(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaStartGameReq)
+    async def handle_arena_start_game(self, correlation: int, req: proto.ArenaStartGameReq) -> None:
         await self.reply(proto.ArenaStartGameAck(result=0, rand_sync=1, played_map_id=1), correlation,
                          note='arena start game ack')
 
@@ -113,8 +113,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
         await self.reply(proto.LeagueSeasonArenaCharStatUpdateAck(result=0, season_stat=req.season_stat),
                          correlation, note='league season arena charstat update ack')
 
-    @packet_handler(2561)
-    async def handle_league_season_arena_charstat_init(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.LeagueSeasonArenaCharStatInitReq)
+    async def handle_league_season_arena_charstat_init(self, correlation: int, req: proto.LeagueSeasonArenaCharStatInitReq) -> None:
         char = self.current_char()
         cur_ar = gold_of(char)
         if char is not None:

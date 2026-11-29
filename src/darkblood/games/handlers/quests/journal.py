@@ -73,7 +73,7 @@ class QuestJournalHandlers(QuestServiceBase):
                 record['tracked'] = bool(req.tracked)
                 self.save_char()
 
-    @packet_handler(proto.GetQuestTagReq, raw=True)
-    async def handle_get_quest_tag(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GetQuestTagReq)
+    async def handle_get_quest_tag(self, correlation: int, req: proto.GetQuestTagReq) -> None:
         """Opcode 2126 (eEGS_GET_QUEST_TAG_REQ) -> 2127 (eEGS_GET_QUEST_TAG_ACK): return quest tag string."""
         await self.reply(proto.GetQuestTagAck(result=0, tag=''), correlation, note='get quest tag ack')

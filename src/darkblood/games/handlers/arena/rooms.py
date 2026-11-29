@@ -128,15 +128,15 @@ class ArenaRoomHandlers(ArenaServiceBase):
         ack = proto.ArenaJoinRoomAck(result=0, room=room, host_uid=room.host_uid, relay=relay_address())
         await self.reply(ack, correlation, note=f'arena join room ack (room={room.room_id})')
 
-    @packet_handler(proto.ArenaLeaveRoomReq, raw=True)
-    async def handle_arena_leave_room(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaLeaveRoomReq)
+    async def handle_arena_leave_room(self, correlation: int, req: proto.ArenaLeaveRoomReq) -> None:
         """Opcode 5148 (eERC_ARENA_LEAVE_ROOM_REQ) -> 5149 (eERC_ARENA_LEAVE_ROOM_ACK).
 
         Client handler: 0x004BB5B0.
         Leaves current match room and updates player count.
         """
         self.leave_room()
-        self.transport.record('arena-leave-room-req', body)
+        self.transport.record('arena-leave-room-req', req)
         ack = proto.ArenaLeaveRoomAck(result=0)
         await self.reply(ack, correlation, note='arena leave room ack')
 
@@ -159,8 +159,8 @@ class ArenaRoomHandlers(ArenaServiceBase):
         elif room.host_uid == leaving['uid']:
             room.host_uid = members[0]['uid']
 
-    @packet_handler(proto.ArenaGetInviteListReq, raw=True)
-    async def handle_arena_get_invite_list(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaGetInviteListReq)
+    async def handle_arena_get_invite_list(self, correlation: int, req: proto.ArenaGetInviteListReq) -> None:
         """Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK).
 
         Client handler: 0x004C5200 -> 0x004B4680.

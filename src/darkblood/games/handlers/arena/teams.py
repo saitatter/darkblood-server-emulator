@@ -77,8 +77,8 @@ class ArenaTeamHandlers(ArenaServiceBase):
         ack = self._team_ack(proto.ArenaTeamJoinAck, team)
         await self.reply(ack, correlation, note=f'arena team join ack (team={req.team_id})')
 
-    @packet_handler(proto.ArenaTeamLeaveReq, raw=True)
-    async def handle_arena_team_leave(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaTeamLeaveReq)
+    async def handle_arena_team_leave(self, correlation: int, req: proto.ArenaTeamLeaveReq) -> None:
         """Opcode 5274 / 2456 -> 5275 / 2457.
 
         Client handler: 0x0049D180 -> 0x00490100.

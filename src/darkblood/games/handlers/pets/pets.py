@@ -350,8 +350,8 @@ class PetCoreHandlersMixin(PetServiceBase):
         await self.reply(proto.PetSummonAck(result=0, satiety=satiety), correlation,
                          note=f'pet summon ack (satiety={satiety})')
 
-    @packet_handler(proto.PetReleaseSummonReq, raw=True)
-    async def handle_pet_release_summon(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.PetReleaseSummonReq)
+    async def handle_pet_release_summon(self, correlation: int, req: proto.PetReleaseSummonReq) -> None:
         # eEGS_PET_RELEASE_SUMMON_REQ (0x0079E510) -> 2471 eEGS_PET_RELEASE_SUMMON_ACK (0x0079EEE0)
         char = self.current_char()
         self.pet_energy_last_tick = None
@@ -387,8 +387,8 @@ class PetCoreHandlersMixin(PetServiceBase):
                          note=f'pet replace ack (uid={req.pet_uid})')
 
 
-    @packet_handler(proto.PetEvolutionReq, raw=True)
-    async def handle_pet_evolution(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.PetEvolutionReq)
+    async def handle_pet_evolution(self, correlation: int, req: proto.PetEvolutionReq) -> None:
         """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
 
         The client unsummons the pet (2470) before asking. The new form is one of the

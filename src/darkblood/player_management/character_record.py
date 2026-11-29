@@ -146,3 +146,21 @@ class StoredCharacter(TypedDict, total=False):
     b73: Any
     blocked: Any
     mark_slots: Any
+
+
+class GuildMemberRecord(TypedDict, total=False):
+    grade: int
+    join_time: int
+
+
+class GuildRecord(TypedDict, total=False):
+    uid: int
+    name: str
+    master_id: int
+    level: int
+    money: int
+    notice: str
+    notice_time: int
+    created: int
+    members: Dict[str, GuildMemberRecord]
+    history: List[Dict[str, Any]]

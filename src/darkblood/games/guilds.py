@@ -18,7 +18,7 @@ from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 
 if TYPE_CHECKING:
-    from darkblood.player_management.character_record import StoredCharacter
+    from darkblood.player_management.character_record import GuildMemberRecord, GuildRecord, StoredCharacter
 
 # Grades: 4 master (lobby delete check 0x006F1DD0), 3 assistant master (at most one,
 # Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
@@ -76,7 +76,7 @@ def found_refusal(leader: 'StoredCharacter', members: List['StoredCharacter'], n
     return 0
 
 
-def new_guild_record(name: str, master: 'StoredCharacter', now: Optional[int] = None) -> dict:
+def new_guild_record(name: str, master: 'StoredCharacter', now: Optional[int] = None) -> 'GuildRecord':
     now = int(time.time()) if now is None else int(now)
     return {
         'name': name,
@@ -90,7 +90,7 @@ def new_guild_record(name: str, master: 'StoredCharacter', now: Optional[int] = 
     }
 
 
-def add_member(guild: dict, char: 'StoredCharacter', grade: int, now: Optional[int] = None) -> None:
+def add_member(guild: 'GuildRecord', char: 'StoredCharacter', grade: int, now: Optional[int] = None) -> None:
     now = int(time.time()) if now is None else int(now)
     guild['members'][str(int(char['id']))] = {'grade': int(grade), 'join_time': now}
     char['guild_uid'] = int(guild['uid'])
@@ -98,7 +98,7 @@ def add_member(guild: dict, char: 'StoredCharacter', grade: int, now: Optional[i
     char['guild_grade'] = int(grade)
 
 
-def remove_member(guild: Optional[dict], char: 'StoredCharacter') -> None:
+def remove_member(guild: Optional['GuildRecord'], char: 'StoredCharacter') -> None:
     if guild is not None:
         guild['members'].pop(str(int(char['id'])), None)
     char.pop('guild_uid', None)
@@ -106,7 +106,7 @@ def remove_member(guild: Optional[dict], char: 'StoredCharacter') -> None:
     char.pop('guild_grade', None)
 
 
-def guild_info(guild: dict) -> proto.GuildInfo:
+def guild_info(guild: 'GuildRecord') -> proto.GuildInfo:
     """2157 jGuild: state 1 keeps the leader UID (0x0092A2A0)."""
     return proto.GuildInfo(
         guild_uid=int(guild['uid']),
@@ -120,7 +120,7 @@ def guild_info(guild: dict) -> proto.GuildInfo:
     )
 
 
-def roster_entry(char: 'StoredCharacter', record: dict, online_square: Optional[int]) -> proto.GuildMember:
+def roster_entry(char: 'StoredCharacter', record: 'GuildMemberRecord', online_square: Optional[int]) -> proto.GuildMember:
     level = int(char['level'])
     return proto.GuildMember(
         char_uid=int(char['id']),
@@ -139,11 +139,11 @@ def removed_entry(char_id: int) -> proto.GuildMember:
     return proto.GuildMember(char_uid=int(char_id), grade=GRADE_REMOVED)
 
 
-def member_ids(guild: dict) -> Iterable[int]:
+def member_ids(guild: 'GuildRecord') -> Iterable[int]:
     return [int(cid) for cid in guild.get('members', {})]
 
 
-def append_history(guild: dict, kind: int, name: str, *, value: int = 0,
+def append_history(guild: 'GuildRecord', kind: int, name: str, *, value: int = 0,
                    target: int = 0, when: Optional[int] = None) -> proto.GuildHistoryEntry:
     entries = guild.setdefault('history', [])
     row = proto.GuildHistoryEntry(
@@ -157,7 +157,7 @@ def append_history(guild: dict, kind: int, name: str, *, value: int = 0,
     return row
 
 
-def full_history(guild: dict, master_name: str) -> proto.GuildHistoryNot:
+def full_history(guild: 'GuildRecord', master_name: str) -> proto.GuildHistoryNot:
     entries = guild.get('history', [])
     rows = [proto.GuildHistoryEntry(**entry) for entry in entries]
     if master_name and len(rows) < HISTORY_LIMIT and (not rows or rows[0].history_uid == 2):

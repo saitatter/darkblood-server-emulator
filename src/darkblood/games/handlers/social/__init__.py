@@ -7,10 +7,12 @@ from darkblood.games.handlers.social.guild import GuildHandlers
 from darkblood.games.handlers.social.guild_admin import GuildAdminHandlers
 from darkblood.games.handlers.social.guild_siege import GuildSiegeHandlers
 from darkblood.games.handlers.social.party import PartyHandlers
+from darkblood.games.handlers.social.profile import ProfileHandlers
 
 
 class SocialHandlers(
     FriendsHandlers,
+    ProfileHandlers,
     ChatHandlers,
     PartyHandlers,
     GuildHandlers,

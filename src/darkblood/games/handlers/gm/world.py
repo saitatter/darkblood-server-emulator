@@ -11,12 +11,12 @@ from darkblood.player_management.character_record import StoredCharacter
 
 
 class GmWorldHandlers(BaseDomainService):
-    @packet_handler(proto.CheatGuildFalloutFinishReq, raw=True)
-    async def handle_cheat_guild_fallout_finish(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatGuildFalloutFinishReq)
+    async def handle_cheat_guild_fallout_finish(self, correlation: int, req: proto.CheatGuildFalloutFinishReq) -> None:
         await self.reply(proto.CheatGuildFalloutFinishAck(result=0), correlation, note='cheat guild fallout finish ack')
 
-    @packet_handler(proto.CheatGuildDismissalFinishReq, raw=True)
-    async def handle_cheat_guild_dismissal_finish(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatGuildDismissalFinishReq)
+    async def handle_cheat_guild_dismissal_finish(self, correlation: int, req: proto.CheatGuildDismissalFinishReq) -> None:
         await self.reply(proto.CheatGuildDismissalFinishAck(result=0), correlation, note='cheat guild dismissal finish ack')
 
     @packet_handler(proto.CheatGuildAddPointReq)
@@ -37,20 +37,20 @@ class GmWorldHandlers(BaseDomainService):
         await self.reply(proto.CheatGuildLevelAck(result=0, level=req.level), correlation,
                          note=f'cheat guild level ack (lv={req.level})')
 
-    @packet_handler(proto.CheatGuildAllSkillInitReq, raw=True)
-    async def handle_cheat_guild_all_skill_init(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatGuildAllSkillInitReq)
+    async def handle_cheat_guild_all_skill_init(self, correlation: int, req: proto.CheatGuildAllSkillInitReq) -> None:
         char = self.current_char()
         if char is not None:
             char['guild_skills'] = {}
             self.save_char()
         await self.reply(proto.CheatGuildAllSkillInitAck(result=0), correlation, note='cheat guild skill init ack')
 
-    @packet_handler(proto.CheatGuildBrokerExitReq, raw=True)
-    async def handle_cheat_guild_broker_exit(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatGuildBrokerExitReq)
+    async def handle_cheat_guild_broker_exit(self, correlation: int, req: proto.CheatGuildBrokerExitReq) -> None:
         await self.reply(proto.CheatGuildBrokerExitAck(result=0), correlation, note='cheat guild broker exit ack')
 
-    @packet_handler(proto.CheatGuildBrokerRewardReq, raw=True)
-    async def handle_cheat_guild_broker_reward(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatGuildBrokerRewardReq)
+    async def handle_cheat_guild_broker_reward(self, correlation: int, req: proto.CheatGuildBrokerRewardReq) -> None:
         await self.reply(proto.CheatGuildBrokerRewardAck(result=0), correlation, note='cheat guild broker reward ack')
 
     @packet_handler(proto.CheatChangeValidGuildCountReq, raw=True)
@@ -153,6 +153,6 @@ class GmWorldHandlers(BaseDomainService):
     async def handle_cheat_indulgence_time_change(self, correlation: int, req: proto.CheatIndulgenceTimeChangeReq) -> None:
         self.transport.record('cheat-indulgence-time', req, time_val=req.time_val)
 
-    @packet_handler(proto.CheatSecondPassDeleteReq, raw=True)
-    async def handle_cheat_second_pass_delete(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatSecondPassDeleteReq)
+    async def handle_cheat_second_pass_delete(self, correlation: int, req: proto.CheatSecondPassDeleteReq) -> None:
         await self.reply(proto.CheatSecondPassDeleteAck(result=0), correlation, note='cheat second pass delete ack')

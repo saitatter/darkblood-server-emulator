@@ -89,6 +89,10 @@ OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
         'server', True, 'GM console & cheat commands',
         'Sets nAuthLevel=1 in welcome (5020), unlocking the native in-game GM console.',
     ),
+    'wire_log': (
+        'server', True, 'Wire packet capture (logs/wire.jsonl)',
+        'Records game and relay traffic to logs/wire.jsonl. Disable for lower latency under load.',
+    ),
     'diagnostic_hooks': (
         'client', True, 'Protocol & handler diagnostics',
         'Logs ProudNet join/welcome/messages and writes handler_map.txt on connect.',
@@ -110,7 +114,8 @@ PATCH_META = {
     'skip_logos':            ('hack',        'patches/skip_logos.c'),
     'skip_tutorial_always':  ('hack',        'patches/skip_tutorial_always.c'),
     'adult_content':         ('server',      'server/frontend.py'),
-    'gm_mode':               ('server_cheat', 'server/gm.py'),
+    'gm_mode':                ('server_cheat', 'server/gm.py'),
+    'wire_log':               ('server',       'frontend/server.py'),
     'diagnostic_hooks':      ('diagnostic',  'patches/diagnostic_hooks.c'),
     'debug_tools':           ('diagnostic',  'patches/debug_tools.c'),
     'life_proficiency_rate': ('multiplier',  'games/handlers/life_skills.py'),

@@ -130,8 +130,8 @@ class StallHandlers(CommerceServiceBase):
         await self.reply(ack, correlation, note=f'broker list ack (page={req.page} count={len(products)} total={total})')
 
 
-    @packet_handler(proto.BrokerMyListReq, raw=True)
-    async def handle_broker_my_list(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.BrokerMyListReq)
+    async def handle_broker_my_list(self, correlation: int, req: proto.BrokerMyListReq) -> None:
         # eEGS_BROKER_MYLIST_REQ -> 2265 eEGS_BROKER_MYLIST_ACK (0x005ADFF0)
         char = self.current_char()
         char_uid = char.get('id', self.char_id) if char else self.char_id

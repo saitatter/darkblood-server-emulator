@@ -1,5 +1,5 @@
 """Guild founding, membership, invites and the shared guild state (2157 / 2158)."""
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from darkblood.core.serialization.jser import event
 from darkblood.core.serialization.wire import WireMessage
@@ -11,7 +11,7 @@ from darkblood.player_management.characters import gold_of, spend_gold
 from darkblood.games.party import town_party
 from darkblood.games.world import GameWorldManager, WorldPlayer, town_character
 from darkblood.games.handlers.social.service_base import SocialServiceBase
-from darkblood.player_management.character_record import StoredCharacter
+from darkblood.player_management.character_record import GuildRecord, StoredCharacter
 
 
 FoundingMember = Tuple[str, StoredCharacter, WorldPlayer]
@@ -20,7 +20,7 @@ FoundingMember = Tuple[str, StoredCharacter, WorldPlayer]
 class GuildHandlers(SocialServiceBase):
     # ------------------------------------------------------------ shared state
 
-    def _guild_of(self, char: Optional[StoredCharacter]) -> Optional[Dict[str, Any]]:
+    def _guild_of(self, char: Optional[StoredCharacter]) -> Optional[GuildRecord]:
         uid = guilds.guild_uid_of(char)
         return self.store().guild(uid) if uid > 0 else None
 
@@ -34,7 +34,7 @@ class GuildHandlers(SocialServiceBase):
                 account = player.session.account
         return account, char, player
 
-    def _roster(self, guild: Dict[str, Any]) -> List[proto.GuildMember]:
+    def _roster(self, guild: GuildRecord) -> List[proto.GuildMember]:
         entries = []
         for cid in guilds.member_ids(guild):
             _, char, player = self._member_context(cid)
@@ -44,7 +44,7 @@ class GuildHandlers(SocialServiceBase):
             entries.append(guilds.roster_entry(char, record, player.square_id if player and player.online else None))
         return entries
 
-    async def _send_to_members(self, guild: Dict[str, Any], message: WireMessage, note: str, exclude: Optional[int] = None) -> None:
+    async def _send_to_members(self, guild: GuildRecord, message: WireMessage, note: str, exclude: Optional[int] = None) -> None:
         world = GameWorldManager.get()
         sessions = [p.session for p in (world.get_player(cid) for cid in guilds.member_ids(guild))
                     if p is not None and p.char_id != exclude]
@@ -60,7 +60,7 @@ class GuildHandlers(SocialServiceBase):
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
             note=f'update char info 5096 (guild) {char.name}')
 
-    async def _send_history(self, guild: Dict[str, Any], entries: List[proto.GuildHistoryEntry],
+    async def _send_history(self, guild: GuildRecord, entries: List[proto.GuildHistoryEntry],
                             exclude: Optional[int] = None) -> None:
         await self._send_to_members(guild, proto.GuildHistoryNot(entries=entries),
                                     note='guild history update', exclude=exclude)

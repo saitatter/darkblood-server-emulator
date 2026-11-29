@@ -46,24 +46,24 @@ class DungeonEventsHandlers(DungeonServiceBase):
                          correlation, note=f'cronos reward ack (idx={req.index})')
 
 
-    @packet_handler(2292)
-    async def handle_cronos_info(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CronosInfoReq)
+    async def handle_cronos_info(self, correlation: int, req: proto.CronosInfoReq) -> None:
         await self.reply(proto.CronosInfoAck(result=0), correlation, note='cronos info ack')
 
 
-    @packet_handler(2294)
-    async def handle_cronos_date(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CronosDateReq)
+    async def handle_cronos_date(self, correlation: int, req: proto.CronosDateReq) -> None:
         await self.reply(proto.CronosDateAck(result=0), correlation, note='cronos date ack')
 
 
-    @packet_handler(2296)
-    async def handle_cronos_today_time(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CronosTodayTimeReq)
+    async def handle_cronos_today_time(self, correlation: int, req: proto.CronosTodayTimeReq) -> None:
         await self.reply(proto.CronosTodayTimeAck(result=0, today_login_second=60), correlation,
                          note='cronos today time ack')
 
 
-    @packet_handler(2299)
-    async def handle_cronos_stamp(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CronosStampReq)
+    async def handle_cronos_stamp(self, correlation: int, req: proto.CronosStampReq) -> None:
         await self.reply(proto.CronosStampAck(result=0, items=[], item_id=0), correlation, note='cronos stamp ack')
 
 
@@ -94,13 +94,13 @@ class DungeonEventsHandlers(DungeonServiceBase):
         await self.reply(proto.ExploreCancelByUserUidAck(result=0, explore_char_uid=req.explore_char_uid), correlation,
                          note=f'explore cancel by uid ack (char={req.explore_char_uid})')
 
-    @packet_handler(5358)
-    async def handle_explore_join(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ExploreJoinReq)
+    async def handle_explore_join(self, correlation: int, req: proto.ExploreJoinReq) -> None:
         """Opcode 5358 (eERC_EXPLORE_JOIN_REQ) -> 5359 (0x006C35B0, Forest of Oblivion)."""
         await self.reply(proto.ExploreJoinAck(result=0), correlation, note='explore join ack (Forest of Oblivion)')
 
-    @packet_handler(5360)
-    async def handle_explore_leave(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ExploreLeaveReq)
+    async def handle_explore_leave(self, correlation: int, req: proto.ExploreLeaveReq) -> None:
         """Opcode 5360 (eERC_EXPLORE_LEAVE_REQ) -> 5361 (0x006B5F00, return to town)."""
         await self.reply(proto.ExploreLeaveAck(result=0), correlation, note='explore leave ack')
 

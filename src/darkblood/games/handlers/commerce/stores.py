@@ -338,8 +338,8 @@ class StoreHandlers(CommerceServiceBase):
                          correlation, note='beauty shop care ack')
 
 
-    @packet_handler(2590)
-    async def handle_sell_item_all(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.SellItemAllReq)
+    async def handle_sell_item_all(self, correlation: int, req: proto.SellItemAllReq) -> None:
         # eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0).
         char = await self.require_char(correlation, proto.SellItemAllAck)
         if char is None:
@@ -444,8 +444,8 @@ class StoreHandlers(CommerceServiceBase):
         await self.send_msg(proto.RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
 
 
-    @packet_handler(2388)
-    async def handle_roulette_notice(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.RouletteNoticeReq)
+    async def handle_roulette_notice(self, correlation: int, req: proto.RouletteNoticeReq) -> None:
         # eEGS_ROULETTE_NOTICE_REQ -> 2389 eEGS_ROULETTE_POINT_INSERT_NOT (0x0063C390).
         char = self.current_char()
         pts = float((char or {}).get('roulette_points', _ROULETTE_SPIN_COST))

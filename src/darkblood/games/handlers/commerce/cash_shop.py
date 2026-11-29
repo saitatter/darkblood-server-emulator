@@ -71,8 +71,8 @@ class CashShopHandlers(CommerceServiceBase):
         return 0, f'{len(product_ids)} products to the Premium inventory'
 
 
-    @packet_handler(proto.BillingGetItemListReq, raw=True)
-    async def handle_billing_get_item_list(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.BillingGetItemListReq)
+    async def handle_billing_get_item_list(self, correlation: int, req: proto.BillingGetItemListReq) -> None:
         # eEGS_BILLING_GET_ITEMLIST_REQ -> 2393 (0x00557AE0). No sender was
         # found in this build; answer with the stored list.
         await self.reply(proto.BillingGetItemListAck(result=0, cash_items=list(self._cash_items())), correlation,
@@ -145,8 +145,8 @@ class CashShopHandlers(CommerceServiceBase):
         await self.reply(proto.SteamFinalizeBuyItemAck(cash_items=list(self._cash_items()), authorized=False), correlation, note='steam finalize ack (no order)')
 
 
-    @packet_handler(2594)
-    async def handle_http_notice_check(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.HttpNoticeCheckReq)
+    async def handle_http_notice_check(self, correlation: int, req: proto.HttpNoticeCheckReq) -> None:
         # eEGS_HTTPNOTICE_CHECK_REQ -> 2595 eEGS_HTTPNOTICE_CHECK_ACK (0x005A5110).
         ack = proto.HttpNoticeCheckAck(result=0, watch=False)
         await self.reply(ack, correlation, note='http notice check ack')

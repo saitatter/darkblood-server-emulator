@@ -1,5 +1,26 @@
 # Session handoff — 2026-11-29
 
+## Refactoring pass: typed handlers, GuildRecord, wire_log toggle, social/launcher splits (2026-11-29)
+
+- **Typed empty-body handlers**: Converted 53 empty-body `@packet_handler`
+  methods (26 `raw=True` and 27 raw `int` opcodes) across 22 handler modules to
+  typed `@packet_handler(proto.XReq)` signatures.
+- **Guild typing**: Added `GuildRecord` and `GuildMemberRecord` `TypedDict`s in
+  `src/darkblood/player_management/character_record.py` and applied them across
+  `store.py`, `guilds.py`, `social/service_base.py`, and `social/guild.py`.
+- **Wire capture toggle**: Added `wire_log` (`[server]`, default `True`) in
+  `src/darkblood/core/options.py` and wired `BootstrapServer` / `Session.record`
+  to skip encoding, hex formatting, and starting the background log thread when
+  disabled.
+- **Module splits**: Extracted `ProfileHandlers` (character/item inspect,
+  achievements, second password, profile settings, banish, telemetry) from
+  `social/friends.py` into `social/profile.py`; extracted the 845-line GM
+  Commands tab and pinned macro editor from `tools/launcher/launcher.py` into
+  `tools/launcher/launcher_app/gm_tab.py` (`GmTabMixin`).
+- Restarted the live server (`run_server.py`) on `127.0.0.1:9400`/`9401` for
+  owner testing. Verified 367/367 tests, `ruff`, `mypy`, and all three codegen
+  checks.
+
 ## Guild invites, notice, master delegation, duel accept, View Info and runes (2026-11-29)
 
 - **Guild invite (`2160 GuildInviteReq`)**: Live wire capture showed `0x7FFFFFFF`

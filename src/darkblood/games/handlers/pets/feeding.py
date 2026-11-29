@@ -106,8 +106,8 @@ class PetFeedingHandlersMixin(PetServiceBase):
         await self.send_msg(proto.PetCashFoodEquipAck(result=0, cash_food_item_uid=int(food['uid'])),
                             note=f'restore pet cash food (uid={food["uid"]})')
 
-    @packet_handler(2494)
-    async def handle_pet_cash_food_unequip(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.PetCashFoodUnequipReq)
+    async def handle_pet_cash_food_unequip(self, correlation: int, req: proto.PetCashFoodUnequipReq) -> None:
         # eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30)
         char = self.current_char()
         if char is not None:

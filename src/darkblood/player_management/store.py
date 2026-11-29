@@ -10,7 +10,7 @@ from types import TracebackType
 from typing import Any, Dict, Iterable, List, Literal, Optional, Protocol, Tuple, Type, Union, cast
 
 from darkblood import DATA
-from darkblood.player_management.character_record import StoredCharacter
+from darkblood.player_management.character_record import GuildRecord, StoredCharacter
 from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
 
 
@@ -65,7 +65,7 @@ class SqliteCharacterStore(ICharacterStore):
         self.lock = threading.Lock()
         self._cache: Dict[Tuple[str, int], StoredCharacter] = {}
         self._account_cache: Dict[str, Dict[str, Any]] = {}
-        self._guild_cache: Dict[int, Dict[str, Any]] = {}
+        self._guild_cache: Dict[int, GuildRecord] = {}
         self._timer_refresher = timer_refresher
         self._conn: Optional[sqlite3.Connection] = self._open_connection()
         self._finalizer: Optional[weakref.finalize] = weakref.finalize(self, _close_conn, self._conn)
@@ -270,7 +270,7 @@ class SqliteCharacterStore(ICharacterStore):
                 (account, json.dumps(data)),
             )
 
-    def create_guild(self, name: str, data: dict) -> Optional[dict]:
+    def create_guild(self, name: str, data: GuildRecord) -> Optional[GuildRecord]:
         """Insert a guild under a unique name; returns the stored record (with 'uid') or None."""
         with self.lock:
             conn = self._get_connection()
@@ -279,13 +279,14 @@ class SqliteCharacterStore(ICharacterStore):
             except sqlite3.IntegrityError:
                 conn.rollback()
                 return None
-            guild = dict(data, uid=cur.lastrowid, name=name)
+            assert cur.lastrowid is not None
+            guild = cast(GuildRecord, {**data, 'uid': cur.lastrowid, 'name': name})
             conn.execute('UPDATE guilds SET data_json = ? WHERE uid = ?', (json.dumps(guild), guild['uid']))
             conn.commit()
             self._guild_cache[guild['uid']] = guild
             return guild
 
-    def guild(self, uid: int) -> Optional[dict]:
+    def guild(self, uid: int) -> Optional[GuildRecord]:
         with self.lock:
             uid = int(uid)
             if uid in self._guild_cache:
@@ -293,7 +294,7 @@ class SqliteCharacterStore(ICharacterStore):
             row = self._get_connection().execute('SELECT data_json FROM guilds WHERE uid = ?', (uid,)).fetchone()
             if row is None:
                 return None
-            guild = self._guild_cache[uid] = json.loads(row['data_json'])
+            guild = self._guild_cache[uid] = cast(GuildRecord, json.loads(row['data_json']))
             return guild
 
     def guild_name_taken(self, name: str) -> bool:
@@ -301,7 +302,7 @@ class SqliteCharacterStore(ICharacterStore):
             return self._get_connection().execute(
                 'SELECT 1 FROM guilds WHERE name = ?', (name,)).fetchone() is not None
 
-    def save_guild(self, guild: dict) -> None:
+    def save_guild(self, guild: GuildRecord) -> None:
         with self.lock:
             conn = self._get_connection()
             conn.execute('UPDATE guilds SET name = ?, data_json = ? WHERE uid = ?',
@@ -451,7 +452,7 @@ class SqliteCharacterStore(ICharacterStore):
             return True
 
     def save_chars(self, pairs: Iterable[Tuple[str, int]], *, account_data_for: Optional[str] = None,
-                   guild: Optional[dict] = None) -> None:
+                   guild: Optional[GuildRecord] = None) -> None:
         """Persist characters and related shared records in one transaction."""
         with self.lock, self._get_connection() as conn:
             for account, char_id in pairs:

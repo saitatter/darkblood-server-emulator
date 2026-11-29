@@ -72,8 +72,8 @@ def build_ridings_map(char: Optional[Mapping[str, Any]]) -> dict:
 class MountHandlersMixin(PetServiceBase):
     """Mounts / Riding (2434, 2437, 2646)."""
 
-    @packet_handler(proto.RidingGetListReq, raw=True)
-    async def handle_riding_get_list(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.RidingGetListReq)
+    async def handle_riding_get_list(self, correlation: int, req: proto.RidingGetListReq) -> None:
         # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
         ridings = build_ridings_map(self.current_char())
         await self.reply(

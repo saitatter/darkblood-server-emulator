@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Dict, Optional, TextIO, Tuple, Union
 
 from darkblood import REPO_ROOT
+from darkblood.core import options as server_options
 from darkblood.core.network.crypto import AES, CryptoError, RSAKey, envelope_decrypt
 from darkblood.core.network.proudnet import (
     FAST_KEY_BITS, ProtocolError, connection_success, frame, pop_frame, read_scalar, scalar,
@@ -78,6 +79,8 @@ class Session:
 
     def record(self, event: str, data: Union[bytes, bytearray, WireMessage] = b'', **extra: object) -> None:
         """Log an event; `data` is bytes or a decoded WireMessage (logged re-encoded)."""
+        if not self.server.wire_log_enabled and not logger.isEnabledFor(logging.INFO):
+            return
         if isinstance(data, WireMessage):
             data = data.encode()
         self.server.record(self.peer, event, data, **extra)
@@ -233,6 +236,7 @@ class BootstrapServer:
         self.arena = ArenaState()
         self.life_targets = LifeTargetState()
         self.log_path = Path(log_path) if log_path else ROOT / 'logs' / 'wire.jsonl'
+        self.wire_log_enabled = server_options.get('wire_log')
         self._log_stream: Optional[TextIO] = None
         self._log_queue: Optional['queue.Queue[Optional[Dict[str, object]]]'] = None
         self._log_thread: Optional[threading.Thread] = None
@@ -266,16 +270,17 @@ class BootstrapServer:
                 pass
 
     async def start(self) -> None:
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        self._log_stream = self.log_path.open('a', encoding='utf-8', buffering=1)
-        self._log_queue = queue.Queue(maxsize=4096)
-        self._log_thread = threading.Thread(
-            target=self._log_worker,
-            args=(self._log_queue, self._log_stream),
-            name=f'wire-log-{self.role}',
-            daemon=True,
-        )
-        self._log_thread.start()
+        if self.wire_log_enabled:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            self._log_stream = self.log_path.open('a', encoding='utf-8', buffering=1)
+            self._log_queue = queue.Queue(maxsize=4096)
+            self._log_thread = threading.Thread(
+                target=self._log_worker,
+                args=(self._log_queue, self._log_stream),
+                name=f'wire-log-{self.role}',
+                daemon=True,
+            )
+            self._log_thread.start()
         self.server = await asyncio.start_server(self.handle_client, self.host, self.port)
         logger.info('Listening on %s:%s (%s)', self.host, self.port, self.role)
 
@@ -298,23 +303,27 @@ class BootstrapServer:
             self._log_stream = None
 
     def record(self, peer: object, event: str, data: Union[bytes, bytearray] = b'', **extra: object) -> None:
-        entry: Dict[str, object] = dict(time=time.time(), peer=peer, event=event, hex=data.hex())
-        if self.role != 'game':
-            entry['role'] = self.role
-        for k, v in extra.items():
-            if v is not None:
-                entry[k] = v
-        if self._log_queue is not None:
-            try:
-                self._log_queue.put_nowait(entry)
-            except queue.Full:
-                self.record_drops += 1
-        elif self._log_stream is not None and not self._log_stream.closed:
-            self._log_stream.write(json.dumps(entry) + '\n')
-        else:
-            with self.log_path.open('a', encoding='utf-8') as stream:
-                stream.write(json.dumps(entry) + '\n')
-        if logger.isEnabledFor(logging.INFO):
+        log_info = logger.isEnabledFor(logging.INFO)
+        if not self.wire_log_enabled and not log_info:
+            return
+        if self.wire_log_enabled:
+            entry: Dict[str, object] = dict(time=time.time(), peer=peer, event=event, hex=data.hex())
+            if self.role != 'game':
+                entry['role'] = self.role
+            for k, v in extra.items():
+                if v is not None:
+                    entry[k] = v
+            if self._log_queue is not None:
+                try:
+                    self._log_queue.put_nowait(entry)
+                except queue.Full:
+                    self.record_drops += 1
+            elif self._log_stream is not None and not self._log_stream.closed:
+                self._log_stream.write(json.dumps(entry) + '\n')
+            else:
+                with self.log_path.open('a', encoding='utf-8') as stream:
+                    stream.write(json.dumps(entry) + '\n')
+        if log_info:
             logger.info('%s %s %s %s', peer, event, data.hex(' ')[:600],
                         ' '.join('%s=%s' % kv for kv in extra.items() if kv[1] is not None))
 

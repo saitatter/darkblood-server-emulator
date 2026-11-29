@@ -10,8 +10,8 @@ from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 class GbbHandlers(ArenaServiceBase):
     # Rock-Paper-Scissors Minigame (GBB: Opcodes 2715 - 2720)
 
-    @packet_handler(2715)
-    async def handle_minigame_gbb_start(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.MinigameGbbStartReq)
+    async def handle_minigame_gbb_start(self, correlation: int, req: proto.MinigameGbbStartReq) -> None:
         """Opcode 2715 (eEGS_MINIGAME_GBB_START_REQ, 0x007A8280) -> 2716."""
         await self.reply(proto.MinigameGbbStartAck(result=0), correlation, note='minigame gbb start ack')
 
@@ -28,7 +28,7 @@ class GbbHandlers(ArenaServiceBase):
         await self.reply(proto.GbbChallengeAck(result=0, server_choice=server_choice, outcome=outcome),
                          correlation, note=f'gbb challenge ack (user={req.choice} srv={server_choice} out={outcome})')
 
-    @packet_handler(2719)
-    async def handle_gbb_giveup(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GbbGiveupReq)
+    async def handle_gbb_giveup(self, correlation: int, req: proto.GbbGiveupReq) -> None:
         """Opcode 2719 (eEGS_GBB_GIVEUP_REQ, 0x007A83A0) -> 2720."""
         await self.reply(proto.GbbGiveupAck(result=0), correlation, note='gbb giveup ack')

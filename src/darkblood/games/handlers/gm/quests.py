@@ -68,18 +68,18 @@ class GmQuestHandlers(BaseDomainService):
             self.save_char()
             await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'cheat mission clear {req.mission_code}')
 
-    @packet_handler(proto.CheatDungeonCountClearReq, raw=True)
-    async def handle_cheat_dungeon_count_clear(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatDungeonCountClearReq)
+    async def handle_cheat_dungeon_count_clear(self, correlation: int, req: proto.CheatDungeonCountClearReq) -> None:
         # dungeonenterinit (2375): reset the daily dungeon entry/clear counts (2007 sends them).
         char = self.current_char()
         if char is not None:
             char['daily_dun_enter_counts'] = {}
             char['daily_dun_clear_counts'] = {}
             self.save_char()
-        self.transport.record('cheat-dungeon-count-clear', body)
+        self.transport.record('cheat-dungeon-count-clear', req)
 
-    @packet_handler(proto.CheatDungeonMasterReq, raw=True)
-    async def handle_cheat_dungeon_master(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CheatDungeonMasterReq)
+    async def handle_cheat_dungeon_master(self, correlation: int, req: proto.CheatDungeonMasterReq) -> None:
         # dungeonmaster (2430): record every dungeon as cleared at its highest
         # difficulty, which opens all difficulties at the gate (5052 history).
         char = self.current_char()
@@ -95,7 +95,7 @@ class GmQuestHandlers(BaseDomainService):
         for dungeon, (map_code, diff) in best.items():
             history[dungeon] = {'map': map_code, 'diff': diff}
         self.save_char()
-        self.transport.record('cheat-dungeon-master', body, dungeons=len(best))
+        self.transport.record('cheat-dungeon-master', req, dungeons=len(best))
 
     @packet_handler(proto.CheatExploreCompleteReq, raw=True)
     async def handle_cheat_explore_complete(self, correlation: int, body: bytes) -> None:
@@ -105,9 +105,9 @@ class GmQuestHandlers(BaseDomainService):
     async def handle_cheat_achieve_complete(self, correlation: int, req: proto.CheatAchieveCompleteReq) -> None:
         self.transport.record('cheat-achieve-complete', req, achieve_id=req.achieve_id)
 
-    @packet_handler(proto.CheatTitleGetAllReq, raw=True)
-    async def handle_cheat_title_get_all(self, correlation: int, body: bytes) -> None:
-        self.transport.record('cheat-title-get-all', body)
+    @packet_handler(proto.CheatTitleGetAllReq)
+    async def handle_cheat_title_get_all(self, correlation: int, req: proto.CheatTitleGetAllReq) -> None:
+        self.transport.record('cheat-title-get-all', req)
 
     @packet_handler(proto.CheatTitleChangeReq)
     async def handle_cheat_title_change(self, correlation: int, req: proto.CheatTitleChangeReq) -> None:

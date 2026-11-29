@@ -412,9 +412,9 @@ class LifeSkillHandlers(BaseDomainService):
                 return code, count
         return None
 
-    @packet_handler(2525)
-    async def handle_fishing_stop(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.FishingStopReq)
+    async def handle_fishing_stop(self, correlation: int, req: proto.FishingStopReq) -> None:
         """Opcode 2525 (eEGS_FISHING_STOP_REQ, 0x007A21E0) -> 2526 (0x0075B1C0): cancel the pending cast."""
-        self.transport.record('fishing-stop-req', body)
+        self.transport.record('fishing-stop-req', req)
         self._cancel_fishing()
         await self.reply(proto.FishingStopAck(result=0), correlation, note='fishing stop ack')

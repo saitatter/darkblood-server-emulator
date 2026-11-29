@@ -214,8 +214,8 @@ class GuildAdminHandlers(SocialServiceBase):
         await self.reply(proto.GuildPersonIntroductionAck(result=0, greeting=req.greeting, memo=req.memo), correlation,
                          note='guild person introduction ack')
 
-    @packet_handler(2166)
-    async def handle_guild_fallout_start(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GuildFalloutStartReq)
+    async def handle_guild_fallout_start(self, correlation: int, req: proto.GuildFalloutStartReq) -> None:
         # eEGS_GUILD_FALLOUT_START_REQ (0x00793EA0) -> 2167 eEGS_GUILD_FALLOUT_START_ACK (0x00759D60).
         char = self.current_char()
         if char is not None:
@@ -223,8 +223,8 @@ class GuildAdminHandlers(SocialServiceBase):
             self.save_char()
         await self.reply(proto.GuildFalloutStartAck(result=0), correlation, note='guild fallout start ack')
 
-    @packet_handler(2168)
-    async def handle_guild_fallout_stop(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GuildFalloutStopReq)
+    async def handle_guild_fallout_stop(self, correlation: int, req: proto.GuildFalloutStopReq) -> None:
         # eEGS_GUILD_FALLOUT_STOP_REQ (0x00793FA0) -> 2169 eEGS_GUILD_FALLOUT_STOP_ACK (0x0074B830).
         char = self.current_char()
         if char is not None:
@@ -232,8 +232,8 @@ class GuildAdminHandlers(SocialServiceBase):
             self.save_char()
         await self.reply(proto.GuildFalloutStopAck(result=0), correlation, note='guild fallout stop ack')
 
-    @packet_handler(2190)
-    async def handle_guild_dismissal_start(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GuildDismissalStartReq)
+    async def handle_guild_dismissal_start(self, correlation: int, req: proto.GuildDismissalStartReq) -> None:
         # eEGS_GUILD_DISMISSAL_START_REQ (0x007947A0) -> 2191 eEGS_GUILD_DISMISSAL_START_ACK (0x0074B830).
         char = self.current_char()
         if char is not None:
@@ -241,8 +241,8 @@ class GuildAdminHandlers(SocialServiceBase):
             self.save_char()
         await self.reply(proto.GuildDismissalStartAck(result=0), correlation, note='guild dismissal start ack')
 
-    @packet_handler(2192)
-    async def handle_guild_dismissal_stop(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.GuildDismissalStopReq)
+    async def handle_guild_dismissal_stop(self, correlation: int, req: proto.GuildDismissalStopReq) -> None:
         # eEGS_GUILD_DISMISSAL_STOP_REQ (0x00794820) -> 2193 eEGS_GUILD_DISMISSAL_STOP_ACK (0x0074B830).
         char = self.current_char()
         if char is not None:

@@ -14,7 +14,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 
 | Opcode | Enum name | Client handler | Server handler | Messages | Notes |
 | ---: | :--- | :--- | :--- | :--- | :--- |
-| 0 | `eE_HEART_BIT` | — | `social/friends.py` (`handle_keepalive`) | — | Application-level keepalive heartbeat sent by client periodically. |
+| 0 | `eE_HEART_BIT` | — | `social/profile.py` (`handle_keepalive`) | — | Application-level keepalive heartbeat sent by client periodically. |
 | 1 | `eE_CLOSE_CONNECTION_NOT` | 0x00786F10 | — | — |  |
 | 2 | `eE_ACCEPT_NOT` | 0x007AE730 | — | — |  |
 
@@ -213,7 +213,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2198 | `eEGS_CHEAT_GUILD_ADD_POINT_ACK` | 0x0074B820 | — | `CheatGuildAddPointAck` |  |
 | 2199 | `eEGS_CHEAT_GUILD_LEVEL_REQ` | — | `gm/world.py` (`handle_cheat_guild_level`) | `CheatGuildLevelReq` |  |
 | 2200 | `eEGS_CHEAT_GUILD_LEVEL_ACK` | 0x00753490 | — | `CheatGuildLevelAck` |  |
-| 2203 | `eEGS_COMPUTER_STAT_NOT` | — | `social/friends.py` (`handle_computer_stat`) | — | eEGS_COMPUTER_STAT_NOT: client hardware report; notification only. |
+| 2203 | `eEGS_COMPUTER_STAT_NOT` | — | `social/profile.py` (`handle_computer_stat`) | — | eEGS_COMPUTER_STAT_NOT: client hardware report; notification only. |
 | 2204 | `eEGS_FRAME_STAT_NOT` | — | `dungeon/events.py` (`handle_frame_stat`) | — | eEGS_FRAME_STAT_NOT: client frame-rate telemetry sent after dungeon |
 | 2205 | `eEGS_GUILD_SKILL_NOT` | 0x00779390 | — | `GuildSkillNot` |  |
 | 2206 | `eEGS_GUILD_LEARN_SKILL_REQ` | — | `social/guild_admin.py` (`handle_guild_learn_skill`) | `GuildLearnSkillReq` | eEGS_GUILD_LEARN_SKILL_REQ (0x00794B10) -> 2207 eEGS_GUILD_LEARN_SKILL_ACK (0x0074B820). |
@@ -316,7 +316,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2307 | `eEGS_ARENA_GET_ROOMLIST_ACK` | — | — | `ArenaGetRoomListAck` |  |
 | 2308 | `eEGS_ARENA_GET_INVITELIST_REQ` | — | `arena/rooms.py` (`handle_arena_get_invite_list`) | `ArenaGetInviteListReq` | Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK). |
 | 2309 | `eEGS_ARENA_GET_INVITELIST_ACK` | — | — | `ArenaGetInviteListAck` |  |
-| 2310 | `eEGS_CHAR_NICK_CHANGE_REQ` | — | `social/friends.py` (`handle_char_nick_change`) | `CharNickChangeReq` | eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200). |
+| 2310 | `eEGS_CHAR_NICK_CHANGE_REQ` | — | `social/profile.py` (`handle_char_nick_change`) | `CharNickChangeReq` | eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200). |
 | 2311 | `eEGS_CHAR_NICK_CHANGE_ACK` | 0x00780200 | — | `CharNickChangeAck` |  |
 | 2312 | `eEGS_CHEAT_ARENA_LEVEL_UP_REQ` | — | `gm/world.py` (`handle_cheat_arena_level_up`) | `CheatArenaLevelUpReq` | arenagrade <level> <exp_percent> (2312 -> 2313 jInfo). EXP is stored as the |
 | 2313 | `eEGS_CHEAT_ARENA_LEVEL_UP_ACK` | — | — | `CheatArenaLevelUpAck` |  |
@@ -325,17 +325,17 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2316 | `eEGS_CHEAT_INSERT_PVP_POINT_REQ` | — | `gm/world.py` (`handle_cheat_insert_pvp_point`) | `CheatInsertPvpPointReq` | arenapoint <points> (2316 -> 2317 nCurPVPPoint); the same total 2068 sends. |
 | 2317 | `eEGS_CHEAT_INSERT_PVP_POINT_ACK` | — | — | `CheatInsertPvpPointAck` |  |
 | 2318 | `eEGS_DAILY_DUN_ENTER_COUNT_UPDATE_NOT` | 0x00798D20 | — | `DailyDunEnterCountUpdateNot` |  |
-| 2319 | `eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ` | — | `social/friends.py` (`handle_keyboard_set_custom_key`) | `KeyboardSetCustomKeyReq` | eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960). |
+| 2319 | `eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ` | — | `social/profile.py` (`handle_keyboard_set_custom_key`) | `KeyboardSetCustomKeyReq` | eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960). |
 | 2320 | `eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK` | 0x00753960 | — | `KeyboardSetCustomKeyAck` |  |
 | 2321 | `eEGS_ITEM_REMAIN_TIME_NOT` | 0x0077AED0 | — | `ItemRemainTimeNot` |  |
 | 2322 | `eEGS_ITEM_DELETE_NOT` | 0x00774DD0 | — | `ItemDeleteNot` |  |
 | 2323 | `eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ` | — | `frontend.py` (`handle_char_nick_change_by_integrate`) | `CharNickChangeByIntegrateReq` | Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324 (0x0075AD10). |
 | 2324 | `eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_ACK` | 0x0075AD10 | — | `CharNickChangeByIntegrateAck` |  |
-| 2327 | `eEGS_ACHIEVE_GET_LIST_REQ` | — | `social/friends.py` (`handle_achieve_get_list`) | `AchieveGetListReq` | eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK (0x0079D650). |
+| 2327 | `eEGS_ACHIEVE_GET_LIST_REQ` | — | `social/profile.py` (`handle_achieve_get_list`) | `AchieveGetListReq` | eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK (0x0079D650). |
 | 2328 | `eEGS_ACHIEVE_GET_LIST_ACK` | 0x0079D650 | — | `AchieveGetListAck` |  |
 | 2329 | `eEGS_ACHIEVE_CHANGE_NOT` | 0x0076C720 | — | `AchieveChangeNot` |  |
 | 2330 | `eEGS_ACHIEVE_COMPLETE_NOT` | 0x0079D240 | — | `AchieveCompleteNot` |  |
-| 2335 | `eEGS_TITLE_CHANGE_REQ` | — | `social/friends.py` (`handle_title_change`) | `TitleChangeReq` | eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0). |
+| 2335 | `eEGS_TITLE_CHANGE_REQ` | — | `social/profile.py` (`handle_title_change`) | `TitleChangeReq` | eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0). |
 | 2336 | `eEGS_TITLE_CHANGE_ACK` | 0x007751C0 | — | `TitleChangeAck` |  |
 | 2338 | `eEGS_ITEM_SPIRIT_CHANGE_REQ` | — | `inventory/crafting.py` (`handle_item_spirit_change`) | `ItemSpiritChangeReq` | Opcode 2338 (eEGS_ITEM_SPIRIT_CHANGE_REQ) -> 2339: imbue or swap weapon spirit. |
 | 2339 | `eEGS_ITEM_SPIRIT_CHANGE_ACK` | 0x00780860 | — | `ItemSpiritChangeAck` |  |
@@ -351,7 +351,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2349 | `eEGS_TAMEING_MONSTER_INSERT_ACK` | 0x00771A00 | — | `TamingMonsterInsertAck` |  |
 | 2350 | `eEGS_TAMEING_MONSTER_DELETE_REQ` | — | `pets/pets.py` (`handle_taming_monster_delete`) | `TameingMonsterDeleteReq` | eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0) |
 | 2351 | `eEGS_TAMEING_MONSTER_DELETE_ACK` | 0x00771BB0 | — | `TamingMonsterDeleteAck` |  |
-| 2352 | `eEGS_IP_ADDRESS_NOT` | — | `social/friends.py` (`handle_ip_address`) | — | eEGS_IP_ADDRESS_NOT: client LAN/WAN IP notification only. |
+| 2352 | `eEGS_IP_ADDRESS_NOT` | — | `social/profile.py` (`handle_ip_address`) | — | eEGS_IP_ADDRESS_NOT: client LAN/WAN IP notification only. |
 | 2353 | `eEGS_TUTORIAL_MONSTER_DEAD_NOT` | — | `square.py` (`handle_tutorial_monster_dead`) | `TutorialMonsterDeadNot` | Opcode 2353 (eEGS_TUTORIAL_MONSTER_DEAD_NOT). |
 | 2354 | `eEGS_CHAT_NOTIFY_REQ` | — | `social/chat.py` (`handle_chat_notify`) | `ChatNotifyReq` | eEGS_CHAT_NOTIFY_REQ (0x004E6D30) -> 2355 eEGS_CHAT_NOTIFY_ACK. |
 | 2355 | `eEGS_CHAT_NOTIFY_ACK` | — | — | `ChatNotifyAck` |  |
@@ -421,9 +421,9 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2441 | `eEGS_CHARSLOT_EXTEND_REQ` | — | `frontend.py` (`handle_char_slot_extend`) | `CharSlotExtendReq` | Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442 (0x00781000). |
 | 2442 | `eEGS_CHARSLOT_EXTEND_ACK` | 0x00781000 | — | `CharSlotExtendAck` |  |
 | 2443 | `eEGS_DAILY_DUN_CLEAR_COUNT_UPDATE_NOT` | 0x0079D0A0 | — | `DailyDunClearCountUpdateNot` |  |
-| 2444 | `eEGS_ACHIEVE_UPDATE_REQ` | — | `social/friends.py` (`handle_achieve_update`) | `AchieveUpdateReq` | eEGS_ACHIEVE_UPDATE_REQ (sender 0x007992D0): vector of u32 achievement |
+| 2444 | `eEGS_ACHIEVE_UPDATE_REQ` | — | `social/profile.py` (`handle_achieve_update`) | `AchieveUpdateReq` | eEGS_ACHIEVE_UPDATE_REQ (sender 0x007992D0): vector of u32 achievement |
 | 2445 | `eEGS_ACHIEVE_UPDATE_ACK` | 0x0074B830 | — | `AchieveUpdateAck` |  |
-| 2446 | `eEGS_ACHIEVE_DIV_UPDATE_REQ` | — | `social/friends.py` (`handle_achieve_div_update`) | `AchieveDivUpdateReq` | eEGS_ACHIEVE_DIV_UPDATE_REQ (per-run division amounts) -> 2447 |
+| 2446 | `eEGS_ACHIEVE_DIV_UPDATE_REQ` | — | `social/profile.py` (`handle_achieve_div_update`) | `AchieveDivUpdateReq` | eEGS_ACHIEVE_DIV_UPDATE_REQ (per-run division amounts) -> 2447 |
 | 2447 | `eEGS_ACHIEVE_DIV_UPDATE_ACK` | 0x0074B830 | — | `AchieveDivUpdateAck` |  |
 | 2448 | `eEGS_DAILY_REBIRTH_COIN_USE_REQ` | — | `dungeon/combat.py` (`handle_daily_rebirth_coin_use`) | `DailyRebirthCoinUseReq` | eEGS_DAILY_REBIRTH_COIN_USE_REQ -> 2449 (0x0079DC70) + 2286 (0x007983B0). |
 | 2449 | `eEGS_DAILY_REBIRTH_COIN_USE_ACK` | 0x0079DC70 | — | `DailyRebirthCoinUseAck` |  |
@@ -633,7 +633,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2690 | `eEGS_CHEAT_GUILD_BROKER_REWARD_ACK` | 0x00759D60 | — | `CheatGuildBrokerRewardAck` |  |
 | 2691 | `eEGS_CHEAT_CHANGE_VALIDGUILD_COUNT_REQ` | — | `gm/world.py` (`handle_cheat_change_valid_guild_count`) | `CheatChangeValidGuildCountReq` |  |
 | 2692 | `eEGS_CHEAT_CHANGE_VALIDGUILD_COUNT_ACK` | 0x00759D60 | — | `CheatChangeValidGuildCountAck` |  |
-| 2693 | `eEGS_WATCH_EVENTSEEN_REQ` | — | `social/friends.py` (`handle_watch_event_seen`) | `WatchEventSeenReq` | eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK (0x00655800). |
+| 2693 | `eEGS_WATCH_EVENTSEEN_REQ` | — | `social/profile.py` (`handle_watch_event_seen`) | `WatchEventSeenReq` | eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK (0x00655800). |
 | 2694 | `eEGS_WATCH_EVENTSEEN_ACK` | — | — | `WatchEventSeenAck` |  |
 | 2697 | `eEGS_LEARN_SKILL_LIST_REQ` | — | `skills.py` (`handle_learn_skill_list`) | `LearnSkillListReq` | eEGS_LEARN_SKILL_LIST_REQ (0x007A73D0) -> 2698 eEGS_LEARN_SKILL_LIST_ACK (0x007A74A0). |
 | 2698 | `eEGS_LEARN_SKILL_LIST_ACK` | 0x007A74A0 | — | `LearnSkillListAck` |  |
@@ -676,7 +676,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5004 | `eERC_JOIN_ROOM_ACK` | — | — | `JoinRoomAck` |  |
 | 5005 | `eERC_LEAVE_ROOM_REQ` | — | `dungeon/rooms.py` (`handle_leave_room`) | `LeaveRoomReq` | eERC_LEAVE_ROOM_REQ (0x0058B240) -> 5006 eERC_LEAVE_ROOM_ACK (0x00598A00). |
 | 5006 | `eERC_LEAVE_ROOM_ACK` | — | — | `LeaveRoomAck` |  |
-| 5007 | `eERC_BANISH_USER_REQ` | — | `social/friends.py` (`handle_banish_user`) | `BanishUserReq` | eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0). |
+| 5007 | `eERC_BANISH_USER_REQ` | — | `social/profile.py` (`handle_banish_user`) | `BanishUserReq` | eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0). |
 | 5008 | `eERC_BANISH_USER_ACK` | — | — | `BanishUserAck` |  |
 | 5009 | `eERC_CHANGE_MAPCODE_REQ` | — | `dungeon/gate.py` (`handle_change_map_code`) | — | eERC_CHANGE_MAPCODE_REQ (sender 0x7AD680), observed body: ffffff7f |
 | 5010 | `eERC_CHANGE_MAPCODE_ACK` | — | — | `ChangeMapCodeAck` |  |
@@ -800,7 +800,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5154 | `eERC_ARENA_CREATE_ROOM_ACK` | — | — | `ArenaCreateRoomAck` |  |
 | 5163 | `eERC_ARENA_BANISH_USER_REQ` | — | `arena/extended.py` (`handle_arena_banish_user`) | `ArenaBanishUserReq` |  |
 | 5164 | `eERC_ARENA_BANISH_USER_ACK` | — | — | `ArenaBanishUserAck` |  |
-| 5165 | `eERC_ARENA_BACK_TO_SQUARE_REQ` | — | `social/friends.py` (`handle_arena_back_to_square`) | `ArenaBackToSquareReq` | eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550). |
+| 5165 | `eERC_ARENA_BACK_TO_SQUARE_REQ` | — | `social/profile.py` (`handle_arena_back_to_square`) | `ArenaBackToSquareReq` | eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550). |
 | 5166 | `eERC_ARENA_BACK_TO_SQUARE_ACK` | 0x00758550 | — | `ArenaBackToSquareAck` |  |
 | 5168 | `eERC_ARENA_CHANGE_ROOMHOST_REQ` | — | `arena/extended.py` (`handle_arena_change_room_host`) | `ArenaChangeRoomHostReq` |  |
 | 5169 | `eERC_ARENA_CHANGE_ROOMHOST_ACK` | — | — | `ArenaChangeRoomHostAck` |  |
@@ -827,11 +827,11 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5252 | `eERC_CHEAT_FORCE_ITEM_DROP_NOT` | — | `gm/items.py` (`handle_cheat_force_item_drop`) | `CheatForceItemDropNot` | forcedrop: every monster runs its drop logic (client side); nothing to store. |
 | 5254 | `eERC_PERSONALSHOP_START_NOT` | — | — | `PersonalShopStartNot` |  |
 | 5255 | `eERC_PERSONALSHOP_CLOSE_NOT` | — | — | `PersonalShopCloseNot` |  |
-| 5256 | `eERC_SECOND_PASS_CREATE_REQ` | — | `social/friends.py` (`handle_second_pass_create`) | `SecondPassCreateReq` | eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020). |
+| 5256 | `eERC_SECOND_PASS_CREATE_REQ` | — | `social/profile.py` (`handle_second_pass_create`) | `SecondPassCreateReq` | eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020). |
 | 5257 | `eERC_SECOND_PASS_CREATE_ACK` | 0x0075B020 | — | `SecondPassCreateAck` |  |
-| 5258 | `eERC_SECOND_PASS_MODIFY_REQ` | — | `social/friends.py` (`handle_second_pass_modify`) | `SecondPassModifyReq` | eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050). |
+| 5258 | `eERC_SECOND_PASS_MODIFY_REQ` | — | `social/profile.py` (`handle_second_pass_modify`) | `SecondPassModifyReq` | eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050). |
 | 5259 | `eERC_SECOND_PASS_MODIFY_ACK` | 0x0075B050 | — | `SecondPassModifyAck` |  |
-| 5260 | `eERC_SECOND_PASS_AUTH_REQ` | — | `social/friends.py` (`handle_second_pass_auth`) | `SecondPassAuthReq` | eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080). |
+| 5260 | `eERC_SECOND_PASS_AUTH_REQ` | — | `social/profile.py` (`handle_second_pass_auth`) | `SecondPassAuthReq` | eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080). |
 | 5261 | `eERC_SECOND_PASS_AUTH_ACK` | 0x0075B080 | — | `SecondPassAuthAck` |  |
 | 5262 | `eERC_CHEAT_SECOND_PASS_DELETE_REQ` | — | `gm/world.py` (`handle_cheat_second_pass_delete`) | `CheatSecondPassDeleteReq` |  |
 | 5263 | `eERC_CHEAT_SECOND_PASS_DELETE_ACK` | — | — | `CheatSecondPassDeleteAck` |  |
@@ -886,16 +886,16 @@ Wire rules are in `docs/PROTOCOL.md`.
 | Opcode | Enum name | Client handler | Server handler | Messages | Notes |
 | ---: | :--- | :--- | :--- | :--- | :--- |
 | 6010 | `eERT_TRADE_RESULT_NOT` | 0x0077E090 | — | `TradeResultNot` |  |
-| 6011 | `eERT_REQUEST_CHAR_INFO_REQ` | — | `social/friends.py` (`handle_request_char_info`) | `RequestCharInfoReq` | eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0). |
+| 6011 | `eERT_REQUEST_CHAR_INFO_REQ` | — | `social/profile.py` (`handle_request_char_info`) | `RequestCharInfoReq` | eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0). |
 | 6012 | `eERT_REQUEST_CHAR_INFO_ACK` | 0x00790FA0 | — | `RequestCharInfoAck` |  |
 | 6015 | `eERT_GUILD_INVITE_REQ` | 0x00759AB0 | — | `GuildInviteNot` |  |
 | 6016 | `eERT_GUILD_INVITE_ACK` | 0x00759990 | — | `GuildInviteResultAck` |  |
 | 6017 | `eERT_GUILD_PERSON_EXPULSION_COMPLETE_NOT` | 0x0075A000 | — | `GuildPersonExpulsionCompleteNot` |  |
-| 6018 | `eERT_REQUEST_CHAR_INFO_BY_NICK_REQ` | — | `social/friends.py` (`handle_request_char_info_by_nick`) | `RequestCharInfoByNickReq` | eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0). |
+| 6018 | `eERT_REQUEST_CHAR_INFO_BY_NICK_REQ` | — | `social/profile.py` (`handle_request_char_info_by_nick`) | `RequestCharInfoByNickReq` | eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0). |
 | 6019 | `eERT_REFUSE_GUILD_INVITE_NOT` | 0x0075A420 | — | `RefuseGuildInviteForwardNot` |  |
 | 6021 | `eERT_PERSONALSHOP_GET_PRODUCTS_REQ` | — | `commerce/stalls.py` (`handle_personal_shop_get_products`) | `PersonalShopGetProductsReq` | eERT_PERSONALSHOP_GET_PRODUCTS_REQ -> 6022 eERT_PERSONALSHOP_GET_PRODUCTS_ACK (0x006029D6) |
 | 6022 | `eERT_PERSONALSHOP_GET_PRODUCTS_ACK` | — | — | `PersonalShopGetProductsAck` |  |
-| 6028 | `eERT_REQUEST_ITEM_INFO_REQ` | — | `social/friends.py` (`handle_request_item_info`) | `RequestItemInfoReq` | eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20). |
+| 6028 | `eERT_REQUEST_ITEM_INFO_REQ` | — | `social/profile.py` (`handle_request_item_info`) | `RequestItemInfoReq` | eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20). |
 | 6029 | `eERT_REQUEST_ITEM_INFO_ACK` | 0x00766C20 | — | `RequestItemInfoAck` |  |
 | 6030 | `eERT_TEACHING_DELETE_REQ` | — | `social/party.py` (`handle_teaching_delete`) | `TeachingDeleteReq` | eERT_TEACHING_DELETE_REQ (0x007A5CB0) -> 6031 eERT_TEACHING_DELETE_ACK (0x007A5D60). |
 | 6031 | `eERT_TEACHING_DELETE_ACK` | 0x007A5D60 | — | `TeachingDeleteAck` |  |
