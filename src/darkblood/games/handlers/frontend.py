@@ -1,4 +1,5 @@
 """Frontend flow: server/channel lists, character list, creation and selection."""
+from typing import Optional
 import datetime
 import time
 
@@ -27,7 +28,7 @@ DEFAULT_ACCOUNT = 'OfflinePlayer'
 ACCOUNT_TICKET = b'DBACC:'
 
 
-def account_from_auth(body: bytes):
+def account_from_auth(body: bytes) -> Optional[str]:
     """Account name from a 5386 eERC_AUTHENTICATE_STEAM_GAMEUSER_REQ body.
 
     Built by 0x0078A160 after 2 eE_ACCEPT_NOT (handler 0x007AE730): it holds
@@ -49,7 +50,7 @@ def account_from_auth(body: bytes):
     return name.decode('ascii') or None
 
 
-def welcome(account=DEFAULT_ACCOUNT, account_uid=1):
+def welcome(account: str = DEFAULT_ACCOUNT, account_uid: int = 1) -> bytes:
     """5020 eERC_AUTHENTICATE_GAMEUSER_ACK greeting (0x96AF60 / 0xA519A0)."""
     now = datetime.datetime.now()
     return event(5020, proto.AuthenticateGameUserAck(

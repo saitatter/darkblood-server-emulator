@@ -1,5 +1,13 @@
 # Research status and handoff
 
+## Server-wide typing and character inspection — 2026-11-29
+
+The server passes mypy with annotated signatures required across all 138
+source files. The 366-test suite on Python 3.8.10 includes the `6012` reply
+for a character with saved guild skills and the `2007` builder's
+`Character`-only input. The separate user play session has four local
+client windows and uses the build loaded before those changes.
+
 ## Refactor and PR integration — 2026-11-29
 
 Python 3.8.10 passed all 365 tests, including the static checks. The schema,

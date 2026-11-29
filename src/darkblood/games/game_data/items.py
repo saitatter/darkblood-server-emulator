@@ -1,7 +1,7 @@
 """Item prices, durabilities, starter gear, stacking, dyes, Rune Slate items and life water.
 
 Cash items and random boxes are in cash_items.py, pet data in pets.py."""
-from typing import Any, Dict, List
+from typing import Dict, Iterable, List, Optional, Tuple, TypedDict, overload
 import json
 import re
 from functools import lru_cache
@@ -12,12 +12,12 @@ from darkblood.games.game_data.loader import (
 
 
 @lru_cache(maxsize=None)
-def default_equipment():
+def default_equipment() -> Dict[Optional[int], List[str]]:
     """Job -> [item ids] from DictItem:LoadDefaultEquipItem."""
     override = _env_override('defaultequipitem.lua')
     tsv = bundled_asset('starter_equipment.tsv', override)
     if tsv:
-        out: Dict[Any, Any] = {}
+        out: Dict[Optional[int], List[str]] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 2:
                 out.setdefault(int(parts[0]), []).append(parts[1])
@@ -58,7 +58,7 @@ ITEM_FIELD_RE = re.compile(r'^ {4}(\w+) = (-?\d+),?$')
 EXTRA_ITEM_FILES = ('making.lua', 'fishing.lua', 'arena.lua', 'mark.lua', 'monstercard.lua')
 
 
-def _load_item_section_lines(lines):
+def _load_item_section_lines(lines: Iterable[str]) -> List[str]:
     """Lines inside `assert(DictItem:LoadItem({ ... }), ...)` sections only."""
     out, inside = [], False
     for line in lines:
@@ -73,7 +73,7 @@ def _load_item_section_lines(lines):
 
 
 @lru_cache(maxsize=None)
-def item_int_fields():
+def item_int_fields() -> Dict[str, Dict[str, int]]:
     """{item id: {field: int}} for integer top-level fields (BuyPrice, SellPrice, BagSize, RepairPrice)."""
     tsv = ASSETS_DIR / 'item_fields.tsv'
     if tsv.is_file():
@@ -97,7 +97,7 @@ def item_int_fields():
         if not path.is_file():
             continue
         item_id = None
-        fields: Dict[Any, Any] = {}
+        fields: Dict[str, int] = {}
         lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
         if path.name in EXTRA_ITEM_FILES:
             lines = _load_item_section_lines(lines)
@@ -126,7 +126,15 @@ def item_int_fields():
     return out
 
 
-def item_field(code: str, name: str, default=None):
+@overload
+def item_field(code: str, name: str, default: int) -> int: ...
+
+
+@overload
+def item_field(code: str, name: str, default: Optional[int] = None) -> Optional[int]: ...
+
+
+def item_field(code: str, name: str, default: Optional[int] = None) -> Optional[int]:
     """One integer field of an item's dictionary entry (see item_int_fields)."""
     return item_int_fields().get(code, {}).get(name, default)
 
@@ -142,7 +150,7 @@ ITEM_ID_RE = re.compile(r'^ {4}ItemID = "([^"]+)",?$')
 
 
 @lru_cache(maxsize=None)
-def item_durabilities():
+def item_durabilities() -> Dict[str, float]:
     """Returns {item id: max Durability} truncated to integer as the client loads it into short (+0xBE)."""
     tsv = ASSETS_DIR / 'item_durabilities.tsv'
     if tsv.is_file():
@@ -173,13 +181,13 @@ def item_durabilities():
     return out
 
 
-def item_max_durability(code: str):
+def item_max_durability(code: str) -> Optional[float]:
     """Max durability of an equipment item, or None when the table lacks it."""
     return item_durabilities().get(code)
 
 
 @lru_cache(maxsize=1)
-def life_water_prices():
+def life_water_prices() -> Dict[int, List[int]]:
     """{level: [step0, step1, step2, step3, step4]} AR costs from DictDunPenalty:LoadLifeWater."""
     tsv = ASSETS_DIR / 'life_water.tsv'
     if tsv.is_file():
@@ -207,12 +215,12 @@ TUTORIAL_REWARD_RE = re.compile(r'\{RewardItemAmount = (\d+), RewardItemID = "([
 
 
 @lru_cache(maxsize=None)
-def tutorial_rewards():
+def tutorial_rewards() -> Dict[str, List[Tuple[str, int]]]:
     """{'complete': [(item, n)], 'skip': [(item, n)]}."""
     override = _env_override('tutorialreward.lua')
     tsv = bundled_asset('tutorial_rewards.tsv', override)
     if tsv:
-        out: Dict[str, List[Any]] = {'complete': [], 'skip': []}
+        out: Dict[str, List[Tuple[str, int]]] = {'complete': [], 'skip': []}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
@@ -233,7 +241,7 @@ def tutorial_rewards():
 
 
 @lru_cache(maxsize=None)
-def equip_base_class_masks():
+def equip_base_class_masks() -> Dict[str, str]:
     """{ItemID: DemandBClass} (7 chars, one per base class) for equipment entries."""
     tsv = ASSETS_DIR / 'equip_index.tsv'
     if tsv.is_file():
@@ -254,7 +262,7 @@ def equip_base_class_masks():
 
 
 @lru_cache(maxsize=None)
-def equip_index():
+def equip_index() -> List[Tuple[str, int, int, str]]:
     """[(ItemID, Grade, DemandLv, Demand1Class)] for equipment entries."""
     tsv = ASSETS_DIR / 'equip_index.tsv'
     if tsv.is_file():
@@ -286,7 +294,7 @@ OVERLAP_FIELD_RE = re.compile(r'(\w+) = "?([^",\n]*)"?')
 
 
 @lru_cache(maxsize=None)
-def item_overlap_rules():
+def item_overlap_rules() -> List[Tuple[str, int]]:
     """[(code prefix, max stack)] from DictItem:LoadOverlap, longest prefix first.
 
     item_overlap.lua keys each rule by CodeID + SubID, the leading characters of
@@ -308,7 +316,7 @@ def item_overlap_rules():
     return sorted(set(rules), key=lambda r: (-len(r[0]), r[0]))
 
 
-def item_stack_limit(code: str):
+def item_stack_limit(code: str) -> Optional[int]:
     """Max stack size of an item from item_overlap.lua, or None when no rule matches."""
     for prefix, count in item_overlap_rules():
         if code.startswith(prefix):
@@ -320,8 +328,13 @@ DYE_KINDS = {0: 'weapon', 1: 'avatar', 2: 'hair', 3: 'skin', 4: 'mount', 5: 'pet
 DYE_REMOVAL_PATTERN = 4  # ColorPattern of the "... Dye Removal" items
 
 
+class DyeItem(TypedDict, total=False):
+    kind: str
+    pattern: int
+
+
 @lru_cache(maxsize=None)
-def dye_items():
+def dye_items() -> Dict[str, DyeItem]:
     """{ItemID: {'kind', 'pattern'}} for dye items (ColorPattern in item_cash/item_disposable.lua).
 
     Type picks what the dye colours (DYE_KINDS); ColorPattern 4 marks the removal
@@ -330,7 +343,7 @@ def dye_items():
     json_path = bundled_asset('dye_items.json', _env_override('item_cash.lua'))
     if json_path:
         return json.loads(json_path.read_text(encoding='utf-8'))
-    out = {}
+    out: Dict[str, DyeItem] = {}
     for name in ('item_cash.lua', 'item_disposable.lua'):
         path = data_root() / name
         if not path.is_file():
@@ -345,8 +358,13 @@ def dye_items():
     return out
 
 
+class RandomAttributeTables(TypedDict):
+    items: Dict[str, str]
+    groups: Dict[str, List[List[str]]]
+
+
 @lru_cache(maxsize=None)
-def random_attributes():
+def random_attributes() -> RandomAttributeTables:
     """{'items': {ItemID: GroupID}, 'groups': {GroupID: [[effect, ...] per slot]}}.
 
     Equipment with RandomAttribute = "REG..." gets one effect per slot of its
@@ -360,8 +378,8 @@ def random_attributes():
     if json_path:
         return json.loads(json_path.read_text(encoding='utf-8'))
     from darkblood.games.game_data.loader import lua_tables
-    items: Dict[Any, Any] = {}
-    groups: Dict[Any, Any] = {}
+    items: Dict[str, str] = {}
+    groups: Dict[str, List[List[str]]] = {}
     for name in ITEM_EQUIP_FILES:
         path = data_root() / name
         if not path.exists():
@@ -379,7 +397,7 @@ def random_attributes():
 
 
 @lru_cache(maxsize=None)
-def mark_items():
+def mark_items() -> Dict[str, Tuple[int, str]]:
     """{rune item id: (Type, AdjValue)} from mark.lua DictItem:LoadItem.
 
     Type 1 = 151 skill runes, 0 = 30 runes; it matches the Type of the
@@ -405,7 +423,7 @@ def mark_items():
 
 
 @lru_cache(maxsize=None)
-def mark_penalty_ids():
+def mark_penalty_ids() -> List[str]:
     """PenaltyID list of mark.lua DictMark:LoadPenalty, in file order (Pnt000..Pnt009)."""
     override = _env_override('mark.lua')
     tsv = bundled_asset('mark_penalties.tsv', override)
@@ -417,6 +435,6 @@ def mark_penalty_ids():
     return re.findall(r'PenaltyID = "([^"]+)"', path.read_text(encoding='utf-8', errors='replace'))
 
 
-def mark_item_types():
+def mark_item_types() -> Dict[str, int]:
     """{rune item id: Type} (see mark_items)."""
     return {iid: kind for iid, (kind, _) in mark_items().items()}

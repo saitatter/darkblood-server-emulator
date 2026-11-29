@@ -1,9 +1,11 @@
 """Dungeon gate: gate selection (5043/5044), map code (5009/5010), reselection (5052/5053) and clear history."""
+from typing import AbstractSet, Dict, List, Optional
 from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import gate_dungeons, dungeon_map_copies, dungeon_maps
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class DungeonGateHandlers(DungeonServiceBase):
@@ -37,33 +39,33 @@ class DungeonGateHandlers(DungeonServiceBase):
                 await self.send_to([member], self._select_dungeon_ack(gate, record), f'select dungeon (party gate {gate})')
 
     @staticmethod
-    def _dungeon_history(char, dungeons=None):
+    def _dungeon_history(char: StoredCharacter, dungeons: Optional[AbstractSet[str]] = None) -> Dict[str, proto.DungeonHistory]:
         """dungeon id -> DungeonHistory for cleared dungeons (optionally only `dungeons`).
 
         Only cleared dungeons get an entry; the others default to Normal. Entries are
         written by _record_dungeon_clear as {'map': code, 'diff': difficulty}.
         """
         return {dungeon: proto.DungeonHistory(rec['map'], rec['diff'], 1)
-                for dungeon, rec in char['dungeon_history'].items()
+                for dungeon, rec in char.get('dungeon_history', {}).items()
                 if isinstance(rec, dict) and 'map' in rec and (dungeons is None or dungeon in dungeons)}
 
     @staticmethod
-    def _active_quest_ids(char):
+    def _active_quest_ids(char: StoredCharacter) -> List[int]:
         """Sorted unique u32 ids of the character's active quests."""
         ids = set()
-        for quest_id in char['quests_active']:
+        for quest_id in char.get('quests_active', {}):
             try:
                 ids.add(int(quest_id) & 0xFFFFFFFF)
             except ValueError:
                 continue
         return sorted(ids)
 
-    def _select_dungeon_ack(self, gate, char):
+    def _select_dungeon_ack(self, gate: str, char: StoredCharacter) -> proto.SelectDungeonAck:
         return proto.SelectDungeonAck(gate_id=gate,
                                 dun_history=self._dungeon_history(char, set(gate_dungeons().get(gate, []))),
                                 quest_ids=self._active_quest_ids(char))
 
-    def _record_dungeon_clear(self, char, map_code) -> None:
+    def _record_dungeon_clear(self, char: StoredCharacter, map_code: str) -> None:
         """Remember the highest cleared difficulty per dungeon (5044 history).
 
         34 quest maps (QuestLink) are copies of their dungeon's regular map at that

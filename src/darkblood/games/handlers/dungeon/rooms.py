@@ -1,4 +1,5 @@
 """Dungeon room creation, joining, leaving, host promotion, gate selection and map code."""
+from typing import Dict, Iterable, Optional, Set, Tuple, TYPE_CHECKING, Union
 import struct
 from dataclasses import dataclass, field, replace
 
@@ -11,22 +12,27 @@ from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.world import square_uid
 from darkblood.games.progression import apply_dungeon_penalty
+from darkblood.core.serialization.wire import WireMessage
+from darkblood.player_management.character_record import StoredCharacter
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 
 @dataclass
 class DungeonRoom:
     info: proto.RoomInfo
-    host: object
-    members: dict = field(default_factory=dict)
+    host: 'GameSession'
+    members: Dict['GameSession', StoredCharacter] = field(default_factory=dict)
     started: bool = False
     # Shared run state (reset at the host's 5013): monster kills already credited
     # ((monster id, instance) from 5063) and the floor drops all members see.
-    dead: set = field(default_factory=set)
-    floor_drops: dict = field(default_factory=dict)
-    floor_gold: dict = field(default_factory=dict)
+    dead: Set[Tuple[int, int]] = field(default_factory=set)
+    floor_drops: Dict[int, str] = field(default_factory=dict)
+    floor_gold: Dict[int, int] = field(default_factory=dict)
     next_drop_uid: int = 0
     # 5047 join requests waiting for the host: char id -> (session, correlation).
-    join_requests: dict = field(default_factory=dict)
+    join_requests: Dict[int, Tuple['GameSession', int]] = field(default_factory=dict)
     loot_mode: int = 0  # Native host defaults to random looting (mode 0); 1 is free for all.
 
 
@@ -75,7 +81,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         await self.reply(ack, correlation, note='room member info ack (%d, result %d)' % (room_uid, result))
 
 
-    def _member_info(self, session, record):
+    def _member_info(self, session: 'GameSession', record: StoredCharacter) -> proto.RoomMemberInfo:
         return proto.RoomMemberInfo(
             square_uid=square_uid(getattr(session, 'square_id', 1) or 1),
             char_uid=int(record.get('id', 0)),
@@ -183,7 +189,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         await self.join_room(room, correlation)
 
 
-    async def join_room(self, room, correlation=0) -> None:
+    async def join_room(self, room: Optional[DungeonRoom], correlation: int = 0) -> None:
         """Join `room` and answer with 5004 (shared by 5003 and the 5054 invite accept)."""
         char = self.current_char()
         result = results.OK
@@ -219,14 +225,14 @@ class DungeonRoomHandlers(DungeonServiceBase):
             await self._notify_room(room, peers, event(5035, joined.encode()), 'room member joined')
 
 
-    async def _reply_and_sync(self, message, correlation, note, sync_note, sync=True) -> None:
+    async def _reply_and_sync(self, message: WireMessage, correlation: int, note: str, sync_note: str, sync: bool = True) -> None:
         """Answer the requester, then send the same message to the other members of its room."""
         await self.reply(message, correlation, note=note)
         room = self.room
         if sync and room is not None:
             await self._notify_room(room, [m for m in room.members if m is not self.session], message, sync_note)
 
-    async def _notify_room(self, room, peers, packet, note) -> None:
+    async def _notify_room(self, room: DungeonRoom, peers: Iterable['GameSession'], packet: Union[bytes, WireMessage], note: str) -> None:
         """Send to the peers that are still in `room`."""
         await self.send_to([peer for peer in peers if peer.dungeon.room is room], packet, note)
 
@@ -266,6 +272,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
                              note='change room host refused (bad request)')
             return
         room = self.room
+        target = None
         if room is None:
             result = results.ROOM_NOT_EXISTS
         elif room.host is not self.session or room.started:
@@ -278,7 +285,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
             await self.reply(proto.ChangeRoomHostAck(result=result), correlation,
                              note='change room host refused (%d)' % result)
             return
-        assert room is not None  # refused above when no room
+        assert room is not None and target is not None
         room.host = target
         room.info.host_uid = new_host_uid
         await self._reply_and_sync(proto.ChangeRoomHostAck(new_host_uid=new_host_uid), correlation,
@@ -286,7 +293,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
 
 
     @staticmethod
-    def _room_info(room):
+    def _room_info(room: DungeonRoom) -> proto.RoomInfo:
         """jRoomInfo with the live member count and state.
 
         State 8 is a joinable waiting room: View party info enables Join only
@@ -297,7 +304,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         return replace(room.info, cur_users=len(room.members), state=state)
 
 
-    def _current_char(self):
+    def _current_char(self) -> Optional[StoredCharacter]:
         char = self.current_char()
         return char
 

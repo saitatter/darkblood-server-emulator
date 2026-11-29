@@ -9,6 +9,10 @@ from darkblood.games.handlers.pets.mounts import (
 from darkblood.games.handlers.pets.feeding import PetFeedingHandlersMixin
 from darkblood.games.handlers.pets.pets import PetCoreHandlersMixin
 from darkblood.games.handlers.pets.storage import PetStorageHandlersMixin
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 
 class PetHandlers(
@@ -21,7 +25,7 @@ class PetHandlers(
 ):
     """Pet summoning, evolution, feeding, mounts, monster taming and monster cards."""
 
-    def __init__(self, session) -> None:
+    def __init__(self, session: 'GameSession') -> None:
         super().__init__(session)
         self.pet_energy_last_tick = None
 

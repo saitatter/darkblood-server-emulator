@@ -11,10 +11,12 @@ import json
 import logging
 import shlex
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable, Dict, List, TYPE_CHECKING
+from typing import TYPE_CHECKING, Awaitable, Callable, Dict, List, Optional, Union
 
 from darkblood.core import options
 from darkblood.core.serialization.jser import event
+from darkblood.core.serialization.wire import WireMessage
+from darkblood.games.delivery import GameTransport
 from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import EQUIPPED, UPDATE_OWNER
 from darkblood.games.gm_commands import (
@@ -35,7 +37,7 @@ from darkblood.games.gm_commands import (
 )
 from darkblood.games.network import messages as proto
 from darkblood.games.progression import level_up_not, rune_slate_notices
-from darkblood.games.world import GameWorldManager
+from darkblood.games.world import GameWorldManager, WorldPlayer
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.skills import learned_skill_map
 
@@ -54,13 +56,13 @@ class _BridgeCtx:
     session: 'GameSession'
     char_id: int
     char: 'StoredCharacter'
-    transport: Any
+    transport: GameTransport
     cname: str
 
     def save(self) -> None:
         self.session.store().save_char(self.session.account, self.char_id)
 
-    async def send(self, msg, note: str) -> None:
+    async def send(self, msg: WireMessage, note: str) -> None:
         await self.transport.send_event(event(msg.OPCODE, msg.encode()), note=note)
 
     async def send_raw(self, opcode: int, payload: bytes, note: str) -> None:
@@ -84,7 +86,7 @@ def _list_players() -> list:
     return out
 
 
-def _client_port(session) -> int:
+def _client_port(session: GameSession) -> int:
     """Local TCP port of the session's client socket (the launcher maps it to the client process)."""
     peer = getattr(getattr(session, 'transport', None), 'peer', None)
     if not peer:
@@ -136,7 +138,7 @@ def _list_clients() -> list:
     return clients
 
 
-def _resolve_player(char_id=None):
+def _resolve_player(char_id: Optional[Union[int, str]] = None) -> Optional[WorldPlayer]:
     world = GameWorldManager.get()
     if char_id is not None:
         return world.get_player(int(char_id))
@@ -338,7 +340,7 @@ _BRIDGE_HANDLERS: Dict[str, Callable[[_BridgeCtx, List[str]], Awaitable[dict]]] 
 SERVER_LIVE_COMMANDS = frozenset(_BRIDGE_HANDLERS)
 
 
-async def execute_gm_command(command_line: str, char_id=None) -> dict:
+async def execute_gm_command(command_line: str, char_id: Optional[Union[int, str]] = None) -> dict:
     """Execute a GM command line against a connected character session."""
     if not options.get('gm_mode'):
         return {'ok': False, 'message': 'GM Mode is disabled in darkblood_options.ini.'}
@@ -422,7 +424,7 @@ async def _handle_bridge_client(reader: asyncio.StreamReader, writer: asyncio.St
             pass
 
 
-async def start_gm_bridge(host: str = GM_BRIDGE_HOST, port: int = GM_BRIDGE_PORT):
+async def start_gm_bridge(host: str = GM_BRIDGE_HOST, port: int = GM_BRIDGE_PORT) -> Optional[asyncio.AbstractServer]:
     """Start the localhost GM bridge TCP server (best-effort; returns None if port busy)."""
     try:
         srv = await asyncio.start_server(_handle_bridge_client, host, port)

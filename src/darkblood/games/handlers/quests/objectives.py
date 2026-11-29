@@ -1,5 +1,5 @@
 """Quest objective counters: item collection (MissionType 1) and NPC missions (2113), reported with 2075."""
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER
@@ -10,9 +10,10 @@ from darkblood.games.game_data.client_dict import (
 )
 from darkblood.games.handlers.quests.wire import parse_mission_id
 from darkblood.games.network import messages as proto
+from darkblood.player_management.character_record import StoredCharacter
 
 
-def take_quest_items(char, quest_id) -> None:
+def take_quest_items(char: StoredCharacter, quest_id: int) -> None:
     """Remove the items a collection quest asked for (MissionType 1 targets) from the bags."""
     for item_code, q_list in quest_item_objectives().items():
         for target_qid, _, target_val in q_list:
@@ -33,7 +34,7 @@ def take_quest_items(char, quest_id) -> None:
 
 
 class QuestObjectiveHandlers(QuestServiceBase):
-    async def check_quest_item_objectives(self, char=None) -> None:
+    async def check_quest_item_objectives(self, char: Optional[StoredCharacter] = None) -> None:
         """Check active quests for item collection objectives (MissionType 1).
 
         Compares inventory quantities against quest targets, updates active quest

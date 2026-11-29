@@ -1,6 +1,7 @@
 """Class-promotion trial quests: temporary skills on start, removal on give-up, class switch on completion."""
 from __future__ import annotations
 
+from typing import Callable, Iterable, List, Optional, Tuple
 from darkblood.games.game_data.client_dict import quest_promotion_class, quest_temp_skill_index
 from darkblood.games.handlers.quests.wire import to_i32
 from darkblood.games.handlers.skills import LIFE_SKILL_TO_PROFICIENCY, learned_skill_map
@@ -8,10 +9,12 @@ from darkblood.games.network import messages as proto
 from darkblood.games.progression import total_ap
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class QuestPromotionHandlers(QuestServiceBase):
-    async def _grant_temp_skills(self, char, quest_id: int, target_class: int, skill_hashes) -> proto.QuestSpecialInfo:
+    async def _grant_temp_skills(self, char: Optional[StoredCharacter], quest_id: int,
+                                 target_class: int, skill_hashes: Iterable[int]) -> proto.QuestSpecialInfo:
         """Grant the two tempSkills chosen for a promotion trial (PromotionLv=1) at level 1.
 
         Resolves the client's skill jhashes to skill indices, sends 2009 per skill,
@@ -62,7 +65,7 @@ class QuestPromotionHandlers(QuestServiceBase):
             skill_2_value=to_i32(quest_id),
         )
 
-    def _clear_temp_skills_for_quest(self, char, quest_id: int) -> tuple[proto.QuestSpecialInfo, list]:
+    def _clear_temp_skills_for_quest(self, char: Optional[StoredCharacter], quest_id: int) -> Tuple[proto.QuestSpecialInfo, List[Tuple[int, int]]]:
         """Remove promotion trial temporary skills if `quest_id` owns them."""
         if not char:
             return proto.QuestSpecialInfo(), []
@@ -85,7 +88,7 @@ class QuestPromotionHandlers(QuestServiceBase):
         char.pop('temp_skills', None)
         return info, cleared
 
-    async def _promote_after_quest(self, char, quest_id) -> None:
+    async def _promote_after_quest(self, char: StoredCharacter, quest_id: int) -> None:
         """Final class-promotion quests switch the class, reset combat skills and refund AP (2283).
 
         Life skills (professions) are kept and sent back in the learned-skill map.
@@ -97,8 +100,14 @@ class QuestPromotionHandlers(QuestServiceBase):
         new_sp = total_ap(char)
         life_skills = {key: level for key, level in char['skills'].items()
                        if int(key) in LIFE_SKILL_TO_PROFICIENCY}
-        char.update(char_class=promo_class, sp=new_sp, total_ap=new_sp, skills=life_skills,
-                    locked_skills=[], skill_show_cooltime=[])
+        char.update({
+            'char_class': promo_class,
+            'sp': new_sp,
+            'total_ap': new_sp,
+            'skills': life_skills,
+            'locked_skills': [],
+            'skill_show_cooltime': [],
+        })
         char.pop('dual_skill_sets', None)
         char.pop('temp_skills', None)
         cleared = self._drop_skill_quickslots(char, lambda ref_id: ref_id not in life_skills)
@@ -108,7 +117,7 @@ class QuestPromotionHandlers(QuestServiceBase):
                             note=f'promotion not (class {cur_class:#x} -> {promo_class:#x}, sp={new_sp})')
         await self._send_cleared_skill_quickslots(cleared)
 
-    async def _send_cleared_skill_quickslots(self, cleared) -> None:
+    async def _send_cleared_skill_quickslots(self, cleared: List[Tuple[int, int]]) -> None:
         for slot_type, slot_num in cleared:
             await self.send_msg(
                 proto.AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),
@@ -120,7 +129,7 @@ class QuestPromotionHandlers(QuestServiceBase):
             await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after skill removal')
 
     @staticmethod
-    def _drop_skill_quickslots(char, should_remove):
+    def _drop_skill_quickslots(char: StoredCharacter, should_remove: Callable[[str], bool]) -> List[Tuple[int, int]]:
         """Remove matching skill slots; return their (type, slot) pairs for the UI."""
         quickslots = char['quickslots']
         if not isinstance(quickslots, dict):

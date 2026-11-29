@@ -6,7 +6,7 @@ and party management (Opcodes 2100-2107, 5049-5056).
 """
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple
 
 from darkblood.games.delivery import has_connection, send_to
 from darkblood.core.network.proudnet import SQUARE_UID_MASK, square_uid
@@ -69,8 +69,7 @@ class GameWorldManager:
         from darkblood.games import services  # services builds this class
         return services.current().world
 
-    def register_player(self, session, char_id: int, char_data: 'StoredCharacter',
-                        square_id: int = 1) -> WorldPlayer:
+    def register_player(self, session: 'GameSession', char_id: int, char_data: 'StoredCharacter', square_id: int = 1) -> WorldPlayer:
         """Register a character entering the world."""
         # Re-entering a square or replacing a connection keeps party membership.
         previous = self.players.get(char_id)
@@ -107,8 +106,9 @@ class GameWorldManager:
         if not layers:
             del self._squares[player.square_id]
 
-    def change_layer(self, session, layer_id: int):
-        player = self.players.get(session.active_char_id)
+    def change_layer(self, session: 'GameSession', layer_id: int) -> Tuple[Optional[WorldPlayer], Optional[int]]:
+        char_id = session.active_char_id
+        player = self.players.get(char_id) if char_id is not None else None
         if player is None or player.session is not session:
             return None, None
         previous_layer = player.layer_id
@@ -118,7 +118,7 @@ class GameWorldManager:
             self._add_presence(player)
         return player, previous_layer
 
-    def unregister_player(self, char_id: int, session=None) -> Optional[WorldPlayer]:
+    def unregister_player(self, char_id: int, session: Optional['GameSession'] = None) -> Optional[WorldPlayer]:
         """Remove player on disconnect or return to character select."""
         player = self.players.get(char_id)
         if session is not None and (player is None or player.session is not session):
@@ -206,7 +206,7 @@ class GameWorldManager:
         # 2. Send existing players in square to newcomer
         await self.send_existing_players(new_player)
 
-    async def player_ready(self, session) -> None:
+    async def player_ready(self, session: 'GameSession') -> None:
         """5124 after a town load: the client can now show its peers."""
         player = self.players.get(getattr(session, 'active_char_id', None) or 0)
         if player is None or player.session is not session or not player.loading:
@@ -270,9 +270,12 @@ class GameWorldManager:
     async def broadcast_player_departure(self, player: WorldPlayer) -> None:
         await self.broadcast_layer_leave(player, player.layer_id)
 
-    async def remove_session_player(self, session) -> None:
+    async def remove_session_player(self, session: 'GameSession') -> None:
         """Send departure once, for the session that owns the registration."""
-        player = self.unregister_player(session.active_char_id, session=session)
+        char_id = session.active_char_id
+        if char_id is None:
+            return
+        player = self.unregister_player(char_id, session=session)
         if player is not None:
             await self.broadcast_player_departure(player)
 

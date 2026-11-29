@@ -1,4 +1,5 @@
 """Offline Steam Cash Shop, Premium inventory, cash packages, HTTP notices and play options."""
+from typing import List, Mapping, Tuple
 import importlib
 import sqlite3
 
@@ -10,9 +11,10 @@ from darkblood.games.game_data import cash_shop
 from darkblood.games.network import messages as proto
 from darkblood.games.network.results import INVALID_STATE, INVEN_FULL, INVEN_ITEM_NOT_FOUND, NO_EXIST_CHAR, OK
 from darkblood.player_management.characters import add_reward_items, slots_needed
+from types import ModuleType
 
 
-def _commerce_package():
+def _commerce_package() -> ModuleType:
     # free_bag_slots is looked up on the package so tests can patch it there;
     # importing the package at module level would be circular.
     return importlib.import_module('darkblood.games.handlers.commerce')
@@ -52,7 +54,7 @@ class CashShopHandlers(CommerceServiceBase):
         await self.send_msg(ack, note=f'steam buy ack (products {req.product_ids}: {reason})')
 
 
-    def _cash_items(self):
+    def _cash_items(self) -> List[int]:
         """The account's Premium inventory: ProductIDs waiting to be moved to a bag.
 
         Shared by the account's characters (inferred: UI_2420 contrasts it
@@ -61,7 +63,7 @@ class CashShopHandlers(CommerceServiceBase):
         return self.store().account_data(self.account).setdefault('cash_items', [])
 
 
-    def _store_cash_products(self, product_ids, products):
+    def _store_cash_products(self, product_ids: List[int], products: Mapping[int, Tuple[str, int]]) -> Tuple[int, str]:
         if not product_ids or any(product not in products for product in product_ids):
             return 442, 'unknown product'
         self._cash_items().extend(int(product) for product in product_ids)
@@ -108,19 +110,24 @@ class CashShopHandlers(CommerceServiceBase):
                              note=f'premium item {req.product_id} refused (inventory full)')
             return
         product_index = cash_items.index(req.product_id)
-        inventory = dict(char, items=[dict(item) for item in char['items']])
+        inventory = char.copy()
+        inventory['items'] = [item.copy() for item in char['items']]
         stored = add_reward_items(inventory, [reward])
-        inventory_fields = ('items', 'next_item_uid')
-        original = {key: char[key] for key in inventory_fields if key in char}
-        char.update({key: inventory[key] for key in inventory_fields if key in inventory})
+        original_items = char['items']
+        original_next_uid = char.get('next_item_uid')
+        char['items'] = inventory['items']
+        if 'next_item_uid' in inventory:
+            char['next_item_uid'] = inventory['next_item_uid']
         cash_items.pop(product_index)
         try:
             self.store().save_chars([(self.account, char['id'])], account_data_for=self.account)
         except Exception as exc:
             cash_items.insert(product_index, req.product_id)
-            for key in inventory_fields:
-                char.pop(key, None)
-            char.update(original)
+            char['items'] = original_items
+            if original_next_uid is None:
+                char.pop('next_item_uid', None)
+            else:
+                char['next_item_uid'] = original_next_uid
             if not isinstance(exc, sqlite3.Error):
                 raise
             await self.reply(proto.BillingUseItemAck(result=INVALID_STATE), correlation,

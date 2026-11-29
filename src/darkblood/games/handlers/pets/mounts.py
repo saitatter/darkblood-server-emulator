@@ -1,5 +1,5 @@
 """Mount / Riding handlers and riding catalog helpers."""
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Tuple
 import json
 import time
 
@@ -27,7 +27,7 @@ def _load_mount_items() -> dict:
     return _MOUNT_ITEMS_CACHE
 
 
-def mount_item_info(code: str):
+def mount_item_info(code: str) -> Optional[Tuple[str, int]]:
     """Return (ride_code, valid_hours) for a mount item code, or None."""
     if not code:
         return None

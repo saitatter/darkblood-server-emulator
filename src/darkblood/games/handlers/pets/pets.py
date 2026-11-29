@@ -19,10 +19,11 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
-from typing import Any, Dict, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional
 
 if TYPE_CHECKING:
     from darkblood.player_management.character_record import StoredCharacter
+    from darkblood.games.session import GameSession
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
@@ -56,7 +57,7 @@ def take_one_feed(char: 'StoredCharacter', food: dict) -> Item:
     return take_from_stack(char['items'], food)
 
 
-def auto_feed_item(char: 'StoredCharacter'):
+def auto_feed_item(char: 'StoredCharacter') -> Optional[Dict[str, Any]]:
     """The special feed stack selected for auto-feeding (2492), or None.
 
     The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
@@ -68,13 +69,13 @@ def auto_feed_item(char: 'StoredCharacter'):
         return None
     food = find_by_uid(char['items'], uid)
     feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
-    if feed is None or feed['kind'] != 'special':
+    if food is None or feed is None or feed['kind'] != 'special':
         char.pop('pet_cash_food_uid', None)
         return None
     return None if food.get('container') == DEPOT_CONTAINER else food
 
 
-async def auto_feed_pet(session, char: 'StoredCharacter', pet: dict) -> bool:
+async def auto_feed_pet(session: 'GameSession', char: 'StoredCharacter', pet: dict) -> bool:
     """Eat one selected special feed when energy is below BurstCash (ItemTip_Ptfc1S65:
     "Auto Feeds when Energy is less than 110").
 
@@ -98,7 +99,7 @@ async def auto_feed_pet(session, char: 'StoredCharacter', pet: dict) -> bool:
     return True
 
 
-async def consume_pet_energy(session, char: 'StoredCharacter', amount: int = 1) -> bool:
+async def consume_pet_energy(session: 'GameSession', char: 'StoredCharacter', amount: int = 1) -> bool:
     """Consume Energy (satiety) from the summoned pet and send 2479 PetConsumeSatietyNot.
 
     Client handler 0x0079F980 stores sConsumeSatiety as the remaining value and
@@ -128,7 +129,7 @@ async def consume_pet_energy(session, char: 'StoredCharacter', amount: int = 1) 
     return True
 
 
-async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
+async def grant_pet_exp(session: 'GameSession', char: 'StoredCharacter', exp_amount: int) -> bool:
     """Grant EXP to the character's currently summoned pet and send 5324 / 5323 notifications.
 
     Uses the UPExp curve of DictPet:LoadPetStat up to its last level (80).
@@ -234,8 +235,8 @@ class PetCoreHandlersMixin(PetServiceBase):
         items = char['items']
         egg = find_by_uid(items, req.pet_uid)
         egg_code = egg.get('code', '') if egg is not None else ''
-        if (not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
-                or egg.get('container') in (DEPOT_CONTAINER, EQUIPPED)):
+        if (egg is None or not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
+                or egg.get('container', -1) in (DEPOT_CONTAINER, EQUIPPED)):
             await self.reply(proto.PetCreateAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='pet create refused (no carried egg)')
             return
@@ -452,6 +453,6 @@ class PetCoreHandlersMixin(PetServiceBase):
     # Helper for item use integration
 
 
-def _tamed_list(tamed):
+def _tamed_list(tamed: Iterable[Mapping[str, Any]]) -> List[proto.TamedMonster]:
     """vecTameingList for 2349/2351 from the stored tamed monsters."""
     return [proto.TamedMonster(int(m.get('monster_id', 0)), int(m.get('slot', 0))) for m in tamed]

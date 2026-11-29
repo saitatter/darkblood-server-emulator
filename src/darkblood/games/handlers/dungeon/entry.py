@@ -1,7 +1,7 @@
 """Dungeon entry validation, Citadel/daily limit enforcement, stress cost, and start-game fan-out."""
-from typing import Optional, Tuple
 import random
 import time
+from typing import List, Optional, Tuple, TYPE_CHECKING
 
 from darkblood.games.network import results
 from darkblood.core.hashing import jhash
@@ -20,9 +20,12 @@ from darkblood.games.progression import (
     stress_changed_not,
 )
 
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
+
 
 class DungeonEntryHandlers(DungeonServiceBase):
-    def _start_participants(self) -> Tuple[Optional[Tuple[int, str]], list]:
+    def _start_participants(self) -> Tuple[Optional[Tuple[int, str]], List['GameSession']]:
         """(refusal, sessions entering): the host starts its party room; alone, only itself."""
         room = self.room
         if room is None or room.info.name == '_singleplay':
@@ -35,7 +38,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
             return (results.ALREADY_PLAY_GAME, 'party run already started'), []
         return None, [m for m in room.members if m.dungeon.room is room]
 
-    async def _begin_run(self, map_code: str, participants: list) -> proto.StartGameAck:
+    async def _begin_run(self, map_code: str, participants: List['GameSession']) -> proto.StartGameAck:
         """Charge the entry, reset the run state and mark the party room started."""
         await self._consume_dungeon_entry(map_code, participants)
         ack = self._start_game_ack(map_code, participants)
@@ -101,7 +104,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         await self._start_party_members(ack, request.map_code)
 
     @staticmethod
-    async def _consume_pet_dungeon_entry_energy(member) -> None:
+    async def _consume_pet_dungeon_entry_energy(member: 'GameSession') -> None:
         """Consume 1 Energy when entering a dungeon with a summoned pet and arm the 30s drain timer."""
         char = member.dungeon.current_char()
         if char is not None and char.get('summoned_pet'):
@@ -110,7 +113,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
             member.pets.pet_energy_last_tick = time.time() if char.get('summoned_pet') else None
 
     @staticmethod
-    def _start_game_ack(map_code, participants):
+    def _start_game_ack(map_code: str, participants: List['GameSession']) -> proto.StartGameAck:
         """One 5014 for every participant: each client skips its own UID in peer_skills.
 
         A solo run keeps the live-verified reply (zero count and seed, empty maps).
@@ -127,7 +130,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         return proto.StartGameAck(map_code=map_code, player_count=len(participants),
                             rand_seed=random.getrandbits(31), peer_skills=peer_skills)
 
-    async def _validate_dungeon_entry(self, map_code: str, participants):
+    async def _validate_dungeon_entry(self, map_code: str, participants: List['GameSession']) -> Optional[Tuple[int, int]]:
         """Enforce Fortress/Special dungeon entry limits and required entry items (#22).
 
         Returns None when all participants may enter, or (fail_opcode, fail_char_uid)
@@ -166,7 +169,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
                     return (5136, cid)
         return None
 
-    async def _notify_dungeon_entry_failure(self, participants, fail_opcode: int, fail_char_uid: int) -> None:
+    async def _notify_dungeon_entry_failure(self, participants: List['GameSession'], fail_opcode: int, fail_char_uid: int) -> None:
         msg = (
             proto.FailDungeonEnterItemNot(fail_char_uid=fail_char_uid)
             if fail_opcode == 5136
@@ -174,7 +177,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         )
         await self.send_to(participants, msg, f'dungeon entry fail {fail_opcode} (char={fail_char_uid})')
 
-    async def _consume_dungeon_entry(self, map_code: str, participants) -> None:
+    async def _consume_dungeon_entry(self, map_code: str, participants: List['GameSession']) -> None:
         """Decrement Citadel/daily entry counts and consume required entry items on dungeon start."""
         rule = dungeon_entry_rule(map_code)
         if not rule:
@@ -238,7 +241,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         self.reward_card = None
         self.reward_cards_claimed = set()
 
-    async def _consume_session_stress(self, session, amount=None) -> None:
+    async def _consume_session_stress(self, session: 'GameSession', amount: Optional[int] = None) -> None:
         char = session.dungeon.current_char()
         if char is None:
             return

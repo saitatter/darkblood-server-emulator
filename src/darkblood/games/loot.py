@@ -10,16 +10,19 @@ ItemType (0 weapon, 1 armour, 2 accessory), Grade and DemandLv range usable
 by the player's class (BaseClass -2). Upgrade probabilities, rare/sneaky
 weights and DropEventRevise are ignored.
 """
+from typing import List, Optional, Tuple
 import random
 import re
 
 from darkblood.games.game_data import client_dict
+from darkblood.games.game_data.cash_items import RandomBoxCriteria
+from darkblood.games.game_data.world import LootRule, Monster
 from darkblood.player_management.characters import ACCESSORY_SLOTS, ARMOR_SLOTS
 
 DROP_RATE = 1.0  # global multiplier for the table probabilities
 
 
-def dungeon_tables(map_code):
+def dungeon_tables(map_code: str) -> List[LootRule]:
     """Loot entries for a map code: exact key, DungeonID from dungeon_maps, else _A1 fallback."""
     mon, _, _ = client_dict.looting()
     if map_code in mon:
@@ -30,7 +33,7 @@ def dungeon_tables(map_code):
     return mon.get(re.sub(r'_A\d+$', '_A1', map_code), [])
 
 
-def _criteria_item(looting_id, char_class):
+def _criteria_item(looting_id: str, char_class: int) -> Optional[str]:
     m = re.match(r'(\d+)([NSRUM])_(Weapon|Armor|Accessory)$', looting_id)
     if not m:
         return None
@@ -42,7 +45,7 @@ def _criteria_item(looting_id, char_class):
 EQUIP_KINDS = ('Weapon', 'Armor', 'Accessory')  # ItemType 0, 1, 2 in the client tables
 
 
-def equip_pool(kind, lo, hi, grade, base_class):
+def equip_pool(kind: str, lo: int, hi: int, grade: int, base_class: int) -> List[str]:
     """Equipment codes of `kind` (Weapon/Armor/Accessory), grade and DemandLv lo..hi usable by `base_class`.
 
     Usability comes from DemandBClass (one char per base class 0..6). Demand1Class
@@ -51,14 +54,14 @@ def equip_pool(kind, lo, hi, grade, base_class):
     """
     masks = client_dict.equip_base_class_masks()
 
-    def fits(code):
+    def fits(code: str) -> bool:
         if kind == 'Weapon':
             return code.startswith('W')
         if kind == 'Armor':
             return code[:4] in ARMOR_SLOTS
         return code[:4] in ACCESSORY_SLOTS
 
-    def usable(code):
+    def usable(code: str) -> bool:
         mask = masks.get(code, '')
         return not mask or (base_class < len(mask) and mask[base_class] == '1')
 
@@ -66,11 +69,11 @@ def equip_pool(kind, lo, hi, grade, base_class):
             if g == grade and lo <= lv <= hi and fits(code) and usable(code)]
 
 
-def _equip_pool(kind, lo, hi, grade, char_class):
+def _equip_pool(kind: str, lo: int, hi: int, grade: int, char_class: int) -> List[str]:
     return equip_pool(kind, lo, hi, grade, int(char_class) & 0x0F)
 
 
-def roll_random_box_equipment(criteria, char_class):
+def roll_random_box_equipment(criteria: RandomBoxCriteria, char_class: int) -> Optional[Tuple[str, int]]:
     """(ItemID, 1) for a criteria random box (client_dict.random_box_criteria entry), or None.
 
     Rolls the grade from the box's *_Item_Prob weights; when no item of that grade
@@ -91,7 +94,7 @@ def roll_random_box_equipment(criteria, char_class):
     return None
 
 
-def pick_item(looting_id, char_class):
+def pick_item(looting_id: str, char_class: int) -> Optional[str]:
     _, items, groups = client_dict.looting()
     one, group_ids = items.get(looting_id, ('', []))
     if one:
@@ -102,7 +105,7 @@ def pick_item(looting_id, char_class):
     return _criteria_item(looting_id, char_class)
 
 
-def roll_drops(map_code, monster, char_class, all_drop=False):
+def roll_drops(map_code: str, monster: Monster, char_class: int, all_drop: bool = False) -> List[str]:
     """[ItemID] dropped by one kill of `monster` (client_dict.monsters entry).
 
     `all_drop` (GM `alldrop`, CHEATDESC_103 "1 is always dropped for each group")
@@ -128,7 +131,7 @@ def roll_drops(map_code, monster, char_class, all_drop=False):
     return drops
 
 
-def _equip_for_prize(kind, level, grade, char_class):
+def _equip_for_prize(kind: str, level: int, grade: int, char_class: int) -> Optional[str]:
     """Pick a random equipment item matching (kind, level..level+4, grade, base_class)."""
     if kind not in ('Weapon', 'Armor', 'Accessory'):
         return None
@@ -139,7 +142,7 @@ def _equip_for_prize(kind, level, grade, char_class):
     return None
 
 
-def roll_dungeon_reward(map_code, char_class):
+def roll_dungeon_reward(map_code: str, char_class: int) -> Tuple[str, int]:
     """Roll (item_code, count) for a dungeon clear reward card (5090 -> 5091) from dungeonreward.lua."""
     prizes, dungeons = client_dict.dungeon_rewards()
     info = client_dict.dungeon_maps().get(map_code)

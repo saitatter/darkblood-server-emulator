@@ -4,13 +4,14 @@ Struct reader 0xA4AB30 (constructor 0x737BD0); offsets are in the client
 object. Field names are only given where the value was observed in a request
 or on screen; the rest are named by offset and sent as zero.
 """
-from typing import Any, Dict, List, Set
+from typing import AbstractSet, Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple, cast
 import copy
 import random
 
 from darkblood.games.entities.character import CharacterClass
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit, mark_item_types
+from darkblood.player_management.character_record import StoredCharacter
 
 
 EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)
@@ -82,10 +83,10 @@ CHARACTER_DEFAULTS = {
 }
 
 
-def normalize_character(char) -> bool:
+def normalize_character(char: Dict[str, Any]) -> bool:
     """Give a stored character its starter inventory and every CHARACTER_DEFAULTS
     field it lacks. Returns True if the record changed."""
-    changed = ensure_inventory(char)
+    changed = ensure_inventory(cast(StoredCharacter, char))
     for key, default in CHARACTER_DEFAULTS.items():
         if key not in char:
             char[key] = copy.deepcopy(default)
@@ -99,7 +100,7 @@ def normalize_character(char) -> bool:
     return changed
 
 
-def ensure_inventory(char):
+def ensure_inventory(char: StoredCharacter) -> bool:
     """Give a new character its default equipment and first bag.
 
     Equipment is the client's default set for the job
@@ -120,7 +121,7 @@ def ensure_inventory(char):
     if 'items' not in char:
         gear = [code for code in default_equipment().get(job, []) if not code.startswith('C')]
         char['items'] = []
-        equipped: Set[Any] = set()
+        equipped: Set[int] = set()
         for code in gear:
             slot = equip_slot_for(code, equipped)
             record = dict(code=code, uid=next_item_uid(char))
@@ -168,7 +169,7 @@ MARK_SLOTS = {23: (1, 1), 24: (1, 2), 25: (1, 3), 26: (1, 4), 27: (1, 5),
               28: (0, 1), 29: (0, 2), 30: (0, 3)}
 
 
-def mark_slot_unlocked(char, slot):
+def mark_slot_unlocked(char: Mapping[str, Any], slot: int) -> bool:
     """Whether Rune Slate slot `slot` is open for `char` (non-rune slots are always open)."""
     if slot not in MARK_SLOTS:
         return True
@@ -180,7 +181,7 @@ def mark_slot_unlocked(char, slot):
     return cnt <= open_cnt
 
 
-def avatar_slot(code):
+def avatar_slot(code: str) -> Optional[int]:
     if not code.startswith('C'):
         return None
     part = code[4:7] if code.startswith('Cmag') else code[1:4]
@@ -189,7 +190,7 @@ WEAPON_RIGHT, WEAPON_LEFT = 0, 1
 OFFHAND_PREFIXES = ('Ashi', 'Abok', 'Wshu', 'WTof')  # shield (Knight), book (Mage), shuriken (Thief), tonfa (Fighter)
 
 
-def equip_slot_for(code, taken):
+def equip_slot_for(code: str, taken: AbstractSet[int]) -> Optional[int]:
     """Equipment slot for a default item, or None if it belongs in a bag.
 
     Main weapons take the right hand (Slot 0). Shields (Ashi), books (Abok),
@@ -207,7 +208,7 @@ def equip_slot_for(code, taken):
     return slot
 
 
-def fits_equip_slot(code, slot):
+def fits_equip_slot(code: str, slot: Optional[int]) -> bool:
     """Whether an item may sit in equipment slot `slot`.
 
     Armour with a known prefix only fits its own slot; accessories their
@@ -232,12 +233,12 @@ def fits_equip_slot(code, slot):
     return False
 
 
-def find_by_uid(records, uid):
+def find_by_uid(records: Optional[Iterable[Dict[str, Any]]], uid: Optional[int]) -> Optional[Dict[str, Any]]:
     """The record (item, pet, ...) of `records` whose 'uid' is `uid`, or None."""
     return next((r for r in records or () if r.get('uid') == uid), None)
 
 
-def clear_item_quickslots(char, item_uid):
+def clear_item_quickslots(char: StoredCharacter, item_uid: int) -> List[int]:
     """Remove bindings to one inventory UID and return the affected slot numbers."""
     quickslots = char.get('quickslots')
     if not isinstance(quickslots, dict):
@@ -250,14 +251,14 @@ def clear_item_quickslots(char, item_uid):
     return removed
 
 
-def next_item_uid(char):
+def next_item_uid(char: StoredCharacter) -> int:
     """Per-character item UID counter (UIDs only need to be unique per owner here)."""
     uid = int(char.get('next_item_uid', 1))
     char['next_item_uid'] = uid + 1
     return uid
 
 
-def _stack_sizes(code, count):
+def _stack_sizes(code: str, count: int) -> List[int]:
     """Split ``count`` of ``code`` into new-stack amounts.
 
     item_overlap.lua gives the stack size (item_stack_limit). Without a rule,
@@ -271,11 +272,11 @@ def _stack_sizes(code, count):
     return [limit] * full + ([rest] if rest else [])
 
 
-def _stack_plan(char, items):
+def _stack_plan(char: Optional[Mapping[str, Any]], items: Iterable[Tuple[str, int]]) -> List[Tuple[Optional[Dict[str, Any]], str, int]]:
     """[(existing record or None, code, amount)]: top up stacks in the bags, then new cells."""
     bag_ids = {b['bag_id'] for b in _inventory_bags(char)} if char else set()
-    room: Dict[Any, Any] = {}  # id(record) -> amount still free in that stack (shared across entries)
-    plan = []
+    room: Dict[int, int] = {}  # id(record) -> amount still free in that stack (shared across entries)
+    plan: List[Tuple[Optional[Dict[str, Any]], str, int]] = []
     for code, count in items:
         count = max(1, int(count))
         limit = item_stack_limit(code)
@@ -297,7 +298,7 @@ def _stack_plan(char, items):
     return plan
 
 
-def slots_needed(items, char=None):
+def slots_needed(items: Iterable[Tuple[str, int]], char: Optional[Mapping[str, Any]] = None) -> int:
     """Bag cells add_reward_items would use for [(code, count)].
 
     With ``char``, amounts that fit in its existing stacks need no new cell.
@@ -305,13 +306,13 @@ def slots_needed(items, char=None):
     return sum(1 for rec, _, _ in _stack_plan(char, items) if rec is None)
 
 
-def _inventory_bags(char):
+def _inventory_bags(char: Mapping[str, Any]) -> List[Dict[str, Any]]:
     """Non-equipment bags in UI slot order (w2a 0..4)."""
     bags = [b for b in char.get('bags', []) if b.get('bag_id') != EQUIP_CONTAINER]
     return sorted(bags, key=lambda b: int(b.get('w2a', 0xFFFF)))
 
 
-def free_cells(char):
+def free_cells(char: Mapping[str, Any]) -> List[Tuple[int, int]]:
     """[(container, slot)] free cells over every equipped bag, in UI order.
 
     A bag's capacity is its entry's b29 (BagSize, e.g. 5 for Ibaga0004).
@@ -326,7 +327,7 @@ TEST_BAG_CODE = 'Ibaga0003'  # BagSize 20 in item_disposable.lua
 UI_BAG_SLOTS = 5               # bag bar slots w2a 0..4 (0x00557860)
 
 
-def grant_test_bags(char, code=TEST_BAG_CODE, size=20):
+def grant_test_bags(char: StoredCharacter, code: str = TEST_BAG_CODE, size: int = 20) -> int:
     """Testing aid (GM /bags): every UI bag slot holds a `size`-cell bag.
 
     Existing bags smaller than `size` become `code`; free UI slots get a new
@@ -354,14 +355,14 @@ def grant_test_bags(char, code=TEST_BAG_CODE, size=20):
     return changed
 
 
-def free_bag_slots(char):
+def free_bag_slots(char: Mapping[str, Any]) -> Optional[int]:
     """Free cells over all equipped bags. None when there is no bag."""
     if not _inventory_bags(char):
         return None
     return len(free_cells(char))
 
 
-def roll_random_attributes(record) -> bool:
+def roll_random_attributes(record: Dict[str, Any]) -> bool:
     """Give an equipment record its random "effect when worn" rolls; True if it changed.
 
     One REF effect per slot of the item's RandomAttribute group, stored as the
@@ -373,14 +374,15 @@ def roll_random_attributes(record) -> bool:
     from darkblood.core.hashing import jhash
     from darkblood.games.game_data.client_dict import random_attributes
     table = random_attributes()
-    slots = table['groups'].get(table['items'].get(record.get('code', '')), [])
+    group = table['items'].get(record.get('code', ''))
+    slots = table['groups'].get(group, []) if group is not None else []
     if not slots:
         return False
     record['rand_attrs'] = [jhash(random.choice(effects)) & 0xFFFFFFFF for effects in slots if effects]
     return True
 
 
-def roll_missing_random_attributes(char) -> bool:
+def roll_missing_random_attributes(char: Optional[Mapping[str, Any]]) -> bool:
     """Roll effects for every item saved before random attributes existed; True if any changed."""
     changed = False
     for record in char.get('items', []) if char else []:
@@ -388,7 +390,7 @@ def roll_missing_random_attributes(char) -> bool:
     return changed
 
 
-def add_reward_items(char, items):
+def add_reward_items(char: StoredCharacter, items: Iterable[Tuple[str, int]]) -> List[Dict[str, Any]]:
     """Store reward items in the free cells of the equipped bags, in UI order.
 
     Returns the stored item records. Callers check free_bag_slots first; if
@@ -405,7 +407,7 @@ def add_reward_items(char, items):
     cells = free_cells(char)
     last = bags[-1]['bag_id'] if bags else -1
     used = {i['slot'] for i in char.get('items', []) if i.get('container') == last}
-    stored: List[Any] = []
+    stored: List[Dict[str, Any]] = []
     for existing, code, amount in _stack_plan(char, items):
         if existing is not None:
             existing['count'] = int(existing.get('count', 1)) + amount
@@ -428,18 +430,18 @@ def add_reward_items(char, items):
     return stored
 
 
-def gold_of(char):
+def gold_of(char: Optional[Mapping[str, Any]]) -> int:
     """The character's AR (char['gold']); 0 for a missing character or key."""
     return int((char or {}).get('gold', 0))
 
 
-def add_gold(char, amount):
+def add_gold(char: StoredCharacter, amount: int) -> int:
     """Add (or with a negative amount, remove) AR, never below 0. Returns the new total."""
     char['gold'] = max(0, gold_of(char) + int(amount))
     return char['gold']
 
 
-def spend_gold(char, amount):
+def spend_gold(char: StoredCharacter, amount: int) -> bool:
     """Remove `amount` AR if the character has it. Returns True when it was spent."""
     amount = int(amount)
     if amount < 0 or gold_of(char) < amount:
@@ -448,14 +450,14 @@ def spend_gold(char, amount):
     return True
 
 
-def bag_item_count(char, code):
+def bag_item_count(char: Mapping[str, Any], code: str) -> int:
     """Total amount of `code` over the stacks in the character's inventory bags."""
     bag_ids = {b['bag_id'] for b in _inventory_bags(char)}
     return sum(int(i.get('count', 1)) for i in char.get('items', [])
                if i.get('code') == code and i.get('container') in bag_ids)
 
 
-def take_bag_items(char, code, amount):
+def take_bag_items(char: StoredCharacter, code: str, amount: int) -> List[Dict[str, Any]]:
     """Remove `amount` of `code` from the inventory bags (smallest stacks first).
 
     Returns the touched records with their new count; a fully used stack is

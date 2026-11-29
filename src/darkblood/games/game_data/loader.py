@@ -1,5 +1,5 @@
 """Shared asset path resolution, test override lookup and Lua dict section helpers."""
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Match, Optional, Pattern, Tuple, Union
 import os
 import re
 from pathlib import Path
@@ -21,13 +21,13 @@ NAME_RE = re.compile(r'^ {6}"([^"]+)",?$')
 ITEM_RE = re.compile(r'^ {6}\{"([^"]+)", (-?\d+)\},?$')
 
 
-def data_root():
+def data_root() -> Path:
     env = os.environ.get('DARKBLOOD_CLIENT_DATA')
     base = Path(env) if env else ROOT.parent / 'darkblood-client-data'
     return base / 'lua_src' / 'data' / 'dict'
 
 
-def _env_override(filename: str):
+def _env_override(filename: str) -> Optional[Path]:
     """Return Path to a test override file if explicitly placed in DARKBLOOD_CLIENT_DATA."""
     env = os.environ.get('DARKBLOOD_CLIENT_DATA')
     if env:
@@ -37,7 +37,7 @@ def _env_override(filename: str):
     return None
 
 
-def _quest_override_files():
+def _quest_override_files() -> List[Path]:
     """Return quest files if explicitly placed in DARKBLOOD_CLIENT_DATA."""
     env = os.environ.get('DARKBLOOD_CLIENT_DATA')
     if env:
@@ -49,7 +49,7 @@ def _quest_override_files():
     return []
 
 
-def _quest_files():
+def _quest_files() -> List[Path]:
     q_override = _quest_override_files()
     if q_override:
         return q_override
@@ -57,7 +57,7 @@ def _quest_files():
     return sorted(root.glob('quest_act*.lua')) if root.exists() else []
 
 
-def _entries(path, item_re):
+def _entries(path: Path, item_re: Pattern[str]) -> Iterator[Tuple[str, List[Any]]]:
     """Yield (ID, [StoreList values]) for top-level entries of a dict file."""
     if not path.exists():
         return
@@ -77,6 +77,7 @@ def _entries(path, item_re):
             continue
         if inside:
             if line.startswith('    }'):
+                assert current is not None
                 yield current, values
                 inside = False
                 continue
@@ -85,7 +86,7 @@ def _entries(path, item_re):
                 values.append(m.groups() if m.lastindex and m.lastindex > 1 else m.group(1))
 
 
-def _section(text, loader):
+def _section(text: str, loader: str) -> str:
     """Body of `assert(<loader>({ ... }), "<loader>")` (first occurrence)."""
     start = text.find(loader + '({')
     if start == -1:
@@ -94,12 +95,12 @@ def _section(text, loader):
     return text[start:end if end != -1 else len(text)]
 
 
-def _top_entries(section):
+def _top_entries(section: str) -> List[str]:
     """Split a dict section into its top-level `  {` ... `  },` entries."""
     return re.split(r'\n  \{\n', section)[1:]
 
 
-def tsv_rows(path):
+def tsv_rows(path: Union[str, Path]) -> List[List[str]]:
     """Data rows (header skipped) of a TSV file as lists of tab-separated columns."""
     return [line.split('\t') for line in Path(path).read_text(encoding='utf-8', errors='replace').splitlines()[1:]]
 
@@ -107,7 +108,7 @@ def tsv_rows(path):
 _LUA_TOKEN = re.compile(r'\s*(?:(\{|\}|=|,)|"((?:[^"\\]|\\.)*)"|([-+]?[0-9][0-9.eE+-]*)|([A-Za-z_]\w*))')
 
 
-def lua_tables(text, loader):
+def lua_tables(text: str, loader: str) -> List[Any]:
     """Entries of every `assert(<loader>({ ... }))` section, concatenated in file order.
 
     Dict files such as making.lua split one loader over several sections
@@ -124,7 +125,7 @@ def lua_tables(text, loader):
         start += len(loader)
 
 
-def lua_table(text, loader, start=None):
+def lua_table(text: str, loader: str, start: Optional[int] = None) -> Union[List[Any], Dict[str, Any]]:
     """The table literal passed to `assert(<loader>({ ... }), ...)`, as Python lists/dicts.
 
     A table whose entries are all `key = value` becomes a dict, one with only
@@ -136,7 +137,7 @@ def lua_table(text, loader, start=None):
         return []
     pos = start + len(loader) + 1
 
-    def token():
+    def token() -> Match[str]:
         nonlocal pos
         m = _LUA_TOKEN.match(text, pos)
         if not m:
@@ -144,7 +145,7 @@ def lua_table(text, loader, start=None):
         pos = m.end()
         return m
 
-    def value(m):
+    def value(m: Match[str]) -> Union[str, int, float, List[Any], Dict[str, Any]]:
         if m.group(1) == '{':
             return table()
         if m.group(2) is not None:
@@ -154,9 +155,9 @@ def lua_table(text, loader, start=None):
             return float(num) if any(c in num for c in '.eE') else int(num)
         return m.group(4)
 
-    def table():
+    def table() -> Union[List[Any], Dict[str, Any]]:
         nonlocal pos
-        keyed: Dict[Any, Any] = {}
+        keyed: Dict[str, Any] = {}
         items: List[Any] = []
         while True:
             m = token()
@@ -178,7 +179,7 @@ def lua_table(text, loader, start=None):
     return table()
 
 
-def bundled_asset(name, override=None):
+def bundled_asset(name: str, override: object = None) -> Optional[Path]:
     """assets/<name> when it should be used: it exists and no client-data override replaces it."""
     if override:
         return None

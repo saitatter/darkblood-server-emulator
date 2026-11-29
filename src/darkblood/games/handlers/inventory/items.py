@@ -98,6 +98,7 @@ class ItemHandlersMixin(BaseDomainService):
                              old_container: int, old_slot: int) -> Tuple[Item, int, int]:
         """Move as much of `dragged` onto `target` as fits: (source cell update, moved, left)."""
         limit = item_stack_limit(dragged['code'])
+        assert limit is not None
         moved = min(limit - _amount(target), _amount(dragged))
         _set_amount(target, _amount(target) + moved)
         left = _amount(dragged) - moved
@@ -181,7 +182,7 @@ class ItemHandlersMixin(BaseDomainService):
         free_cell = next(iter(free_cells(char)), None)
         if free_cell is None:
             return None
-        old_slot = item.get('slot')
+        old_slot = item['slot']
         item['container'], item['slot'] = free_cell
         return [Item(owner=UPDATE_OWNER, **item), vacated_slot(EQUIPPED, old_slot)]
 
@@ -198,7 +199,7 @@ class ItemHandlersMixin(BaseDomainService):
     @staticmethod
     def _equip(items: list, item: dict, target_slot: int) -> List[Item]:
         """Equip `item` in `target_slot`, swapping out what was there."""
-        old_container, old_slot = item.get('container'), item.get('slot')
+        old_container, old_slot = item['container'], item['slot']
         previous = next((i for i in items if i.get('container') == EQUIPPED and i.get('slot') == target_slot), None)
         item['container'], item['slot'] = EQUIPPED, target_slot
         if previous and previous is not item:

@@ -1,5 +1,5 @@
 """Monster Card & Card Lotto domain handlers (2601 - 2639)."""
-from typing import Any, Set
+from typing import Any, Optional, Set
 import re
 from functools import lru_cache
 
@@ -20,7 +20,7 @@ MONSTER_CARD_EXTEND_PRICE = 500_000
 
 
 @lru_cache(maxsize=1)
-def _monster_card_codes():
+def _monster_card_codes() -> Set[str]:
     """Card codes ('Card001') of every MCard* item the drop and random box tables name."""
     codes: Set[Any] = set()
     for name in ('looting.json', 'random_boxes.json'):
@@ -30,7 +30,7 @@ def _monster_card_codes():
     return codes
 
 
-def monster_card_code(card_id: int):
+def monster_card_code(card_id: int) -> Optional[str]:
     """Card code whose JHashString is `card_id` (the moncard cheat sends the hash of the typed id)."""
     target = card_id & 0xFFFFFFFF
     return next((code for code in sorted(_monster_card_codes()) if jhash(code) == target), None)
@@ -142,7 +142,7 @@ class MonsterCardHandlersMixin(PetServiceBase):
                             note=f'monster card item consumed ({item_code})')
         await self.grant_monster_card(card_code)
 
-    async def grant_monster_card(self, card_code: str, note: str = 'monster card added'):
+    async def grant_monster_card(self, card_code: str, note: str = 'monster card added') -> bool:
         """Add a card to the account's book and announce it (2603, plus 2619 for a new album entry).
 
         Used by card items (2604) and the moncard cheat (2612). Returns False when the book is full.

@@ -1,5 +1,5 @@
 """Quest rewards, item groups and monster/item/dungeon mission objective tables."""
-from typing import Any, Dict, List, Optional, Tuple
+from typing import AbstractSet, Any, Dict, List, Optional, Tuple, TypedDict, Union, cast
 import re
 from functools import lru_cache
 from darkblood.core.hashing import jhash
@@ -15,12 +15,25 @@ QUEST_KEY_RE = re.compile(r'^ {4}(\w+) = (?:"([^"]*)"|(-?[\d.]+)),?$')
 UNIT_VALUE_RE = re.compile(r'^ {8}(?:"([^"]+)"|(-?\d+)),?$')
 
 
+class QuestRewards(TypedDict):
+    id: str
+    exp: int
+    gold: int
+    gp: int
+    items: Optional[str]
+    select: Optional[str]
+    offer: Optional[str]
+
+
+QuestObjectives = Dict[Union[str, int], List[Tuple[int, int, int]]]
+
+
 @lru_cache(maxsize=None)
-def quests():
+def quests() -> Dict[int, QuestRewards]:
     """jhash(quest id) -> {'id', 'exp', 'gold', 'gp', 'items', 'select', 'offer'} from DictQuest:LoadQuest."""
     tsv = bundled_asset('quests.tsv', _quest_override_files())
     if tsv:
-        out = {}
+        out: Dict[int, QuestRewards] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 7:
                 qid, exp, gold, gp, offer, reward, select = parts[:7]
@@ -64,11 +77,11 @@ def quests():
 
 
 @lru_cache(maxsize=None)
-def item_groups():
+def item_groups() -> Dict[str, List[Tuple[str, int, int]]]:
     """GroupID -> [(item id, second field, count)]."""
     tsv = bundled_asset('quest_item_groups.tsv', _quest_override_files())
     if tsv:
-        out: Dict[Any, Any] = {}
+        out: Dict[str, List[Tuple[str, int, int]]] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 4:
                 gid, item, f2, cnt = parts[:4]
@@ -78,7 +91,7 @@ def item_groups():
     out = {}
     for path in _quest_files():
         section: Optional[str] = None
-        group: Any = None
+        group: Optional[str] = None
         unit: List[Any] = []
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             if line.startswith('assert(DictQuest:'):
@@ -98,25 +111,25 @@ def item_groups():
                 unit.append(m.group(1) if m.group(1) is not None else int(m.group(2)))
                 continue
             if line.startswith('      }') and group is not None and len(unit) == 3:
-                out[group].append(tuple(unit))
+                out[group].append(cast(Tuple[str, int, int], tuple(unit)))
                 unit = []
     return out
 
 
-def quest_rewards(quest_hash, select_index=-1):
+def quest_rewards(quest_hash: int, select_index: int = -1) -> Tuple[int, int, int, List[Tuple[str, int]]]:
     """(exp, gold, gp, [(item id, count)]) for a completed quest; zeros if unknown."""
     quest = quests().get(quest_hash)
     if not quest:
         return 0, 0, 0, []
-    items = [(item, count) for item, _, count in item_groups().get(quest['items'], [])]
-    choices = item_groups().get(quest['select'], [])
+    items = [(item, count) for item, _, count in item_groups().get(quest['items'] or '', [])]
+    choices = item_groups().get(quest['select'] or '', [])
     if 0 <= select_index < len(choices):
         items.append((choices[select_index][0], choices[select_index][2]))
     return quest['exp'], quest['gold'], quest['gp'], items
 
 
 @lru_cache(maxsize=None)
-def _mission_table():
+def _mission_table() -> Tuple[Dict[str, Tuple[str, str, Optional[int]]], List[Tuple[int, int, str]]]:
     """(missions, chains) shared by the objective tables.
 
     missions: mission id -> (mission_type str, target_id str, target_value int or None)
@@ -125,7 +138,7 @@ def _mission_table():
     LoadMission/LoadQuest blocks when quest Lua files override them.
     """
     missions: Dict[str, Tuple[str, str, Optional[int]]] = {}
-    chains: List[Any] = []
+    chains: List[Tuple[int, int, str]] = []
     if not _quest_override_files() and (ASSETS_DIR / 'quest_missions.tsv').is_file() \
             and (ASSETS_DIR / 'quest_chains.tsv').is_file():
         for parts in tsv_rows(ASSETS_DIR / 'quest_missions.tsv'):
@@ -162,15 +175,17 @@ def _mission_table():
     return missions, chains
 
 
-def _objectives_by_target(types, hash_keys=False):
+def _objectives_by_target(types: AbstractSet[str], hash_keys: bool = False) -> QuestObjectives:
     """target_id -> [(quest_id_hash, objective_index, target_value)] for missions of `types`."""
     missions, chains = _mission_table()
-    out: Dict[Any, Any] = {}
+    out: QuestObjectives = {}
     for q_hash, idx, mid in chains:
         mission = missions.get(mid)
-        if not mission or mission[0] not in types or not mission[1] or mission[2] is None:
+        if not mission:
             continue
         mtype, target, value = mission
+        if mtype not in types or not target or value is None:
+            continue
         out.setdefault(target, []).append((q_hash, idx, value))
         if hash_keys:
             out.setdefault(jhash(target) & 0xFFFFFFFF, []).append((q_hash, idx, value))
@@ -178,10 +193,10 @@ def _objectives_by_target(types, hash_keys=False):
 
 
 @lru_cache(maxsize=None)
-def quest_mission_objectives():
+def quest_mission_objectives() -> Dict[str, List[Tuple[int, int, int]]]:
     """Mapping: mission id ("QM807") -> [(quest_id_hash, objective_index, target_value)]."""
     missions, chains = _mission_table()
-    out: Dict[Any, Any] = {}
+    out: Dict[str, List[Tuple[int, int, int]]] = {}
     for q_hash, idx, mid in chains:
         value = (missions.get(mid) or ('', '', None))[2]
         out.setdefault(mid, []).append((q_hash, idx, value if value is not None else 1))
@@ -189,28 +204,28 @@ def quest_mission_objectives():
 
 
 @lru_cache(maxsize=None)
-def quest_mission_counts():
+def quest_mission_counts() -> Dict[int, int]:
     """Mapping: quest_id_hash (int) -> count of missions."""
-    counts: Dict[Any, Any] = {}
+    counts: Dict[int, int] = {}
     for q_hash, _, _ in _mission_table()[1]:
         counts[q_hash] = counts.get(q_hash, 0) + 1
     return counts
 
 
 @lru_cache(maxsize=None)
-def quest_item_objectives():
+def quest_item_objectives() -> QuestObjectives:
     """Mapping: item_code (str) -> [(quest_id_hash, objective_index, target_count)] (MissionType 1)."""
     return _objectives_by_target({'1'})
 
 
 @lru_cache(maxsize=None)
-def quest_monster_objectives():
+def quest_monster_objectives() -> QuestObjectives:
     """Mapping: monster_id (str) and jhash(monster_id) -> [(quest_id_hash, objective_index, target_count)] (MissionType 0)."""
     return _objectives_by_target({'0'}, hash_keys=True)
 
 
 @lru_cache(maxsize=None)
-def quest_dungeon_objectives():
+def quest_dungeon_objectives() -> Tuple[QuestObjectives, QuestObjectives]:
     """Return (by_dungeon_id, by_map_id) for dungeon-clear quest objectives.
 
     - mission_type 2: target_id is a DungeonID (e.g. 'Act1_G1_A3')
@@ -235,7 +250,7 @@ def _promotion_target_class(base_class: int, promo_type: int) -> int:
 
 
 @lru_cache(maxsize=None)
-def quest_promotion_classes():
+def quest_promotion_classes() -> Dict[int, int]:
     """Mapping: jhash(quest_id) -> promoted class ID (u8) for final class-promotion quests."""
     tsv = bundled_asset('quest_promotions.tsv', _quest_override_files())
     if tsv:
@@ -289,13 +304,13 @@ def quest_promotion_classes():
     return out
 
 
-def quest_promotion_class(quest_hash: int):
+def quest_promotion_class(quest_hash: int) -> Optional[int]:
     """Return the promoted class ID (u8) granted by completing quest_hash, or None."""
     return quest_promotion_classes().get(quest_hash & 0xFFFFFFFF)
 
 
 @lru_cache(maxsize=None)
-def quest_temp_skill_indices():
+def quest_temp_skill_indices() -> Dict[int, int]:
     """Mapping: jhash(temp_skill_id) -> NameIndex (u16) for promotion trial skills."""
     tsv = ASSETS_DIR / 'quest_temp_skills.tsv'
     out = {}
@@ -306,7 +321,7 @@ def quest_temp_skill_indices():
     return out
 
 
-def quest_temp_skill_index(skill_hash: int):
+def quest_temp_skill_index(skill_hash: int) -> Optional[int]:
     """Return the numeric skill NameIndex for a promotion trial tempSkill jhash, or None."""
     return quest_temp_skill_indices().get(skill_hash & 0xFFFFFFFF)
 

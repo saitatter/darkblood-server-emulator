@@ -1,6 +1,8 @@
 """Character level, ability point, and stress (fatigue) accounting."""
+from typing import Any, List, Literal, Mapping, Optional, Tuple
 import datetime
 import time
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.game_data.client_dict import (
     char_level_stat,
     level_up_ap,
@@ -8,6 +10,7 @@ from darkblood.games.game_data.client_dict import (
     life_water_prices,
 )
 from darkblood.games.network import messages as proto
+from darkblood.player_management.character_record import StoredCharacter
 
 
 MAX_LEVEL = 60
@@ -22,12 +25,16 @@ PENALTY_TOTAL_SEC = 600
 PENALTY_STEP_THRESHOLDS = (40, 90, 210, 450, 600)
 MAX_PENALTY_COUNT = 3
 
+PenaltyCountKey = Literal['leave_penalty_count', 'wipeout_penalty_count']
+PenaltyStartKey = Literal['leave_penalty_started_at', 'wipeout_penalty_started_at']
+PenaltyStepKey = Literal['leave_penalty_step', 'wipeout_penalty_step']
 
-def ap_at_level(level):
+
+def ap_at_level(level: int) -> int:
     return level_up_ap().get(level, 3 if level < 20 else 4)
 
 
-def total_ap(char):
+def total_ap(char: Mapping[str, Any]) -> int:
     # Also called by Character.from_dict on partial records: read with defaults.
     if 'total_ap' in char:
         return char['total_ap']
@@ -37,24 +44,30 @@ def total_ap(char):
     return min(MAX_AP, max(earned, char.get('sp', 0) + spent))
 
 
-def add_ap(char, amount) -> None:
+def add_ap(char: StoredCharacter, amount: int) -> None:
     total = total_ap(char)
     remaining = char['sp'] + amount
     new_total = total + amount
     if not (0 <= remaining <= new_total <= MAX_AP):
         raise ValueError('AP balance out of range')
-    char.update(sp=remaining, total_ap=new_total)
+    char.update({'sp': remaining, 'total_ap': new_total})
 
 
-def advance_level(char, level, exp) -> None:
+def advance_level(char: StoredCharacter, level: int, exp: int) -> None:
     total = total_ap(char)
     gain = sum(ap_at_level(n) for n in range(char['level'] + 1, level + 1))
     stats = char_level_stat(int(char['char_class']), level)
-    char.update(level=level, exp=exp, max_hp=stats['hp'], max_mp=stats['mp'],
-                sp=min(MAX_AP, char['sp'] + gain), total_ap=min(MAX_AP, total + gain))
+    char.update({
+        'level': level,
+        'exp': exp,
+        'max_hp': stats['hp'],
+        'max_mp': stats['mp'],
+        'sp': min(MAX_AP, char['sp'] + gain),
+        'total_ap': min(MAX_AP, total + gain),
+    })
 
 
-def rune_slate_notices(char, base_count):
+def rune_slate_notices(char: StoredCharacter, base_count: int) -> List[WireMessage]:
     """2621 MarkTabActiveNot + 2620 MarkItemActiveNot for `base_count` open Type 1
     Rune Slate slots and the character's bonus slots."""
     from darkblood.games.entities.character import mark_base_wire
@@ -64,17 +77,17 @@ def rune_slate_notices(char, base_count):
     ]
 
 
-def level_up_not(char):
+def level_up_not(char: StoredCharacter) -> proto.LevelUpNot:
     """5087 for a character dict; both AP array entries hold the remaining AP, as in 2007."""
     return proto.LevelUpNot(ap_slots=[char['sp'], char['sp']], char_uid=char['id'], new_level=char['level'],
                       exp=char['exp'], total_ap=char['total_ap'])
 
 
-def _today_str(now=None):
+def _today_str(now: Optional[float] = None) -> str:
     return time.strftime('%Y-%m-%d', time.localtime(time.time() if now is None else now))
 
 
-def refresh_stress(char, now=None):
+def refresh_stress(char: StoredCharacter, now: Optional[float] = None) -> bool:
     """Apply daily midnight reset and passive town/offline recovery (1 per minute).
 
     Returns True if the character's stress state changed.
@@ -114,7 +127,7 @@ def refresh_stress(char, now=None):
     return changed
 
 
-def consume_stress(char, amount=STRESS_PER_DUNGEON_ROOM, now=None):
+def consume_stress(char: StoredCharacter, amount: int = STRESS_PER_DUNGEON_ROOM, now: Optional[float] = None) -> bool:
     """Increase character stress (fatigue) on dungeon entry / room transition.
 
     Clamped to [0, MAX_STRESS]. Returns True if stress changed.
@@ -131,7 +144,8 @@ def consume_stress(char, amount=STRESS_PER_DUNGEON_ROOM, now=None):
     return new != old
 
 
-def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None) -> None:
+def set_stress(char: StoredCharacter, stress: int, stress_pcb: Optional[int] = None,
+               stress_week: Optional[int] = None, now: Optional[float] = None) -> None:
     """Set stress fields directly (used by GM cheat 2130 and recovery items)."""
     now = time.time() if now is None else float(now)
     char['stress'] = max(0, min(MAX_STRESS, int(stress)))
@@ -143,7 +157,7 @@ def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None) -> Non
     char['stress_updated_at'] = now
 
 
-def stress_changed_not(char):
+def stress_changed_not(char: StoredCharacter) -> proto.StressChangedNot:
     """Build 2023 StressChangedNot (0x00789E00) for a character dict."""
     return proto.StressChangedNot(
         stress=max(0, min(MAX_STRESS, int(char['stress']))),
@@ -153,9 +167,10 @@ def stress_changed_not(char):
     )
 
 
-def _penalty_keys(penalty_type: int):
-    prefix = 'wipeout_penalty' if penalty_type else 'leave_penalty'
-    return f'{prefix}_count', f'{prefix}_started_at', f'{prefix}_step'
+def _penalty_keys(penalty_type: int) -> Tuple[PenaltyCountKey, PenaltyStartKey, PenaltyStepKey]:
+    if penalty_type:
+        return 'wipeout_penalty_count', 'wipeout_penalty_started_at', 'wipeout_penalty_step'
+    return 'leave_penalty_count', 'leave_penalty_started_at', 'leave_penalty_step'
 
 
 def penalty_step_for_elapsed(elapsed: float) -> int:
@@ -168,7 +183,7 @@ def penalty_step_for_elapsed(elapsed: float) -> int:
     return -1
 
 
-def apply_dungeon_penalty(char, penalty_type: int = 0, now=None):
+def apply_dungeon_penalty(char: StoredCharacter, penalty_type: int = 0, now: Optional[float] = None) -> proto.ChangeDungeonPenaltyNot:
     """Apply or escalate a dungeon leave/wipeout penalty (Count 1..3) and return 2085 notice.
 
     Client On_eEGS_CHANGE_DUNGEON_PENALTY_NOT (0x0078FA70) passes duration to FUN_00a8f090:
@@ -195,7 +210,8 @@ def apply_dungeon_penalty(char, penalty_type: int = 0, now=None):
     )
 
 
-def refresh_dungeon_penalty(char, penalty_type: int = 0, now=None):
+def refresh_dungeon_penalty(char: StoredCharacter, penalty_type: int = 0,
+                            now: Optional[float] = None) -> Tuple[bool, Optional[proto.ChangeDungeonPenaltyNot]]:
     """Advance or expire a persisted dungeon penalty based on wall-clock elapsed time.
 
     Returns (changed: bool, notice: ChangeDungeonPenaltyNot | None).
@@ -235,7 +251,8 @@ def refresh_dungeon_penalty(char, penalty_type: int = 0, now=None):
     return False, None
 
 
-def active_penalty_notice(char, penalty_type: int = 0, now=None):
+def active_penalty_notice(char: StoredCharacter, penalty_type: int = 0,
+                          now: Optional[float] = None) -> Optional[proto.ChangeDungeonPenaltyNot]:
     """Return a silent 2085 notice to restore an active penalty on character login, or None."""
     now = time.time() if now is None else float(now)
     refresh_dungeon_penalty(char, penalty_type=penalty_type, now=now)
@@ -258,7 +275,7 @@ def active_penalty_notice(char, penalty_type: int = 0, now=None):
     )
 
 
-def clear_dungeon_penalty(char, penalty_type: int = 0):
+def clear_dungeon_penalty(char: StoredCharacter, penalty_type: int = 0) -> proto.ChangeDungeonPenaltyNot:
     """Immediately clear an active dungeon penalty (e.g. via 2086 BuyLifeWater)."""
     k_cnt, k_start, k_step = _penalty_keys(penalty_type)
     char[k_cnt] = 0
@@ -273,7 +290,7 @@ def clear_dungeon_penalty(char, penalty_type: int = 0):
     )
 
 
-def life_water_cost(char, penalty_type: int = 0, now=None) -> int:
+def life_water_cost(char: StoredCharacter, penalty_type: int = 0, now: Optional[float] = None) -> int:
     """Compute AR cost to clear an active dungeon penalty from DictDunPenalty:LoadLifeWater."""
     now = time.time() if now is None else float(now)
     refresh_dungeon_penalty(char, penalty_type=penalty_type, now=now)
@@ -292,7 +309,7 @@ def life_water_cost(char, penalty_type: int = 0, now=None) -> int:
     return max(100, lv * 500 * (5 - step) // 5)
 
 
-def refresh_depot_timers(char, now=None) -> bool:
+def refresh_depot_timers(char: StoredCharacter, now: Optional[float] = None) -> bool:
     """Update depot_extend_remain from persisted depot_extend_expires timestamps."""
     now = time.time() if now is None else float(now)
     expires = char.get('depot_extend_expires')
@@ -312,7 +329,7 @@ def refresh_depot_timers(char, now=None) -> bool:
     return changed
 
 
-def extend_depot_rental(char, slot, seconds, *, minimum=False):
+def extend_depot_rental(char: StoredCharacter, slot: int, seconds: int, *, minimum: bool = False) -> int:
     """Store a depot rental deadline and return the remaining seconds."""
     now = int(time.time())
     deadlines = list(char.get('depot_extend_expires') or [])
@@ -333,7 +350,7 @@ CITADEL_WEEKLY_INIT = 3
 CITADEL_MAX_PLAY_COUNT = 7
 
 
-def refresh_dungeon_entry_limits(char, now=None) -> bool:
+def refresh_dungeon_entry_limits(char: StoredCharacter, now: Optional[float] = None) -> bool:
     """Refresh daily dungeon enter/clear counts and Fortress (Citadel) challenge count.
 
     UI_3408: "Charged a challenge opportunity daily. Challenge opportunity is initialized
@@ -374,7 +391,7 @@ def refresh_dungeon_entry_limits(char, now=None) -> bool:
     return changed
 
 
-def refresh_daily_rebirth(char, now=None) -> bool:
+def refresh_daily_rebirth(char: StoredCharacter, now: Optional[float] = None) -> bool:
     """Clear yesterday's rebirth coin claims before publishing the daily count."""
     today = time.strftime('%Y-%m-%d', time.localtime(now))
     if char.get('daily_rebirth_day') == today:
@@ -384,7 +401,7 @@ def refresh_daily_rebirth(char, now=None) -> bool:
     return True
 
 
-def refresh_character_timers(char, now=None) -> bool:
+def refresh_character_timers(char: StoredCharacter, now: Optional[float] = None) -> bool:
     """Refresh all persisted wall-clock timers on a character (stress, penalties, depot, dungeon limits)."""
     now = time.time() if now is None else float(now)
     changed = False

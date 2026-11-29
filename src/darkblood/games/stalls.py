@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 import threading
 import time
-from typing import Dict, List, Optional, TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.core.hashing import jhash
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from darkblood.player_management.store import SqliteCharacterStore
 
 
-def _equipment_fields(record):
+def _equipment_fields(record: Mapping[str, Any]) -> Dict[str, Any]:
     return {key: record[key] for key in ('durability', 'upgrade', 'quality') if key in record}
 
 
@@ -196,6 +196,9 @@ class PersonalShopManager:
     def _transfer_stall_item(stall: 'PersonalStall', stall_item: StallItemData, buy_count: int,
                              buyer_char: 'StoredCharacter', seller_char: 'StoredCharacter') -> Tuple[int, list]:
         """Move gold and the item between buyer and seller and update the listing."""
+        seller_items = seller_char['items']
+        seller_item = find_by_uid(seller_items, stall_item.item_uid)
+        assert seller_item is not None  # Seller stock was checked under the same lock.
         total_cost = stall_item.price * buy_count
         buyer_char['gold'] = gold_of(buyer_char) - total_cost
         seller_char['gold'] = gold_of(seller_char) + total_cost
@@ -205,8 +208,6 @@ class PersonalShopManager:
                           if key in stall_item.raw_dict}
             for item in new_buyer_items:
                 item.update(attributes)
-        seller_items = seller_char['items']
-        seller_item = find_by_uid(seller_items, stall_item.item_uid)
         if seller_item.get('count', 1) == buy_count:
             seller_items.remove(seller_item)
         else:

@@ -7,6 +7,10 @@ from darkblood.games.handlers.dungeon.events import DungeonEventsHandlers
 from darkblood.games.handlers.dungeon.gate import DungeonGateHandlers
 from darkblood.games.handlers.dungeon.rewards import DungeonRewardsHandlers
 from darkblood.games.handlers.dungeon.rooms import DungeonRoom, DungeonRoomHandlers
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 
 class DungeonHandlers(
@@ -20,7 +24,7 @@ class DungeonHandlers(
 ):
     """Rooms, dungeon gate, map code, entry limits, combat, loot, rewards and events."""
 
-    def __init__(self, session) -> None:
+    def __init__(self, session: 'GameSession') -> None:
         super().__init__(session)
         self.room = None
         self.gate_id = ''             # last gate opened with 5043 (5052 reopens it)

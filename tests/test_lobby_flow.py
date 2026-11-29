@@ -10,6 +10,12 @@ from darkblood.games.entities.items import Item
 
 
 class LobbyFlowTest(ServerTestCase):
+    def test_select_ack_with_character_model_only(self):
+        from darkblood.games.handlers.character_select import build_select_char_ack
+
+        payload = build_select_char_ack(Character(name='Preview'))
+        self.assertEqual(struct.unpack_from('<I', payload)[0], 0)
+
     def test_lobby_and_selection(self):
         async def scenario(client):
             out = await lobby_flow(client)

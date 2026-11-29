@@ -174,12 +174,12 @@ class SquareHandlers(BaseDomainService):
             self.save_char()
             await self.send_msg(stress_changed_not(char), note=f"stress recovery not ({char['stress']})")
 
-    def _town_layer(self):
+    def _town_layer(self) -> int:
         char = self.current_char()
         stored = char.get('join_layer_net_id') if char else None
         return stored if stored is not None and _is_town_layer(stored) else layer_net_id()
 
-    def _remember_layer(self, layer_id) -> None:
+    def _remember_layer(self, layer_id: int) -> None:
         """Keep the last town layer (5030) so 2007 and 5046 spawn the player there."""
         char = self.current_char()
         if char is None or not _is_town_layer(layer_id) or char.get('join_layer_net_id') == layer_id:
@@ -187,7 +187,7 @@ class SquareHandlers(BaseDomainService):
         char['join_layer_net_id'] = layer_id
         self.save_char()
 
-    def _current_gold(self):
+    def _current_gold(self) -> int:
         char = self.current_char()
         return gold_of(char)
 
@@ -232,7 +232,7 @@ class SquareHandlers(BaseDomainService):
         await self.reply(ack, correlation, opcode=5031,
                          note='join layer ack (%d, wp=%d)' % (layer_id, int(use_waypoint)))
         await self._sync_passive_stress()
-        if previous_layer is not None:
+        if player is not None and previous_layer is not None:
             if previous_layer != layer_id:
                 await world.broadcast_layer_leave(player, previous_layer)
             await world.broadcast_player_spawn(player)
@@ -315,7 +315,7 @@ def _is_town_layer(layer_id: int) -> bool:
     return (layer_id >> 32) in {jhash(sq) for sq in SQUARE_IDS}
 
 
-def waypoint_data(layer_id: int):
+def waypoint_data(layer_id: int) -> proto.WaypointData:
     """Build WaypointData (0x00A49700) for a town layer from assets/waypoints.json."""
     info = waypoint_info(layer_id)
     if info is not None:

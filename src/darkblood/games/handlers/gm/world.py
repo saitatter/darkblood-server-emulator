@@ -1,12 +1,13 @@
 """GM cheats on guilds, arena, other players, teleports, teaching and billing."""
 
-from typing import Any, Dict, cast
+from typing import Any, Dict, Optional, cast
 from darkblood.core.network.proudnet import square_uid
-from darkblood.games.world import GameWorldManager
+from darkblood.games.world import GameWorldManager, WorldPlayer
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class GmWorldHandlers(BaseDomainService):
@@ -61,7 +62,7 @@ class GmWorldHandlers(BaseDomainService):
     async def handle_cheat_summon_request(self, correlation: int, req: proto.CheatSummonRequestNot) -> None:
         self.transport.record('cheat-summon-req', req, target=req.target_nick, x=req.pos_x, y=req.pos_y)
 
-    def _online_player(self, nick: str):
+    def _online_player(self, nick: str) -> Optional[WorldPlayer]:
         nick = (nick or '').strip().lower()
         world = GameWorldManager.get()
         return next((p for p in world.players.values()
@@ -99,7 +100,7 @@ class GmWorldHandlers(BaseDomainService):
         if writer is not None:
             writer.close()
 
-    def _arena_info(self, char):
+    def _arena_info(self, char: StoredCharacter) -> proto.ArenaGradeInfo:
         return proto.ArenaGradeInfo(exp=int(char['arena_exp']), level=int(char['arena_level']),
                               pvp_point_total=int(char['pvp_points']), pvp_point_used=0)
 

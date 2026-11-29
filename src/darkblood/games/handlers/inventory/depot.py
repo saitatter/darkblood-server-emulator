@@ -1,16 +1,18 @@
 """Depot / warehouse gold and slot handlers (2228, 2230, 2242, 2461)."""
 
+from typing import Optional, Tuple
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class DepotHandlersMixin(BaseDomainService):
     """Character and shared depot storage operations."""
 
-    def _depot_target_char(self, depot_uid: int):
+    def _depot_target_char(self, depot_uid: int) -> Tuple[Optional[StoredCharacter], Optional[StoredCharacter]]:
         char = self.current_char()
         if char is None:
             return None, None
@@ -20,7 +22,7 @@ class DepotHandlersMixin(BaseDomainService):
                 return char, other
         return char, char
 
-    def _save_depot_ar(self, char, target, previous_gold, previous_depot_gold) -> None:
+    def _save_depot_ar(self, char: StoredCharacter, target: StoredCharacter, previous_gold: int, previous_depot_gold: int) -> None:
         characters = [(self.account, char['id'])]
         if target is not char:
             characters.append((self.account, target['id']))

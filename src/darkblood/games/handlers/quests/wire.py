@@ -1,4 +1,5 @@
 """Quest request bodies (schemas/quests.jsch) decoded with defaults for malformed bodies."""
+from typing import List, Tuple
 from darkblood.games.network import messages as proto
 
 
@@ -8,7 +9,7 @@ def quest_id_after_tag(body: bytes) -> int:
     return req.quest_id if req is not None else 0
 
 
-def parse_quest_start_body(body: bytes):
+def parse_quest_start_body(body: bytes) -> Tuple[int, int, List[int]]:
     """Parse 2073 body -> (quest_id, target_class, [skill_hash_1, skill_hash_2]).
 
     J-wstring tag + u32 quest_id, then for promotion trial quests (PromotionLv=1)
@@ -24,7 +25,7 @@ def parse_quest_start_body(body: bytes):
     return req.quest_id, special.target_class, [special.skill_1, special.skill_2]
 
 
-def parse_quest_complete_body(body: bytes):
+def parse_quest_complete_body(body: bytes) -> Tuple[int, int]:
     """Parse 2076 body -> (quest_id, selected reward index); (0, -1) if malformed."""
     req = proto.QuestCompleteReq.try_decode(body)
     return (req.quest_id, req.select_index) if req is not None else (0, -1)

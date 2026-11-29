@@ -1,4 +1,5 @@
 """Server-owned catalog for offline Cash Shop purchases."""
+from typing import Dict, Tuple
 from functools import lru_cache
 
 from darkblood import DATA, REPO_ROOT
@@ -9,7 +10,7 @@ DEFAULT_CATALOG_PATH = REPO_ROOT / 'assets' / 'cash_shop.tsv'
 HEADER = 'product_id\titem_code\tquantity'
 
 
-def parse_catalog(text):
+def parse_catalog(text: str) -> Dict[int, Tuple[str, int]]:
     lines = iter(text.splitlines())
     if next(lines, None) != HEADER:
         raise ValueError(f'expected catalog header {HEADER!r}')
@@ -35,7 +36,7 @@ def parse_catalog(text):
 
 
 @lru_cache(maxsize=1)
-def load_catalog():
+def load_catalog() -> Dict[int, Tuple[str, int]]:
     path = CATALOG_PATH
     try:
         text = path.read_text(encoding='utf-8-sig')

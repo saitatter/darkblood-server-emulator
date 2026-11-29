@@ -1,7 +1,7 @@
 """Player character entity and its wire encodings (lobby entry, world details)."""
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Any, List, Mapping, Optional, TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING, Any, List, Mapping, Optional, Sequence, Tuple
 import struct
 import time
 
@@ -317,7 +317,7 @@ class Character:
         if active_mark and base_cnt == 0:
             base_cnt = 3
 
-        def dye(block):
+        def dye(block: Optional[Sequence[int]]) -> DyeBlock:
             part, color, effect = block or (0, 0, 0)
             return DyeBlock(part=part & 0xFFFF, color=color & 0xFFFFFFFF, effect=effect & 0xFFFFFFFF)
 

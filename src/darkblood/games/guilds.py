@@ -66,7 +66,7 @@ def found_refusal(leader: 'StoredCharacter', members: List['StoredCharacter'], n
     return 0
 
 
-def new_guild_record(name: str, master: dict, now: Optional[int] = None) -> dict:
+def new_guild_record(name: str, master: 'StoredCharacter', now: Optional[int] = None) -> dict:
     now = int(time.time()) if now is None else int(now)
     return {
         'name': name,
@@ -109,7 +109,7 @@ def guild_info(guild: dict) -> proto.GuildInfo:
     )
 
 
-def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> proto.GuildMember:
+def roster_entry(char: 'StoredCharacter', record: dict, online_square: Optional[int]) -> proto.GuildMember:
     level = int(char['level'])
     return proto.GuildMember(
         char_uid=int(char['id']),

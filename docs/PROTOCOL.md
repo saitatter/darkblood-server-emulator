@@ -935,6 +935,8 @@ opened. The card entries arrive together in `2603`.
   raw PIN blob -> `result: i32 (0)`.
 - `6011 eERT_REQUEST_CHAR_INFO_REQ` -> `6012 eERT_REQUEST_CHAR_INFO_ACK` (`0x00790FA0`):
   `char_uid: i64` -> `result: i32 (0), flag: bool, tag 0x1E summary, 2x tag 0x10 item vectors`. The equipment list contains worn items with their saved stats.
+  The reply also builds its guild skill entries from the stored skill ID,
+  learned level and use flag. The headless inspection test checks a saved skill.
 - `6028 eERT_REQUEST_ITEM_INFO_REQ` -> `6029 eERT_REQUEST_ITEM_INFO_ACK` (`0x00766C20`):
   `item_uid: i64` -> `result: i32 (0), item_uid: i64, tag 0x1E item struct`.
 - `2250 eEGS_DIVIDE_ITEM_REQ` -> `2251 eEGS_DIVIDE_ITEM_ACK` (`0x0077F570`):

@@ -1,9 +1,13 @@
 """Town/party/whisper chat and speaker item handlers."""
+from typing import List, TYPE_CHECKING
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.world import GameWorldManager
 from darkblood.games.handlers.social.service_base import SocialServiceBase
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 
 class ChatHandlers(SocialServiceBase):
@@ -49,7 +53,7 @@ class ChatHandlers(SocialServiceBase):
         self.transport.record('chat-route', b'', channel=req.channel, target=target, recipients=len(recipients))
 
 
-    def _chat_recipients(self, channel, target):
+    def _chat_recipients(self, channel: int, target: str) -> List['GameSession']:
         """Sessions other than the sender that should see a chat line."""
         world = GameWorldManager.get()
         me = self.session

@@ -1,31 +1,40 @@
 """Guild founding, membership, invites and the shared guild state (2157 / 2158)."""
+from typing import Any, Dict, List, Optional, Tuple
+
 from darkblood.core.serialization.jser import event
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.games import guilds
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import messages as proto
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of, spend_gold
 from darkblood.games.party import town_party
-from darkblood.games.world import GameWorldManager, town_character
+from darkblood.games.world import GameWorldManager, WorldPlayer, town_character
 from darkblood.games.handlers.social.service_base import SocialServiceBase
+from darkblood.player_management.character_record import StoredCharacter
+
+
+FoundingMember = Tuple[str, StoredCharacter, WorldPlayer]
 
 
 class GuildHandlers(SocialServiceBase):
     # ------------------------------------------------------------ shared state
 
-    def _guild_of(self, char):
+    def _guild_of(self, char: Optional[StoredCharacter]) -> Optional[Dict[str, Any]]:
         uid = guilds.guild_uid_of(char)
         return self.store().guild(uid) if uid > 0 else None
 
-    def _member_context(self, char_id):
+    def _member_context(self, char_id: int) -> Tuple[Optional[str], Optional[StoredCharacter], Optional[WorldPlayer]]:
         """(account, char, world player or None) of a guild member, online or not."""
         player = GameWorldManager.get().get_player(int(char_id))
         account, char = self.store().get_by_id(int(char_id))
         if player is not None and player.char_data is not None:
             char = player.char_data
+            if account is None:
+                account = player.session.account
         return account, char, player
 
-    def _roster(self, guild):
+    def _roster(self, guild: Dict[str, Any]) -> List[proto.GuildMember]:
         entries = []
         for cid in guilds.member_ids(guild):
             _, char, player = self._member_context(cid)
@@ -35,13 +44,13 @@ class GuildHandlers(SocialServiceBase):
             entries.append(guilds.roster_entry(char, record, player.square_id if player else None))
         return entries
 
-    async def _send_to_members(self, guild, message, note, exclude=None) -> None:
+    async def _send_to_members(self, guild: Dict[str, Any], message: WireMessage, note: str, exclude: Optional[int] = None) -> None:
         world = GameWorldManager.get()
         sessions = [p.session for p in (world.get_player(cid) for cid in guilds.member_ids(guild))
                     if p is not None and p.char_id != exclude]
         await self.send_to(sessions, message, note=note)
 
-    async def _refresh_peer_view(self, player) -> None:
+    async def _refresh_peer_view(self, player: Optional[WorldPlayer]) -> None:
         """5096 to the member's town so peers show the new guild name above it."""
         if player is None or player.loading:
             return
@@ -70,7 +79,7 @@ class GuildHandlers(SocialServiceBase):
             await self._send_to_members(guild, proto.GuildPersonListNot(members=mine),
                                         note=f'guild member online ({char.get("name")})', exclude=int(char['id']))
 
-    async def _found_guild(self, name, master, others, correlation, cost):
+    async def _found_guild(self, name: str, master: StoredCharacter, others: List[FoundingMember], correlation: int, cost: int) -> int:
         """Create the guild, answer 2151 (founder) / 5123 (others), then 2157 + 2158."""
         store = self.store()
         guild = store.create_guild(name, guilds.new_guild_record(name, master))
@@ -117,13 +126,13 @@ class GuildHandlers(SocialServiceBase):
         if not result:
             assert char is not None  # _founding_party refuses a missing character
             result = guilds.found_refusal(char, [c for _, c, _ in others], name, self.store())
-        if not result:
+        if char is not None and not result:
             result = await self._found_guild(name, char, others, correlation, guilds.FOUND_COST)
         if result:
             await self.reply(proto.GuildCreateProposalAck(result=result), correlation,
                              note=f'guild create refused ({name}: result={result})')
 
-    def _founding_party(self, char):
+    def _founding_party(self, char: Optional[StoredCharacter]) -> Tuple[int, List[FoundingMember]]:
         """(result, other members) for the founder's party: the leader with 3 others."""
         if char is None:
             return results.NO_EXIST_CHAR, []
@@ -140,7 +149,7 @@ class GuildHandlers(SocialServiceBase):
             if cid == my_id:
                 continue
             account, member, player = self._member_context(cid)
-            if member is None or player is None:
+            if account is None or member is None or player is None:
                 return results.NO_EXIST_CHAR, []
             others.append((account, member, player))
         return 0, others
@@ -158,7 +167,7 @@ class GuildHandlers(SocialServiceBase):
                 result = results.NICK_INVALID
             elif guilds.in_guild(char):
                 result = guilds.ALREADY_IN_GUILD
-        if not result:
+        if char is not None and not result:
             result = await self._found_guild(name, char, [], correlation, 0)
         if result:
             await self.reply(proto.GuildCreateAck(result=result), correlation, note=f'guild create refused ({result})')
@@ -265,7 +274,7 @@ class GuildHandlers(SocialServiceBase):
             account, member, target = self._member_context(cid)
             guild['members'].pop(str(cid), None)
             removed.append(guilds.removed_entry(cid))
-            if member is not None:
+            if member is not None and account is not None:
                 guilds.remove_member(None, member)
                 self.store().save_char(account, cid)
             if target is not None:

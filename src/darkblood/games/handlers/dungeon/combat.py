@@ -1,9 +1,10 @@
 """Dungeon layer transitions, monster kills, death/revive, rebirth coins, and combat events."""
+from typing import List, Optional, TYPE_CHECKING, Union
 import struct
 
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
+from darkblood.games.handlers.dungeon.service_base import DungeonRunMember, DungeonServiceBase
 from darkblood.games.network import results
 from darkblood.games.game_data.client_dict import monsters, quest_monster_objectives
 from darkblood.games.network import messages as proto
@@ -11,6 +12,10 @@ from darkblood.games.handlers.commerce.stores import add_roulette_points
 from darkblood.games.handlers.pets.pets import grant_pet_exp
 
 from darkblood.games.progression import refresh_daily_rebirth
+from darkblood.player_management.character_record import StoredCharacter
+
+if TYPE_CHECKING:
+    from darkblood.games.handlers.dungeon.rooms import DungeonRoom
 
 
 # The daily-claim sender refuses when owned or received coins reach 3.
@@ -47,7 +52,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
         # (u32 layer, u32 hash) pairs, e.g. 2 -> 5 in 0x32ADCD46. Recorded only.
         self.transport.record('monster-layer-move', body)
 
-    def _shared_run(self):
+    def _shared_run(self) -> Optional['DungeonRoom']:
         """The party room this session plays a dungeon in with others, or None.
 
         The host's client runs the monsters: only it sends 5063 and 5017 (live
@@ -58,7 +63,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
             return None
         return room
 
-    def _run_members(self):
+    def _run_members(self) -> List[DungeonRunMember]:
         """(session, character) of every member in this session's dungeon run."""
         room = self._shared_run()
         if room is None:
@@ -73,7 +78,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
                     out.append((member, char))
         return out
 
-    def _loot_holder(self):
+    def _loot_holder(self) -> Union['DungeonRoom', DungeonServiceBase]:
         """Where the floor drops live: the shared room, or this session alone."""
         room = self._shared_run()
         if room is not None:
@@ -118,11 +123,11 @@ class DungeonCombatHandlers(DungeonServiceBase):
             await run._update_quest_monsters(mon_target, char)
         if members:
             self.store().save_chars([(member.account, member.char_id) for member, _ in members])
-        char = self._current_char()
-        if char is not None and info:
-            await self._drop_loot(msg.param, info, char)
+        killer = self._current_char()
+        if killer is not None and info:
+            await self._drop_loot(msg.param, info, killer)
 
-    async def _update_quest_monsters(self, mon_code, char) -> None:
+    async def _update_quest_monsters(self, mon_code: Union[str, int], char: StoredCharacter) -> None:
         """Advance kill counters for active quests targeting mon_code."""
         objectives = quest_monster_objectives().get(mon_code, [])
         if not objectives:

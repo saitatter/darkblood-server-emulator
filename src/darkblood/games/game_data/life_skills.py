@@ -17,7 +17,7 @@ The town map objects themselves come from assets/gtargets.tsv
 """
 import json
 from functools import lru_cache
-from typing import Dict, List, Tuple, TypedDict, cast
+from typing import cast, Dict, List, Optional, Tuple, TypedDict
 
 from darkblood.games.game_data.loader import (
     _env_override,
@@ -51,7 +51,31 @@ class TargetKind(TypedDict):
     regen_prob: float
 
 
-def _read(name):
+class FishingKairo(TypedDict):
+    id: str
+    target: str
+    proficiency_type: int
+    max_time: int
+    groups: List[Tuple[str, float]]
+
+
+class MakingRecipe(TypedDict):
+    id: str
+    target: str
+    proficiency_type: int
+    req_skill: int
+    req_skill_lv: int
+    req_proficiency: float
+    buy_price: int
+    success_rate: float
+    success_up: float
+    fail_up: float
+    req_items: List[Tuple[str, int]]
+    items: List[Tuple[str, int, float]]
+    fail_items: List[Tuple[str, int, float]]
+
+
+def _read(name: str) -> str:
     path = _env_override(name) or (data_root() / name)
     return path.read_text(encoding='utf-8', errors='replace') if path.exists() else ''
 
@@ -141,7 +165,7 @@ def gathering_kairo() -> dict:
 
 
 @lru_cache(maxsize=None)
-def making_kairo() -> dict:
+def making_kairo() -> Dict[str, MakingRecipe]:
     """Crafting Kairo id (e.g. Wmake33_Info) -> recipe entry (DictKairo:LoadMaking)."""
     return {k['id']: k for k in life_data().get('making', [])}
 
@@ -165,27 +189,27 @@ def skill_level_by_id() -> dict:
 
 
 @lru_cache(maxsize=None)
-def fishing_kairo() -> dict:
+def fishing_kairo() -> Dict[str, FishingKairo]:
     """Fishing target id (Fish_ACT1_N0) -> catch entry."""
     return {k['target']: k for k in life_data()['fishing']}
 
 
-def fish_group(group_id):
+def fish_group(group_id: str) -> List[Tuple[str, int, float]]:
     """[(ItemID, count, weight)] of one fishing catch group."""
     return [tuple(entry) for entry in life_data()['fish_groups'].get(group_id, [])]
 
 
-def bait_time_reduction(code):
+def bait_time_reduction(code: str) -> Optional[int]:
     """Casting time reduction (seconds) of a fishing bait, or None if `code` is not a bait."""
     return life_data().get('baits', {}).get(code)
 
 
-def fishing_proficiency_gain(code):
+def fishing_proficiency_gain(code: str) -> Optional[int]:
     """Fishing proficiency an item adds when used (Type 46), or None."""
     return life_data().get('proficiency_items', {}).get(code)
 
 
-def max_proficiency(skill_index, skill_level) -> float:
+def max_proficiency(skill_index: int, skill_level: int) -> float:
     """MaxProficiency of a life skill at the learned level (0 when not learned)."""
     best = 0.0
     for s in life_data()['skills']:

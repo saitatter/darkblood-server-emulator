@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import to_i32
@@ -38,7 +38,7 @@ class ItemDye(WireMessage):
     effect: h32 = 0xFFFFFFFF
 
 
-def item_dye_blocks(dyes) -> list:
+def item_dye_blocks(dyes: Optional[Mapping[Union[str, int], Sequence[int]]]) -> List[ItemDye]:
     """Stored dyes ({position: [part, color, effect]}) -> the +0x0C array.
 
     None (never dyed) sends an empty array; a dict, even an empty one after a
@@ -53,7 +53,7 @@ def item_dye_blocks(dyes) -> list:
     return blocks
 
 
-def rune_options(code, uid, stored=None):
+def rune_options(code: str, uid: int, stored: Optional[Mapping[str, Any]] = None) -> Tuple[int, float, int, float]:
     """(MarkAdvanID, MarkAdvanRate, MarkPenalID, MarkPenalRate) of a rune, or the -1 defaults.
 
     Field names from the Lua item builder (0x006741F0): +0x7F MarkAdvanID,
@@ -167,12 +167,12 @@ class Bag(WireMessage):
     )
 
 
-def vacated_slot(container, slot, owner=UPDATE_OWNER) -> Item:
+def vacated_slot(container: int, slot: int, owner: int = UPDATE_OWNER) -> Item:
     """Zero-count record that clears a bag or equipment cell on the client."""
     return Item(owner=owner, uid=0, code='', container=container, slot=slot, count=0)
 
 
-def take_from_stack(items, record, amount=1) -> Item:
+def take_from_stack(items: List[Dict[str, Any]], record: Dict[str, Any], amount: int = 1) -> Item:
     """Remove `amount` units of the stored `record`; at zero it leaves `items`.
     Returns the wire update for the cell (the stack, or vacated_slot)."""
     left = int(record.get('count', 1)) - int(amount)

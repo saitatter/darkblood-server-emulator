@@ -23,23 +23,4 @@ namespace_packages = true
 ignore_missing_imports = true
 warn_unused_configs = true
 check_untyped_defs = true
-
-# Modules held to full annotations; extend this list as modules get typed.
-[[tool.mypy.overrides]]
-module = [
-    "darkblood.core.*",
-    "darkblood.frontend.*",
-    "darkblood.games.dispatcher",
-    "darkblood.games.delivery",
-    "darkblood.games.guilds",
-    "darkblood.games.handlers.arena.*",
-    "darkblood.games.handlers.base",
-    "darkblood.games.handlers.inventory.items",
-    "darkblood.games.life_targets",
-    "darkblood.games.party",
-    "darkblood.games.session",
-    "darkblood.player_management.character_record",
-    "darkblood.player_management.store",
-]
 disallow_untyped_defs = true
-check_untyped_defs = true

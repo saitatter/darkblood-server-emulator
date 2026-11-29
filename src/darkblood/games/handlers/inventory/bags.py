@@ -21,7 +21,7 @@ class BagHandlersMixin(BaseDomainService):
         bags = char.setdefault('bags', []) if char else []
         used = {int(b.get('w2a', 0xFFFF)) for b in bags}
         free = [s for s in range(5) if s not in used]
-        if not item or not size or not free:
+        if char is None or not item or not size or not free:
             reason = 'no item' if not item else 'not a bag' if not size else 'no free slot'
             result = (results.INVEN_ITEM_NOT_FOUND if not item else results.INVALID_STATE if not size
                       else results.INVEN_NO_BAG_SPACE)
@@ -51,7 +51,7 @@ class BagHandlersMixin(BaseDomainService):
         bags = char['bags'] if char else []
         bag = next((b for b in bags if b.get('bag_id') == req.bag_id), None)
         items = char['items'] if char else []
-        if not bag or any(i.get('container') == req.bag_id for i in items):
+        if char is None or not bag or any(i.get('container') == req.bag_id for i in items):
             await self.reply(proto.CloseBagAck(result=results.INVALID_STATE), correlation, note=f'close bag fail (bag_id={req.bag_id})')
             return
         if not any(container != req.bag_id for container, _ in free_cells(char)):

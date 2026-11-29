@@ -1,5 +1,5 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
-from typing import Any, Dict, List, Mapping
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Union
 
 from darkblood.player_management.character_record import StoredCharacter
 import time
@@ -17,13 +17,13 @@ from darkblood.games.handlers.square import waypoint_data
 
 
 
-def build_char_details(char):
+def build_char_details(char: Union[Character, Mapping[str, Any]]) -> bytes:
     """Serialize player details for struct 0x00A52630 using Character model."""
     c = char if isinstance(char, Character) else Character.from_dict(char)
     return c.encode_world_details()
 
 
-def _build_depot_info(char_dict: dict) -> proto.DepotInfo:
+def _build_depot_info(char_dict: StoredCharacter) -> proto.DepotInfo:
     """Build a DepotInfo entry for 2007 SelectCharacterAck (0x00A40380)."""
     char_uid = int(char_dict.get('id', 1))
     extend_remain = list(char_dict.get('depot_extend_remain', [0, 0]))
@@ -49,7 +49,8 @@ def _build_depot_info(char_dict: dict) -> proto.DepotInfo:
     )
 
 
-def build_select_char_ack(char, account_chars=None, account_data=None):
+def build_select_char_ack(char: Union[Character, StoredCharacter], account_chars: Optional[Iterable[StoredCharacter]] = None,
+                          account_data: Optional[Mapping[str, Any]] = None) -> bytes:
     """Serialize eEGS_SELECT_CHAR_ACK (2007) using SelectCharacterAck model.
 
     `char` is a stored character dict or a Character; a Character carries no
@@ -68,7 +69,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
     card_max_slots = int((account_data or {}).get('monster_card_max_slots', 60))
     return proto.SelectCharacterAck(
         result=0,
-        proficiencies=proficiency_values_for_char(char),
+        proficiencies=proficiency_values_for_char(data),
         character=c.world_details(),
         depots=depots,
         active_quests=sorted((ActiveQuest.from_store(q, r) for q, r in data.get('quests_active', {}).items()),
@@ -87,7 +88,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
         achieve_divisions=divisions,
         achieve_completed=completed,
         waypoints=_build_waypoints_map(data),
-        learned_proficiencies=learned_proficiencies_for_char(char),
+        learned_proficiencies=learned_proficiencies_for_char(data) if data else [],
         cash_items=[int(p) for p in (account_data or {}).get('cash_items', [])],
         ridings=_build_ridings_map(data),
         pets=_build_pets_map(data),
@@ -102,7 +103,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
     ).encode()
 
 
-def _build_quest_special_info(char) -> proto.QuestSpecialInfo:
+def _build_quest_special_info(char: StoredCharacter) -> proto.QuestSpecialInfo:
     """Build 18-byte QuestSpecialInfo for 2007 SelectCharacterAck (0x00641E00 -> JQuestMgr::Init).
 
     Restores active promotion-trial temporary skills on relog so the HUD TempSkillSet activates.
@@ -113,7 +114,7 @@ def _build_quest_special_info(char) -> proto.QuestSpecialInfo:
     if not isinstance(ts, dict):
         return proto.QuestSpecialInfo()
     qid = ts.get('quest_id')
-    active_quests = char['quests_active'] or {}
+    active_quests = char.get('quests_active') or {}
     if qid is None or str(qid) not in active_quests:
         return proto.QuestSpecialInfo()
     t_skills = ts.get('skills') or []
@@ -130,7 +131,7 @@ def _build_quest_special_info(char) -> proto.QuestSpecialInfo:
     )
 
 
-def _build_pet_depot_slots(char: dict, *, now=None) -> list:
+def _build_pet_depot_slots(char: StoredCharacter, *, now: Optional[float] = None) -> List[proto.PetDepotSlotInfo]:
     """Build 4 PetDepotSlotInfo (0x1B-byte) entries for 2007 SelectCharacterAck (0x00A3EDD0 -> 0x00A1E820)."""
     pet_extend = list(char.get('pet_depot_extend', [0, 0, 0, 0]))
     while len(pet_extend) < 4:
@@ -149,14 +150,14 @@ def _build_pet_depot_slots(char: dict, *, now=None) -> list:
     ]
 
 
-def nurture_pet_uid(char: dict) -> int:
+def nurture_pet_uid(char: Mapping[str, Any]) -> int:
     """UID of the pet being trained (2007 pet block +0x0C), 0 without one.
 
     This is the pet in the nurture slot (slot -1), whether or not it is summoned:
     2471 (0x0079EEE0) only clears the summoned flag (player +0x31C), and a 0 here
     makes the pet window show "No Pet being trained." with the pets still owned.
     """
-    pets = [p for p in char['pets'] or [] if isinstance(p, dict) and 'uid' in p]
+    pets = [p for p in char.get('pets', []) or [] if isinstance(p, dict) and 'uid' in p]
     summoned = next((p for p in pets if p['uid'] == char.get('summoned_pet')), None)
     nurture = summoned or next((p for p in pets if int(p.get('slot', -1)) == -1), None)
     return int(nurture['uid']) if nurture else 0
@@ -206,10 +207,10 @@ def normalize_pet_slots(char: StoredCharacter) -> bool:
     return changed
 
 
-def _build_pets_map(char: dict) -> dict:
+def _build_pets_map(char: StoredCharacter) -> Dict[int, proto.PetInfo]:
     """Build {pet_uid: PetInfo} for 2007 SelectCharacterAck (0x00A1E8C0 -> 0x00A52CF0)."""
     out = {}
-    for p in char['pets'] or []:
+    for p in char.get('pets', []) or []:
         if not isinstance(p, dict) or 'uid' not in p:
             continue
         uid = int(p['uid'])
@@ -233,10 +234,10 @@ def _build_ridings_map(char: Mapping[str, Any]) -> dict:
     return build_ridings_map(char)
 
 
-def _build_waypoints_map(char: dict) -> dict:
+def _build_waypoints_map(char: StoredCharacter) -> Dict[int, proto.WaypointData]:
     """Build {layer_net_id: WaypointData} for 2007 SelectCharacterAck (0x00A3EA00)."""
     out = {}
-    for raw_lid in char['waypoints']:
+    for raw_lid in char.get('waypoints', []):
         lid = int(raw_lid)
         out[lid] = waypoint_data(lid)
     return out

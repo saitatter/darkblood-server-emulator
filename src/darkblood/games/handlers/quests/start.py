@@ -1,4 +1,5 @@
 """Quest start (2073) and tutorial quest start (2346): active-quest records and offered items."""
+from typing import Iterable, Tuple
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import item_groups, quest_mission_counts, quests
@@ -8,6 +9,7 @@ from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import add_reward_items, free_cells, slots_needed
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class QuestStartHandlers(QuestServiceBase):
@@ -26,7 +28,8 @@ class QuestStartHandlers(QuestServiceBase):
         char = self.store().get(self.account, self.char_id)
         offered = []
         if char and str(quest_id) not in char['quests_active']:
-            group = (quests().get(quest_id) or {}).get('offer')
+            quest = quests().get(quest_id)
+            group = quest['offer'] if quest else None
             offered = [(code, count) for code, _, count in item_groups().get(group or '', [])]
             if offered and len(free_cells(char)) < slots_needed(offered, char):
                 await self.reply(proto.QuestStartAck(result=results.INVEN_FULL, quest_id=quest_id), correlation,
@@ -37,11 +40,11 @@ class QuestStartHandlers(QuestServiceBase):
 
         ack = proto.QuestStartAck(quest_id=quest_id, quest_uid=uid, info=special_info)
         await self.reply(ack, correlation, note='quest start ack (%08x)' % quest_id)
-        if offered:
+        if char is not None and offered:
             await self._give_offer_items(char, offered)
         await self.check_quest_item_objectives(char)
 
-    async def _give_offer_items(self, char, offered) -> None:
+    async def _give_offer_items(self, char: StoredCharacter, offered: Iterable[Tuple[str, int]]) -> None:
         """Hand over the quest's OfferItemG items (e.g. a letter to deliver).
 
         2074's own item vector (reader 0x4B9210) is not recovered, so the items

@@ -1,4 +1,5 @@
 """Dungeon completion, rank calculation, card rewards, floor loot drops and pickups."""
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, TYPE_CHECKING, Union
 import random
 import struct
 
@@ -6,7 +7,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import JSerBufferReader, WireError, event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
+from darkblood.games.handlers.dungeon.service_base import DungeonRunMember, DungeonServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import (
     dungeon_maps,
@@ -24,9 +25,14 @@ from darkblood.player_management.characters import (
     slots_needed,
     next_item_uid,
 )
-from darkblood.games.game_data.world import dungeon_entry_rule
+from darkblood.games.game_data.world import Monster, dungeon_entry_rule
 from darkblood.games.progression import refresh_dungeon_entry_limits
 from darkblood.games.handlers.commerce.stores import add_roulette_points
+from darkblood.player_management.character_record import StoredCharacter
+
+if TYPE_CHECKING:
+    from darkblood.games.handlers.dungeon.rooms import DungeonRoom
+    from darkblood.games.session import GameSession
 
 # DictDungeonReward:LoadDungeonReward Exp_Reward bonus rates per rank (0=D..6=SSS).
 _RANK_EXP_BONUS = {0: 0.065, 1: 0.07, 2: 0.075, 3: 0.10, 4: 0.13, 5: 0.17, 6: 0.20}
@@ -71,21 +77,21 @@ def _fallback_rank_from_stats(score: int, kill_count: int) -> int:
     return 0
 
 
-def _member_rank(uid, party_scores, total_monster_hp, fallback_rank):
+def _member_rank(uid: int, party_scores: Mapping[int, int], total_monster_hp: int, fallback_rank: int) -> int:
     """Individual rank 0..6 (D..SSS) from the member's share of the monster HP."""
     if total_monster_hp > 0 and uid in party_scores:
         return _ratio_to_rank(party_scores[uid] / total_monster_hp)
     return fallback_rank
 
 
-def _party_rank(party_scores, total_monster_hp, member_ranks, fallback_rank):
+def _party_rank(party_scores: Mapping[int, int], total_monster_hp: int, member_ranks: Sequence[int], fallback_rank: int) -> int:
     """Party rank on the same 0..6 scale; in solo runs it equals the member's rank."""
     if total_monster_hp > 0 and party_scores:
         return _ratio_to_rank(sum(party_scores.values()) / total_monster_hp)
     return round(sum(member_ranks) / len(member_ranks)) if member_ranks else fallback_rank
 
 
-def _parse_finish_game_tail(tail: bytes):
+def _parse_finish_game_tail(tail: bytes) -> Tuple[Dict[int, int], int]:
     """Parse optional mapPartyScoreList, mapPartyDPS, nTotalMosterHP from 5017 tail."""
     if not tail:
         return {}, 0
@@ -100,7 +106,7 @@ def _parse_finish_game_tail(tail: bytes):
 
 
 class DungeonRewardsHandlers(DungeonServiceBase):
-    async def _update_quest_dungeon_clear(self, map_code, char) -> None:
+    async def _update_quest_dungeon_clear(self, map_code: str, char: StoredCharacter) -> None:
         """Advance dungeon-clear objectives (mission types 2 and 3) on 5017 clear."""
         if not map_code:
             return
@@ -189,7 +195,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             f'finish game (party, {map_code} rank={party_rank})',
         )
 
-    def _finish_members(self):
+    def _finish_members(self) -> List[DungeonRunMember]:
         """(session, char) pairs that receive this 5018.
 
         Only the host's client sends 5017 in a party run (live 2026-11-21): its
@@ -201,7 +207,8 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         char = self._current_char()
         return [(self.session, char)] if char is not None else []
 
-    async def _settle_member(self, member, char, map_code, rank, is_clear):
+    async def _settle_member(self, member: 'GameSession', char: StoredCharacter,
+                             map_code: str, rank: int, is_clear: bool) -> Tuple[proto.SingleReward, int]:
         """Record one member's clear and rewards; returns (SingleReward, extra box cost)."""
         dungeon = member.dungeon
         dungeon.dungeon_cleared = bool(is_clear)
@@ -227,7 +234,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
                               extra_box_count=extra_boxes, rank=rank)
         return reward, extra_cost
 
-    async def _count_daily_clear(self, member, char, map_code) -> None:
+    async def _count_daily_clear(self, member: 'GameSession', char: StoredCharacter, map_code: str) -> None:
         """Clear-limited dungeons (rule clear_limit > 0) count today's clears and push
         the whole map with 2443 (handler 0x0079D0A0 -> 0x00964A00, the map 2007 fills at
         +0x3DD). Daily reset: progression.refresh_dungeon_entry_limits."""
@@ -241,7 +248,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         notice = proto.DailyDunClearCountUpdateNot(clear_counts={jhash(k): int(v) for k, v in counts.items()})
         await self.send_to([member], notice, f'daily dun clear count ({map_code}={counts[map_code]})')
 
-    async def _drop_loot(self, source_id, monster, char) -> None:
+    async def _drop_loot(self, source_id: int, monster: Monster, char: StoredCharacter) -> None:
         """Roll itemlooting.lua drops for a kill and announce them with 5064.
 
         source_id is the 5063 instance id: 0x0078A870 looks the monster up by
@@ -284,6 +291,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             await self.reply(proto.ChoiceRewardPartyRankAck(result=result), correlation, note=note)
             return
         assert char is not None  # _reward_card_refusal refuses a missing character
+        assert self.reward_card is not None
 
         char_id, map_code, extra_boxes, extra_box_cost = self.reward_card
         cost = extra_box_cost if 2 <= idx < 2 + extra_boxes else 0
@@ -318,7 +326,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         await self.reply(ack, correlation, note=note + ' -> mail')
         await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
 
-    def _reward_card_refusal(self, char, idx):
+    def _reward_card_refusal(self, char: Optional[StoredCharacter], idx: int) -> Optional[Tuple[int, str]]:
         """(result, note) when card `idx` cannot be claimed now, else None.
 
         card_index: 0 = basic free chest, 1 = VIP/PC-bang chest,
@@ -338,7 +346,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             return results.NOT_ENOUGH_AR, f'extra reward card {idx} refused (need {cost} AR, have {gold_of(char)})'
         return None
 
-    def _mail_reward(self, char_id, char, code, count) -> None:
+    def _mail_reward(self, char_id: int, char: StoredCharacter, code: str, count: int) -> None:
         """Send a chest reward that does not fit in the bags to the character's mailbox."""
         self.store().send_mail(
             sender_char_id=0, sender_name='System', recipient_char_id=char_id, title='Dungeon Reward',
@@ -367,7 +375,8 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             return
         await self._pickup_item_drop(req.drop_uid, code, drops, run, is_random, char)
 
-    async def _pickup_gold_drop(self, drop_uid, code, money, holder, drops, run, is_random, char) -> None:
+    async def _pickup_gold_drop(self, drop_uid: int, code: str, money: Tuple[float, float],
+                                holder: Union['DungeonRoom', DungeonServiceBase], drops: Dict[int, str], run: List[DungeonRunMember], is_random: bool, char: StoredCharacter) -> None:
         # AR drop: 5114 eERC_GET_DROP_AR_NOT (0x00792700) removes the drop
         # (0x0086AFF0) and plays the picker's pickup before it checks the
         # result; only result 0 adds the amount to the *local* player +0x70.
@@ -391,12 +400,16 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         seen = proto.GetDropArNot(result=1, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
         await self.send_to(others, event(5114, seen), 'AR picked by %s' % char.get('name'))
 
-    async def _pickup_item_drop(self, drop_uid, code, drops, run, is_random, char) -> None:
+    async def _pickup_item_drop(self, drop_uid: int, code: str, drops: Dict[int, str],
+                                run: List[DungeonRunMember], is_random: bool, char: StoredCharacter) -> None:
         reward = [(code, 1)]
         if is_random:
             # A player can accept the drop in a free cell or an existing stack.
-            eligible = [(m, c) for m, c in run
-                        if free_bag_slots(c) is None or slots_needed(reward, c) <= free_bag_slots(c)]
+            eligible = []
+            for member, record in run:
+                free_slots = free_bag_slots(record)
+                if free_slots is None or slots_needed(reward, record) <= free_slots:
+                    eligible.append((member, record))
             if not eligible:
                 await self.send_msg(
                     proto.PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),

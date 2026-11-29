@@ -1,5 +1,5 @@
 """Item use: consumables, cash boxes, dyes, Life Water, seals, decomposition and point/skill items."""
-from typing import Any, Dict, Optional, TYPE_CHECKING, Tuple, cast
+from typing import TYPE_CHECKING, Any, cast, Dict, Iterable, List, Optional, Tuple
 import random
 import struct
 import time
@@ -47,7 +47,7 @@ def _signed_i32(value: int) -> int:
     return value - 0x100000000 if value >= 0x80000000 else value
 
 
-def _dye_block(dye) -> list:
+def _dye_block(dye: proto.DyeInfo) -> List[int]:
     """2210 DyeInfo (part, effect, colour) -> stored DyeBlock order [part, colour, effect]."""
     return [dye.part, dye.color & 0xFFFFFFFF, dye.effect & 0xFFFFFFFF]
 
@@ -99,7 +99,9 @@ class ConsumableHandlersMixin(BaseDomainService):
         await self.session.pets.apply_pet_or_mount_item(char, item_str_code)
         await self.session.life.use_fishing_proficiency_item(char, item_str_code, use_count)
 
-    def _store_booster_cards(self, account_book: dict, contents: list):
+    def _store_booster_cards(
+        self, account_book: dict, contents: Iterable[Tuple[str, int]]
+    ) -> Tuple[proto.MonsterCardChangeListNot, List[str]]:
         cards = account_book.setdefault('monster_cards', [])
         album = account_book.setdefault('monster_card_album', [])
         next_uid = max((int(c.get('uid', 0)) for c in cards), default=0) + 1
@@ -191,7 +193,8 @@ class ConsumableHandlersMixin(BaseDomainService):
         available = used_item.get('count', 1)
         use_count = min(available, req.use_count)
         refusal = self._use_refusal(char, code, use_count)
-        contents, box_kind, card_book = [], '', None
+        contents: List[Tuple[str, int]] = []
+        box_kind, card_book = '', None
         if refusal is None:
             contents, box_kind = self._cash_box_contents(code, use_count, char)
             card_book = self.store().account_data(self.account) if box_kind == 'monster_card' else None
@@ -234,7 +237,7 @@ class ConsumableHandlersMixin(BaseDomainService):
         update = take_from_stack(items, dye_item)
         dye_info = client_dict.dye_items().get(dye_item.get('code', ''), {})
         removal = dye_info.get('pattern') == client_dict.DYE_REMOVAL_PATTERN
-        slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
+        slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind', ''))
         items_update = [update]
         if slot and req.target_uid == -1 and char is not None:
             cast(Dict[str, Any], char)[slot] = None if removal else _dye_block(req.dye)
@@ -262,7 +265,7 @@ class ConsumableHandlersMixin(BaseDomainService):
                          note='use dyeing item ack (%s target=%d color=%08x)' % (
                              dye_item.get('code'), req.target_uid, req.dye.color))
 
-    def _cash_box_contents(self, code, use_count=1, char=None):
+    def _cash_box_contents(self, code: str, use_count: int = 1, char: Optional['StoredCharacter'] = None) -> Tuple[List[Tuple[str, int]], str]:
         info = client_dict.cash_items().get(code)
         if not info or not info['adj']:
             return [], ''

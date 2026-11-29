@@ -1,5 +1,5 @@
 """NPC store catalog tables (npcs.tsv, stores.tsv)."""
-from typing import Any, Dict
+from typing import Dict, List, Optional, Tuple
 from functools import lru_cache
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.loader import (
@@ -8,7 +8,7 @@ from darkblood.games.game_data.loader import (
 
 
 @lru_cache(maxsize=None)
-def npc_stores():
+def npc_stores() -> Dict[int, Tuple[str, List[str]]]:
     """jhash(npc id) -> (npc id, [store ids])."""
     override = _env_override('npc.lua')
     tsv = bundled_asset('npcs.tsv', override)
@@ -26,12 +26,12 @@ def npc_stores():
 
 
 @lru_cache(maxsize=None)
-def store_items():
+def store_items() -> Dict[str, List[Tuple[str, int]]]:
     """store id -> [(item id, count)] (count -1 = unlimited)."""
     override = _env_override('storelist.lua')
     tsv = bundled_asset('stores.tsv', override)
     if tsv:
-        out: Dict[Any, Any] = {}
+        out: Dict[str, List[Tuple[str, int]]] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
@@ -41,7 +41,7 @@ def store_items():
     return {store: [(item, int(n)) for item, n in items] for store, items in _entries(path, ITEM_RE)}
 
 
-def items_for_npc(npc_hash):
+def items_for_npc(npc_hash: int) -> Tuple[Optional[str], List[Tuple[str, int]]]:
     """Items of every store an NPC opens, in dict order, without duplicates."""
     npc = npc_stores().get(npc_hash)
     if not npc:

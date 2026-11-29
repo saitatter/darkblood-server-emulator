@@ -1,4 +1,5 @@
 """Friends, block list, character/item inspection, achievements and system notices."""
+from typing import Optional
 import struct
 
 from darkblood.games.network import results
@@ -12,6 +13,7 @@ from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import EQUIPPED, Item
 from darkblood.games.handlers.skills import learned_skill_map
 from darkblood.games.handlers.social.service_base import SocialServiceBase
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class FriendsHandlers(SocialServiceBase):
@@ -21,15 +23,15 @@ class FriendsHandlers(SocialServiceBase):
         # u32 result (0), tag 0x17 map (0x76AE20). Empty map is b'\x17\x00'.
         char = self.current_char()
         friends = [self._friend_entry(uid) for uid in (char or {}).get('friends', [])]
-        friends = [f for f in friends if f]
-        ack = proto.FriendListAck(friends={f.uid: f for f in friends})
-        await self.reply(ack, correlation, note='friend list ack (%d)' % len(friends))
+        roster = {entry.uid: entry for entry in friends if entry is not None}
+        ack = proto.FriendListAck(friends=roster)
+        await self.reply(ack, correlation, note='friend list ack (%d)' % len(roster))
         # Live, 2131 follows 2006 by ~2 s, right before the relay JoinGroup:
         # the earliest point where a town peer sent by 5027 is displayed.
         await GameWorldManager.get().player_ready(self.session)
 
 
-    def _friend_entry(self, uid):
+    def _friend_entry(self, uid: int) -> Optional[proto.FriendEntry]:
         """FriendEntry for a character of any account, or None."""
         world = GameWorldManager.get()
         owner = self.current_char() or {}
@@ -131,7 +133,9 @@ class FriendsHandlers(SocialServiceBase):
         if target['id'] not in friends:
             friends.append(target['id'])
             self.save_char()
-        ack = proto.FriendListAddAck(result=0, friend=self._friend_entry(target['id']))
+        entry = self._friend_entry(target['id'])
+        assert entry is not None  # the target was just found by name
+        ack = proto.FriendListAddAck(result=0, friend=entry)
         await self.reply(ack, correlation, note=f'friend add ack ({req.char_name})')
 
 
@@ -224,7 +228,7 @@ class FriendsHandlers(SocialServiceBase):
             self.save_char()
         await self.reply(proto.AchieveUpdateAck(), correlation,
                          note='achieve update ack')
-        if completed:
+        if char is not None and completed:
             entries = [proto.AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
             await self.send_msg(proto.AchieveCompleteNot(entries, [proto.AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
 
@@ -245,7 +249,7 @@ class FriendsHandlers(SocialServiceBase):
             self.save_char()
         await self.reply(proto.AchieveDivUpdateAck(), correlation,
                          note='achieve div update ack')
-        if completed:
+        if char is not None and completed:
             entries = [proto.AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
             await self.send_msg(proto.AchieveCompleteNot(entries, [proto.AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
 
@@ -278,7 +282,7 @@ class FriendsHandlers(SocialServiceBase):
         await self.reply(ack, correlation, note='second pass auth ack')
 
 
-    def _build_char_info_ack(self, target, is_other=True):
+    def _build_char_info_ack(self, target: Optional[StoredCharacter], is_other: bool = True) -> proto.RequestCharInfoAck:
         if target is None:
             return proto.RequestCharInfoAck(result=results.ROUTER_NO_CHAR)
         equipped = [Item(owner=target['id'], **item) for item in target.get('items', [])
@@ -291,14 +295,14 @@ class FriendsHandlers(SocialServiceBase):
         ).values())
         guild_skills = [
             proto.GuildSkillEntry(
-                skill_id=int(gs.get('skill_id', 0xFFFF)),
-                skill_level=int(gs.get('skill_level', 0)),
+                skill_id=int(skill_id) & 0xFFFF,
+                skill_level=int(gs.get('level', 1)),
                 is_used=bool(gs.get('is_used', False)),
                 remain_time=int(gs.get('remain_time', 0)),
                 cool_time=int(gs.get('cool_time', 0)),
                 param=int(gs.get('param', 0)),
             )
-            for gs in target.get('guild_skills', [])
+            for skill_id, gs in target.get('guild_skills', {}).items()
         ]
         league_arena = league_arena_info(target)
         ladder = league_ladder(char for _, char in self.store().all_characters())

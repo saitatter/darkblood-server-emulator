@@ -1,4 +1,5 @@
 """Pet feeding: normal and cash food, the equipped auto-feed food, and pet/mount item use."""
+from typing import Any, Callable, Dict, Optional
 import time
 
 from darkblood.games.network import results
@@ -9,18 +10,20 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.handlers.pets.pets import auto_feed_item, auto_feed_pet, pet_max_energy, take_one_feed
+from darkblood.player_management.character_record import StoredCharacter
+from darkblood.core.serialization.wire import WireMessage
 
 
 class PetFeedingHandlersMixin(PetServiceBase):
     @staticmethod
-    def _pet_for_feeding(char):
+    def _pet_for_feeding(char: StoredCharacter) -> Optional[Dict[str, Any]]:
         pets = char['pets']
         summoned = find_by_uid(pets, char.get('summoned_pet'))
         if summoned is not None:
             return summoned
         return next((p for p in pets if p.get('slot', -1) == -1), None)
 
-    async def _feed_pet(self, correlation, item_uid, special, ack_cls) -> None:
+    async def _feed_pet(self, correlation: int, item_uid: int, special: bool, ack_cls: Callable[..., WireMessage]) -> None:
         """Eat one pet feed: add its AdjValue energy up to Max and consume the item.
 
         Normal feed (Type 41, 2480) clears bCashFood and special feed (Type 42,
@@ -38,7 +41,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
         if pet is None:
             await self.reply(ack_cls(result=results.INVALID_STATE), correlation, note=f'pet eat {kind} refused (no pet)')
             return
-        if feed is None or feed['kind'] != kind:
+        if food is None or feed is None or feed['kind'] != kind:
             await self.reply(ack_cls(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'pet eat {kind} refused (item uid={item_uid} is not a {kind} feed)')
             return
@@ -112,7 +115,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
             self.save_char()
         await self.reply(proto.PetCashFoodUnequipAck(result=0), correlation, note='pet cash food unequip ack')
 
-    async def apply_pet_or_mount_item(self, char, code) -> None:
+    async def apply_pet_or_mount_item(self, char: StoredCharacter, code: str) -> None:
         """When an inventory item for a pet or mount (Type=38 / ridecall*) is consumed."""
         if not char or not code:
             return

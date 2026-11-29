@@ -1,5 +1,5 @@
 """Cash item table, cash packages and random boxes (item_cash.lua, item groups)."""
-from typing import Any, Dict
+from typing import Dict, List, Tuple, TypedDict, cast
 import json
 import re
 from functools import lru_cache
@@ -17,13 +17,26 @@ from darkblood.games.game_data.loader import (
 ENTRY_ITEM_RE = re.compile(r'"([^"]+)",\s*(-?\d+),\s*(-?\d+)')
 
 
+class CashItem(TypedDict):
+    type: int
+    adj: str
+
+
+class RandomBoxCriteria(TypedDict):
+    base_class: int
+    item_type: int
+    lv_min: int
+    lv_max: int
+    grades: List[Tuple[float, int]]
+
+
 @lru_cache(maxsize=None)
-def cash_items():
+def cash_items() -> Dict[str, CashItem]:
     """{ItemID: {'type': int, 'adj': str}} for item_cash.lua DictItem:LoadItem entries."""
     override = _env_override('item_cash.lua')
     tsv = bundled_asset('cash_items.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[str, CashItem] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out[parts[0]] = {'type': int(parts[1]), 'adj': parts[2]}
@@ -59,12 +72,12 @@ def cash_items():
 
 
 @lru_cache(maxsize=None)
-def cash_packages():
+def cash_packages() -> Dict[str, List[Tuple[str, int]]]:
     """{GroupID: [(ItemID, count)]} from DictItem:LoadPackage (PACKAGEnnn)."""
     override = _env_override('item_cash.lua')
     tsv = bundled_asset('cash_packages.tsv', override)
     if tsv:
-        out: Dict[Any, Any] = {}
+        out: Dict[str, List[Tuple[str, int]]] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
@@ -92,7 +105,7 @@ def cash_packages():
 
 
 @lru_cache(maxsize=None)
-def random_boxes():
+def random_boxes() -> Tuple[Dict[str, List[Tuple[float, List[str]]]], Dict[str, List[Tuple[str, int]]]]:
     """(states, groups) from DictRandomBox: states = {RandomID: [(prob, [GroupID])]},
     groups = {GroupID: [(ItemID, count)]}."""
     override = _env_override('item_cash.lua')
@@ -151,7 +164,7 @@ def random_boxes():
 
 
 @lru_cache(maxsize=None)
-def random_box_criteria():
+def random_box_criteria() -> Dict[str, RandomBoxCriteria]:
     """{RandomID: {'base_class', 'item_type', 'lv_min', 'lv_max', 'grades': [(prob, grade)]}}.
 
     LoadRandomBoxState entries with BaseClass/ItemType have empty *_ItemGroup
@@ -164,9 +177,9 @@ def random_box_criteria():
     if json_path:
         data = json.loads(json_path.read_text(encoding='utf-8'))
         if 'criteria' in data:
-            return {rid: dict(c, grades=[(float(p), int(g)) for p, g in c['grades']])
+            return {rid: cast(RandomBoxCriteria, dict(c, grades=[(float(p), int(g)) for p, g in c['grades']]))
                     for rid, c in data['criteria'].items()}
-    out: Dict[Any, Any] = {}
+    out: Dict[str, RandomBoxCriteria] = {}
     path = data_root() / 'item_randombox.lua'
     if not path.exists():
         return out

@@ -87,8 +87,8 @@ tools/                           gamectl, MCP server, headless client, asset exp
   (`messages/*.pyi`) are generated with the modules. `ruff` and `mypy` run in the
   suite when `requirements-dev.txt` is installed. `GameTransport` in
   `games/delivery.py` describes the network calls and host state the game layer
-  uses. The TCP session supplies that interface. Mypy checks all function bodies
-  and enforces annotated signatures for the modules listed in `pyproject.toml`.
+  uses. The TCP session supplies that interface. Mypy checks function bodies
+  and enforces annotated signatures across `src/darkblood` through `pyproject.toml`.
 - Domain rules that are not wire handling (progression, achievements, loot)
   live in plain modules under `games/` so handlers stay thin.
 - Extracted client data (`../darkblood-client-data`) stays private. The

@@ -1,4 +1,5 @@
 """Character level stats, level-up AP, skill learning costs and achievements."""
+from typing import Dict, List, Tuple, TypedDict
 import re
 from functools import lru_cache
 from darkblood.games.game_data.loader import (
@@ -18,17 +19,23 @@ CLASS_SECTION_MAP = {
 }
 
 
+class LevelStats(TypedDict):
+    upexp: int
+    hp: int
+    mp: int
+
+
 @lru_cache(maxsize=None)
-def char_level_stats():
+def char_level_stats() -> Dict[Tuple[int, int], LevelStats]:
     """Returns mapping (char_class, level) -> {'upexp', 'hp', 'mp'}."""
     override = _env_override('charstat.lua')
     tsv = bundled_asset('char_stats.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[Tuple[int, int], LevelStats] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 5:
-                cls_id, lv, hp, mp, upexp = parts[:5]
-                out[(int(cls_id), int(lv))] = {
+                class_column, lv, hp, mp, upexp = parts[:5]
+                out[(int(class_column), int(lv))] = {
                     'hp': int(float(hp)),
                     'mp': int(float(mp)),
                     'upexp': int(float(upexp)),
@@ -62,7 +69,7 @@ def char_level_stats():
     return out
 
 
-def char_level_stat(char_class: int, level: int) -> dict:
+def char_level_stat(char_class: int, level: int) -> LevelStats:
     """Returns stat dictionary for (char_class, level) with fallback formula."""
     stats = char_level_stats()
     res = stats.get((char_class, level)) or stats.get((char_class & 0x0F, level))
@@ -76,7 +83,7 @@ def char_level_stat(char_class: int, level: int) -> dict:
 
 
 @lru_cache(maxsize=1)
-def level_up_ap():
+def level_up_ap() -> Dict[int, int]:
     """AP awarded at each level in the client's DictChar:LoadLevelUp table."""
     override = _env_override('levelup.lua')
     tsv = bundled_asset('levelup_ap.tsv', override)
@@ -96,7 +103,7 @@ def level_up_ap():
 
 
 @lru_cache(maxsize=None)
-def skill_costs():
+def skill_costs() -> Dict[Tuple[int, int], Tuple[int, int]]:
     """{(skill index, level): (DemandPoint SP, DemandAr)} from skill and making tables."""
     override = _env_override('skill.lua')
     tsv = bundled_asset('skills.tsv', override)
@@ -129,7 +136,7 @@ def skill_costs():
     return out
 
 
-def skill_learn_cost(skill_index: int, current: int, target: int):
+def skill_learn_cost(skill_index: int, current: int, target: int) -> Tuple[int, int]:
     """(SP, AR) to raise a skill from level current to target."""
     costs = skill_costs()
     sp = ar = 0
@@ -140,7 +147,7 @@ def skill_learn_cost(skill_index: int, current: int, target: int):
 
 
 @lru_cache(maxsize=None)
-def achievement_table():
+def achievement_table() -> List[Tuple[str, int, int, int, int]]:
     """Every DictAchieve:LoadAchieveInfo entry: [(achieve_id, type, division, goal, accumulate)].
 
     goal is 0 for entries without GoalAmount (group types 2/3 use
@@ -168,7 +175,7 @@ def achievement_table():
     return out
 
 
-def achievements():
+def achievements() -> List[Tuple[str, int, int, int]]:
     """Counter achievements: [(achieve_id, division, goal, accumulate)] for Type 0 with a goal.
 
     A Type 0 achievement completes when its AchieveDivision counter reaches

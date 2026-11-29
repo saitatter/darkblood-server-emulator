@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import Any, ClassVar, Dict, Union
 
 from darkblood.core.serialization.jser import to_i32
 from darkblood.core.serialization.wire import *  # noqa: F403
@@ -36,7 +36,7 @@ class ActiveQuest(WireMessage):
         return self.encode()
 
     @classmethod
-    def from_store(cls, quest_id, record) -> 'ActiveQuest':
+    def from_store(cls, quest_id: Union[int, str], record: Union[int, str, Dict[str, Any]]) -> ActiveQuest:
         if isinstance(record, dict):
             return cls(int(quest_id), int(record.get('uid', 1)), bool(record.get('tracked', True)),
                        list(record.get('counters', [])))

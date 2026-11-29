@@ -5,7 +5,7 @@ import unittest
 from tests.common import ServerTestCase, chat_request, create_request, lobby_flow, create_and_select
 from darkblood.games.network.messages import (
     CharNickChangeReq, FriendListAddReq, FriendListUpdateReq, RequestCharInfoReq, RequestItemInfoReq, UseSpeakerItemReq,
-    GuildCreateProposalReq, GuildNameChangeReq, GuildNoticeModifyReq, GuildPersonGradeModifyReq,
+    GuildCreateProposalReq, GuildNameChangeReq, GuildNoticeModifyReq, GuildPersonGradeModifyReq, GuildSkillEntry,
     PostDeleteReq, PostGetAppendItemReq, PostListReq, PostReadReq, PostReturnReq, PostSendReq,
 )
 
@@ -292,7 +292,7 @@ class SocialFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
-    def test_char_info_shows_worn_items(self):
+    def test_char_info_shows_worn_items_and_saved_guild_skills(self):
         from darkblood.games.entities.items import EQUIPPED, Item
         from darkblood.games.session import GameSession
 
@@ -303,12 +303,14 @@ class SocialFlowTest(ServerTestCase):
             armor = dict(code='Abodk0002', uid=740, container=EQUIPPED, slot=0, upgrade=2)
             carried = dict(code='Abodk0002', uid=741, container=3, slot=0)
             char['items'] = [armor, carried]
+            char['guild_skills'] = {'50': {'level': 2, 'is_used': True}}
 
             client.send_event(6011, RequestCharInfoReq(is_other=True, char_uid=char_id).encode())
             _, response = await client.expect_event(6012)
             self.assertEqual(struct.unpack_from('<i', response)[0], 0)
             self.assertIn(Item(owner=char_id, **armor).encode(), response)
             self.assertNotIn(Item(owner=char_id, **carried).encode(), response)
+            self.assertIn(GuildSkillEntry(skill_id=50, skill_level=2, is_used=True).encode(), response)
 
         self.run_async(self.with_server(scenario))
 

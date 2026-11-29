@@ -7,13 +7,14 @@ from darkblood.games.network import messages as proto
 
 
 class QuestJournalHandlers(QuestServiceBase):
-    def _drop_active_quest(self, quest_id: int) -> tuple[proto.QuestSpecialInfo, list]:
+    def _drop_active_quest(self, quest_id: int) -> tuple[proto.QuestSpecialInfo, list[tuple[int, int]]]:
         """Remove `quest_id` from the active quests, undo its promotion-trial skills and save.
 
         Returns the special info and quickslots cleared when trial skills were removed.
         """
         char = self.current_char()
-        info, cleared = proto.QuestSpecialInfo(), []
+        info = proto.QuestSpecialInfo()
+        cleared: list[tuple[int, int]] = []
         if char and str(quest_id) in char['quests_active']:
             del char['quests_active'][str(quest_id)]
             info, cleared = self._clear_temp_skills_for_quest(char, quest_id)

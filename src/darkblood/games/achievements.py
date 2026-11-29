@@ -5,14 +5,16 @@ character keeps the summed total and the best single report per division;
 an achievement completes when the relevant value reaches its GoalAmount
 (summed when Accumulate is 1, best single report otherwise).
 """
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 import time
 
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.client_dict import achievement_table, achievements
 from darkblood.games.network import messages as proto
+from darkblood.player_management.character_record import StoredCharacter
 
 
-def apply_division_report(char, amounts, now=None):
+def apply_division_report(char: StoredCharacter, amounts: Mapping[int, int], now: Optional[float] = None) -> List[str]:
     """Merge a 2446 report into the character; return newly completed ids."""
     totals = char.setdefault('achieve_divisions', {})
     best = char.setdefault('achieve_best', {})
@@ -33,7 +35,7 @@ def apply_division_report(char, amounts, now=None):
     return completed
 
 
-def apply_client_completions(char, hashes, now=None):
+def apply_client_completions(char: StoredCharacter, hashes: Iterable[int], now: Optional[float] = None) -> List[str]:
     """Record achievements the client reports as completed (2444).
 
     Only ids from the achievement table are accepted; returns the new ones.
@@ -50,17 +52,17 @@ def apply_client_completions(char, hashes, now=None):
     return completed
 
 
-def division_totals(char):
-    return {int(k): v for k, v in char['achieve_divisions'].items()}
+def division_totals(char: StoredCharacter) -> Dict[int, int]:
+    return {int(k): v for k, v in char.get('achieve_divisions', {}).items()}
 
 
-def completed_entries(char, ids=None):
+def completed_entries(char: StoredCharacter, ids: Optional[Iterable[str]] = None) -> List[Tuple[int, int]]:
     """(hash, completed_at) for the character's completed achievements."""
-    done = char['achievements']
+    done = char.get('achievements', {})
     return [(jhash(achieve_id), done[achieve_id]) for achieve_id in (ids if ids is not None else done)]
 
 
-def total_info(char):
+def total_info(char: StoredCharacter) -> Tuple[Dict[int, int], Dict[int, proto.AchieveEntry]]:
     """(divisions, completed) of jAchieveTotalInfo, shared by 2007 and 2328 (reader 0x00A3E760)."""
     entries = [proto.AchieveEntry(h, t) for h, t in completed_entries(char)]
     return division_totals(char), {e.achieve_hash: e for e in entries}

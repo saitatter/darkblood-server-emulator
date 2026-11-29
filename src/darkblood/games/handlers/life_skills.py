@@ -1,13 +1,17 @@
 """Town GTargets and life skills: target list (5124/5125/5126), gathering and crafting (2177/2496) and fishing (2523-2529)."""
 import asyncio
-from typing import Any, Optional
+from random import Random
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple, TYPE_CHECKING
 
 from darkblood.core import options
 from darkblood.core.hashing import jhash
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, UPDATE_OWNER, Item
 from darkblood.games.game_data.life_skills import (
     FISHING_PROFICIENCY,
+    FishingKairo,
+    MakingRecipe,
     bait_time_reduction,
     fishing_proficiency_gain,
     fish_group,
@@ -19,7 +23,7 @@ from darkblood.games.game_data.life_skills import (
 )
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.handlers.skills import PROFICIENCY_TO_LIFE_SKILL, proficiency_values_for_char
-from darkblood.games.life_targets import square_of_layer
+from darkblood.games.life_targets import LifeTargetState, square_of_layer
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.world import GameWorldManager
@@ -32,6 +36,10 @@ from darkblood.player_management.characters import (
     slots_needed,
     take_bag_items,
 )
+from darkblood.player_management.character_record import StoredCharacter
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 GATHERING_COLLECTED = 5      # JERI_GATHERING_00 "This item has been collected by another player."
 FISHING_NEED_BAIT = 417      # JERI_FISHING_04 "You need more bait."
@@ -44,20 +52,20 @@ FISHING_TIME_SCALE = 1.0
 class LifeSkillHandlers(BaseDomainService):
     """Town GTargets (fishing holes, gathering nodes, crafting stations) and their life skills."""
 
-    def __init__(self, session) -> None:
+    def __init__(self, session: 'GameSession') -> None:
         super().__init__(session)
         self._fishing_task: Optional[asyncio.Task[None]] = None
 
     @property
-    def targets(self):
+    def targets(self) -> LifeTargetState:
         """Server-wide GTarget state (LifeTargetState) owned by the BootstrapServer."""
         return self.transport.server.life_targets
 
     @property
-    def rng(self):
+    def rng(self) -> Random:
         return self.targets.rng
 
-    def _square(self):
+    def _square(self) -> Optional[str]:
         return square_of_layer(self.session.square._town_layer())
 
     # ------------------------------------------------------------------ targets
@@ -80,7 +88,7 @@ class LifeSkillHandlers(BaseDomainService):
         # Guild membership (2157 jGuild sets player +0x210) and roster (2158).
         await self.session.social.send_guild_state()
 
-    async def broadcast_targets(self, square, states) -> None:
+    async def broadcast_targets(self, square: str, states: List[proto.TargetState]) -> None:
         """5126 eERC_CHANGE_GTARGET_NOT to every player in the town `square`."""
         if not states:
             return
@@ -89,17 +97,17 @@ class LifeSkillHandlers(BaseDomainService):
         await self.send_to(sessions, proto.ChangeGTargetNot(result=0, targets=states),
                            note=f'change gtarget not ({square}: {len(states)})')
 
-    async def tick_regeneration(self, now=None) -> None:
+    async def tick_regeneration(self, now: Optional[float] = None) -> None:
         """Return depleted gathering nodes whose regeneration is due and announce them."""
         for square, states in self.targets.regenerate(now).items():
             await self.broadcast_targets(square, states)
 
     # ---------------------------------------------------------------- gathering
 
-    def _skill_level(self, char, skill_index):
+    def _skill_level(self, char: StoredCharacter, skill_index: int) -> int:
         return int((char['skills'] or {}).get(str(skill_index), 0))
 
-    def _raise_proficiency(self, char, proficiency_type, amount):
+    def _raise_proficiency(self, char: StoredCharacter, proficiency_type: int, amount: float) -> Tuple[bool, float]:
         """Add proficiency, capped by the skill's MaxProficiency; returns (changed, new value).
 
         `amount` is scaled by the launcher's life_proficiency_rate option (1 = table value).
@@ -115,7 +123,7 @@ class LifeSkillHandlers(BaseDomainService):
         char['proficiencies'] = values
         return True, new
 
-    async def handle_gathering(self, correlation, req) -> None:
+    async def handle_gathering(self, correlation: int, req: proto.ActKairoReq) -> None:
         """Opcode 2177 for a gathering Kairo (ge000NN) -> 2178 ActKairoAck.
 
         Sent by the gathering mini game on success (0x007EAE90 -> 0x007AEE00): the
@@ -130,7 +138,7 @@ class LifeSkillHandlers(BaseDomainService):
         square = self._square()
         target = self.targets.target(square, req.param) if square and req.param not in (-1, None) else None
         node = target if target is not None and target['id'] == kairo['target'] else None
-        if node is not None and not self.targets.is_active(square, req.param):
+        if square is not None and node is not None and not self.targets.is_active(square, req.param):
             await self.reply(proto.ActKairoAck(result=GATHERING_COLLECTED, remain_gold=gold_of(char)), correlation,
                              note=f'gathering refused ({req.kairo_id}: node {req.param} already collected)')
             return
@@ -149,7 +157,7 @@ class LifeSkillHandlers(BaseDomainService):
             return
         stored = add_reward_items(char, rolled)
         changed, proficiency = self._raise_proficiency(char, kairo['proficiency_type'], kairo['proficiency_up'])
-        depleted = self.targets.deplete(square, req.param) if node is not None else None
+        depleted = self.targets.deplete(square, req.param) if square is not None and node is not None else None
         self.save_char()
         result = proto.KairoResult(
             kairo_id=req.kairo_id,
@@ -162,12 +170,12 @@ class LifeSkillHandlers(BaseDomainService):
         await self.reply(proto.ActKairoAck(result=0, kairo=result, remain_gold=gold_of(char)), correlation,
                          note=f'gathering ack ({req.kairo_id} node={req.param} items={rolled} '
                               f'jackpot={jackpot} proficiency={proficiency:.2f})')
-        if depleted is not None:
+        if square is not None and depleted is not None:
             await self.broadcast_targets(square, [depleted])
 
     # ----------------------------------------------------------------- crafting
 
-    def _pick(self, entries):
+    def _pick(self, entries: Iterable[Tuple[str, int, float]]) -> Optional[Tuple[str, int]]:
         """One (code, count) from [(code, count, weight)] by weight (ItemIN/FailIN sum to 1), or None."""
         entries = [(code, count, prob) for code, count, prob in entries if prob > 0]
         total = sum(prob for _, _, prob in entries)
@@ -180,7 +188,7 @@ class LifeSkillHandlers(BaseDomainService):
                 return code, count
         return entries[-1][0], entries[-1][1]
 
-    def making_refusal(self, char, recipe):
+    def making_refusal(self, char: Optional[StoredCharacter], recipe: MakingRecipe) -> Optional[Tuple[int, str]]:
         """Result code and note when `recipe` cannot be crafted now, else None."""
         if char is None:
             return results.NO_EXIST_CHAR, 'no char'
@@ -195,7 +203,7 @@ class LifeSkillHandlers(BaseDomainService):
             return results.INVALID_STATE, f'missing materials {missing}'
         return None
 
-    async def handle_making(self, correlation, kairo_id, ack_cls) -> None:
+    async def handle_making(self, correlation: int, kairo_id: str, ack_cls: Callable[..., WireMessage]) -> None:
         """Craft one DictKairo:LoadMaking recipe: 2177 -> 2178 (station) or 2496 -> 2497 (NPC).
 
         Client (static, 0x0080BC30 / 0x005C60C0, Kairo kind 1): KairoResult +0x1C set =
@@ -221,8 +229,8 @@ class LifeSkillHandlers(BaseDomainService):
         assert char is not None  # making_refusal refuses a missing character
         inventory: Any = dict(char, items=[dict(item) for item in char['items']])
         updates = []
-        for code, count in recipe['req_items']:
-            updates.extend(take_bag_items(inventory, code, count))
+        for item_code, count in recipe['req_items']:
+            updates.extend(take_bag_items(inventory, item_code, count))
         if len(free_cells(inventory)) < slots_needed(produced, inventory):
             await self.reply(ack_cls(result=results.INVEN_FULL, remain_gold=gold_of(char)), correlation,
                              note=f'making refused ({kairo_id}: bags full)')
@@ -252,7 +260,7 @@ class LifeSkillHandlers(BaseDomainService):
 
     # ------------------------------------------------------------------ fishing
 
-    def _find_item(self, char, item_id):
+    def _find_item(self, char: StoredCharacter, item_id: int) -> Optional[Dict[str, Any]]:
         """The inventory item whose ItemID hash is `item_id`, or None."""
         wanted = int(item_id) & 0xFFFFFFFF
         return next((i for i in char['items']
@@ -305,20 +313,20 @@ class LifeSkillHandlers(BaseDomainService):
         self._fishing_task = asyncio.get_running_loop().create_task(
             self._fish(kairo, req.bait_item_id, self.char_id))
 
-    def _bait(self, char, bait_item_id):
+    def _bait(self, char: StoredCharacter, bait_item_id: int) -> Optional[Dict[str, Any]]:
         """The inventory bait (fishing.lua Type 45) with ItemID hash `bait_item_id`, or None."""
         item = self._find_item(char, bait_item_id)
-        return item if item is not None and bait_time_reduction(item.get('code')) is not None else None
+        return item if item is not None and bait_time_reduction(item.get('code', '')) is not None else None
 
-    def cast_seconds(self, kairo, bait):
+    def cast_seconds(self, kairo: FishingKairo, bait: Mapping[str, Any]) -> float:
         """MaxTime of the hole minus the bait's casting time reduction (at least 1 s)."""
-        return max(1.0, kairo['max_time'] - (bait_time_reduction(bait.get('code')) or 0)) * FISHING_TIME_SCALE
+        return max(1.0, kairo['max_time'] - (bait_time_reduction(bait.get('code', '')) or 0)) * FISHING_TIME_SCALE
 
     def stop_fishing(self) -> None:
         """End the cast loop (2525, disconnect)."""
         self._cancel_fishing()
 
-    async def _fish(self, kairo, bait_item_id, char_id) -> None:
+    async def _fish(self, kairo: FishingKairo, bait_item_id: int, char_id: int) -> None:
         """Cast until the bait runs out or the player stops (2525), leaves or changes character."""
         while True:
             char = self.current_char() if self.char_id == char_id else None
@@ -332,7 +340,7 @@ class LifeSkillHandlers(BaseDomainService):
             if self.char_id != char_id or not await self._finish_cast(kairo, bait_item_id):
                 return
 
-    async def _finish_cast(self, kairo, bait_item_id):
+    async def _finish_cast(self, kairo: FishingKairo, bait_item_id: int) -> bool:
         """One cast: use a bait, roll the catch, send 2527 (and 2529). False ends the loop."""
         char = self.current_char()
         bait = self._bait(char, bait_item_id) if char is not None else None
@@ -366,14 +374,14 @@ class LifeSkillHandlers(BaseDomainService):
                            note=f'fishing result ({kairo["target"]}: {caught})')
         return True
 
-    def fishing_proficiency_item_at_cap(self, char, code):
+    def fishing_proficiency_item_at_cap(self, char: StoredCharacter, code: str) -> bool:
         if not fishing_proficiency_gain(code):
             return False
         skill = PROFICIENCY_TO_LIFE_SKILL[FISHING_PROFICIENCY]
         cap = max_proficiency(skill, self._skill_level(char, skill))
         return proficiency_values_for_char(char)[FISHING_PROFICIENCY] >= cap
 
-    async def use_fishing_proficiency_item(self, char, code, use_count) -> None:
+    async def use_fishing_proficiency_item(self, char: StoredCharacter, code: str, use_count: int) -> None:
         """Type 46 items: "Increases the proficiency of the fisher by N when used" (AdjValue).
 
         2529 FishingProficiencyNot carries the new total: its handler 0x00776400 passes
@@ -391,7 +399,7 @@ class LifeSkillHandlers(BaseDomainService):
                                                   proficiency_type=FISHING_PROFICIENCY),
                             note=f'fishing proficiency not ({code}: {proficiency:.0f})')
 
-    def _roll_catch(self, kairo):
+    def _roll_catch(self, kairo: FishingKairo) -> Optional[Tuple[str, int]]:
         """(ItemID, count) from the hole's weighted catch groups, or None (the weights sum below 1)."""
         roll, total = self.rng.random(), 0.0
         for group_id, weight in kairo['groups']:

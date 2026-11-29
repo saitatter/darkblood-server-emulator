@@ -1,5 +1,5 @@
 """Monster stats, loot tables, money drops, dungeon maps and gate listings."""
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional, Sequence, Tuple, TypedDict
 import json
 import re
 from functools import lru_cache
@@ -10,22 +10,58 @@ from darkblood.games.game_data.loader import (
 )
 
 
+class Monster(TypedDict):
+    id: str
+    hp: float
+    lv: int
+    exp: float
+    drop_cnt: int
+
+
+class LootRule(TypedDict):
+    mon_id: str
+    looting_id: str
+    prob: float
+    ave_hp: float
+    adjust_hp: bool
+    rotate: int
+
+
+class Waypoint(TypedDict):
+    square: str
+    layer: int
+    id: str
+    id_hash: int
+    name: str
+    x: int
+    y: int
+
+
+class DungeonEntryRule(TypedDict):
+    dungeon_id: str
+    enter_item_id: str
+    enter_item_amount: int
+    enter_limit: int
+    clear_limit: int
+    is_citadel: bool
+
+
 @lru_cache(maxsize=None)
-def monsters():
+def monsters() -> Dict[int, Monster]:
     """{jhash(ID) & 0xFFFFFFFF: {'id', 'exp', 'lv', 'drop_cnt'}} from monster.lua."""
     override = _env_override('monster.lua')
     tsv = bundled_asset('monsters.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[int, Monster] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 5:
-                mid, hp, lv, exp, drop = parts[:5]
-                out[jhash(mid) & 0xFFFFFFFF] = {
-                    'id': mid,
-                    'hp': float(hp),
-                    'lv': int(lv),
-                    'exp': float(exp),
-                    'drop_cnt': int(drop),
+                monster_id, hp_col, level_col, exp_col, drop_col = parts[:5]
+                out[jhash(monster_id) & 0xFFFFFFFF] = {
+                    'id': monster_id,
+                    'hp': float(hp_col),
+                    'lv': int(level_col),
+                    'exp': float(exp_col),
+                    'drop_cnt': int(drop_col),
                 }
         return out
 
@@ -49,7 +85,7 @@ def monsters():
 
 
 @lru_cache(maxsize=None)
-def looting():
+def looting() -> Tuple[Dict[str, List[LootRule]], Dict[str, Tuple[str, List[str]]], Dict[str, List[str]]]:
     """Loot tables from itemlooting.lua (DictItemDrop).
 
     Returns (mon_looting, looting_items, groups):
@@ -87,7 +123,7 @@ def looting():
         glist = re.search(r'ItemGroup = \{([^}]*)\}', entry)
         items[lid.group(1)] = (one.group(1) if one else '',
                                re.findall(r'"([^"]+)"', glist.group(1)) if glist else [])
-    mon: Dict[Any, Any] = {}
+    mon: Dict[str, List[LootRule]] = {}
     pos = 0
     while True:
         section = _section(text[pos:], 'DictItemDrop:LoadMonLooting')
@@ -114,7 +150,7 @@ def looting():
 
 
 @lru_cache(maxsize=None)
-def money_drops():
+def money_drops() -> Dict[str, Tuple[float, float]]:
     """{item id: (GoldMin, GoldMax)} for AR drop items."""
     override = _env_override('item_moneysetting.lua')
     tsv = bundled_asset('money_drops.tsv', override)
@@ -139,7 +175,7 @@ def money_drops():
 
 
 @lru_cache(maxsize=None)
-def dungeon_maps():
+def dungeon_maps() -> Dict[str, Tuple[str, int, str]]:
     """MapID -> (DungeonID, Difficult, QuestLink) from DictMap:LoadMap.
 
     Each dungeon has up to 30 maps: PlayOrder 0..3 are the difficulties
@@ -170,7 +206,7 @@ _QUEST_COPY_IGNORED = {'MapID', 'PlayOrder', 'QuestLink', 'Money'}
 
 
 @lru_cache(maxsize=None)
-def dungeon_map_copies():
+def dungeon_map_copies() -> Dict[str, str]:
     """Quest MapID -> regular MapID it duplicates (same DungeonID and Difficult,
     same file, monsters and stats; only MapID, PlayOrder, QuestLink and Money
     differ). Quest maps with their own content are not listed."""
@@ -207,7 +243,7 @@ def dungeon_map_copies():
 
 
 @lru_cache(maxsize=None)
-def gate_dungeons():
+def gate_dungeons() -> Dict[str, List[str]]:
     """Mapping: gate_id ("Act1_G1") -> list of dungeon_ids (["Act1_G1_A1", ...])."""
     override = _env_override('maplist.lua')
     tsv = bundled_asset('map_gates.tsv', override)
@@ -215,9 +251,9 @@ def gate_dungeons():
         out = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 2:
-                gid = parts[0]
+                gate_id = parts[0]
                 dlist = parts[1].split(',') if parts[1] else []
-                out[gid] = dlist
+                out[gate_id] = dlist
         return out
 
     path = override or (data_root() / 'maplist.lua')
@@ -236,7 +272,7 @@ def gate_dungeons():
 
 
 @lru_cache(maxsize=None)
-def dungeon_rewards():
+def dungeon_rewards() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Sequence[Any]]]]:
     """End-of-dungeon card reward tables from dungeonreward.lua.
 
     Returns (prizes, dungeons):
@@ -284,13 +320,13 @@ def dungeon_rewards():
 
 
 @lru_cache(maxsize=None)
-def _waypoint_asset():
+def _waypoint_asset() -> Tuple[Dict[int, Waypoint], Dict[str, Dict[str, int]], Dict[int, float]]:
     """Load town waypoint coordinates, localization keys, and portal cost tables."""
     json_path = ASSETS_DIR / 'waypoints.json'
     if not json_path.is_file():
         return {}, {}, {}
     data = json.loads(json_path.read_text(encoding='utf-8'))
-    by_layer = {}
+    by_layer: Dict[int, Waypoint] = {}
     for entry in data.get('waypoints', []):
         key = ((jhash(entry['square']) & 0xFFFFFFFF) << 32) | (int(entry['layer']) & 0xFFFFFFFF)
         by_layer[key] = {
@@ -307,7 +343,7 @@ def _waypoint_asset():
     return by_layer, costs, ratios
 
 
-def waypoint_info(layer_net_id: int):
+def waypoint_info(layer_net_id: int) -> Optional[Waypoint]:
     """Return waypoint metadata dict for a packed layer_net_id, or None."""
     by_layer, _, _ = _waypoint_asset()
     return by_layer.get(int(layer_net_id))
@@ -330,7 +366,7 @@ def portal_cost(start_wp_id: str, dest_wp_id: str, level: int = 1) -> int:
 
 
 @lru_cache(maxsize=None)
-def dungeon_entry_rules() -> dict:
+def dungeon_entry_rules() -> Dict[str, DungeonEntryRule]:
     """MapID -> {dungeon_id, enter_item_id, enter_item_amount, enter_limit, clear_limit, is_citadel}."""
     json_path = ASSETS_DIR / 'dungeon_entry_rules.json'
     if not json_path.is_file():
@@ -338,7 +374,7 @@ def dungeon_entry_rules() -> dict:
     return json.loads(json_path.read_text(encoding='utf-8'))
 
 
-def dungeon_entry_rule(map_id: str):
+def dungeon_entry_rule(map_id: str) -> Optional[DungeonEntryRule]:
     """Return entry rule dict for a dungeon MapID, or None if unrestricted."""
     if not map_id:
         return None

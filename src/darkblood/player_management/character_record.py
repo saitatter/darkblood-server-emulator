@@ -46,9 +46,9 @@ class StoredCharacter(TypedDict, total=False):
     depot_extend_remain: List[int]
 
     # Optional fields owned by individual features.
-    achieve_best: Any
-    achieve_divisions: Any
-    achievements: Any
+    achieve_best: Dict[str, int]
+    achieve_divisions: Dict[str, int]
+    achievements: Dict[str, int]
     arena_exp: int
     arena_level: int
     bag_sell_enabled: Any
@@ -65,6 +65,7 @@ class StoredCharacter(TypedDict, total=False):
     daily_rebirth_recv: int
     delete_time: float
     depot_extend_expires: Any
+    depot_gold: int
     depot_slots: Any
     dual_skill_expire: int
     dual_skill_index: int
@@ -84,7 +85,7 @@ class StoredCharacter(TypedDict, total=False):
     guild_memo: str
     guild_name: str
     guild_points: int
-    guild_skills: Dict[str, Any]
+    guild_skills: Dict[str, Dict[str, Any]]
     guild_uid: int
     join_layer_net_id: int
     league_arena: Any
@@ -94,6 +95,8 @@ class StoredCharacter(TypedDict, total=False):
     learned_proficiencies: Any
     main_spirit_item: str
     mark_active: bool
+    max_hp: int
+    max_mp: int
     monster_card_deck: Any
     mounted_ride_id: Any
     next_item_uid: int
@@ -111,9 +114,15 @@ class StoredCharacter(TypedDict, total=False):
     sale_by_bulk_custom: Any
     sale_by_bulk_options: Any
     share_depot_expire: Any
-    stress_date: Any
+    leave_penalty_count: int
+    leave_penalty_started_at: float
+    leave_penalty_step: int
+    wipeout_penalty_count: int
+    wipeout_penalty_started_at: float
+    wipeout_penalty_step: int
+    stress_date: str
     stress_pcb: int
-    stress_updated_at: Any
+    stress_updated_at: float
     stress_week: int
     summoned_pet: Any
     tamed_monsters: Any

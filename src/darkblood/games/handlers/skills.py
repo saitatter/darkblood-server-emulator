@@ -1,5 +1,5 @@
 """Skill learning, quickslots, locked skills, cooltime display, dual skill, proficiency and speech handlers."""
-from typing import Any, Mapping
+from typing import Any, Dict, Iterable, Mapping, Optional, Tuple, Union
 from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -80,7 +80,8 @@ def learned_proficiencies_for_char(char: Mapping[str, Any]) -> list:
     return derived[:MAX_CHOSEN_PROFICIENCIES]
 
 
-def learned_skill_map(skills, speeches=None, locked=(), show_cooltime=()):
+def learned_skill_map(skills: Union[Mapping[str, int], Mapping[int, int]],
+                      speeches: Optional[Mapping[str, str]] = None, locked: Iterable[Union[int, str]] = (), show_cooltime: Iterable[Union[int, str]] = ()) -> Dict[int, proto.LearnedSkill]:
     """Stored skills ({index: level}, keys may be strings) -> map for 2698, 2007, 2280, 2385, 2580."""
     speeches = speeches or {}
     locked = {int(x) for x in locked}
@@ -93,7 +94,7 @@ def learned_skill_map(skills, speeches=None, locked=(), show_cooltime=()):
     return result
 
 
-def reset_proficiency(char, pf):
+def reset_proficiency(char: StoredCharacter, pf: int) -> Dict[int, proto.LearnedSkill]:
     """Reset proficiency `pf` of `char` (2384 item use and the proficiencyinit cheat 2281).
 
     Clears the value; a learnable profession is also unlearned with its life
@@ -127,7 +128,7 @@ def reset_proficiency(char, pf):
 class SkillHandlers(BaseDomainService):
     """Skill learning, skill trees, quickslots and skill custom speech."""
 
-    def _charge_skills(self, char, wanted):
+    def _charge_skills(self, char: StoredCharacter, wanted: Iterable[Tuple[int, int]]) -> bool:
         """Deduct the SP/AR (skill.lua DemandPoint/DemandAr) for raising each
         (skill index, level) from its stored level. False, and nothing
         charged, when the character cannot pay."""
@@ -150,7 +151,7 @@ class SkillHandlers(BaseDomainService):
         return True
 
     @staticmethod
-    def life_skill_refusal(char, skill_index, level):
+    def life_skill_refusal(char: StoredCharacter, skill_index: int, level: int) -> Optional[str]:
         """Why `char` may not learn profession/recipe skill `skill_index` up to `level`, or None.
 
         Profession levels (Type "p", 9000-9009) need DemandLv and DemandProficiency of

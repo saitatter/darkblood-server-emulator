@@ -1,4 +1,5 @@
 """Pet data from pet.lua and the feed items: satiety, forms, levels."""
+from typing import Any, Dict
 import json
 import re
 from functools import lru_cache
@@ -20,7 +21,7 @@ PET_SATIETY_DEFAULTS = {'Max': 150, 'Burst': 140, 'BurstCash': 110, 'Consume': 1
 
 
 @lru_cache(maxsize=None)
-def pet_energy():
+def pet_energy() -> Dict[str, Dict[str, Any]]:
     """{'satiety': DictPet:LoadPetSatiety entry, 'feeds': {ItemID: {'energy', 'kind'}}}.
 
     Max is the energy cap (150). Burst Mode needs Burst (140) energy, or BurstCash
@@ -54,7 +55,7 @@ def pet_energy():
 
 
 @lru_cache(maxsize=None)
-def pet_forms():
+def pet_forms() -> Dict[str, Dict[str, Any]]:
     """{ID: {'demand_pet', 'demand_lv', 'demand_ar', 'type', 'skills'}} from DictPet:LoadPet (pet.lua).
 
     An evolution (2484) turns a pet of form DemandPet into one of the forms that
@@ -85,7 +86,7 @@ def pet_forms():
 
 
 @lru_cache(maxsize=None)
-def pet_level_exp():
+def pet_level_exp() -> Dict[int, float]:
     """{level: UPExp} from DictPet:LoadPetStat (pet.lua): EXP to reach the next level, Lv 1..80.
 
     The pet curve matches the character curve only at low levels (Lv 59: pet

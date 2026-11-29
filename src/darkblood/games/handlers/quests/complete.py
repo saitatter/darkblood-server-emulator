@@ -1,5 +1,5 @@
 """Quest completion (2076): rewards, EXP and level-ups, roulette points and the class promotion."""
-from typing import Any, Dict, Optional
+from typing import Optional
 
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
@@ -13,10 +13,11 @@ from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not, rune_slate_notices
 from darkblood.player_management.characters import add_reward_items, free_cells, gold_of, slots_needed
+from darkblood.player_management.character_record import StoredCharacter
 
 
 class QuestCompleteHandlers(QuestServiceBase):
-    async def grant_exp(self, char, exp) -> None:
+    async def grant_exp(self, char: Optional[StoredCharacter], exp: int) -> None:
         """Add EXP, carry excess across levels, and publish the updated progress.
 
         Shared by quest completion (2076) and monster kills (5063). Level
@@ -62,13 +63,14 @@ class QuestCompleteHandlers(QuestServiceBase):
         """
         quest_id, select = parse_quest_complete_body(body)
         exp, gold, gp, items = quest_rewards(quest_id, select)
-        char = self.store().get(self.account, self.char_id) or {}
-        already = quest_id in char.get('quests_done', [])  # char may be {} (no character)
+        char = self.store().get(self.account, self.char_id)
+        already = quest_id in char.get('quests_done', []) if char else False
         if already:
             exp = gold = gp = 0
-        inventory: Optional[Dict[str, Any]] = None
+        inventory: Optional[StoredCharacter] = None
         if char and not already:
-            inventory = dict(char, items=[dict(item) for item in char['items']])
+            inventory = char.copy()
+            inventory['items'] = [item.copy() for item in char['items']]
             take_quest_items(inventory, quest_id)
             if slots_needed(items, inventory) > len(free_cells(inventory)):
                 await self.reply(proto.QuestCompleteAck(result=results.INVEN_FULL, quest_id=quest_id,
@@ -99,7 +101,7 @@ class QuestCompleteHandlers(QuestServiceBase):
             await self._quest_roulette_points(char, gold)
             await self._promote_after_quest(char, quest_id)
 
-    async def _quest_roulette_points(self, char, gold) -> None:
+    async def _quest_roulette_points(self, char: StoredCharacter, gold: int) -> None:
         """A first completion adds 2 roulette points and feeds the quest gold to the jackpot."""
         new_pts = add_roulette_points(char, 2)
         if gold > 0:

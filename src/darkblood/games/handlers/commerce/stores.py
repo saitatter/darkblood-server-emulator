@@ -59,7 +59,7 @@ ROULETTE_SAVING_AR_RATE = 0.2
 ROULETTE_POINTS_CAP = 100.0
 
 
-def add_roulette_points(char: dict, point_type: int) -> float:
+def add_roulette_points(char: 'StoredCharacter', point_type: int) -> float:
     """Increment char['roulette_points'] by roulette.lua SavingPointType value (capped at 100.0)."""
     gain = ROULETTE_POINT_VALUES.get(point_type, 0.0)
     cur = float(char['roulette_points'])
@@ -87,11 +87,11 @@ def store_record(item: str, stock: int = -1, price: Optional[int] = None) -> pro
 
 
 class StoreHandlers(CommerceServiceBase):
-    def _shop_char(self):
+    def _shop_char(self) -> Optional['StoredCharacter']:
         return self.current_char()
 
 
-    def _repurchase_list(self):
+    def _repurchase_list(self) -> List[proto.RepurchaseItem]:
         """Items sold by the selected character as RepurchaseItem entries (2066 vecRePur)."""
         sold = self._repurchase_items_by_character.get(self.char_id, {})
         return [proto.RepurchaseItem(item=Item(owner=0, **record), price=price, sell_time=sold_at)

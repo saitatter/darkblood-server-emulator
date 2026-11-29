@@ -17,7 +17,7 @@ class GuildAdminHandlers(SocialServiceBase):
         char = self.current_char()
         guild = self._guild_of(char)
         deposit = max(0, req.amount)
-        if guild is None:
+        if char is None or guild is None:
             await self.reply(proto.GuildMoneyInAck(result=results.INVALID_STATE), correlation,
                              note='guild money in refused (no guild)')
             return
@@ -38,7 +38,7 @@ class GuildAdminHandlers(SocialServiceBase):
         self.transport.record('guild-money-out-req', req, amount=req.amount)
         char = self.current_char()
         guild = self._guild_of(char)
-        if guild is None:
+        if char is None or guild is None:
             await self.reply(proto.GuildMoneyOutAck(result=results.INVALID_STATE), correlation,
                              note='guild money out refused (no guild)')
             return

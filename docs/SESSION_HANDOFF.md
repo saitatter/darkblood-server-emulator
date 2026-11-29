@@ -1,5 +1,22 @@
 # Session handoff — 2026-11-29
 
+## Server-wide signature annotations and four-client launch (2026-11-29)
+
+- Mypy now enforces annotated function signatures throughout `src/darkblood`
+  with `disallow_untyped_defs = true`. The final pass covers game data
+  loaders, character and inventory helpers, progression, world and dungeon
+  state, and the domain handlers. Decoded Lua and JSON values still use
+  dynamic types where their shape varies by asset.
+- Typing exposed a crash in the `6012` character inspection reply for a
+  character with learned guild skills. The reply now reads the skill ID from
+  the stored dictionary key. The `2007` builder also handles its
+  `Character`-only input with empty collections. Both have headless coverage.
+- All 366 tests passed on Python 3.8.10, including Ruff and mypy. All three
+  generators were current. The server and four multibox windows were opened
+  for play on `OfflinePlayer`, `Player2`, `Player3` and `Player4`. The live
+  session was started before the annotation changes. Tests used independent
+  server instances.
+
 ## Schema and type safety continuation (2026-11-29)
 
 - Claude's schema conversion, centralized character defaults, handler splits
@@ -378,7 +395,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite** covers 365 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 

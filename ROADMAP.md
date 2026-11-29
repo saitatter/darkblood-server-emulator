@@ -97,8 +97,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 
 ### Architecture (P9)
 - [x] Move the character layout, character creation and remaining hand-built game replies into the schemas.
-- [ ] Extend mypy's signature requirement to the remaining domain helpers and data loaders.
-  Core, frontend, the SQLite store, session and delivery, Arena, inventory movement and life target state are covered.
+- [x] Enforce annotated function signatures throughout the server package with mypy.
 - [x] Remove the invented party opcodes (2100-2107), which the client names as cheat messages and does
   not handle (removed 2026-11-29). (The invented 5021/5022 square notices were removed on 2026-11-26; those opcodes are the room-host pair.)
 - [ ] C# backend for `tools/codegen/gen_messages.py` that emits the same schemas as C# classes.
