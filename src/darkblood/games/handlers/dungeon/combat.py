@@ -3,6 +3,7 @@ import struct
 
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.game_data.client_dict import monsters, quest_monster_objectives
 from darkblood.games.network.messages import (
     ChangeDungeonLayerNot,
