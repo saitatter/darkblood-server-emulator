@@ -4,10 +4,11 @@ from darkblood.core.network.proudnet import square_uid
 from darkblood.games.world import GameWorldManager
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
 
 
-class GmWorldHandlers:
+class GmWorldHandlers(BaseDomainService):
     @packet_handler(proto.CheatGuildFalloutFinishReq, raw=True)
     async def handle_cheat_guild_fallout_finish(self, correlation: int, body: bytes) -> None:
         await self.reply(proto.CheatGuildFalloutFinishAck(result=0), correlation, note='cheat guild fallout finish ack')
@@ -83,7 +84,7 @@ class GmWorldHandlers:
             await self.send_msg(proto.AcknowledgeTeleportNot(result=results.NO_EXIST_CHAR),
                                 note=f'cheat teleport refused ({req.target_nick} offline)')
             return
-        await self.send_msg(proto.AcknowledgeTeleportNot(result=0, char_id=int(target.char_id), pos_x=target.x,
+        await self.send_msg(proto.AcknowledgeTeleportNot(result=0, char_uid=int(target.char_id), pos_x=target.x,
                                                    pos_y=target.y, layer_net_id=target.layer_id,
                                                    square_uid=square_uid(target.square_id)),
                             note=f'cheat teleport to {req.target_nick}')
