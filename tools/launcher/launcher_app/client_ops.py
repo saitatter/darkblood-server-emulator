@@ -264,7 +264,16 @@ def run_gm_command(command: str, char_id=None) -> dict:
     if name in BRIDGE_ONLY_COMMANDS:
         return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
     status = query_gm_bridge({'action': 'status'})
-    resp = gm_channel.send_command(text, _client_port_for(char_id, status))
+    client_port = _client_port_for(char_id, status)
+    if char_id is not None and not client_port:
+        if name in SERVER_LIVE_COMMANDS:
+            return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
+        if not status.get('ok'):
+            return status
+        return {'ok': False, 'message': 'The selected character has no active client connection.'}
+    if char_id is None and len(status.get('players', [])) > 1:
+        return {'ok': False, 'message': 'Several characters are online; select the character to command.'}
+    resp = gm_channel.send_command(text, client_port)
     if resp.get('no_channel') and name in SERVER_LIVE_COMMANDS:
         return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
     return resp

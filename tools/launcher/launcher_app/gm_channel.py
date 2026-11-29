@@ -103,7 +103,7 @@ def pick_channel(client_port: int = 0):
     pid = pid_for_local_port(client_port) if client_port else None
     if pid in channels:
         return pid, channels[pid]
-    if len(channels) == 1:
+    if not client_port and len(channels) == 1:
         return next(iter(channels.items()))
     return None, None
 
@@ -118,6 +118,9 @@ def send_command(command: str, client_port: int = 0) -> dict:
         return {'ok': False, 'no_channel': True, 'code': 0,
                 'message': 'No running client with the GM channel (start the game; rebuild the hook if it is old).'}
     pid, hwnd = pick_channel(client_port)
+    if hwnd is None and client_port:
+        return {'ok': False, 'no_channel': True, 'code': 0,
+                'message': 'The selected client has no GM channel (restart it with the current hook).'}
     if hwnd is None:
         return {'ok': False, 'code': 0,
                 'message': 'Several clients are running; select the character to command.'}

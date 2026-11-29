@@ -14,7 +14,12 @@ Launcher macro changes replace the saved pin file only after the complete JSON i
 3. **Client-side vs Server-backed**: client-side commands (e.g. `notdie`, `maxatk`, `speed`, `freecamera`, `moncall`, `dunclear`) take effect immediately in the client; server-backed commands send `eEGS_CHEAT_*` / `eERC_CHEAT_*` opcodes handled by the `src/darkblood/games/handlers/gm/` package (character, items, quests, world).
 4. **From the launcher**: **GM Commands -> Send to Game** runs any command in the selected character's client exactly as if it had been typed in chat (hook GM channel, `client_hook/patches/gm_channel.c`), so both kinds work without typing in game.
    A pinned item command resolves its item name and quantity in the default label, including comma-separated arguments.
+   If the selected character logs out, refresh the player list and select an online character before sending another command. Auto requires a selection when several characters are online.
 5. **Argument separators**: this list is the client's own command table (`JAppPageCheat` registration `0x004DDB00`, texts `CHEATDESC_*` in `cheat_st.dat`). Some arguments are read up to a comma (`getline(',')`, `0x004C72C0`): the syntax shows those commas and they are required (`%itemcall IbagU160,1` works; `%itemcall IbagU160 1` creates nothing). Other arguments are separated by spaces.
+
+### Rune Slate test
+
+With the test character online, send `lv 30` from **GM Commands** to unlock the Rune Slate. Use `itemcall IAMk1R190,1` to grant an Agreement of Rune and `itemcall MMrk103,1` to grant Rune 'Rising of Lightning'. Granting a rune leaves its use requirements in effect (this rune requires level 50). The Agreement of Rune is also listed as a reward for the level-30 Rune quest (`Q0906S02NC`).
 
 ## ID Reference Catalogs
 
@@ -46,7 +51,7 @@ Active whenever GM Mode (`nAuthLevel >= 1`) is enabled:
 
 ## Native GM Console Commands (150 commands)
 
-> **Parameter notation**: `<required>` = required argument, `[optional]` = optional argument. Separate arguments with spaces (e.g. `%itemcall IbagU160 1`).
+> **Parameter notation**: `<required>` = required argument, `[optional]` = optional argument. Follow the separators shown for each command (e.g. `%itemcall IbagU160,1`).
 
 ### Character, Stats & Economy
 
