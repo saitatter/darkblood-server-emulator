@@ -57,7 +57,7 @@ class PartyHandlers:
         """Shared invite path for 5049 and 5092 (target by id or name)."""
         target_id = self.char_id_from_uid(target_id)
         char = self.current_char()
-        char_id = char.get('id', 0) if char else self.session.active_char_id or 0
+        char_id = self.char_id
         char_name = char.get('name', 'Leader') if char else 'Leader'
         char_class = char.get('char_class', 0) if char else 0
         level = char.get('level', 1) if char else 1
@@ -118,7 +118,7 @@ class PartyHandlers:
     async def handle_party_accept_invite(self, correlation, req):
         """Opcode 5054 (eERC_ACCEPT_INVITE_REQ) -> 5055 (eERC_ACCEPT_INVITE_ACK)."""
         char = self.current_char()
-        char_id = char.get('id', 0) if char else self.session.active_char_id or 0
+        char_id = self.char_id
         char_name = char.get('name', 'Member') if char else 'Member'
         char_class = char.get('char_class', 0) if char else 0
         level = char.get('level', 1) if char else 1
