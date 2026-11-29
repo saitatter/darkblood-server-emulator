@@ -16,7 +16,7 @@ class ArenaTeamHandlers:
                        leader_name=team.leader_name, notice=team.notice)
 
     @packet_handler(proto.ArenaTeamCreateReq)
-    async def handle_arena_team_create(self, correlation: int, req: bytes):
+    async def handle_arena_team_create(self, correlation: int, req: proto.ArenaTeamCreateReq) -> None:
         """Opcode 5269 / 2452 -> 5270 / 2453.
 
         Client handler: 0x0049D180 -> 0x0049BEF0.
@@ -43,7 +43,7 @@ class ArenaTeamHandlers:
         await self.reply(ack, correlation, note=f'arena team create ack (name={req.team_name})')
 
     @packet_handler(proto.ArenaTeamJoinReq)
-    async def handle_arena_team_join(self, correlation: int, req: bytes):
+    async def handle_arena_team_join(self, correlation: int, req: proto.ArenaTeamJoinReq) -> None:
         """Opcode 5271 / 2454 -> 5272 / 2455.
 
         Client handler: 0x0049D180 -> 0x0049C4B0.
@@ -74,7 +74,7 @@ class ArenaTeamHandlers:
         await self.reply(ack, correlation, note=f'arena team join ack (team={req.team_id})')
 
     @packet_handler(proto.ArenaTeamLeaveReq, raw=True)
-    async def handle_arena_team_leave(self, correlation: int, body: bytes):
+    async def handle_arena_team_leave(self, correlation: int, body: bytes) -> None:
         """Opcode 5274 / 2456 -> 5275 / 2457.
 
         Client handler: 0x0049D180 -> 0x00490100.

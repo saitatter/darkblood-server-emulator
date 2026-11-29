@@ -134,7 +134,7 @@ class DungeonRewardsHandlers:
                     )
 
     @packet_handler(proto.FinishGameReq)
-    async def handle_finish_game(self, correlation, req):
+    async def handle_finish_game(self, correlation: int, req: proto.FinishGameReq) -> None:
         # eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60).
         self.transport.record('finish-game-req', req, is_clear=req.is_clear)
         run_char_id = self.char_id if self.in_dungeon else None
@@ -272,7 +272,7 @@ class DungeonRewardsHandlers:
                            'drop item not (%s: %s)' % (monster['id'], ', '.join(codes)))
 
     @packet_handler(proto.ChoiceRewardPartyRankReq)
-    async def handle_choice_reward_party_rank(self, correlation, req):
+    async def handle_choice_reward_party_rank(self, correlation: int, req: proto.ChoiceRewardPartyRankReq) -> None:
         # eERC_CHOICE_REWARD_PARTYRANK_REQ (0x0078D5C0) -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK (0x0078D660).
         # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests (0x007208D0).
         char = self._current_char()
@@ -345,7 +345,7 @@ class DungeonRewardsHandlers:
         )
 
     @packet_handler(proto.PickUpItemReq)
-    async def handle_pick_up_item(self, correlation, req):
+    async def handle_pick_up_item(self, correlation: int, req: proto.PickUpItemReq) -> None:
         # eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client
         # handler; 5068 (global 0x0078AD80) removes the drop and prints the
         # message, and an unsolicited 2037 puts the item into the bag.

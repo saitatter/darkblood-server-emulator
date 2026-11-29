@@ -62,7 +62,7 @@ class LifeSkillHandlers(BaseDomainService):
     # ------------------------------------------------------------------ targets
 
     @packet_handler(5124)
-    async def handle_get_gtarget_list(self, correlation: int, body: bytes):
+    async def handle_get_gtarget_list(self, correlation: int, body: bytes) -> None:
         """Opcode 5124 (eERC_GTARGET_LIST_REQ) -> 5125 (eERC_GTARGET_LIST_ACK).
 
         Client handler: 0x00873490 -> 0x0085E150 -> JGTarget::Update 0x007F8CD0.
@@ -263,7 +263,7 @@ class LifeSkillHandlers(BaseDomainService):
             task.cancel()
 
     @packet_handler(proto.FishingStartReq)
-    async def handle_fishing_start(self, correlation: int, req: bytes):
+    async def handle_fishing_start(self, correlation: int, req: proto.FishingStartReq) -> None:
         """Opcode 2523 (eEGS_FISHING_START_REQ, 0x007A1FF0) -> 2524 (0x0075B0B0), then a cast loop.
 
         Live: the fishing page (Space at a hole) sends the hole id, its hash and the
@@ -402,7 +402,7 @@ class LifeSkillHandlers(BaseDomainService):
         return None
 
     @packet_handler(2525)
-    async def handle_fishing_stop(self, correlation: int, body: bytes):
+    async def handle_fishing_stop(self, correlation: int, body: bytes) -> None:
         """Opcode 2525 (eEGS_FISHING_STOP_REQ, 0x007A21E0) -> 2526 (0x0075B1C0): cancel the pending cast."""
         self.transport.record('fishing-stop-req', body)
         self._cancel_fishing()

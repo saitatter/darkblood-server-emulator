@@ -94,7 +94,7 @@ class StoreHandlers:
                 for record, price, sold_at in sold.values()]
 
     @packet_handler(2065)
-    async def handle_get_store_info(self, correlation, body):
+    async def handle_get_store_info(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_STORE_INFO_REQ (i32, u32 npc id; observed when talking to a
         # shop NPC) -> eEGS_GET_STORE_INFO_ACK 2066: empty store.
         npc_id = struct.unpack_from('<I', body, 4)[0] if len(body) >= 8 else 0
@@ -105,7 +105,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.BuyItemReq)
-    async def handle_buy_item(self, correlation, req):
+    async def handle_buy_item(self, correlation: int, req: proto.BuyItemReq) -> None:
         # eEGS_BUY_ITEM_REQ (0x0078F720) -> 2068 eEGS_BUY_ITEM_ACK (0x0077E2F0).
         self.transport.record('buy-item-req', req, store_id=req.store_id, item_id=req.item_id, count=req.count)
         char = self.current_char()
@@ -172,7 +172,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.SellItemReq)
-    async def handle_sell_item(self, correlation, req):
+    async def handle_sell_item(self, correlation: int, req: proto.SellItemReq) -> None:
         # eEGS_SELL_ITEM_REQ (0x00780000.c:10700) -> 2070 eEGS_SELL_ITEM_ACK (0x0077E8E0).
         self.transport.record('sell-item-req', req, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
         char = self.current_char()
@@ -241,7 +241,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.RepurchaseItemReq)
-    async def handle_repurchase_item(self, correlation, req):
+    async def handle_repurchase_item(self, correlation: int, req: proto.RepurchaseItemReq) -> None:
         # eEGS_REPURCHASE_ITEM_REQ (0x0078F8A0) -> 2072 eEGS_REPURCHASE_ITEM_ACK (0x0077EC30 -> 0x0059F7F0).
         self.transport.record('repurchase-item-req', req, item_uid=req.item_uid)
         char = await self.require_char(correlation, proto.RepurchaseItemAck)
@@ -286,7 +286,7 @@ class StoreHandlers:
 
 
     @packet_handler(2592)
-    async def handle_bag_change_sell_enable(self, correlation, body):
+    async def handle_bag_change_sell_enable(self, correlation: int, body: bytes) -> None:
         # eEGS_BAG_CHANGE_SELL_ENABLE_REQ.
         body = strip_prefix(body)
         if len(body) < 9:
@@ -309,7 +309,7 @@ class StoreHandlers:
 
 
     @packet_handler(2390)
-    async def handle_roulette_manager_info(self, correlation, body):
+    async def handle_roulette_manager_info(self, correlation: int, body: bytes) -> None:
         # eEGS_ROULETTE_MANAGER_INFO_REQ -> eEGS_ROULETTE_MANAGER_INFO_ACK (2391), handler 0x0062CBC0.
         # Also sync current roulette_points via 2389 now that Page_RoulettePoint (0x0E) is loaded
         # (sending 2389 during 2006/2007 character select crashes at 0x00B01946 with NULL widget).
@@ -323,7 +323,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.DurabilityChangeReq)
-    async def handle_durability_change(self, correlation, req):
+    async def handle_durability_change(self, correlation: int, req: proto.DurabilityChangeReq) -> None:
         # eEGS_DURABILITY_CHANGE_REQ (0x00792AC0) -> 2144 eEGS_DURABILITY_CHANGE_ACK (0x00774AE0).
         self.transport.record('durability-change-req', req, count=len(req.durabilities))
         char = self.current_char()
@@ -350,7 +350,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.BeautyShopCareReq)
-    async def handle_beauty_shop_care(self, correlation, req):
+    async def handle_beauty_shop_care(self, correlation: int, req: proto.BeautyShopCareReq) -> None:
         # eEGS_BEAUTYSHOP_CARE_REQ (0x0079B730) -> 2417 eEGS_BEAUTYSHOP_CARE_ACK (0x0079B3A0).
         char = self.current_char()
         cur_ar = gold_of(char)
@@ -362,7 +362,7 @@ class StoreHandlers:
 
 
     @packet_handler(2590)
-    async def handle_sell_item_all(self, correlation, body):
+    async def handle_sell_item_all(self, correlation: int, body: bytes) -> None:
         # eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0).
         char = await self.require_char(correlation, proto.SellItemAllAck)
         if char is None:
@@ -409,7 +409,7 @@ class StoreHandlers:
 
 
     @packet_handler(2386)
-    async def handle_roulette_roll_dice(self, correlation, body):
+    async def handle_roulette_roll_dice(self, correlation: int, body: bytes) -> None:
         # eEGS_ROULETTE_ROLL_DICE_REQ -> 2387 eEGS_ROULETTE_ROLL_DICE_ACK (0x0062C850).
         global _ROULETTE_JACKPOT_AR
 
@@ -468,7 +468,7 @@ class StoreHandlers:
 
 
     @packet_handler(2388)
-    async def handle_roulette_notice(self, correlation, body):
+    async def handle_roulette_notice(self, correlation: int, body: bytes) -> None:
         # eEGS_ROULETTE_NOTICE_REQ -> 2389 eEGS_ROULETTE_POINT_INSERT_NOT (0x0063C390).
         char = self.current_char()
         pts = float((char or {}).get('roulette_points', _ROULETTE_SPIN_COST))
@@ -476,7 +476,7 @@ class StoreHandlers:
 
 
     @packet_handler(proto.StorageShareReq)
-    async def handle_storage_share(self, correlation, req):
+    async def handle_storage_share(self, correlation: int, req: proto.StorageShareReq) -> None:
         # eEGS_STORAGE_SHARE_REQ -> 2531 eEGS_STORAGE_SHARE_ACK (0x0064EFB0).
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).

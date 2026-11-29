@@ -9,7 +9,7 @@ from darkblood.player_management.characters import find_by_uid
 
 class PetStorageHandlersMixin:
     @packet_handler(proto.PetExtendDepotReq)
-    async def handle_pet_extend_depot(self, correlation, req):
+    async def handle_pet_extend_depot(self, correlation: int, req: proto.PetExtendDepotReq) -> None:
         # eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990)
         extend_time = 30 * 86400
         wire_items = []
@@ -51,7 +51,7 @@ class PetStorageHandlersMixin:
         )
 
     @packet_handler(proto.PetSwitchStorageReq)
-    async def handle_pet_switch_storage(self, correlation, req):
+    async def handle_pet_switch_storage(self, correlation: int, req: proto.PetSwitchStorageReq) -> None:
         # eEGS_PET_SWITCH_STORAGE_REQ (0x007A0D00) -> 2501 eEGS_PET_SWITCH_STORAGE_ACK (0x007A0E30)
         char = self.current_char()
         source_slot, target_slot = req.move_slot_index, req.target_slot_index

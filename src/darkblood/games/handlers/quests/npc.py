@@ -9,7 +9,7 @@ from darkblood.player_management.characters import gold_of, find_by_uid
 
 class QuestNpcHandlers:
     @packet_handler(proto.ActKairoReq)
-    async def handle_act_kairo(self, correlation: int, req: bytes):
+    async def handle_act_kairo(self, correlation: int, req: proto.ActKairoReq) -> None:
         """Opcode 2177 (eEGS_ACT_KAIRO_REQ) -> 2178 (eEGS_ACT_KAIRO_ACK): execute Kairo box/action."""
         self.transport.record('act-kairo-req', req, kairo_id=req.kairo_id, param=req.param)
         if req.kairo_id in gathering_kairo():
@@ -26,7 +26,7 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(proto.NpcMakingKairoReq)
-    async def handle_npc_making_kairo(self, correlation: int, req: bytes):
+    async def handle_npc_making_kairo(self, correlation: int, req: proto.NpcMakingKairoReq) -> None:
         """Opcode 2496 (eEGS_NPC_MAKING_KAIRO_REQ) -> 2497 (eEGS_NPC_MAKING_KAIRO_ACK): NPC Kairo crafting."""
         self.transport.record('npc-making-kairo-req', req, kairo_id=req.kairo_id)
         if req.kairo_id in making_kairo():
@@ -40,7 +40,7 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(proto.NpcSealItemReq)
-    async def handle_npc_seal_item(self, correlation: int, req: bytes):
+    async def handle_npc_seal_item(self, correlation: int, req: proto.NpcSealItemReq) -> None:
         """Opcode 2728 (eEGS_NPC_SEAL_ITEM_REQ) -> 2729 (eEGS_NPC_SEAL_ITEM_ACK): seal an equipment item at NPC."""
         self.transport.record('npc-seal-item-req', req, item_uid=req.item_uid)
         char = self.current_char()
@@ -57,7 +57,7 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(proto.QuestItemDropReq)
-    async def handle_quest_item_drop(self, correlation: int, req: bytes):
+    async def handle_quest_item_drop(self, correlation: int, req: proto.QuestItemDropReq) -> None:
         """Opcode 5382 (eERC_QUESTITEM_DROP_REQ) -> 5383 (eERC_QUESTITEM_DROP_ACK): spawn quest item floor drop."""
         self.transport.record('quest-item-drop-req', req, mission_id=req.mission_id, layer_id=req.layer_id)
         await self.reply(

@@ -81,7 +81,7 @@ class QuestObjectiveHandlers:
             await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'quest update not (item objectives: {updates})')
 
     @packet_handler(2113)
-    async def handle_quest_update_mission(self, correlation: int, body: bytes):
+    async def handle_quest_update_mission(self, correlation: int, body: bytes) -> None:
         """Opcode 2113 (eEGS_QUEST_UPDATE_MISSION_REQ) -> 2114 (eEGS_QUEST_UPDATE_MISSION_ACK).
 
         Observed body: 0x7FFFFFFF prefix + J-wstring mission id ("QM807",

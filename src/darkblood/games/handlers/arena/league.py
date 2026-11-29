@@ -72,7 +72,7 @@ class LeagueHandlers:
         return league_ladder(char for _, char in self.store().all_characters())
 
     @packet_handler(proto.LeagueSeasonArenaGetRankReq)
-    async def handle_league_season_arena_get_rank(self, correlation: int, req: bytes):
+    async def handle_league_season_arena_get_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetRankReq) -> None:
         """Opcode 2550 / 2475 -> 2551 / 2476.
 
         Client handler: 0x0049B230 -> 0x00499DC0 (nPageIdx >> m_vecSeasonRank >>
@@ -84,7 +84,7 @@ class LeagueHandlers:
         await self.reply(ack, correlation, note=f'league season arena get rank ack (page={req.season_id}, {len(ranks)} ranked)')
 
     @packet_handler(proto.LeagueSeasonArenaGetMyRankReq)
-    async def handle_league_season_arena_get_my_rank(self, correlation: int, req: bytes):
+    async def handle_league_season_arena_get_my_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetMyRankReq) -> None:
         """Opcode 2552 / 2477 -> 2553 / 2478.
 
         Client handler: 0x0049D180 -> 0x00492A10. The player's place on the

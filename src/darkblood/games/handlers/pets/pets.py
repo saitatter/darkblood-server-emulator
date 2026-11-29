@@ -191,7 +191,7 @@ class PetCoreHandlersMixin:
     # --- Monster Taming (2348, 2350) ---
 
     @packet_handler(proto.TameingMonsterInsertReq)
-    async def handle_taming_monster_insert(self, correlation, req):
+    async def handle_taming_monster_insert(self, correlation: int, req: proto.TameingMonsterInsertReq) -> None:
         # eEGS_TAMEING_MONSTER_INSERT_REQ (0x00799BA0) -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK (0x00771A00)
         char = await self.require_char(correlation, proto.TamingMonsterInsertAck)
         if char is None:
@@ -204,7 +204,7 @@ class PetCoreHandlersMixin:
                          note=f'tame monster insert ack (monster={req.monster_id}, slot={slot})')
 
     @packet_handler(proto.TameingMonsterDeleteReq)
-    async def handle_taming_monster_delete(self, correlation, req):
+    async def handle_taming_monster_delete(self, correlation: int, req: proto.TameingMonsterDeleteReq) -> None:
         # eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0)
         char = await self.require_char(correlation, proto.TamingMonsterDeleteAck)
         if char is None:
@@ -222,7 +222,7 @@ class PetCoreHandlersMixin:
     # --- Pets Lifecycle (2464..2511) ---
 
     @packet_handler(proto.PetCreateReq)
-    async def handle_pet_create(self, correlation, req):
+    async def handle_pet_create(self, correlation: int, req: proto.PetCreateReq) -> None:
         # eEGS_PET_CREATE_REQ (0x0079E090) -> 2465 eEGS_PET_CREATE_ACK (0x0079E620)
         char = await self.require_char(correlation, proto.PetCreateAck)
         if char is None:
@@ -284,7 +284,7 @@ class PetCoreHandlersMixin:
         )
 
     @packet_handler(proto.PetDeleteReq)
-    async def handle_pet_delete(self, correlation, req):
+    async def handle_pet_delete(self, correlation: int, req: proto.PetDeleteReq) -> None:
         # eEGS_PET_DELETE_REQ (0x0079E260) -> 2467 eEGS_PET_DELETE_ACK (0x0079EA50)
         char = await self.require_char(correlation, proto.PetDeleteAck)
         if char is None:
@@ -319,7 +319,7 @@ class PetCoreHandlersMixin:
         return changed
 
     @packet_handler(proto.PetSummonReq)
-    async def handle_pet_summon(self, correlation, req):
+    async def handle_pet_summon(self, correlation: int, req: proto.PetSummonReq) -> None:
         # eEGS_PET_SUMMON_REQ (0x0079E3C0) -> 2469 eEGS_PET_SUMMON_ACK (0x0079ECF0)
         # 0x0079ECF0 reads u16 sNurturePoint (satiety) and writes it via 0x009524F0.
         # In a dungeon, summoning consumes 1 Energy immediately and 1 more every 30s.
@@ -346,7 +346,7 @@ class PetCoreHandlersMixin:
                          note=f'pet summon ack (satiety={satiety})')
 
     @packet_handler(proto.PetReleaseSummonReq, raw=True)
-    async def handle_pet_release_summon(self, correlation, body):
+    async def handle_pet_release_summon(self, correlation: int, body: bytes) -> None:
         # eEGS_PET_RELEASE_SUMMON_REQ (0x0079E510) -> 2471 eEGS_PET_RELEASE_SUMMON_ACK (0x0079EEE0)
         char = self.current_char()
         self.pet_energy_last_tick = None
@@ -356,13 +356,13 @@ class PetCoreHandlersMixin:
         await self.reply(proto.PetReleaseSummonAck(result=0), correlation, note='pet release summon ack')
 
     @packet_handler(proto.PetSaveReq)
-    async def handle_pet_save(self, correlation, req):
+    async def handle_pet_save(self, correlation: int, req: proto.PetSaveReq) -> None:
         # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK (0x007758B0)
         await self.reply(proto.PetSaveAck(result=0, slot_index=req.slot_index), correlation,
                          note='pet save ack')
 
     @packet_handler(proto.PetLoadReq)
-    async def handle_pet_load(self, correlation, req):
+    async def handle_pet_load(self, correlation: int, req: proto.PetLoadReq) -> None:
         # eEGS_PET_LOAD_REQ (0x0079F320) -> 2476 eEGS_PET_LOAD_ACK (0x0079F560)
         char = self.current_char()
         if char and req.pet_uid:
@@ -372,7 +372,7 @@ class PetCoreHandlersMixin:
                          note=f'pet load ack (uid={req.pet_uid})')
 
     @packet_handler(proto.PetReplaceReq)
-    async def handle_pet_replace(self, correlation, req):
+    async def handle_pet_replace(self, correlation: int, req: proto.PetReplaceReq) -> None:
         # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770)
         char = self.current_char()
         if char and req.pet_uid:
@@ -383,7 +383,7 @@ class PetCoreHandlersMixin:
 
 
     @packet_handler(proto.PetEvolutionReq, raw=True)
-    async def handle_pet_evolution(self, correlation, body):
+    async def handle_pet_evolution(self, correlation: int, body: bytes) -> None:
         """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
 
         The client unsummons the pet (2470) before asking. The new form is one of the
@@ -431,7 +431,7 @@ class PetCoreHandlersMixin:
         )
 
     @packet_handler(proto.PetNickChangeReq)
-    async def handle_pet_nick_change(self, correlation, req):
+    async def handle_pet_nick_change(self, correlation: int, req: proto.PetNickChangeReq) -> None:
         # eEGS_PET_NICK_CHANGE_REQ (0x007A16DA) -> 2511 eEGS_PET_NICK_CHANGE_AKC (0x00781CD0)
         char = self.current_char()
         if char:

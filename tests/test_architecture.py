@@ -144,5 +144,20 @@ class ArchitectureLayeringTest(unittest.TestCase):
         self.assertEqual(problems, {})
 
 
+    def test_handler_annotations_match_their_registration(self):
+        """A typed handler's third parameter is annotated with the request class the
+        dispatcher decodes; raw handlers take bytes."""
+        import typing
+        from darkblood.games.session import DISPATCHER
+        wrong = []
+        for opcode, (_, handler, request_type) in DISPATCHER._handlers.items():
+            hints = typing.get_type_hints(handler)
+            params = [p for p in handler.__code__.co_varnames[1:handler.__code__.co_argcount]]
+            expected = request_type if request_type is not None else bytes
+            if len(params) != 2 or hints.get(params[1]) is not expected or hints.get('return') is not type(None):
+                wrong.append((opcode, handler.__qualname__))
+        self.assertEqual(wrong, [])
+
+
 if __name__ == '__main__':
     unittest.main()

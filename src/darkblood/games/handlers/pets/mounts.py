@@ -71,7 +71,7 @@ class MountHandlersMixin:
     """Mounts / Riding (2434, 2437, 2646)."""
 
     @packet_handler(proto.RidingGetListReq, raw=True)
-    async def handle_riding_get_list(self, correlation, body):
+    async def handle_riding_get_list(self, correlation: int, body: bytes) -> None:
         # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
         ridings = build_ridings_map(self.current_char())
         await self.reply(
@@ -81,7 +81,7 @@ class MountHandlersMixin:
         )
 
     @packet_handler(proto.RidingRideObjectReq)
-    async def handle_riding_ride_object(self, correlation, req):
+    async def handle_riding_ride_object(self, correlation: int, req: proto.RidingRideObjectReq) -> None:
         # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
         char = await self.require_char(correlation, proto.RidingRideObjectAck)
         if char is None:
@@ -97,7 +97,7 @@ class MountHandlersMixin:
         )
 
     @packet_handler(proto.RidingExpireUpdateReq)
-    async def handle_riding_expire_update(self, correlation, req):
+    async def handle_riding_expire_update(self, correlation: int, req: proto.RidingExpireUpdateReq) -> None:
         # eEGS_RIDING_EXPIRE_UPDATE_REQ (0x007A6530) -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK (0x007839F0)
         char = self.current_char()
         updated = []

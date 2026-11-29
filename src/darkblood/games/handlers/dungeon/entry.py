@@ -21,7 +21,7 @@ from darkblood.games.progression import (
 
 class DungeonEntryHandlers:
     @packet_handler(proto.StartGameReq, raw=True)
-    async def handle_start_game(self, correlation, body):
+    async def handle_start_game(self, correlation: int, body: bytes) -> None:
         try:
             request = proto.StartGameReq.decode(body)
             if not request.map_code or '\x00' in request.map_code:

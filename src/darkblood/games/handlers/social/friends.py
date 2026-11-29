@@ -15,7 +15,7 @@ from darkblood.games.handlers.skills import learned_skill_map
 
 class FriendsHandlers:
     @packet_handler(2131)
-    async def handle_friend_list(self, correlation, body):
+    async def handle_friend_list(self, correlation: int, body: bytes) -> None:
         # eEGS_FRIEND_LIST_REQUEST_REQ -> eEGS_FRIEND_LIST_REQUEST_ACK (2132), handler 0x7712E0:
         # u32 result (0), tag 0x17 map (0x76AE20). Empty map is b'\x17\x00'.
         char = self.current_char()
@@ -50,7 +50,7 @@ class FriendsHandlers:
 
 
     @packet_handler(2569)
-    async def handle_friend_block_list_request(self, correlation, body):
+    async def handle_friend_block_list_request(self, correlation: int, body: bytes) -> None:
         # eEGS_FRIEND_BLOCK_LIST_REQUEST_REQ -> 2570 (0x00772160, mapFriendBlockList).
         char = self.current_char() or {}
         block_list = {}
@@ -66,25 +66,25 @@ class FriendsHandlers:
 
 
     @packet_handler(2352)
-    async def handle_ip_address(self, correlation, body):
+    async def handle_ip_address(self, correlation: int, body: bytes) -> None:
         # eEGS_IP_ADDRESS_NOT: client LAN/WAN IP notification only.
         pass
 
 
     @packet_handler(2203)
-    async def handle_computer_stat(self, correlation, body):
+    async def handle_computer_stat(self, correlation: int, body: bytes) -> None:
         # eEGS_COMPUTER_STAT_NOT: client hardware report; notification only.
         pass
 
 
     @packet_handler(0)
-    async def handle_keepalive(self, correlation, body):
+    async def handle_keepalive(self, correlation: int, body: bytes) -> None:
         # Application-level keepalive heartbeat sent by client periodically.
         pass
 
 
     @packet_handler(2024)
-    async def handle_get_invite_list(self, correlation, body):
+    async def handle_get_invite_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_INVITELIST_REQ (Find user) -> 2025 eEGS_GET_INVITELIST_ACK
         # (0x006A2E10): the other online players that match the search.
         try:
@@ -118,7 +118,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendListAddReq)
-    async def handle_friend_list_add(self, correlation, req):
+    async def handle_friend_list_add(self, correlation: int, req: proto.FriendListAddReq) -> None:
         # eEGS_FRIEND_LIST_ADD_REQ (0x00790000.c:1595) -> 2140 eEGS_FRIEND_LIST_ADD_ACK (0x007591A0).
         self.transport.record('friend-add', req, name=req.char_name)
         char = self.current_char()
@@ -135,7 +135,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendListDeleteReq)
-    async def handle_friend_list_delete(self, correlation, req):
+    async def handle_friend_list_delete(self, correlation: int, req: proto.FriendListDeleteReq) -> None:
         # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
         self.transport.record('friend-delete', req, char_uid=req.char_uid)
         char = self.current_char()
@@ -148,7 +148,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendListUpdateReq)
-    async def handle_friend_list_update(self, correlation, req):
+    async def handle_friend_list_update(self, correlation: int, req: proto.FriendListUpdateReq) -> None:
         # eEGS_FRIEND_LIST_UPDATE_REQ (0x00790000.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK (0x00752E80).
         self.transport.record('friend-update-req', req, char_uid=req.char_uid, comment=req.comment)
         char = self.current_char()
@@ -160,7 +160,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.CharNickChangeReq)
-    async def handle_char_nick_change(self, correlation, req):
+    async def handle_char_nick_change(self, correlation: int, req: proto.CharNickChangeReq) -> None:
         # eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200).
         new_name = req.new_name.strip()
         self.transport.record('char-nick-change-req', req, new_name=new_name)
@@ -178,7 +178,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.KeyboardSetCustomKeyReq)
-    async def handle_keyboard_set_custom_key(self, correlation, req):
+    async def handle_keyboard_set_custom_key(self, correlation: int, req: proto.KeyboardSetCustomKeyReq) -> None:
         # eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960).
         self.transport.record('keyboard-set-custom-key-req', req, keys=req.keys)
         char = self.store().get(self.account, self.char_id)
@@ -190,7 +190,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.TitleChangeReq)
-    async def handle_title_change(self, correlation, req):
+    async def handle_title_change(self, correlation: int, req: proto.TitleChangeReq) -> None:
         # eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0).
         self.transport.record('title-change-req', req, title_id=req.title_id)
         ack = proto.TitleChangeAck(result=0, title_id=req.title_id)
@@ -198,7 +198,7 @@ class FriendsHandlers:
 
 
     @packet_handler(2327)
-    async def handle_achieve_get_list(self, correlation, body):
+    async def handle_achieve_get_list(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK (0x0079D650).
         char = self.current_char() or {}
         divisions, completed = achievements.total_info(char)
@@ -208,7 +208,7 @@ class FriendsHandlers:
 
 
     @packet_handler(2444)
-    async def handle_achieve_update(self, correlation, body):
+    async def handle_achieve_update(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_UPDATE_REQ (sender 0x007992D0): vector of u32 achievement
         # hashes completed client-side -> 2445 (u32 result, 0x0074B830), then 2330.
         self.transport.record('achieve-update', body)
@@ -229,7 +229,7 @@ class FriendsHandlers:
 
 
     @packet_handler(2446)
-    async def handle_achieve_div_update(self, correlation, body):
+    async def handle_achieve_div_update(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_DIV_UPDATE_REQ (per-run division amounts) -> 2447
         # (0x0074B830 reads only the u32 result), then 2330 for completions.
         self.transport.record('achieve-div-update', body)
@@ -250,28 +250,28 @@ class FriendsHandlers:
 
 
     @packet_handler(5165)
-    async def handle_arena_back_to_square(self, correlation, body):
+    async def handle_arena_back_to_square(self, correlation: int, body: bytes) -> None:
         # eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550).
         ack = proto.ArenaBackToSquareAck(result=0)
         await self.reply(ack, correlation, note='arena back to square ack')
 
 
     @packet_handler(5256)
-    async def handle_second_pass_create(self, correlation, body):
+    async def handle_second_pass_create(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020).
         ack = proto.SecondPassCreateAck(result=0)
         await self.reply(ack, correlation, note='second pass create ack')
 
 
     @packet_handler(5258)
-    async def handle_second_pass_modify(self, correlation, body):
+    async def handle_second_pass_modify(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050).
         ack = proto.SecondPassModifyAck(result=0)
         await self.reply(ack, correlation, note='second pass modify ack')
 
 
     @packet_handler(5260)
-    async def handle_second_pass_auth(self, correlation, body):
+    async def handle_second_pass_auth(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080).
         ack = proto.SecondPassAuthAck(result=0)
         await self.reply(ack, correlation, note='second pass auth ack')
@@ -317,7 +317,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.RequestCharInfoReq)
-    async def handle_request_char_info(self, correlation, req):
+    async def handle_request_char_info(self, correlation: int, req: proto.RequestCharInfoReq) -> None:
         # eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
         self.transport.record('request-char-info-req', req, char_uid=req.char_uid)
         target_id = self.char_id_from_uid(req.char_uid)
@@ -327,7 +327,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.RequestItemInfoReq)
-    async def handle_request_item_info(self, correlation, req):
+    async def handle_request_item_info(self, correlation: int, req: proto.RequestItemInfoReq) -> None:
         # eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20).
         target_id = self.char_id_from_uid(req.target_char_uid)
         target = self.find_char(req.target_char_uid)
@@ -344,7 +344,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendBlockListAddReq)
-    async def handle_friend_block_list_add(self, correlation, req):
+    async def handle_friend_block_list_add(self, correlation: int, req: proto.FriendBlockListAddReq) -> None:
         # eEGS_FRIEND_BLOCK_LIST_ADD_REQ (0x007A2930) -> 2566 eEGS_FRIEND_BLOCK_LIST_ADD_ACK (0x0075B640).
         self.transport.record('friend-block-add', req, name=req.char_name)
         char = self.current_char()
@@ -370,7 +370,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendBlockListDeleteReq)
-    async def handle_friend_block_list_delete(self, correlation, req):
+    async def handle_friend_block_list_delete(self, correlation: int, req: proto.FriendBlockListDeleteReq) -> None:
         # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
         self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
         char = self.current_char()
@@ -382,7 +382,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.FriendBlockListUpdateReq)
-    async def handle_friend_block_list_update(self, correlation, req):
+    async def handle_friend_block_list_update(self, correlation: int, req: proto.FriendBlockListUpdateReq) -> None:
         # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (0x007A2F20) -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (0x00753C80).
         self.transport.record('friend-block-update', req, char_uid=req.char_uid, memo=req.memo)
         char = self.current_char()
@@ -394,14 +394,14 @@ class FriendsHandlers:
 
 
     @packet_handler(2693)
-    async def handle_watch_event_seen(self, correlation, body):
+    async def handle_watch_event_seen(self, correlation: int, body: bytes) -> None:
         # eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK (0x00655800).
         self.transport.record('watch-event-seen-req', body)
         await self.reply(proto.WatchEventSeenAck(result=0), correlation, note='watch event seen ack')
 
 
     @packet_handler(proto.BanishUserReq)
-    async def handle_banish_user(self, correlation, req):
+    async def handle_banish_user(self, correlation: int, req: proto.BanishUserReq) -> None:
         # eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0).
         target_id = self.char_id_from_uid(req.target_uid)
         self.transport.record('banish-user-req', req, target_uid=target_id)
@@ -423,7 +423,7 @@ class FriendsHandlers:
 
 
     @packet_handler(proto.RequestCharInfoByNickReq)
-    async def handle_request_char_info_by_nick(self, correlation, req):
+    async def handle_request_char_info_by_nick(self, correlation: int, req: proto.RequestCharInfoByNickReq) -> None:
         # eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
         self.transport.record('request-char-info-by-nick', req, target_nick=req.target_nick)
         _, target = self.store().get_by_name(req.target_nick)

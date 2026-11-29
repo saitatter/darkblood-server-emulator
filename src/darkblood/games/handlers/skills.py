@@ -179,7 +179,7 @@ class SkillHandlers(BaseDomainService):
         return None
 
     @packet_handler(proto.LearnSkillReq)
-    async def handle_learn_skill(self, correlation, req):
+    async def handle_learn_skill(self, correlation: int, req: proto.LearnSkillReq) -> None:
         # eEGS_LEARN_SKILL_REQ (0x00780000.c:9504) -> 2051 eEGS_LEARN_SKILL_ACK (0x0078DBE0).
         char = self.current_char()
         remain_sp = remain_gold = 0
@@ -213,7 +213,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'learn skill ack (skill={req.skill_index} lvl={req.level})')
 
     @packet_handler(proto.LearnSkillListReq)
-    async def handle_learn_skill_list(self, correlation, req):
+    async def handle_learn_skill_list(self, correlation: int, req: proto.LearnSkillListReq) -> None:
         # eEGS_LEARN_SKILL_LIST_REQ (0x007A73D0) -> 2698 eEGS_LEARN_SKILL_LIST_ACK (0x007A74A0).
         char = self.current_char()
         remain_sp = remain_gold = 0
@@ -243,7 +243,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'learn skill list ack ({len(learned_skills)} skills)')
 
     @packet_handler(proto.ModifySkillSpeechReq)
-    async def handle_modify_skill_speech(self, correlation, req):
+    async def handle_modify_skill_speech(self, correlation: int, req: proto.ModifySkillSpeechReq) -> None:
         # eEGS_MODIFY_SKILL_SPEECH_REQ (0x00780000.c:9674) -> 2054 eEGS_MODIFY_SKILL_SPEECH_ACK (0x0078E090).
         char = self.current_char()
         if char:
@@ -254,7 +254,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'modify skill speech ack (skill={req.skill_index})')
 
     @packet_handler(proto.DeleteSkillSpeechReq)
-    async def handle_delete_skill_speech(self, correlation, req):
+    async def handle_delete_skill_speech(self, correlation: int, req: proto.DeleteSkillSpeechReq) -> None:
         # eEGS_DELETE_SKILL_SPEECH_REQ (0x00780000.c:9708) -> 2056 eEGS_DELETE_SKILL_SPEECH_ACK (0x0078E270).
         char = self.current_char()
         if char:
@@ -265,7 +265,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'delete skill speech ack (skill={req.skill_index})')
 
     @packet_handler(proto.UpdateSkillLockedReq)
-    async def handle_update_skill_locked(self, correlation, req):
+    async def handle_update_skill_locked(self, correlation: int, req: proto.UpdateSkillLockedReq) -> None:
         # eEGS_UPDATE_SKILL_LOCKED_REQ (0x00790000.c:1390) -> 2118 eEGS_UPDATE_SKILL_LOCKED_ACK (0x00752C70).
         self.transport.record('update-skill-locked-req', req, skill=req.skill_index, locked=req.locked)
         char = self.current_char()
@@ -281,7 +281,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'update skill locked ack (skill={req.skill_index} locked={req.locked})')
 
     @packet_handler(proto.UseLearnSkillItemReq)
-    async def handle_use_learn_skill_item(self, correlation, req):
+    async def handle_use_learn_skill_item(self, correlation: int, req: proto.UseLearnSkillItemReq) -> None:
         # eEGS_USE_LEARN_SKILL_ITEM_REQ -> 2112 eEGS_USE_LEARN_SKILL_ITEM_ACK (0x0078BCD0).
         self.transport.record('use-learn-skill-item-req', req, item_uid=req.item_uid, skill_id=req.skill_id)
         char = await self.require_char(correlation, proto.UseLearnSkillItemAck)
@@ -325,7 +325,7 @@ class SkillHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'use learn skill item ack (skill={req.skill_id} lv={new_lv} sp={char.get("sp", 0)})')
 
     @packet_handler(proto.SkillUpdateShowCoolTimeReq)
-    async def handle_skill_update_show_cooltime(self, correlation, req):
+    async def handle_skill_update_show_cooltime(self, correlation: int, req: proto.SkillUpdateShowCoolTimeReq) -> None:
         """Opcode 2152 (eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ): persist skill cooldown display toggle (no ACK)."""
         self.transport.record('skill-show-cooltime', req, skill=req.skill_index, show=req.show_cooltime)
         char = self.current_char()
@@ -339,7 +339,7 @@ class SkillHandlers(BaseDomainService):
             self.save_char()
 
     @packet_handler(proto.ReadjustQualityReq)
-    async def handle_readjust_quality(self, correlation, req):
+    async def handle_readjust_quality(self, correlation: int, req: proto.ReadjustQualityReq) -> None:
         """Opcode 2302 (eEGS_READJUST_QUALITY_REQ) -> 2303 (eEGS_READJUST_QUALITY_ACK): re-roll equipment quality."""
         self.transport.record('readjust-quality-req', req,
                               target=req.target_item_uid, material=req.material_item_uid)
@@ -359,7 +359,7 @@ class SkillHandlers(BaseDomainService):
                          note=f'readjust quality ack (target={req.target_item_uid})')
 
     @packet_handler(proto.InitProficiencyReq)
-    async def handle_init_proficiency(self, correlation, req):
+    async def handle_init_proficiency(self, correlation: int, req: proto.InitProficiencyReq) -> None:
         """Opcode 2384 (eEGS_INIT_PROFICIENCY_REQ) -> 2385 (eEGS_INIT_PROFICIENCY_ACK): reset a proficiency."""
         self.transport.record('init-proficiency-req', req, item_uid=req.item_uid, pf_index=req.pf_index)
         char = await self.require_char(correlation, proto.InitProficiencyAck)
@@ -380,7 +380,7 @@ class SkillHandlers(BaseDomainService):
         )
 
     @packet_handler(proto.DualSkillChangeIndexReq)
-    async def handle_dual_skill_change_index(self, correlation, req):
+    async def handle_dual_skill_change_index(self, correlation: int, req: proto.DualSkillChangeIndexReq) -> None:
         """Opcode 2579 (eEGS_DUALSKILL_CHANGE_INDEX_REQ) -> 2580 (eEGS_DUALSKILL_CHANGE_INDEX_ACK): switch active skill set."""
         self.transport.record('dual-skill-change-index-req', req, index=req.dual_skill_index)
         char = await self.require_char(correlation, proto.DualSkillChangeIndexAck)

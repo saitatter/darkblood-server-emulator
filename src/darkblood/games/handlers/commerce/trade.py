@@ -6,7 +6,7 @@ from darkblood.games.network import messages as proto
 
 class TradeHandlers:
     @packet_handler(proto.RequestTradeReq)
-    async def handle_request_trade(self, correlation, req):
+    async def handle_request_trade(self, correlation: int, req: proto.RequestTradeReq) -> None:
         # eERC_REQUEST_TRADE_REQ -> 5070 eERC_REQUEST_TRADE_ACK (0x00770E50).
         self.transport.record('trade-request-req', req, target=req.target_uid)
         target = self.find_char(req.target_uid) or {}
@@ -16,7 +16,7 @@ class TradeHandlers:
 
 
     @packet_handler(proto.AcceptRequestTradeReq)
-    async def handle_accept_request_trade(self, correlation, req):
+    async def handle_accept_request_trade(self, correlation: int, req: proto.AcceptRequestTradeReq) -> None:
         # eERC_ACCEPT_REQUEST_TRADE_REQ -> 5072 eERC_ACCEPT_REQUEST_TRADE_ACK (0x007587B0).
         self.transport.record('trade-accept-request-req', req, source=req.source_uid)
         my_uid = self.char_id
@@ -27,7 +27,7 @@ class TradeHandlers:
 
 
     @packet_handler(5073)
-    async def handle_cancel_trade(self, correlation, body):
+    async def handle_cancel_trade(self, correlation: int, body: bytes) -> None:
         # eERC_CANCEL_TRADE_REQ -> 5074 eERC_CANCEL_TRADE_ACK (0x0077DE00).
         self.transport.record('trade-cancel-req', body)
         ack = proto.CancelTradeAck(result=0, items=[])
@@ -35,7 +35,7 @@ class TradeHandlers:
 
 
     @packet_handler(proto.InsertTradeItemReq)
-    async def handle_insert_trade_item(self, correlation, req):
+    async def handle_insert_trade_item(self, correlation: int, req: proto.InsertTradeItemReq) -> None:
         # eERC_INSERT_TRADE_ITEM_REQ -> 5076 eERC_INSERT_TRADE_ITEM_ACK (0x0077D980).
         self.transport.record('trade-insert-item-req', req, item_uid=req.item_uid, slot=req.slot)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
@@ -45,7 +45,7 @@ class TradeHandlers:
 
 
     @packet_handler(proto.DeleteTradeItemReq)
-    async def handle_delete_trade_item(self, correlation, req):
+    async def handle_delete_trade_item(self, correlation: int, req: proto.DeleteTradeItemReq) -> None:
         # eERC_DELETE_TRADE_ITEM_REQ -> 5078 eERC_DELETE_TRADE_ITEM_ACK (0x0077DBB0).
         self.transport.record('trade-delete-item-req', req, item_uid=req.item_uid,
                               destination_bag_id=req.destination_bag_id)
@@ -56,7 +56,7 @@ class TradeHandlers:
 
 
     @packet_handler(proto.UpdateTradeArReq)
-    async def handle_update_trade_ar(self, correlation, req):
+    async def handle_update_trade_ar(self, correlation: int, req: proto.UpdateTradeArReq) -> None:
         # eERC_UPDATE_TRADE_AR_REQ -> 5080 eERC_UPDATE_TRADE_AR_ACK (0x00758940).
         self.transport.record('trade-update-ar-req', req, gold=req.gold)
         my_uid = self.char_id
@@ -67,7 +67,7 @@ class TradeHandlers:
 
 
     @packet_handler(5081)
-    async def handle_accept_trade(self, correlation, body):
+    async def handle_accept_trade(self, correlation: int, body: bytes) -> None:
         # eERC_ACCEPT_TRADE_REQ -> 5082 eERC_ACCEPT_TRADE_ACK (0x0078EB40).
         self.transport.record('trade-accept-req', body)
         my_uid = self.char_id
@@ -78,7 +78,7 @@ class TradeHandlers:
 
 
     @packet_handler(5083)
-    async def handle_finally_accept_trade(self, correlation, body):
+    async def handle_finally_accept_trade(self, correlation: int, body: bytes) -> None:
         # eERC_FINALLY_ACCEPT_TRADE_REQ -> 5084 eERC_FINALLY_ACCEPT_TRADE_ACK.
         self.transport.record('trade-finally-accept-req', body)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a

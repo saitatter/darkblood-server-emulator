@@ -19,7 +19,7 @@ def _commerce_package():
 
 class CashShopHandlers:
     @packet_handler(2369)
-    async def handle_get_current_cash(self, correlation, body):
+    async def handle_get_current_cash(self, correlation: int, body: bytes) -> None:
         # eEGS_BILLING_GET_CURRENT_CASH_REQ -> 2370: result, u64 cash, u32 mileage.
         # Cash is per account (store meta, set from the dashboard); mileage 0.
         cash = self.store().account_cash(self.account)
@@ -27,7 +27,7 @@ class CashShopHandlers:
 
 
     @packet_handler(proto.SteamInitBuyItemNot)
-    async def handle_steam_init_buy_item(self, correlation, req):
+    async def handle_steam_init_buy_item(self, correlation: int, req: proto.SteamInitBuyItemNot) -> None:
         # eEGS_BILLING_STEAM_INIT_BUY_ITEM_NOT. On Steam the overlay then
         # authorizes the order, the MicroTxnAuthorizationResponse callback
         # (0x004E6440) sends 2713 and waits for 2714. Offline there is no
@@ -69,7 +69,7 @@ class CashShopHandlers:
 
 
     @packet_handler(proto.BillingGetItemListReq, raw=True)
-    async def handle_billing_get_item_list(self, correlation, body):
+    async def handle_billing_get_item_list(self, correlation: int, body: bytes) -> None:
         # eEGS_BILLING_GET_ITEMLIST_REQ -> 2393 (0x00557AE0). No sender was
         # found in this build; answer with the stored list.
         await self.reply(proto.BillingGetItemListAck(result=0, cash_items=list(self._cash_items())), correlation,
@@ -77,7 +77,7 @@ class CashShopHandlers:
 
 
     @packet_handler(proto.BillingUseItemReq)
-    async def handle_billing_use_item(self, correlation, req):
+    async def handle_billing_use_item(self, correlation: int, req: proto.BillingUseItemReq) -> None:
         # eEGS_BILLING_USE_ITEM_REQ (0x0054EA30: m_nUnlockCashID = ProductID)
         # -> 2395 (0x00558450): remaining list + the items inserted into the
         # bags (0x00835990, the 2037 path, so topped-up stacks keep their UID).
@@ -130,21 +130,21 @@ class CashShopHandlers:
 
 
     @packet_handler(2713)
-    async def handle_steam_finalize_buy_item(self, correlation, body):
+    async def handle_steam_finalize_buy_item(self, correlation: int, body: bytes) -> None:
         # eEGS_BILLING_STEAM_FINALIZE_BUY_ITEM_REQ (0x004E6440: u64 order id,
         # bool authorized). Not reached offline; acknowledge without items.
         await self.reply(proto.SteamFinalizeBuyItemAck(cash_items=list(self._cash_items()), authorized=False), correlation, note='steam finalize ack (no order)')
 
 
     @packet_handler(2594)
-    async def handle_http_notice_check(self, correlation, body):
+    async def handle_http_notice_check(self, correlation: int, body: bytes) -> None:
         # eEGS_HTTPNOTICE_CHECK_REQ -> 2595 eEGS_HTTPNOTICE_CHECK_ACK (0x005A5110).
         ack = proto.HttpNoticeCheckAck(result=0, watch=False)
         await self.reply(ack, correlation, note='http notice check ack')
 
 
     @packet_handler(proto.PlayOptionUpdateReq)
-    async def handle_play_option_update(self, correlation, req):
+    async def handle_play_option_update(self, correlation: int, req: proto.PlayOptionUpdateReq) -> None:
         # eEGS_PLAY_OPTION_UPDATE_REQ (0x00794ED0) - fire and forget; persist 24-byte PlayOption block (+0x84 in 2007).
         self.transport.record('play-option-update', req, char_uid=req.char_uid)
         char = self.current_char()
@@ -154,7 +154,7 @@ class CashShopHandlers:
 
 
     @packet_handler(proto.ContractUpdateReq)
-    async def handle_contract_update(self, correlation, req):
+    async def handle_contract_update(self, correlation: int, req: proto.ContractUpdateReq) -> None:
         # eEGS_CONTRACT_UPDATE_REQ -> 2122 eEGS_CONTRACT_UPDATE_ACK (0x00752D80).
         self.transport.record('contract-update-req', req, contract_id=req.contract_id)
         ack = proto.ContractUpdateAck(result=0, contract_id=req.contract_id)
@@ -162,7 +162,7 @@ class CashShopHandlers:
 
 
     @packet_handler(proto.SteamBuyPackageReq)
-    async def handle_steam_buy_package(self, correlation, req):
+    async def handle_steam_buy_package(self, correlation: int, req: proto.SteamBuyPackageReq) -> None:
         # eEGS_STEAM_BUY_PACKAGE_REQ (0x007A8420) -> 2722 eEGS_STEAM_BUY_PACKAGE_ACK.
         self.transport.record('steam-buy-package-req', req, package_id=req.package_id)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a

@@ -49,7 +49,7 @@ class QuestCompleteHandlers:
         await self.send_msg(exp_ack, note=f'change exp not (+{exp}, total={char_exp})')
 
     @packet_handler(2076)
-    async def handle_quest_complete(self, correlation: int, body: bytes):
+    async def handle_quest_complete(self, correlation: int, body: bytes) -> None:
         """Opcode 2076 (eEGS_QUEST_COMPLETE_REQ) -> 2077 (eEGS_QUEST_COMPLETE_ACK).
 
         Client handler: 0x0065A1A0.

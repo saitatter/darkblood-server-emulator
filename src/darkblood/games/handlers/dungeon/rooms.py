@@ -31,7 +31,7 @@ class DungeonRoom:
 
 class DungeonRoomHandlers:
     @packet_handler(2010)
-    async def handle_get_room_info_list(self, correlation, body):
+    async def handle_get_room_info_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as
         # "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
         # wait 0/1, the gate hash, -1, -1) -> 2011 with the open rooms.
@@ -60,7 +60,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(5060)
-    async def handle_room_member_info(self, correlation, body):
+    async def handle_room_member_info(self, correlation: int, body: bytes) -> None:
         # eERC_ROOM_MEM_INFO_REQ (Find party row click) -> 5061. The client
         # waits for it before offering the join; member vectors not recovered.
         try:
@@ -88,7 +88,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.ChangeRoomInfoReq, raw=True)
-    async def handle_change_room_info(self, correlation, body):
+    async def handle_change_room_info(self, correlation: int, body: bytes) -> None:
         # eERC_CHANGE_ROOMINFO_REQ (Party info OK) -> 5012. The request is a whole
         # jRoomInfo; the client locks input until the ack arrives (froze without it).
         try:
@@ -115,7 +115,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.ChangeItemObtainReq, raw=True)
-    async def handle_change_item_obtain(self, correlation, body):
+    async def handle_change_item_obtain(self, correlation: int, body: bytes) -> None:
         # eERC_CHANGE_ITEM_OBTAIN_REQ (looting mode button) -> 5089 (i32 result, bool).
         # Echoing the mode alternates the two modes (see the 5089 schema notes).
         try:
@@ -132,7 +132,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(5047)
-    async def handle_request_join_room(self, correlation, body):
+    async def handle_request_join_room(self, correlation: int, body: bytes) -> None:
         # eERC_REQUEST_JOIN_ROOM_REQ (View party info "Join"). The request goes
         # to the room host as 5048 (requester's member entry); the host's
         # confirmation popup continues the flow: its Accept sends 5049 for the
@@ -153,7 +153,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.CreateRoomReq, raw=True)
-    async def handle_create_room(self, correlation, body):
+    async def handle_create_room(self, correlation: int, body: bytes) -> None:
         # eERC_CREATE_ROOM_REQ (sender 0x0058B060) -> 5002 CREATE_ROOM_ACK.
         char = await self.require_char(correlation, proto.CreateRoomAck)
         if char is None:
@@ -175,7 +175,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.JoinRoomReq, raw=True)
-    async def handle_join_room(self, correlation, body):
+    async def handle_join_room(self, correlation: int, body: bytes) -> None:
         try:
             req = proto.JoinRoomReq.decode(body)
         except WireError:
@@ -254,7 +254,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.ChangeRoomHostReq, raw=True)
-    async def handle_change_room_host(self, correlation, body):
+    async def handle_change_room_host(self, correlation: int, body: bytes) -> None:
         # eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022
         # to every member. Only the host of a room that has not started may hand over.
         try:
@@ -300,7 +300,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(5005)
-    async def handle_leave_room(self, correlation, body):
+    async def handle_leave_room(self, correlation: int, body: bytes) -> None:
         # eERC_LEAVE_ROOM_REQ (0x0058B240) -> 5006 eERC_LEAVE_ROOM_ACK (0x00598A00).
         # In town/gate this only leaves the party room. Inside a dungeon (eAS_GamePlay,
         # JAppStateGamePlay__OnBtn_GamePlayExit 0x006CE740), the client sends 5005
@@ -333,7 +333,7 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(proto.ChangeTeamReq)
-    async def handle_change_team(self, correlation, req):
+    async def handle_change_team(self, correlation: int, req: proto.ChangeTeamReq) -> None:
         # eERC_CHANGE_TEAM_REQ -> 5016 eERC_CHANGE_TEAM_ACK.
         self.transport.record('change-team-req', req, team_id=req.team_id)
         ack = proto.ChangeTeamAck(result=0, team_id=req.team_id)
@@ -341,13 +341,13 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(5236)
-    async def handle_training_join_room(self, correlation, body):
+    async def handle_training_join_room(self, correlation: int, body: bytes) -> None:
         # eERC_TRAINING_JOIN_ROOM_REQ (0x00798F80) -> 5237 eERC_TRAINING_JOIN_ROOM_ACK (0x0075AEC0).
         await self.reply(proto.TrainingJoinRoomAck(result=0), correlation, note='training join room ack')
 
 
     @packet_handler(5238)
-    async def handle_training_leave_room(self, correlation, body):
+    async def handle_training_leave_room(self, correlation: int, body: bytes) -> None:
         # eERC_TRAINING_LEAVE_ROOM_REQ (0x007990D0) -> 5239 eERC_TRAINING_LEAVE_ROOM_ACK (0x0074B830).
         # 0x0074B830 only reads result and returns 1 without transitioning back to town;
         # follow with 5046 BackToSquareAck (like 5005 dungeon exit) to return to town.

@@ -132,7 +132,7 @@ class GameSession:
         await self.transport.send_event(event(2), note='accept not (login)')
 
     @packet_handler(5386)
-    async def handle_authenticate_steam_user(self, correlation, body):
+    async def handle_authenticate_steam_user(self, correlation: int, body: bytes) -> None:
         """Opcode 5386 (eERC_AUTHENTICATE_STEAM_GAMEUSER_REQ) -> 5020 welcome."""
         if self.authenticated:
             return

@@ -17,7 +17,7 @@ from darkblood.games.handlers.pets.cards import monster_card_code
 
 class GmItemHandlers:
     @packet_handler(proto.CheatItemDropReq)
-    async def handle_cheat_item_drop(self, correlation: int, req: bytes):
+    async def handle_cheat_item_drop(self, correlation: int, req: proto.CheatItemDropReq) -> None:
         # 2059 -> 2060 (0x004EC5D0): itemdrop <item_id>
         await self.reply(
             proto.CheatItemDropAck(result=0, drop_char_uid=self.char_id or 0),
@@ -26,7 +26,7 @@ class GmItemHandlers:
         )
 
     @packet_handler(proto.CheatDeleteAllInvenItemReq, raw=True)
-    async def handle_cheat_delete_all_inven_item(self, correlation: int, body: bytes):
+    async def handle_cheat_delete_all_inven_item(self, correlation: int, body: bytes) -> None:
         # 2107 -> 2108 (0x004E4430): clearbag
         char = self.current_char()
         deleted = []
@@ -37,7 +37,7 @@ class GmItemHandlers:
                          note=f'cheat clearbag ack (deleted={len(deleted)})')
 
     @packet_handler(proto.CheatItemUpgradeReq)
-    async def handle_cheat_item_upgrade(self, correlation: int, req: bytes):
+    async def handle_cheat_item_upgrade(self, correlation: int, req: proto.CheatItemUpgradeReq) -> None:
         # 2123 -> 2116 (ItemUpgradeAck): forceupgrade
         char = self.current_char()
         if char is not None:
@@ -49,7 +49,7 @@ class GmItemHandlers:
                          note=f'cheat item upgrade ack (uid={req.upg_item_uid})')
 
     @packet_handler(proto.CheatItemCallReq)
-    async def handle_cheat_item_call(self, correlation: int, req: bytes):
+    async def handle_cheat_item_call(self, correlation: int, req: proto.CheatItemCallReq) -> None:
         # 2137 -> 2138 (0x004E3F90): itemcall <item_id> <count>
         char = await self.require_char(correlation, proto.CheatItemCallAck)
         if char is None:
@@ -66,7 +66,7 @@ class GmItemHandlers:
         )
 
     @packet_handler(proto.CheatChangeItemQualityReq)
-    async def handle_cheat_change_item_quality(self, correlation: int, req: bytes):
+    async def handle_cheat_change_item_quality(self, correlation: int, req: proto.CheatChangeItemQualityReq) -> None:
         # 2141 -> 2142 (0x004E46F0): quality
         char = self.current_char()
         updated = []
@@ -80,7 +80,7 @@ class GmItemHandlers:
                          note=f'cheat item quality ack (uid={req.item_uid} q={req.quality})')
 
     @packet_handler(proto.CheatDepotSizeIncreaseReq, raw=True)
-    async def handle_cheat_depot_size_increase(self, correlation: int, body: bytes):
+    async def handle_cheat_depot_size_increase(self, correlation: int, body: bytes) -> None:
         char = self.current_char()
         if char is not None:
             apply_depot_expand(char, days=30)
@@ -88,12 +88,12 @@ class GmItemHandlers:
         await self.reply(proto.CheatDepotSizeIncreaseAck(result=0), correlation, note='cheat depot size increase ack')
 
     @packet_handler(proto.CheatForceItemDropNot, raw=True)
-    async def handle_cheat_force_item_drop(self, correlation: int, body: bytes):
+    async def handle_cheat_force_item_drop(self, correlation: int, body: bytes) -> None:
         # forcedrop: every monster runs its drop logic (client side); nothing to store.
         self.transport.record('cheat-force-drop', body)
 
     @packet_handler(proto.CheatDepotShareExpireTimeAddReq)
-    async def handle_cheat_depot_share_expire_add(self, correlation: int, req: bytes):
+    async def handle_cheat_depot_share_expire_add(self, correlation: int, req: proto.CheatDepotShareExpireTimeAddReq) -> None:
         # sharedepot <days> (2240). The client has no 2241 handler; 2400 announces the
         # new expiry (field semantics inferred: absolute expiry and per-character map).
         char = self.current_char()
@@ -108,7 +108,7 @@ class GmItemHandlers:
                             note=f'cheat share depot +{req.days}d')
 
     @packet_handler(proto.CheatPersonalShopExpireTimeUpdateReq)
-    async def handle_cheat_personal_shop_time(self, correlation: int, req: bytes):
+    async def handle_cheat_personal_shop_time(self, correlation: int, req: proto.CheatPersonalShopExpireTimeUpdateReq) -> None:
         # pstoretime <value> (2378): extend the personal store time by <value> days
         # (unit inferred); 2007 sends the remaining seconds (+0x40C).
         char = self.current_char()
@@ -119,7 +119,7 @@ class GmItemHandlers:
             self.save_char()
 
     @packet_handler(proto.CheatPersonalShopExpireTimeClearReq, raw=True)
-    async def handle_cheat_personal_shop_time_clear(self, correlation: int, body: bytes):
+    async def handle_cheat_personal_shop_time_clear(self, correlation: int, body: bytes) -> None:
         # pstoreinit (2379): reset the personal store time.
         char = self.current_char()
         if char is not None:
@@ -127,7 +127,7 @@ class GmItemHandlers:
             self.save_char()
 
     @packet_handler(proto.CheatForceItemUpgradeReq)
-    async def handle_cheat_force_item_upgrade(self, correlation: int, req: bytes):
+    async def handle_cheat_force_item_upgrade(self, correlation: int, req: proto.CheatForceItemUpgradeReq) -> None:
         # forceupgrade <weapon|cloth>,<level> (2414 per item -> 2415 vecItemOut).
         char = self.current_char()
         target = find_by_uid((char or {}).get('items', []), req.item_uid)
@@ -141,18 +141,18 @@ class GmItemHandlers:
                          correlation, note=f'cheat force upgrade {target.get("code")} +{target["upgrade"]}')
 
     @packet_handler(proto.CheatFullItemDropNot, raw=True)
-    async def handle_cheat_full_item_drop(self, correlation: int, body: bytes):
+    async def handle_cheat_full_item_drop(self, correlation: int, body: bytes) -> None:
         # alldrop (5115): every drop group drops one item in this session's dungeon rolls.
         self.session.gm_all_drop = True
         self.transport.record('cheat-all-drop', body)
 
     @packet_handler(proto.CheatViewItemDropNot, raw=True)
-    async def handle_cheat_view_item_drop(self, correlation: int, body: bytes):
+    async def handle_cheat_view_item_drop(self, correlation: int, body: bytes) -> None:
         # viewdrop (5116): drop probabilities are logged by the client; nothing to store.
         self.transport.record('cheat-view-drop', body)
 
     @packet_handler(proto.CheatMonsterCardClearReq, raw=True)
-    async def handle_cheat_monster_card_clear(self, correlation: int, body: bytes):
+    async def handle_cheat_monster_card_clear(self, correlation: int, body: bytes) -> None:
         char = self.current_char()
         if char is not None:
             char['monster_card_deck'] = []
@@ -160,7 +160,7 @@ class GmItemHandlers:
         await self.reply(proto.CheatMonsterCardClearAck(result=0), correlation, note='cheat monster card clear ack')
 
     @packet_handler(proto.CheatMonsterCardInsertReq)
-    async def handle_cheat_monster_card_insert(self, correlation: int, req: bytes):
+    async def handle_cheat_monster_card_insert(self, correlation: int, req: proto.CheatMonsterCardInsertReq) -> None:
         # moncard <card> <grade> (2612): add the card to the account's card book.
         code = monster_card_code(req.card_id)
         if code is None:

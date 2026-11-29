@@ -7,7 +7,7 @@ from darkblood.games.world import GameWorldManager
 
 class ChatHandlers:
     @packet_handler(proto.UseSpeakerItemReq)
-    async def handle_use_speaker_item(self, correlation, req):
+    async def handle_use_speaker_item(self, correlation: int, req: proto.UseSpeakerItemReq) -> None:
         # eEGS_USE_SPEAKER_ITEM_REQ (0x00790000.c:1992) -> 2129 eEGS_USE_SPEAKER_ITEM_ACK (0x0077F320).
         self.transport.record('use-speaker-req', req, speaker=req.speaker_uid, msg=req.message)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
@@ -17,7 +17,7 @@ class ChatHandlers:
 
 
     @packet_handler(proto.ChatReq)
-    async def handle_chat(self, correlation, req):
+    async def handle_chat(self, correlation: int, req: proto.ChatReq) -> None:
         # eERC_CHAT_REQ (0x007AC5E0) -> 5041 eERC_CHAT_ACK (0x007AC890).
         msg = req.message.strip()
         self.transport.record('chat-req', req, message=msg)
@@ -66,7 +66,7 @@ class ChatHandlers:
 
 
     @packet_handler(proto.ChatNotifyReq)
-    async def handle_chat_notify(self, correlation, req):
+    async def handle_chat_notify(self, correlation: int, req: proto.ChatNotifyReq) -> None:
         # eEGS_CHAT_NOTIFY_REQ (0x004E6D30) -> 2355 eEGS_CHAT_NOTIFY_ACK.
         self.transport.record('chat-notify-req', req, target=req.target_name, category=req.category)
         await self.reply(proto.ChatNotifyAck(result=0), correlation, note='chat notify ack')
