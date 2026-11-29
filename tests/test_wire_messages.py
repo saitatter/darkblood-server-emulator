@@ -2,7 +2,6 @@
 import struct
 import unittest
 
-from tests.common import ROOT
 from darkblood.core import hashing
 from darkblood.core.serialization import jser
 from darkblood.games.entities.character import Character, layer_net_id
@@ -972,7 +971,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(dec_join_ack.host_uid, 1001)
 
         # Leave room req/ack
-        leave_req = messages.ArenaLeaveRoomReq()
+        messages.ArenaLeaveRoomReq()
         self.assertIsInstance(messages.ArenaLeaveRoomReq.decode(b''), messages.ArenaLeaveRoomReq)  # header optional
         leave_ack = messages.ArenaLeaveRoomAck(result=0)
         self.assertEqual(leave_ack.encode(), bytes(18) + bytes.fromhex('108017801780'))

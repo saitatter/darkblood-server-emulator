@@ -8,7 +8,7 @@ import logging
 import sys
 
 from darkblood import REPO_ROOT
-from darkblood.frontend.relay import RELAY_PORT
+from darkblood.core.network.proudnet import RELAY_PORT
 from darkblood.frontend.server import BootstrapServer
 from darkblood.games.gm_bridge import start_gm_bridge
 

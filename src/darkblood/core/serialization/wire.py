@@ -11,6 +11,7 @@ from __future__ import annotations
 import struct
 import sys
 from dataclasses import dataclass, fields as dc_fields
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Type, TypeVar
 
 from darkblood.core.serialization.jser import (
     JSerBufferReader,
@@ -257,35 +258,56 @@ class _ExternFactory:
         return _StructCodec(args, readable=hasattr(args, 'read'))
 
 
-# Public wire types (usable directly as dataclass field annotations)
-i8 = _ScalarCodec('i8', 'b', JSerBufferWriter.write_i8, JSerBufferReader.read_i8)
-u8 = _ScalarCodec('u8', 'B', JSerBufferWriter.write_u8, JSerBufferReader.read_u8)
-i16 = _ScalarCodec('i16', 'h', JSerBufferWriter.write_i16, JSerBufferReader.read_i16)
-u16 = _ScalarCodec('u16', 'H', JSerBufferWriter.write_u16, JSerBufferReader.read_u16)
-i32 = _ScalarCodec('i32', 'i', JSerBufferWriter.write_i32, JSerBufferReader.read_i32)
-u32 = _ScalarCodec('u32', 'I', JSerBufferWriter.write_u32, JSerBufferReader.read_u32)
-h32 = _ScalarCodec('h32', 'I', JSerBufferWriter.write_h32, JSerBufferReader.read_u32)
-i64 = _ScalarCodec('i64', 'q', JSerBufferWriter.write_i64, JSerBufferReader.read_i64)
-u64 = _ScalarCodec('u64', 'Q', JSerBufferWriter.write_u64, JSerBufferReader.read_u64)
-f32 = _ScalarCodec('f32', 'f', JSerBufferWriter.write_f32, JSerBufferReader.read_f32)
-f64 = _ScalarCodec('f64', 'd', JSerBufferWriter.write_f64, JSerBufferReader.read_f64)
-boolean = _ScalarCodec('bool', '?', JSerBufferWriter.write_bool, JSerBufferReader.read_bool)
+# Public wire types (usable directly as dataclass field annotations). Type checkers
+# see the Python value types; at runtime they are the codecs.
+if TYPE_CHECKING:
+    i8 = int
+    u8 = int
+    i16 = int
+    u16 = int
+    i32 = int
+    u32 = int
+    h32 = int
+    i64 = int
+    u64 = int
+    f32 = float
+    f64 = float
+    boolean = bool
+    wstr = str
+    wstrz = str
+    astr = str
+    wrest = str
+    ipv4 = str
+    rest = bytes
+else:
+    i8 = _ScalarCodec('i8', 'b', JSerBufferWriter.write_i8, JSerBufferReader.read_i8)
+    u8 = _ScalarCodec('u8', 'B', JSerBufferWriter.write_u8, JSerBufferReader.read_u8)
+    i16 = _ScalarCodec('i16', 'h', JSerBufferWriter.write_i16, JSerBufferReader.read_i16)
+    u16 = _ScalarCodec('u16', 'H', JSerBufferWriter.write_u16, JSerBufferReader.read_u16)
+    i32 = _ScalarCodec('i32', 'i', JSerBufferWriter.write_i32, JSerBufferReader.read_i32)
+    u32 = _ScalarCodec('u32', 'I', JSerBufferWriter.write_u32, JSerBufferReader.read_u32)
+    h32 = _ScalarCodec('h32', 'I', JSerBufferWriter.write_h32, JSerBufferReader.read_u32)
+    i64 = _ScalarCodec('i64', 'q', JSerBufferWriter.write_i64, JSerBufferReader.read_i64)
+    u64 = _ScalarCodec('u64', 'Q', JSerBufferWriter.write_u64, JSerBufferReader.read_u64)
+    f32 = _ScalarCodec('f32', 'f', JSerBufferWriter.write_f32, JSerBufferReader.read_f32)
+    f64 = _ScalarCodec('f64', 'd', JSerBufferWriter.write_f64, JSerBufferReader.read_f64)
+    boolean = _ScalarCodec('bool', '?', JSerBufferWriter.write_bool, JSerBufferReader.read_bool)
 
-wstr = _SimpleCodec('wstr', JSerBufferWriter.write_wstring, JSerBufferReader.read_wstring)
-wstrz = _SimpleCodec('wstrz', JSerBufferWriter.write_wstring_z, JSerBufferReader.read_wstring_z)
-astr = _SimpleCodec('astr', JSerBufferWriter.write_astring,
-                    lambda r: r.read_bytes(r.read_varuint()).decode('utf-8', errors='replace'))
-wrest = _SimpleCodec(
-    'wrest',
-    JSerBufferWriter.write_wrest,
-    lambda r: r.read_rest().decode('utf-16le', errors='replace').rstrip('\x00'),
-)
-ipv4 = _SimpleCodec(
-    'ipv4',
-    JSerBufferWriter.write_ipv4,
-    lambda r: '.'.join(str(o) for o in r.read_bytes(4)),
-)
-rest = _SimpleCodec('rest', JSerBufferWriter.write_rest, JSerBufferReader.read_rest)
+    wstr = _SimpleCodec('wstr', JSerBufferWriter.write_wstring, JSerBufferReader.read_wstring)
+    wstrz = _SimpleCodec('wstrz', JSerBufferWriter.write_wstring_z, JSerBufferReader.read_wstring_z)
+    astr = _SimpleCodec('astr', JSerBufferWriter.write_astring,
+                        lambda r: r.read_bytes(r.read_varuint()).decode('utf-8', errors='replace'))
+    wrest = _SimpleCodec(
+        'wrest',
+        JSerBufferWriter.write_wrest,
+        lambda r: r.read_rest().decode('utf-16le', errors='replace').rstrip('\x00'),
+    )
+    ipv4 = _SimpleCodec(
+        'ipv4',
+        JSerBufferWriter.write_ipv4,
+        lambda r: '.'.join(str(o) for o in r.read_bytes(4)),
+    )
+    rest = _SimpleCodec('rest', JSerBufferWriter.write_rest, JSerBufferReader.read_rest)
 
 Raw = _RawFactory()
 Vector = _SeqFactory('vector', 0x10)
@@ -294,6 +316,9 @@ Array = _SeqFactory('array', None)
 Pairs = _SeqFactory('pairs', 0x17)
 Map = _MapFactory()
 Extern = _ExternFactory()
+
+# The bool codec under its runtime name (type checkers see `boolean` as bool).
+BOOL_CODEC: WireCodec = boolean  # type: ignore[assignment]
 
 EmptyVector = _EmptyContainerCodec('vector<?>', 0x10)
 EmptySet = _EmptyContainerCodec('set<?>', 0x13)
@@ -306,7 +331,7 @@ def resolve_codec(annotation) -> WireCodec:
     if isinstance(annotation, WireCodec):
         return annotation
     if annotation is bool:
-        return boolean
+        return BOOL_CODEC
     if isinstance(annotation, type) and hasattr(annotation, 'encode'):
         return _StructCodec(annotation, readable=hasattr(annotation, 'read'))
     raise TypeError(f'Unsupported wire type annotation: {annotation!r}')
@@ -338,7 +363,7 @@ class LitStep:
 @dataclass(frozen=True)
 class ComputedStep:
     codec: WireCodec
-    fn: object
+    fn: Callable[[Any], Any]
     cond: str = ''
 
 
@@ -410,6 +435,9 @@ def _compile_plan(cls):
     return plan
 
 
+_W = TypeVar('_W', bound='WireMessage')
+
+
 class WireMessage:
     """Base class for typed JSerBuffer messages and structs.
 
@@ -418,10 +446,10 @@ class WireMessage:
     are inferred automatically from those field types.
     """
 
-    _WIRE_HEADER: str = ''
-    _WIRE_OK_INDEX = None
-    _WIRE_LAYOUT = None
-    _WIRE_PLAN = None
+    _WIRE_HEADER: ClassVar[str] = ''
+    _WIRE_OK_INDEX: ClassVar[Optional[int]] = None
+    _WIRE_LAYOUT: ClassVar[Optional[tuple]] = None
+    _WIRE_PLAN: ClassVar[Optional[list]] = None
     _WIRE_READABLE: bool = True
 
     def encode(self) -> bytes:
@@ -444,18 +472,18 @@ class WireMessage:
                 step.codec.write(w, step.fn(self))
             else:
                 w.write_bytes(step.data)
-            if ok_index is not None and idx == ok_index - 1 and self.result != 0:
+            if ok_index is not None and idx == ok_index - 1 and getattr(self, 'result') != 0:
                 return w.to_bytes()
         return w.to_bytes()
 
     @classmethod
-    def read(cls, r: JSerBufferReader):
+    def read(cls: Type[_W], r: JSerBufferReader) -> _W:
         plan = cls.__dict__.get('_WIRE_PLAN')
         if plan is None:
             plan = _compile_plan(cls)
         if not cls._WIRE_READABLE:
             raise TypeError(f'{cls.__name__} contains non-readable extern fields')
-        kw = {}
+        kw: Dict[str, Any] = {}
         ok_index = cls.__dict__.get('_WIRE_OK_INDEX')
         for idx, step in enumerate(plan):
             if step.cond and not _cond_holds(step.cond, kw.__getitem__):
@@ -474,7 +502,7 @@ class WireMessage:
         return cls(**kw)
 
     @classmethod
-    def decode(cls, data: bytes):
+    def decode(cls: Type[_W], data: bytes) -> _W:
         return cls.read(JSerBufferReader(data))
 
 

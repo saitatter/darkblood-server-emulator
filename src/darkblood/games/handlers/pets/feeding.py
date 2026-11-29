@@ -3,6 +3,7 @@ import time
 
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
@@ -10,7 +11,7 @@ from darkblood.games.game_data import client_dict
 from darkblood.games.handlers.pets.pets import auto_feed_item, auto_feed_pet, pet_max_energy, take_one_feed
 
 
-class PetFeedingHandlersMixin:
+class PetFeedingHandlersMixin(PetServiceBase):
     @staticmethod
     def _pet_for_feeding(char):
         pets = char['pets']
@@ -56,17 +57,17 @@ class PetFeedingHandlersMixin:
             note=f'pet eat {kind} ack ({food.get("code")} {current} -> {pet["satiety"]}/{max_energy})')
 
     @packet_handler(proto.PetEatNormalReq)
-    async def handle_pet_eat_normal(self, correlation, req):
+    async def handle_pet_eat_normal(self, correlation: int, req: proto.PetEatNormalReq) -> None:
         # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
         await self._feed_pet(correlation, req.item_uid, False, proto.PetEatNormalAck)
 
     @packet_handler(proto.PetEatCashReq)
-    async def handle_pet_eat_cash(self, correlation, req):
+    async def handle_pet_eat_cash(self, correlation: int, req: proto.PetEatCashReq) -> None:
         # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
         await self._feed_pet(correlation, req.item_uid, True, proto.PetEatCashAck)
 
     @packet_handler(proto.PetCashFoodEquipReq)
-    async def handle_pet_cash_food_equip(self, correlation, req):
+    async def handle_pet_cash_food_equip(self, correlation: int, req: proto.PetCashFoodEquipReq) -> None:
         # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
         char = self.current_char()
@@ -78,6 +79,7 @@ class PetFeedingHandlersMixin:
                                                  cash_food_item_uid=req.cash_food_item_uid),
                              correlation, note=f'pet cash food equip refused (uid={req.cash_food_item_uid})')
             return
+        assert char is not None  # no character -> no food -> refused above
         char['pet_cash_food_uid'] = req.cash_food_item_uid
         self.save_char()
         await self.reply(proto.PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),
@@ -101,7 +103,7 @@ class PetFeedingHandlersMixin:
                             note=f'restore pet cash food (uid={food["uid"]})')
 
     @packet_handler(2494)
-    async def handle_pet_cash_food_unequip(self, correlation, body):
+    async def handle_pet_cash_food_unequip(self, correlation: int, body: bytes) -> None:
         # eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30)
         char = self.current_char()
         if char is not None:

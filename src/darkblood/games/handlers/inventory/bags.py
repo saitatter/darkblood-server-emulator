@@ -1,5 +1,6 @@
 """Bag management and quickslot handlers (2026, 2028, 2030, 2032, 2044, 2046, 2048)."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Bag, Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -7,11 +8,11 @@ from darkblood.player_management.characters import UI_BAG_SLOTS, add_reward_item
 from darkblood.games.game_data.client_dict import item_field
 
 
-class BagHandlersMixin:
+class BagHandlersMixin(BaseDomainService):
     """Bag equip/close/switch/rename/property and hotbar quickslot operations."""
 
     @packet_handler(proto.OpenBagReq)
-    async def handle_open_bag(self, correlation, req):
+    async def handle_open_bag(self, correlation: int, req: proto.OpenBagReq) -> None:
         """Opcode 2026 (eEGS_OPEN_BAG_REQ) -> 2027 (eEGS_OPEN_BAG_ACK): equip a bag item into a free UI slot."""
         char = self.current_char()
         items = char['items'] if char else []
@@ -43,7 +44,7 @@ class BagHandlersMixin:
                                 note='refresh remaining bag stack')
 
     @packet_handler(proto.CloseBagReq)
-    async def handle_close_bag(self, correlation, req):
+    async def handle_close_bag(self, correlation: int, req: proto.CloseBagReq) -> None:
         """Opcode 2028 (eEGS_CLOSE_BAG_REQ) -> 2029 (eEGS_CLOSE_BAG_ACK): unequip an empty bag back to inventory."""
         self.transport.record('close-bag', req, bag_id=req.bag_id)
         char = self.current_char()
@@ -67,7 +68,7 @@ class BagHandlersMixin:
                          correlation, note=f'close bag ack (bag_id={req.bag_id})')
 
     @packet_handler(proto.SwitchBagReq)
-    async def handle_switch_bag(self, correlation, req):
+    async def handle_switch_bag(self, correlation: int, req: proto.SwitchBagReq) -> None:
         """Opcode 2030 (eEGS_SWITCH_BAG_REQ) -> 2031 (eEGS_SWITCH_BAG_ACK): swap two equipped bag slots."""
 
         char = self.current_char()
@@ -86,7 +87,7 @@ class BagHandlersMixin:
                          correlation, note=f'switch bag ack ({req.from_index} <-> {req.to_index})')
 
     @packet_handler(proto.ChangeBagNameReq)
-    async def handle_change_bag_name(self, correlation, req):
+    async def handle_change_bag_name(self, correlation: int, req: proto.ChangeBagNameReq) -> None:
         """Opcode 2032 (eEGS_CHANGE_BAG_NAME_REQ) -> 2033 (eEGS_CHANGE_BAG_NAME_ACK): rename an equipped bag."""
         self.transport.record('change-bag-name-req', req, bag_uid=req.bag_uid, name=req.name)
         char = self.current_char()
@@ -100,7 +101,7 @@ class BagHandlersMixin:
                          correlation, note=f'change bag name ack (bag={req.bag_uid} name={req.name})')
 
     @packet_handler(proto.AssignQuickslotReq)
-    async def handle_assign_quickslot(self, correlation, req):
+    async def handle_assign_quickslot(self, correlation: int, req: proto.AssignQuickslotReq) -> None:
         """Opcode 2044 (eEGS_ASSIGN_QUICKSLOT_REQ) -> 2045 (eEGS_ASSIGN_QUICKSLOT_ACK): bind an item or skill to a hotbar slot."""
         char = self.current_char()
         if char:
@@ -117,7 +118,7 @@ class BagHandlersMixin:
             correlation, note='assign quickslot ack (slot=%d ref=%08x)' % (req.slot_num, req.ref_id))
 
     @packet_handler(proto.SwitchQuickslotReq)
-    async def handle_switch_quickslot(self, correlation, req):
+    async def handle_switch_quickslot(self, correlation: int, req: proto.SwitchQuickslotReq) -> None:
         """Opcode 2046 (eEGS_SWITCH_QUCIKSLOT_REQ) -> 2047 (eEGS_SWITCH_QUCIKSLOT_ACK): swap two hotbar quickslots."""
         char = self.current_char()
         if char:
@@ -135,7 +136,7 @@ class BagHandlersMixin:
             correlation, note=f'switch quickslot ack ({req.from_slot} -> {req.to_slot})')
 
     @packet_handler(proto.ChangeBagPropertyReq)
-    async def handle_change_bag_property(self, correlation, req):
+    async def handle_change_bag_property(self, correlation: int, req: proto.ChangeBagPropertyReq) -> None:
         """Opcode 2048 (eEGS_CHANGE_BAG_PROPERTY_REQ) -> 2049 (eEGS_CHANGE_BAG_PROPERTY_ACK): update bag filter property."""
         char = self.current_char()
         if char:

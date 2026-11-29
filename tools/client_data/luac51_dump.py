@@ -59,7 +59,9 @@ def read_function(r):
     f['protos'] = [read_function(r) for _ in range(r.int())]
     r.take(4 * r.int())                       # line info
     for _ in range(r.int()):                  # locals
-        r.string(); r.int(); r.int()
+        r.string()
+        r.int()
+        r.int()
     for _ in range(r.int()):                  # upvalue names
         r.string()
     return f

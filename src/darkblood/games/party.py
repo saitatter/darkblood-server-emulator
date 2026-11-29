@@ -1,6 +1,6 @@
 """Party subsystem domain entities and PartyManager singleton."""
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from darkblood.games.delivery import send_to
 from darkblood.games.network import results
@@ -14,7 +14,7 @@ class PartyMember:
     char_name: str
     char_class: int = 0
     level: int = 1
-    session: any = None
+    session: Any = None
     is_leader: bool = False
 
 
@@ -35,23 +35,20 @@ class Party:
 
 
 class PartyManager:
-    """Central singleton managing player parties, rosters, and invitations."""
+    """Player parties, rosters and invitations (one per game server, see services)."""
 
-    _instance = None
-
-    def __init__(self):
+    def __init__(self) -> None:
         self.parties: Dict[int, Party] = {}        # party_id -> Party
         self.player_party: Dict[int, int] = {}     # char_id -> party_id
         self._next_party_id: int = 1
 
     @classmethod
     def get(cls) -> 'PartyManager':
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().parties
 
     def create_party(self, leader_id: int, leader_name: str, leader_class: int = 0,
-                     level: int = 1, session: any = None) -> Party:
+                     level: int = 1, session: Any = None) -> Party:
         """Create a new party with leader_id as the host."""
         self.leave_party(leader_id)
 
@@ -83,7 +80,7 @@ class PartyManager:
 
     def invite_player(self, inviter_id: int, target_id: int,
                       inviter_name: str = '', inviter_class: int = 0,
-                      inviter_level: int = 1, session: any = None) -> Tuple[int, Optional[Party]]:
+                      inviter_level: int = 1, session: Any = None) -> Tuple[int, Optional[Party]]:
         """Invite target_id to inviter_id's party.
 
         Returns (result_code, party); the code is a client JERI_* result
@@ -119,7 +116,7 @@ class PartyManager:
         return 0, party
 
     def accept_invite(self, target_id: int, party: Optional[Party], target_name: str = '',
-                      target_class: int = 0, level: int = 1, session: any = None) -> Tuple[int, Optional[Party]]:
+                      target_class: int = 0, level: int = 1, session: Any = None) -> Tuple[int, Optional[Party]]:
         """Consume a pending invitation to the specified party.
 
         Returns (result_code, party):
@@ -181,7 +178,8 @@ class PartyManager:
 
         return 0, party
 
-    async def broadcast_to_party(self, party_id: int, ev: bytes, exclude_char_id: Optional[int] = None, note: str = ""):
+    async def broadcast_to_party(self, party_id: int, ev: bytes, exclude_char_id: Optional[int] = None,
+                                 note: str = "") -> None:
         """Broadcast an event payload to all active members of a party."""
         party = self.parties.get(party_id)
         if not party:
@@ -192,7 +190,7 @@ class PartyManager:
             await send_to([member.session], ev, note=note)
 
 
-def town_party(session) -> Optional[Tuple[int, List[int]]]:
+def town_party(session: Any) -> Optional[Tuple[int, List[int]]]:
     """(leader char id, member char ids) of the party the client shows, or None.
 
     The client's party is the town party room (DungeonRoom): 5003 and the 5054
@@ -201,7 +199,8 @@ def town_party(session) -> Optional[Tuple[int, List[int]]]:
     party, so the leader's PartyManager party is merged in.
     """
     room = getattr(getattr(session, 'dungeon', None), 'room', None)
-    leader_id, ids = 0, set()
+    leader_id = 0
+    ids: Set[int] = set()
     if room is not None and room.info.name != '_singleplay':
         host_char = room.members.get(room.host) or {}
         leader_id = int(host_char.get('id', 0) or getattr(room.info, 'host_uid', 0) or 0)

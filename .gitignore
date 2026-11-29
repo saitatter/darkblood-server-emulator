@@ -27,3 +27,7 @@ extracted_sample/
 darkblood_diagnostics_*.zip
 scratch_find_opcodes.py
 
+
+# Static check caches
+.mypy_cache/
+.ruff_cache/

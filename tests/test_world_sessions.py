@@ -2,20 +2,16 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from tests.common import ServerTestCase
+from tests.common import ServerTestCase, fresh_services
 from darkblood.core.serialization.jser import parse_event
 from darkblood.games.session import GameSession
-from darkblood.games.world import GameWorldManager, PartyManager
 
 
 class WorldSessionTest(ServerTestCase):
     def setUp(self):
-        previous_world = GameWorldManager._instance
-        previous_parties = PartyManager._instance
-        self.addCleanup(setattr, GameWorldManager, '_instance', previous_world)
-        self.addCleanup(setattr, PartyManager, '_instance', previous_parties)
-        self.world = GameWorldManager._instance = GameWorldManager()
-        self.parties = PartyManager._instance = PartyManager()
+        services = fresh_services(self)
+        self.world = services.world
+        self.parties = services.parties
 
     def make_session(self, char_id):
         transport = SimpleNamespace(send_event=AsyncMock())

@@ -6,6 +6,14 @@ from darkblood.games.entities.character import layer_net_id, SQUARE_IDS
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
+from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
+from darkblood.player_management.characters import add_reward_items, gold_of, spend_gold
+from darkblood.core.hashing import jhash
+from darkblood.games.game_data.world import waypoint_info, portal_cost
+from darkblood.games.world import square_uid, GameWorldManager
+from darkblood.games.progression import refresh_stress, stress_changed_not
+from darkblood.games.game_data.client_dict import tutorial_rewards
 
 # Tutorial quest Q0882S01 (0x34c58e7c) objective mappings:
 # Objective 0: QM788 (Wild Hog / ResourceNum 71, TargetValue = 2)
@@ -19,20 +27,12 @@ TUTORIAL_HOG_OBJECTIVES = {
 }
 TUTORIAL_QUEST_ID = 0x34c58e7c
 
-from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
-from darkblood.player_management.characters import add_reward_items, gold_of, spend_gold
-from darkblood.core.hashing import jhash
-from darkblood.games.game_data.world import waypoint_info, portal_cost
-from darkblood.games.world import square_uid, GameWorldManager
-from darkblood.games.progression import refresh_stress, stress_changed_not
-from darkblood.games.game_data.client_dict import tutorial_rewards
 
 class SquareHandlers(BaseDomainService):
     """Town (square) play: tutorial, layers, NPCs, waypoints."""
 
     @packet_handler(2082)
-    async def handle_clear_tutorial(self, correlation: int, body: bytes):
+    async def handle_clear_tutorial(self, correlation: int, body: bytes) -> None:
         """Opcode 2082 (eEGS_CLEAR_TUTORIAL_REQ) -> 2083 (eEGS_CLEAR_TUTORIAL_ACK).
 
         Client handler: 0x0077EEB0.
@@ -65,12 +65,12 @@ class SquareHandlers(BaseDomainService):
                                              % (completed, granted, len(items)))
 
     @packet_handler(2084)
-    async def handle_clear_opening(self, correlation: int, body: bytes):
+    async def handle_clear_opening(self, correlation: int, body: bytes) -> None:
         """Opcode 2084 (eEGS_CLEAR_OPENING_NOT): Cinematic intro complete."""
         pass
 
     @packet_handler(2353)
-    async def handle_tutorial_monster_dead(self, correlation: int, body: bytes):
+    async def handle_tutorial_monster_dead(self, correlation: int, body: bytes) -> None:
         """Opcode 2353 (eEGS_TUTORIAL_MONSTER_DEAD_NOT).
 
         Client dispatcher: 0x00809eb0 (ReportDeathToServer) -> 0x00799e60.
@@ -112,7 +112,7 @@ class SquareHandlers(BaseDomainService):
             await self.send_msg(update, note=f'quest update not (Q0882S01 obj={obj_idx} count={counters[obj_idx]}/{target})')
 
     @packet_handler(2094)
-    async def handle_npc_first_meet(self, correlation: int, body: bytes):
+    async def handle_npc_first_meet(self, correlation: int, body: bytes) -> None:
         """Opcode 2094 (eEGS_NPC_FIRST_MEET_REQ) -> 2095 (eEGS_NPC_FIRST_MEET_ACK).
 
         Client handler: 0x00752B60.
@@ -123,7 +123,7 @@ class SquareHandlers(BaseDomainService):
         await self.reply(ack, correlation, note='npc first meet ack (npc %d)' % npc_id)
 
     @packet_handler(5045)
-    async def handle_back_to_square(self, correlation: int, body: bytes):
+    async def handle_back_to_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5045 (eERC_BACK_TO_SQUARE_REQ) -> 5046 (eERC_BACK_TO_SQUARE_ACK).
 
         Client handler: 0x007897F0.
@@ -193,7 +193,7 @@ class SquareHandlers(BaseDomainService):
         return gold_of(char)
 
     @packet_handler(5030)
-    async def handle_join_layer(self, correlation: int, body: bytes):
+    async def handle_join_layer(self, correlation: int, body: bytes) -> None:
         """Opcode 5030 changes the town layer; positions travel via the relay."""
 
         layer_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else layer_net_id()
@@ -238,7 +238,7 @@ class SquareHandlers(BaseDomainService):
             await world.broadcast_player_spawn(player)
 
     @packet_handler(2016)
-    async def handle_enter_maptool(self, correlation: int, body: bytes):
+    async def handle_enter_maptool(self, correlation: int, body: bytes) -> None:
         """Opcode 2016 (eEGS_ENTER_MAPTOOL_REQ) -> 2017 (eEGS_ENTER_MAPTOOL_ACK).
 
         Client handler: 0x00757D20.
@@ -248,7 +248,7 @@ class SquareHandlers(BaseDomainService):
                          note='enter maptool ack')
 
     @packet_handler(2344)
-    async def handle_waypoint_insert(self, correlation: int, body: bytes):
+    async def handle_waypoint_insert(self, correlation: int, body: bytes) -> None:
         """Opcode 2344 (eEGS_WAYPOINT_INSERT_REQ) -> 2345 (eEGS_WAYPOINT_INSERT_ACK).
 
         Client handler: 0x0064AE00 (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
@@ -271,7 +271,7 @@ class SquareHandlers(BaseDomainService):
         await self.reply(ack, correlation, note='waypoint insert ack (%016x)' % layer)
 
     @packet_handler(5037)
-    async def handle_leave_layer(self, correlation: int, body: bytes):
+    async def handle_leave_layer(self, correlation: int, body: bytes) -> None:
         """Opcode 5037 (eERC_LEAVE_LAYER_REQ) -> 5038 (eERC_LEAVE_LAYER_ACK).
 
         Sent by the in-game menu's "Select Character": OnBtn_SelectChar
@@ -293,7 +293,7 @@ class SquareHandlers(BaseDomainService):
                          note='leave layer ack')
 
     @packet_handler(5032)
-    async def handle_leave_square(self, correlation: int, body: bytes):
+    async def handle_leave_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5032 (eERC_LEAVE_SQUARE_REQ) -> 5033 (eERC_LEAVE_SQUARE_ACK).
 
         Sent when going back from character select to the server list (live,

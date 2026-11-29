@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 from darkblood.games.game_data import cash_shop, client_dict
@@ -74,7 +74,8 @@ class CashShopFlowTest(ServerTestCase):
             self.assertNotIn(encoded_list, build_select_char_ack(store.get('OfflinePlayer', char_id)))
 
             # 2394 moves one product to the bags (UI_2420: one-way).
-            use = lambda product: BillingUseItemReq(product_id=product).encode()
+            def use(product):
+                return BillingUseItemReq(product_id=product).encode()
             with patch('darkblood.games.handlers.commerce.free_bag_slots', return_value=0):
                 client.send_event(2394, use(288))
                 _, ack = await client.expect_event(2395)

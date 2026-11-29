@@ -4,7 +4,7 @@ import random
 import struct
 import unittest
 
-from tests.common import ServerTestCase, chat_request, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, chat_request, lobby_flow, create_and_select
 from darkblood.core.network.proudnet import MAX_FRAME, ProtocolError, frame, pop_frame, read_scalar, scalar
 from darkblood.core.serialization.jser import WireError, read_varuint, varuint
 from headless_client import HeadlessClient

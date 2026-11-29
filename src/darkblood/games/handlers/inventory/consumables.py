@@ -1,4 +1,5 @@
 """Item use: consumables, cash boxes, dyes, Life Water, seals, decomposition and point/skill items."""
+from typing import Any, Dict, cast
 import random
 import struct
 import time
@@ -6,6 +7,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack, vacated_slot
 from darkblood.games.handlers.pets.cards import free_monster_card_slots
 from darkblood.games.network import results
@@ -47,7 +49,7 @@ def _dye_block(dye) -> list:
     return [dye.part, dye.color & 0xFFFFFFFF, dye.effect & 0xFFFFFFFF]
 
 
-class ConsumableHandlersMixin:
+class ConsumableHandlersMixin(BaseDomainService):
     async def _apply_special_consumable(self, char: dict, item_str_code: str, item_code: int, use_count: int):
         """Apply side effects of special consumable items (Book of AP, Dual Skill, Agreement of Rune, Pets/Mounts)."""
         if item_str_code == 'Ispaa0001':
@@ -132,7 +134,7 @@ class ConsumableHandlersMixin:
             )
 
     @packet_handler(proto.UseItemReq)
-    async def handle_use_item(self, correlation, req):
+    async def handle_use_item(self, correlation: int, req: proto.UseItemReq) -> None:
         """Opcode 2038 (eEGS_USE_ITEM_REQ) -> 2039 (eEGS_USE_ITEM_ACK): consume an item, open cash boxes or pet/mount items."""
         char = await self.require_char(correlation, proto.UseItemAck)
         if char is None:
@@ -208,7 +210,7 @@ class ConsumableHandlersMixin:
             await self._grant_opened_box_contents(char, item_str_code, contents, box_kind)
 
     @packet_handler(proto.UseDyeingItemReq, raw=True)
-    async def handle_use_dyeing_item(self, correlation, body):
+    async def handle_use_dyeing_item(self, correlation: int, body: bytes) -> None:
         """Opcode 2210 (eEGS_USE_DYEING_ITEM_REQ) -> 2211 (eEGS_USE_DYEING_ITEM_ACK): apply hair/skin/item dye and consume it."""
         try:
             req = proto.UseDyeingItemReq.decode(body)
@@ -228,8 +230,8 @@ class ConsumableHandlersMixin:
         removal = dye_info.get('pattern') == client_dict.DYE_REMOVAL_PATTERN
         slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
         items_update = [update]
-        if slot and req.target_uid == -1:
-            char[slot] = None if removal else _dye_block(req.dye)
+        if slot and req.target_uid == -1 and char is not None:
+            cast(Dict[str, Any], char)[slot] = None if removal else _dye_block(req.dye)
         elif req.target_uid != -1 and removal:
             # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
             # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
@@ -284,7 +286,7 @@ class ConsumableHandlersMixin:
         return rewards, kind
 
     @packet_handler(proto.BuyLifeWaterReq)
-    async def handle_buy_life_water(self, correlation, req):
+    async def handle_buy_life_water(self, correlation: int, req: proto.BuyLifeWaterReq) -> None:
         """Opcode 2086 (eEGS_BUY_LIFE_WATER_REQ) -> 2087 (eEGS_BUY_LIFE_WATER_ACK): cure dungeon penalty for AR."""
         self.transport.record('buy-life-water-req', req, flag=req.flag)
         char = await self.require_char(correlation, proto.BuyLifeWaterAck, flag=req.flag, remain_currency=0)
@@ -310,7 +312,7 @@ class ConsumableHandlersMixin:
             )
 
     @packet_handler(proto.SealItemReq)
-    async def handle_seal_item(self, correlation, req):
+    async def handle_seal_item(self, correlation: int, req: proto.SealItemReq) -> None:
         """Opcode 2147 (eEGS_SEAL_ITEM_REQ) -> 2148 (eEGS_SEAL_ITEM_ACK): seal a tradable equipment piece."""
         char = self.current_char()
         items = char['items'] if char else []
@@ -323,7 +325,7 @@ class ConsumableHandlersMixin:
                          note=f'seal item ack (uid={req.item_uid})')
 
     @packet_handler(proto.UseSelectedSkillChangeItemReq)
-    async def handle_use_selected_skill_change_item(self, correlation, req):
+    async def handle_use_selected_skill_change_item(self, correlation: int, req: proto.UseSelectedSkillChangeItemReq) -> None:
         """Opcode 2428 (eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_REQ) -> 2429: reset/change a selected skill via item."""
         char = self.current_char()
         sp = char['sp'] if char else 0
@@ -332,7 +334,7 @@ class ConsumableHandlersMixin:
             correlation, note=f'use selected skill change item ack (item={req.item_uid})')
 
     @packet_handler(proto.ItemDecomposeReq)
-    async def handle_item_decompose(self, correlation, req):
+    async def handle_item_decompose(self, correlation: int, req: proto.ItemDecomposeReq) -> None:
         """Opcode 2545 (eEGS_ITEM_DECOMPOSE_REQ) -> 2546 (eEGS_ITEM_DECOMPOSE_ACK): dismantle an item."""
         char = self.current_char()
         items = char['items'] if char else []
@@ -348,7 +350,7 @@ class ConsumableHandlersMixin:
                          note=f'item decompose ack (uid={req.item_uid})')
 
     @packet_handler(proto.UseItemLeaguePointAddReq)
-    async def handle_use_league_point_item(self, correlation, req):
+    async def handle_use_league_point_item(self, correlation: int, req: proto.UseItemLeaguePointAddReq) -> None:
         """Opcode 2573 (eEGS_USE_ITEM_LEAGUE_POINT_ADD_REQ) -> 2574: consume an item that awards league points."""
         char = self.current_char()
         items = char['items'] if char else []
@@ -358,6 +360,7 @@ class ConsumableHandlersMixin:
                              note=f'use league point item fail (uid={req.item_uid} not found)')
             return
         update = take_from_stack(items, target)
+        assert char is not None  # no character -> no items -> refused above
         char['league_points'] = char.get('league_points', 0) + 100
         self.save_char()
         await self.reply(
@@ -365,7 +368,7 @@ class ConsumableHandlersMixin:
             correlation, note=f'use league point item ack (uid={req.item_uid} pts={char["league_points"]})')
 
     @packet_handler(proto.UseArenaSpItemReq)
-    async def handle_use_arena_sp_item(self, correlation, req):
+    async def handle_use_arena_sp_item(self, correlation: int, req: proto.UseArenaSpItemReq) -> None:
         """Opcode 2709 (eEGS_USE_ARENA_SP_ITEM_REQ) -> 2710 (eEGS_USE_ARENA_SP_ITEM_ACK): consume an arena SP item."""
         self.transport.record('use-arena-sp-item-req', req, item_uid=req.item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
