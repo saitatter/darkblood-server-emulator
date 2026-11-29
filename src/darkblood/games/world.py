@@ -15,7 +15,8 @@ from darkblood.games.entities.character import Character, layer_net_id
 from darkblood.games.network import messages as proto
 from darkblood.games.party import Party, PartyManager, PartyMember
 
-if TYPE_CHECKING:  # session imports world
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter  # session imports world
     from darkblood.games.session import GameSession
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ class WorldPlayer:
     """Connected character in the active game world."""
     session: 'GameSession'
     char_id: int
-    char_data: dict
+    char_data: 'StoredCharacter'
     square_id: int = 1
     layer_id: int = field(default_factory=layer_net_id)
     x: float = 0.0
@@ -71,7 +72,8 @@ class GameWorldManager:
             cls._instance = cls()
         return cls._instance
 
-    def register_player(self, session, char_id: int, char_data: dict, square_id: int = 1) -> WorldPlayer:
+    def register_player(self, session, char_id: int, char_data: 'StoredCharacter',
+                        square_id: int = 1) -> WorldPlayer:
         """Register a character entering the world."""
         # Re-entering a square or replacing a connection keeps party membership.
         previous = self.players.get(char_id)

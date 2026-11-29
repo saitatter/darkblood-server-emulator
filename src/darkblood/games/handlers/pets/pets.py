@@ -20,7 +20,10 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
@@ -44,7 +47,7 @@ def pet_in_premium_burst(pet: dict) -> bool:
     return bool(pet.get('is_cash_food')) and         int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash'])
 
 
-def take_one_feed(char: dict, food: dict) -> Item:
+def take_one_feed(char: 'StoredCharacter', food: dict) -> Item:
     """Remove one feed from its stack; the 2481/2483 item update (zero-count tombstone when used up).
 
     Clears the auto-feed selection (2492) when the selected stack is used up.
@@ -54,7 +57,7 @@ def take_one_feed(char: dict, food: dict) -> Item:
     return take_from_stack(char['items'], food)
 
 
-def auto_feed_item(char: dict):
+def auto_feed_item(char: 'StoredCharacter'):
     """The special feed stack selected for auto-feeding (2492), or None.
 
     The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
@@ -72,7 +75,7 @@ def auto_feed_item(char: dict):
     return None if food.get('container') == DEPOT_CONTAINER else food
 
 
-async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
+async def auto_feed_pet(session, char: 'StoredCharacter', pet: dict) -> bool:
     """Eat one selected special feed when energy is below BurstCash (ItemTip_Ptfc1S65:
     "Auto Feeds when Energy is less than 110").
 
@@ -96,7 +99,7 @@ async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
     return True
 
 
-async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
+async def consume_pet_energy(session, char: 'StoredCharacter', amount: int = 1) -> bool:
     """Consume Energy (satiety) from the summoned pet and send 2479 PetConsumeSatietyNot.
 
     Client handler 0x0079F980 stores sConsumeSatiety as the remaining value and
@@ -421,6 +424,7 @@ class PetCoreHandlersMixin(PetServiceBase):
             await self.reply(proto.PetEvolutionAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'pet evolution refused (need {form["demand_ar"]} AR, have {gold})')
             return
+        assert char is not None  # no character -> no pet -> refused above
         char['gold'] = gold - form['demand_ar']
         pet['code'] = new_code
         pet['skills'] = list(form['skills'])

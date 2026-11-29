@@ -90,7 +90,9 @@ class MailHandlers(BaseDomainService):
     async def handle_post_send(self, correlation: int, req: proto.PostSendReq) -> None:
         # eEGS_POST_SEND_REQ (0x00795D70) -> 2222 eEGS_POST_SEND_ACK (0x00795F40).
         self.transport.record('post-send-req', req, recipient=req.recipient, title=req.title, gold=req.gold)
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.PostSendAck)
+        if char is None:
+            return
         sender_id = char.get('id', self.char_id) if char else self.char_id
         sender_name = char.get('name', 'Sender') if char else 'Sender'
         current_gold = gold_of(char)

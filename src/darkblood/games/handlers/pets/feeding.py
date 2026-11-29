@@ -79,6 +79,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
                                                  cash_food_item_uid=req.cash_food_item_uid),
                              correlation, note=f'pet cash food equip refused (uid={req.cash_food_item_uid})')
             return
+        assert char is not None  # no character -> no food -> refused above
         char['pet_cash_food_uid'] = req.cash_food_item_uid
         self.save_char()
         await self.reply(proto.PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),

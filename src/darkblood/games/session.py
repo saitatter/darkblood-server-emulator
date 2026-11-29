@@ -25,6 +25,7 @@ from darkblood.games.progression import (
     refresh_character_timers,
 )
 from darkblood.games.world import GameWorldManager
+from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.store import SqliteCharacterStore
 
 
@@ -141,7 +142,7 @@ class GameSession:
     def char_id(self):
         return self.active_char_id or 0
 
-    def current_char(self):
+    def current_char(self) -> Optional[StoredCharacter]:
         if self.active_char_id is None:
             return None
         return self.store().get(self.account, self.active_char_id)

@@ -6,6 +6,7 @@ from darkblood.games import delivery
 
 if TYPE_CHECKING:  # session imports every handler module
     from darkblood.games.session import GameSession
+    from darkblood.player_management.character_record import StoredCharacter
 from darkblood.core.network.proudnet import SQUARE_UID_MASK
 
 
@@ -25,7 +26,7 @@ class BaseDomainService:
     def char_id(self):
         return self.session.char_id
 
-    def current_char(self):
+    def current_char(self) -> Optional['StoredCharacter']:
         return self.session.current_char()
 
     async def require_char(self, correlation, ack_type, **fields):

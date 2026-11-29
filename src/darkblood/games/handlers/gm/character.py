@@ -150,7 +150,7 @@ class GmCharacterHandlers(BaseDomainService):
         is_cash_food = bool(req.is_cash_food)
         char = self.current_char()
         pet = PetFeedingHandlersMixin._pet_for_feeding(char) if char else None
-        summoned = pet is not None and char.get('summoned_pet') == pet.get('uid')
+        summoned = char is not None and pet is not None and char.get('summoned_pet') == pet.get('uid')
         if pet is not None:
             pet['satiety'] = satiety
             pet['is_cash_food'] = is_cash_food
@@ -158,7 +158,7 @@ class GmCharacterHandlers(BaseDomainService):
         await self.reply(proto.CheatPetSatietyAck(result=0, satiety=satiety, is_cash_food=is_cash_food),
                          correlation, note=f'cheat pet satiety ack ({satiety}, cash_food={is_cash_food}, '
                                            f'stored={pet is not None})')
-        if summoned and satiety <= 0 and pet is not None:
+        if summoned and satiety <= 0 and pet is not None and char is not None:
             # Same as running out of energy: 2479 with 0 makes the client unsummon (0x0079F980).
             pet['satiety'] = 1
             await consume_pet_energy(self.session, char, 1)

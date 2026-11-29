@@ -11,11 +11,14 @@ server, everyone level >= ClassDemandLv 20 and in no guild, the party leader
 founds it and pays DemandMoney 1,000,000 AR.
 """
 import time
-from typing import Any, Iterable, List, Optional
+from typing import Any, Iterable, List, Optional, TYPE_CHECKING
 
 from darkblood.core.network.proudnet import square_uid
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 # Grades: 4 master (lobby delete check 0x006F1DD0), 3 assistant master (at most one,
 # Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
@@ -37,16 +40,16 @@ MEMBER_IN_GUILD = results.GUILD_MEMBER_IN_GUILD
 MASTER_CANNOT_LEAVE = results.GUILD_MASTER_LOCKED
 
 
-def guild_uid_of(char: Optional[dict]) -> int:
+def guild_uid_of(char: Optional['StoredCharacter']) -> int:
     uid = (char or {}).get('guild_uid', NO_GUILD)
     return NO_GUILD if uid is None else int(uid)
 
 
-def in_guild(char: Optional[dict]) -> bool:
+def in_guild(char: Optional['StoredCharacter']) -> bool:
     return guild_uid_of(char) > 0
 
 
-def found_refusal(leader: dict, members: List[dict], name: str, store: Any) -> int:
+def found_refusal(leader: 'StoredCharacter', members: List['StoredCharacter'], name: str, store: Any) -> int:
     """Result code refusing a founding request, or 0 when it is allowed."""
     if not name or len(name) > NAME_MAX_LEN or not name.isalnum():
         return results.NICK_INVALID
@@ -77,7 +80,7 @@ def new_guild_record(name: str, master: dict, now: Optional[int] = None) -> dict
     }
 
 
-def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None) -> None:
+def add_member(guild: dict, char: 'StoredCharacter', grade: int, now: Optional[int] = None) -> None:
     now = int(time.time()) if now is None else int(now)
     guild['members'][str(int(char['id']))] = {'grade': int(grade), 'join_time': now}
     char['guild_uid'] = int(guild['uid'])
@@ -85,11 +88,12 @@ def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None) -
     char['guild_grade'] = int(grade)
 
 
-def remove_member(guild: Optional[dict], char: dict) -> None:
+def remove_member(guild: Optional[dict], char: 'StoredCharacter') -> None:
     if guild is not None:
         guild['members'].pop(str(int(char['id'])), None)
-    for key in ('guild_uid', 'guild_name', 'guild_grade'):
-        char.pop(key, None)
+    char.pop('guild_uid', None)
+    char.pop('guild_name', None)
+    char.pop('guild_grade', None)
 
 
 def guild_info(guild: dict) -> proto.GuildInfo:

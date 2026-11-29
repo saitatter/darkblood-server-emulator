@@ -1,4 +1,5 @@
 """Skill learning, quickslots, locked skills, cooltime display, dual skill, proficiency and speech handlers."""
+from typing import Any, Mapping
 from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -46,13 +47,13 @@ def ensure_base_life_skills(char: dict) -> bool:
     return changed
 
 
-def proficiency_values_for_char(char: dict) -> list:
+def proficiency_values_for_char(char: Mapping[str, Any]) -> list:
     """10 proficiency float values for 2007 SelectCharacterAck (0x00A1E840 -> JProficiencyMgr+0x14)."""
     raw = list(char.get('proficiencies', [])) if isinstance(char, dict) else []
     return [float(raw[i]) if i < len(raw) else 0.0 for i in range(10)]
 
 
-def learned_proficiencies_for_char(char: dict) -> list:
+def learned_proficiencies_for_char(char: Mapping[str, Any]) -> list:
     """Up to 2 chosen non-BaseSupply proficiency types (0..6) for 2007 SelectCharacterAck (+0x418)."""
     if not isinstance(char, dict):
         return []

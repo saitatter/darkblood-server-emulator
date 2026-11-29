@@ -40,7 +40,8 @@ from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.skills import learned_skill_map
 
-if TYPE_CHECKING:  # session imports the handlers that import this module
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter  # session imports the handlers that import this module
     from darkblood.games.session import GameSession
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,7 @@ GM_BRIDGE_PORT = 9402
 class _BridgeCtx:
     session: 'GameSession'
     char_id: int
-    char: dict
+    char: 'StoredCharacter'
     transport: Any
     cname: str
 

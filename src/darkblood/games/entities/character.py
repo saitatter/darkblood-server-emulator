@@ -1,7 +1,7 @@
 """Player character entity and its wire encodings (lobby entry, world details)."""
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import List, Optional, Tuple
+from typing import Any, List, Mapping, Optional, Tuple
 import struct
 import time
 
@@ -169,7 +169,7 @@ class Character:
     cash_paint_remain_sec: int = 0
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Character':
+    def from_dict(cls, data: Mapping[str, Any]) -> 'Character':
         """Instantiate a Character from storage JSON dictionary."""
         from darkblood.games.progression import total_ap  # import cycle: progression -> network.messages -> lobby -> this module
         visuals = CharacterVisuals(

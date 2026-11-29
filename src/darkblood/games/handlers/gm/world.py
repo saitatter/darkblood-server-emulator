@@ -1,5 +1,6 @@
 """GM cheats on guilds, arena, other players, teleports, teaching and billing."""
 
+from typing import Any, Dict, cast
 from darkblood.core.network.proudnet import square_uid
 from darkblood.games.world import GameWorldManager
 from darkblood.games.network import results
@@ -141,7 +142,7 @@ class GmWorldHandlers(BaseDomainService):
         char = self.current_char() or {}
         key = 'teach_novice' if int(req.kind) == 0 else 'teach_request'
         if char:
-            char[key] = bool(req.on)
+            cast(Dict[str, Any], char)[key] = bool(req.on)
             self.save_char()
         await self.reply(proto.CheatTeachingChangeInfoAck(result=0, novice=bool(char.get('teach_novice')),
                                                     request=bool(char.get('teach_request'))), correlation,

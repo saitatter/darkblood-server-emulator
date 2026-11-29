@@ -1,4 +1,5 @@
 """Item use: consumables, cash boxes, dyes, Life Water, seals, decomposition and point/skill items."""
+from typing import Any, Dict, cast
 import random
 import struct
 import time
@@ -229,8 +230,8 @@ class ConsumableHandlersMixin(BaseDomainService):
         removal = dye_info.get('pattern') == client_dict.DYE_REMOVAL_PATTERN
         slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
         items_update = [update]
-        if slot and req.target_uid == -1:
-            char[slot] = None if removal else _dye_block(req.dye)
+        if slot and req.target_uid == -1 and char is not None:
+            cast(Dict[str, Any], char)[slot] = None if removal else _dye_block(req.dye)
         elif req.target_uid != -1 and removal:
             # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
             # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
@@ -359,6 +360,7 @@ class ConsumableHandlersMixin(BaseDomainService):
                              note=f'use league point item fail (uid={req.item_uid} not found)')
             return
         update = take_from_stack(items, target)
+        assert char is not None  # no character -> no items -> refused above
         char['league_points'] = char.get('league_points', 0) + 100
         self.save_char()
         await self.reply(

@@ -115,6 +115,7 @@ class GuildHandlers(SocialServiceBase):
         char = self.current_char()
         result, others = self._founding_party(char)
         if not result:
+            assert char is not None  # _founding_party refuses a missing character
             result = guilds.found_refusal(char, [c for _, c, _ in others], name, self.store())
         if not result:
             result = await self._found_guild(name, char, others, correlation, guilds.FOUND_COST)
@@ -209,7 +210,7 @@ class GuildHandlers(SocialServiceBase):
         if result:
             await self.reply(proto.GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
             return
-        assert guild is not None and target is not None  # result 0 above
+        assert guild is not None and target is not None and char is not None  # result 0 above
         _, master, _ = self._member_context(guild['master_id'])
         notice = proto.GuildInviteNot(
             recv_char_nick=target.char_data.get('name', target_name),
@@ -252,7 +253,7 @@ class GuildHandlers(SocialServiceBase):
         self.transport.record('guild-person-expulsion-req', req, member_uids=req.member_uids)
         char = self.current_char()
         guild = self._guild_of(char)
-        if guild is None or int(guild['master_id']) != int(char['id']):
+        if char is None or guild is None or int(guild['master_id']) != int(char['id']):
             await self.reply(proto.GuildPersonExpulsionAck(result=results.INVALID_STATE), correlation,
                              note='guild expulsion refused (not the master)')
             return
