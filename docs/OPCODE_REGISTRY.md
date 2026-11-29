@@ -177,35 +177,35 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2161 | `eEGS_GUILD_INVITE_ACK` | 0x00759870 | — | `GuildInviteAck` |  |
 | 2162 | `eEGS_GUILD_PERSON_LEAVE_REQ` | — | `social/guild.py` (`handle_guild_person_leave`) | `GuildPersonLeaveReq` | eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0). |
 | 2163 | `eEGS_GUILD_PERSON_LEAVE_ACK` | 0x00759CA0 | — | `GuildPersonLeaveAck` |  |
-| 2164 | `eEGS_GUILD_PERSON_GRADE_MODIFY_REQ` | — | `social/guild.py` (`handle_guild_person_grade_modify`) | `GuildPersonGradeModifyReq` | eEGS_GUILD_PERSON_GRADE_MODIFY_REQ -> 2165 eEGS_GUILD_PERSON_GRADE_MODIFY_ACK (0x00753170). |
+| 2164 | `eEGS_GUILD_PERSON_GRADE_MODIFY_REQ` | — | `social/guild_admin.py` (`handle_guild_person_grade_modify`) | `GuildPersonGradeModifyReq` | eEGS_GUILD_PERSON_GRADE_MODIFY_REQ -> 2165 eEGS_GUILD_PERSON_GRADE_MODIFY_ACK (0x00753170). |
 | 2165 | `eEGS_GUILD_PERSON_GRADE_MODIFY_ACK` | 0x00753170 | — | `GuildPersonGradeModifyAck` |  |
-| 2166 | `eEGS_GUILD_FALLOUT_START_REQ` | — | `social/guild.py` (`handle_guild_fallout_start`) | `GuildFalloutStartReq` | eEGS_GUILD_FALLOUT_START_REQ (0x00793EA0) -> 2167 eEGS_GUILD_FALLOUT_START_ACK (0x00759D60). |
+| 2166 | `eEGS_GUILD_FALLOUT_START_REQ` | — | `social/guild_admin.py` (`handle_guild_fallout_start`) | `GuildFalloutStartReq` | eEGS_GUILD_FALLOUT_START_REQ (0x00793EA0) -> 2167 eEGS_GUILD_FALLOUT_START_ACK (0x00759D60). |
 | 2167 | `eEGS_GUILD_FALLOUT_START_ACK` | 0x00759D60 | — | `GuildFalloutStartAck` |  |
-| 2168 | `eEGS_GUILD_FALLOUT_STOP_REQ` | — | `social/guild.py` (`handle_guild_fallout_stop`) | `GuildFalloutStopReq` | eEGS_GUILD_FALLOUT_STOP_REQ (0x00793FA0) -> 2169 eEGS_GUILD_FALLOUT_STOP_ACK (0x0074B830). |
+| 2168 | `eEGS_GUILD_FALLOUT_STOP_REQ` | — | `social/guild_admin.py` (`handle_guild_fallout_stop`) | `GuildFalloutStopReq` | eEGS_GUILD_FALLOUT_STOP_REQ (0x00793FA0) -> 2169 eEGS_GUILD_FALLOUT_STOP_ACK (0x0074B830). |
 | 2169 | `eEGS_GUILD_FALLOUT_STOP_ACK` | 0x0074B830 | — | `GuildFalloutStopAck` |  |
 | 2170 | `eEGS_CHEAT_GUILD_FALLOUT_FINISH_REQ` | — | `gm.py` (`handle_cheat_guild_fallout_finish`) | `CheatGuildFalloutFinishReq` |  |
 | 2171 | `eEGS_CHEAT_GUILD_FALLOUT_FINISH_ACK` | — | — | `CheatGuildFalloutFinishAck` |  |
 | 2172 | `eEGS_GUILD_FALLOUT_COMPLETE_NOT` | 0x00753280 | — | `GuildFalloutCompleteNot` |  |
-| 2173 | `eEGS_GUILD_GRADE_DELEGATION_REQ` | — | `social/guild.py` (`handle_guild_grade_delegation`) | `GuildGradeDelegationReq` | eEGS_GUILD_GRADE_DELEGATION_REQ (0x00794020) -> 2174 eEGS_GUILD_GRADE_DELEGATION_ACK (0x0074B830). |
+| 2173 | `eEGS_GUILD_GRADE_DELEGATION_REQ` | — | `social/guild_admin.py` (`handle_guild_grade_delegation`) | `GuildGradeDelegationReq` | eEGS_GUILD_GRADE_DELEGATION_REQ (0x00794020) -> 2174 eEGS_GUILD_GRADE_DELEGATION_ACK (0x0074B830). |
 | 2174 | `eEGS_GUILD_GRADE_DELEGATION_ACK` | 0x0074B830 | — | `GuildGradeDelegationAck` |  |
 | 2175 | `eEGS_GUILD_PERSON_EXPULSION_REQ` | — | `social/guild.py` (`handle_guild_person_expulsion`) | `GuildPersonExpulsionReq` | eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830). |
 | 2176 | `eEGS_GUILD_PERSON_EXPULSION_ACK` | 0x0074B830 | — | `GuildPersonExpulsionAck` |  |
 | 2177 | `eEGS_ACT_KAIRO_REQ` | — | `quests/npc.py` (`handle_act_kairo`) | `ActKairoReq` | Opcode 2177 (eEGS_ACT_KAIRO_REQ) -> 2178 (eEGS_ACT_KAIRO_ACK): execute Kairo box/action. |
 | 2178 | `eEGS_ACT_KAIRO_ACK` | — | — | `ActKairoAck` |  |
-| 2179 | `eEGS_GUILD_MONEY_IN_REQ` | — | `social/guild.py` (`handle_guild_money_in`) | `GuildMoneyInReq` | eEGS_GUILD_MONEY_IN_REQ (0x00790000.c:3031) -> 2180 eEGS_GUILD_MONEY_IN_ACK (0x00794250). |
+| 2179 | `eEGS_GUILD_MONEY_IN_REQ` | — | `social/guild_admin.py` (`handle_guild_money_in`) | `GuildMoneyInReq` | eEGS_GUILD_MONEY_IN_REQ (0x00790000.c:3031) -> 2180 eEGS_GUILD_MONEY_IN_ACK (0x00794250). |
 | 2180 | `eEGS_GUILD_MONEY_IN_ACK` | 0x00794250 | — | `GuildMoneyInAck` |  |
-| 2181 | `eEGS_GUILD_MONEY_OUT_REQ` | — | `social/guild.py` (`handle_guild_money_out`) | `GuildMoneyOutReq` | eEGS_GUILD_MONEY_OUT_REQ (0x00790000.c:3141) -> 2182 eEGS_GUILD_MONEY_OUT_ACK (0x00794470). |
+| 2181 | `eEGS_GUILD_MONEY_OUT_REQ` | — | `social/guild_admin.py` (`handle_guild_money_out`) | `GuildMoneyOutReq` | eEGS_GUILD_MONEY_OUT_REQ (0x00790000.c:3141) -> 2182 eEGS_GUILD_MONEY_OUT_ACK (0x00794470). |
 | 2182 | `eEGS_GUILD_MONEY_OUT_ACK` | 0x00794470 | — | `GuildMoneyOutAck` |  |
-| 2183 | `eEGS_GUILD_LEVEL_UP_REQ` | — | `social/guild.py` (`handle_guild_level_up`) | `GuildLevelUpReq` | eEGS_GUILD_LEVEL_UP_REQ (0x00790000.c:3250) -> 2184 eEGS_GUILD_LEVEL_UP_ACK (0x00753380). |
+| 2183 | `eEGS_GUILD_LEVEL_UP_REQ` | — | `social/guild_admin.py` (`handle_guild_level_up`) | `GuildLevelUpReq` | eEGS_GUILD_LEVEL_UP_REQ (0x00790000.c:3250) -> 2184 eEGS_GUILD_LEVEL_UP_ACK (0x00753380). |
 | 2184 | `eEGS_GUILD_LEVEL_UP_ACK` | 0x00753380 | — | `GuildLevelUpAck` |  |
-| 2185 | `eEGS_GUILD_NOTICE_MODIFY_REQ` | — | `social/guild.py` (`handle_guild_notice_modify`) | `GuildNoticeModifyReq` | eEGS_GUILD_NOTICE_MODIFY_REQ (0x00790000.c:3278) -> 2186 eEGS_GUILD_NOTICE_MODIFY_ACK (0x0075A120). |
+| 2185 | `eEGS_GUILD_NOTICE_MODIFY_REQ` | — | `social/guild_admin.py` (`handle_guild_notice_modify`) | `GuildNoticeModifyReq` | eEGS_GUILD_NOTICE_MODIFY_REQ (0x00790000.c:3278) -> 2186 eEGS_GUILD_NOTICE_MODIFY_ACK (0x0075A120). |
 | 2186 | `eEGS_GUILD_NOTICE_MODIFY_ACK` | 0x0075A120 | — | `GuildNoticeModifyAck` |  |
-| 2187 | `eEGS_GUILD_VIEWED_NOTICE_NOT` | — | `social/guild.py` (`handle_guild_viewed_notice`) | `GuildViewedNoticeNot` | eEGS_GUILD_VIEWED_NOTICE_NOT (0x00794700): fire-and-forget. |
-| 2188 | `eEGS_GUILD_NOTICE_DELETE_REQ` | — | `social/guild.py` (`handle_guild_notice_delete`) | `GuildNoticeDeleteReq` | eEGS_GUILD_NOTICE_DELETE_REQ (0x00790000.c:3388) -> 2189 eEGS_GUILD_NOTICE_DELETE_ACK (0x0074B830). |
+| 2187 | `eEGS_GUILD_VIEWED_NOTICE_NOT` | — | `social/guild_admin.py` (`handle_guild_viewed_notice`) | `GuildViewedNoticeNot` | eEGS_GUILD_VIEWED_NOTICE_NOT (0x00794700): fire-and-forget. |
+| 2188 | `eEGS_GUILD_NOTICE_DELETE_REQ` | — | `social/guild_admin.py` (`handle_guild_notice_delete`) | `GuildNoticeDeleteReq` | eEGS_GUILD_NOTICE_DELETE_REQ (0x00790000.c:3388) -> 2189 eEGS_GUILD_NOTICE_DELETE_ACK (0x0074B830). |
 | 2189 | `eEGS_GUILD_NOTICE_DELETE_ACK` | 0x0074B830 | — | `GuildNoticeDeleteAck` |  |
-| 2190 | `eEGS_GUILD_DISMISSAL_START_REQ` | — | `social/guild.py` (`handle_guild_dismissal_start`) | `GuildDismissalStartReq` | eEGS_GUILD_DISMISSAL_START_REQ (0x007947A0) -> 2191 eEGS_GUILD_DISMISSAL_START_ACK (0x0074B830). |
+| 2190 | `eEGS_GUILD_DISMISSAL_START_REQ` | — | `social/guild_admin.py` (`handle_guild_dismissal_start`) | `GuildDismissalStartReq` | eEGS_GUILD_DISMISSAL_START_REQ (0x007947A0) -> 2191 eEGS_GUILD_DISMISSAL_START_ACK (0x0074B830). |
 | 2191 | `eEGS_GUILD_DISMISSAL_START_ACK` | 0x0074B830 | — | `GuildDismissalStartAck` |  |
-| 2192 | `eEGS_GUILD_DISMISSAL_STOP_REQ` | — | `social/guild.py` (`handle_guild_dismissal_stop`) | `GuildDismissalStopReq` | eEGS_GUILD_DISMISSAL_STOP_REQ (0x00794820) -> 2193 eEGS_GUILD_DISMISSAL_STOP_ACK (0x0074B830). |
+| 2192 | `eEGS_GUILD_DISMISSAL_STOP_REQ` | — | `social/guild_admin.py` (`handle_guild_dismissal_stop`) | `GuildDismissalStopReq` | eEGS_GUILD_DISMISSAL_STOP_REQ (0x00794820) -> 2193 eEGS_GUILD_DISMISSAL_STOP_ACK (0x0074B830). |
 | 2193 | `eEGS_GUILD_DISMISSAL_STOP_ACK` | 0x0074B830 | — | `GuildDismissalStopAck` |  |
 | 2194 | `eEGS_CHEAT_GUILD_DISMISSAL_FINISH_REQ` | — | `gm.py` (`handle_cheat_guild_dismissal_finish`) | `CheatGuildDismissalFinishReq` |  |
 | 2195 | `eEGS_CHEAT_GUILD_DISMISSAL_FINISH_ACK` | — | — | `CheatGuildDismissalFinishAck` |  |
@@ -217,15 +217,15 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2203 | `eEGS_COMPUTER_STAT_NOT` | — | `social/friends.py` (`handle_computer_stat`) | — | eEGS_COMPUTER_STAT_NOT: client hardware report; notification only. |
 | 2204 | `eEGS_FRAME_STAT_NOT` | — | `dungeon/events.py` (`handle_frame_stat`) | — | eEGS_FRAME_STAT_NOT: client frame-rate telemetry sent after dungeon |
 | 2205 | `eEGS_GUILD_SKILL_NOT` | 0x00779390 | — | `GuildSkillNot` |  |
-| 2206 | `eEGS_GUILD_LEARN_SKILL_REQ` | — | `social/guild.py` (`handle_guild_learn_skill`) | `GuildLearnSkillReq` | eEGS_GUILD_LEARN_SKILL_REQ (0x00794B10) -> 2207 eEGS_GUILD_LEARN_SKILL_ACK (0x0074B820). |
+| 2206 | `eEGS_GUILD_LEARN_SKILL_REQ` | — | `social/guild_admin.py` (`handle_guild_learn_skill`) | `GuildLearnSkillReq` | eEGS_GUILD_LEARN_SKILL_REQ (0x00794B10) -> 2207 eEGS_GUILD_LEARN_SKILL_ACK (0x0074B820). |
 | 2207 | `eEGS_GUILD_LEARN_SKILL_ACK` | 0x0074B820 | — | `GuildLearnSkillAck` |  |
-| 2208 | `eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ` | — | `social/guild.py` (`handle_guild_skill_change_use_state`) | `GuildSkillChangeUseStateReq` | eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ (0x00794BC0) -> 2209 eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK (0x0074B820). |
+| 2208 | `eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ` | — | `social/guild_admin.py` (`handle_guild_skill_change_use_state`) | `GuildSkillChangeUseStateReq` | eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ (0x00794BC0) -> 2209 eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK (0x0074B820). |
 | 2209 | `eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK` | 0x0074B820 | — | `GuildSkillChangeUseStateAck` |  |
 | 2210 | `eEGS_USE_DYEING_ITEM_REQ` | — | `inventory/consumables.py` (`handle_use_dyeing_item`) | `UseDyeingItemReq` | Opcode 2210 (eEGS_USE_DYEING_ITEM_REQ) -> 2211 (eEGS_USE_DYEING_ITEM_ACK): apply hair/skin/item dye and consume it. |
 | 2211 | `eEGS_USE_DYEING_ITEM_ACK` | — | — | `UseDyeingItemAck` |  |
 | 2212 | `eEGS_CHEAT_GUILD_ALL_SKILL_INIT_REQ` | — | `gm.py` (`handle_cheat_guild_all_skill_init`) | `CheatGuildAllSkillInitReq` |  |
 | 2213 | `eEGS_CHEAT_GUILD_ALL_SKILL_INIT_ACK` | — | — | `CheatGuildAllSkillInitAck` |  |
-| 2214 | `eEGS_GUILD_ALL_SKILL_INIT_REQ` | — | `social/guild.py` (`handle_guild_all_skill_init`) | `GuildAllSkillInitReq` | eEGS_GUILD_ALL_SKILL_INIT_REQ -> 2215 eEGS_GUILD_ALL_SKILL_INIT_ACK (0x00752D80). |
+| 2214 | `eEGS_GUILD_ALL_SKILL_INIT_REQ` | — | `social/guild_admin.py` (`handle_guild_all_skill_init`) | `GuildAllSkillInitReq` | eEGS_GUILD_ALL_SKILL_INIT_REQ -> 2215 eEGS_GUILD_ALL_SKILL_INIT_ACK (0x00752D80). |
 | 2215 | `eEGS_GUILD_ALL_SKILL_INIT_ACK` | — | — | `GuildAllSkillInitAck` |  |
 | 2216 | `eEGS_PLAY_OPTION_UPDATE_REQ` | — | `commerce/cash_shop.py` (`handle_play_option_update`) | `PlayOptionUpdateReq` | eEGS_PLAY_OPTION_UPDATE_REQ (0x00794ED0) - fire and forget; persist 24-byte PlayOption block (+0x84 in 2007). |
 | 2218 | `eEGS_REFUSE_GUILD_INVITE_NOT` | — | `social/guild.py` (`handle_refuse_guild_invite`) | `RefuseGuildInviteNot` | eEGS_REFUSE_GUILD_INVITE_NOT (0x00795000) -> forwards 6019 to online inviter. |
@@ -321,7 +321,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2311 | `eEGS_CHAR_NICK_CHANGE_ACK` | 0x00780200 | — | `CharNickChangeAck` |  |
 | 2312 | `eEGS_CHEAT_ARENA_LEVEL_UP_REQ` | — | `gm.py` (`handle_cheat_arena_level_up`) | `CheatArenaLevelUpReq` | arenagrade <level> <exp_percent> (2312 -> 2313 jInfo). EXP is stored as the |
 | 2313 | `eEGS_CHEAT_ARENA_LEVEL_UP_ACK` | — | — | `CheatArenaLevelUpAck` |  |
-| 2314 | `eEGS_GUILD_NAME_CHANGE_REQ` | — | `social/guild.py` (`handle_guild_name_change`) | `GuildNameChangeReq` | eEGS_GUILD_NAME_CHANGE_REQ -> 2315 eEGS_GUILD_NAME_CHANGE_ACK (0x00780590). |
+| 2314 | `eEGS_GUILD_NAME_CHANGE_REQ` | — | `social/guild_admin.py` (`handle_guild_name_change`) | `GuildNameChangeReq` | eEGS_GUILD_NAME_CHANGE_REQ -> 2315 eEGS_GUILD_NAME_CHANGE_ACK (0x00780590). |
 | 2315 | `eEGS_GUILD_NAME_CHANGE_ACK` | 0x00780590 | — | `GuildNameChangeAck` |  |
 | 2316 | `eEGS_CHEAT_INSERT_PVP_POINT_REQ` | — | `gm.py` (`handle_cheat_insert_pvp_point`) | `CheatInsertPvpPointReq` | arenapoint <points> (2316 -> 2317 nCurPVPPoint); the same total 2068 sends. |
 | 2317 | `eEGS_CHEAT_INSERT_PVP_POINT_ACK` | — | — | `CheatInsertPvpPointAck` |  |
@@ -407,7 +407,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2419 | `eEGS_SERVERBUFF_DELETE_NOT` | 0x0079BD10 | — | `ServerBuffDeleteNot` |  |
 | 2421 | `eEGS_MONSTER_DEAD_NOT` | 0x0076A000 | — | `MonsterDeadNot` |  |
 | 2422 | `eEGS_ACTIVE_WARFLAG_REQ` | — | `dungeon/events.py` (`handle_active_war_flag`) | `ActiveWarFlagReq` | eEGS_ACTIVE_WARFLAG_REQ (sender 0x79C300): ffffff7f + u32 war_flag_id. |
-| 2426 | `eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_REQ` | — | `social/guild.py` (`handle_guild_person_arena_grade_modify`) | `GuildPersonArenaGradeModifyReq` | eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_REQ -> 2427 eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_ACK (0x00771D70). |
+| 2426 | `eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_REQ` | — | `social/guild_siege.py` (`handle_guild_person_arena_grade_modify`) | `GuildPersonArenaGradeModifyReq` | eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_REQ -> 2427 eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_ACK (0x00771D70). |
 | 2427 | `eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_ACK` | 0x00771D70 | — | `GuildPersonArenaGradeModifyAck` |  |
 | 2428 | `eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_REQ` | — | `inventory/consumables.py` (`handle_use_selected_skill_change_item`) | `UseSelectedSkillChangeItemReq` | Opcode 2428 (eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_REQ) -> 2429: reset/change a selected skill via item. |
 | 2429 | `eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_ACK` | 0x0079C5E0 | — | `UseSelectedSkillChangeItemAck` |  |
@@ -428,10 +428,10 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2447 | `eEGS_ACHIEVE_DIV_UPDATE_ACK` | 0x0074B830 | — | `AchieveDivUpdateAck` |  |
 | 2448 | `eEGS_DAILY_REBIRTH_COIN_USE_REQ` | — | `dungeon/combat.py` (`handle_daily_rebirth_coin_use`) | `DailyRebirthCoinUseReq` | eEGS_DAILY_REBIRTH_COIN_USE_REQ -> 2449 (0x0079DC70) + 2286 (0x007983B0). |
 | 2449 | `eEGS_DAILY_REBIRTH_COIN_USE_ACK` | 0x0079DC70 | — | `DailyRebirthCoinUseAck` |  |
-| 2450 | `eEGS_GUILD_SIEGE_CHANGE_OFFICER_REQ` | — | `social/guild.py` (`handle_guild_siege_change_officer`) | `GuildSiegeChangeOfficerReq` | eEGS_GUILD_SIEGE_CHANGE_OFFICER_REQ -> 2451 eEGS_GUILD_SIEGE_CHANGE_OFFICER_ACK (0x0076CA40). |
+| 2450 | `eEGS_GUILD_SIEGE_CHANGE_OFFICER_REQ` | — | `social/guild_siege.py` (`handle_guild_siege_change_officer`) | `GuildSiegeChangeOfficerReq` | eEGS_GUILD_SIEGE_CHANGE_OFFICER_REQ -> 2451 eEGS_GUILD_SIEGE_CHANGE_OFFICER_ACK (0x0076CA40). |
 | 2451 | `eEGS_GUILD_SIEGE_CHANGE_OFFICER_ACK` | 0x0076CA40 | — | `GuildSiegeChangeOfficerAck` |  |
 | 2452 | `eEGS_GUILD_SIEGE_CHANGE_OFFICER_NOT` | 0x00753B90 | — | `GuildSiegeChangeOfficerNot` |  |
-| 2453 | `eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ` | — | `social/guild.py` (`handle_guild_person_siege_team_idx_modify`) | `GuildPersonSiegeTeamIdxModifyReq` | eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ (0x0079DE80) -> 2454 ACK (0x0077C550). |
+| 2453 | `eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ` | — | `social/guild_siege.py` (`handle_guild_person_siege_team_idx_modify`) | `GuildPersonSiegeTeamIdxModifyReq` | eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ (0x0079DE80) -> 2454 ACK (0x0077C550). |
 | 2454 | `eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_ACK` | 0x0077C550 | — | `GuildPersonSiegeTeamIdxModifyAck` |  |
 | 2455 | `eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_NOT` | 0x0077C860 | — | `GuildPersonSiegeTeamIdxModifyNot` |  |
 | 2456 | `eEGS_GUILD_UPDATE_SIEGEINFO_NOT` | 0x0077C370 | — | `GuildUpdateSiegeInfoNot` |  |
@@ -549,7 +549,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2595 | `eEGS_HTTPNOTICE_CHECK_ACK` | — | — | `HttpNoticeCheckAck` |  |
 | 2597 | `eEGS_AVATAR_ZAM_SEPARATE_REQ` | — | `inventory/crafting.py` (`handle_avatar_zam_separate`) | `AvatarZamSeparateReq` | Opcode 2597 (eEGS_AVATAR_ZAM_SEPARATE_REQ) -> 2598: safely extract a socketed Avatar Zam gem. |
 | 2598 | `eEGS_AVATAR_ZAM_SEPARATE_ACK` | 0x00783190 | — | `AvatarZamSeparateAck` |  |
-| 2599 | `eEGS_CITADEL_ROUND_CLEAR_REQ` | — | `social/guild.py` (`handle_citadel_round_clear`) | `CitadelRoundClearReq` | eEGS_CITADEL_ROUND_CLEAR_REQ (0x007A4D80) -> 2600 eEGS_CITADEL_ROUND_CLEAR_ACK (0x0075BF20). |
+| 2599 | `eEGS_CITADEL_ROUND_CLEAR_REQ` | — | `social/guild_siege.py` (`handle_citadel_round_clear`) | `CitadelRoundClearReq` | eEGS_CITADEL_ROUND_CLEAR_REQ (0x007A4D80) -> 2600 eEGS_CITADEL_ROUND_CLEAR_ACK (0x0075BF20). |
 | 2600 | `eEGS_CITADEL_ROUND_CLEAR_ACK` | 0x0075BF20 | — | `CitadelRoundClearAck` |  |
 | 2601 | `eEGS_MONSTERCARD_GET_LIST_REQ` | — | `pets/cards.py` (`handle_monster_card_list`) | — | Opcode 2601 (eEGS_MONSTERCARD_GET_LIST_REQ) -> 2602. |
 | 2602 | `eEGS_MONSTERCARD_GET_LIST_ACK` | — | — | `MonsterCardListAck` |  |
@@ -615,17 +615,17 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2671 | `eEGS_CHEAT_TEACHING_CHANGEINFO_ACK` | — | — | `CheatTeachingChangeInfoAck` |  |
 | 2672 | `eEGS_FIX_ITEM_UPGRADE_REQ` | — | `inventory/crafting.py` (`handle_fix_item_upgrade`) | `FixItemUpgradeReq` | Opcode 2672 (eEGS_FIX_ITEM_UPGRADE_REQ) -> 2673: perform a guaranteed fixed-tier upgrade. |
 | 2673 | `eEGS_FIX_ITEM_UPGRADE_ACK` | 0x00783C40 | — | `FixItemUpgradeAck` |  |
-| 2674 | `eEGS_GUILD_PERSON_INTRODUTION_REQ` | — | `social/guild.py` (`handle_guild_person_introduction`) | `GuildPersonIntroductionReq` | eEGS_GUILD_PERSON_INTRODUTION_REQ (0x007A67D0) -> 2675 eEGS_GUILD_PERSON_INTRODUTION_ACK (0x0075CCA0). |
+| 2674 | `eEGS_GUILD_PERSON_INTRODUTION_REQ` | — | `social/guild_admin.py` (`handle_guild_person_introduction`) | `GuildPersonIntroductionReq` | eEGS_GUILD_PERSON_INTRODUTION_REQ (0x007A67D0) -> 2675 eEGS_GUILD_PERSON_INTRODUTION_ACK (0x0075CCA0). |
 | 2675 | `eEGS_GUILD_PERSON_INTRODUTION_ACK` | 0x0075CCA0 | — | `GuildPersonIntroductionAck` |  |
 | 2676 | `eEGS_UPDATE_CITADEL_HISTORY_NOT` | 0x0075CEF0 | — | `UpdateCitadelHistoryNot` |  |
 | 2677 | `eEGS_GUILD_MISSION_NOT` | 0x00753DF0 | — | `GuildMissionNot` |  |
-| 2678 | `eEGS_GUILD_BROKER_LIST_REQ` | — | `social/guild.py` (`handle_guild_broker_list`) | `GuildBrokerListReq` | eEGS_GUILD_BROKER_LIST_REQ (0x007A6880) -> 2679 eEGS_GUILD_BROKER_LIST_ACK (0x00776950). |
+| 2678 | `eEGS_GUILD_BROKER_LIST_REQ` | — | `social/guild_siege.py` (`handle_guild_broker_list`) | `GuildBrokerListReq` | eEGS_GUILD_BROKER_LIST_REQ (0x007A6880) -> 2679 eEGS_GUILD_BROKER_LIST_ACK (0x00776950). |
 | 2679 | `eEGS_GUILD_BROKER_LIST_ACK` | 0x00776950 | — | `GuildBrokerListAck` |  |
-| 2680 | `eEGS_GUILD_BROKER_BID_REQ` | — | `social/guild.py` (`handle_guild_broker_bid`) | `GuildBrokerBidReq` | eEGS_GUILD_BROKER_BID_REQ (0x007A6900) -> 2681 eEGS_GUILD_BROKER_BID_ACK (0x0075D040). |
+| 2680 | `eEGS_GUILD_BROKER_BID_REQ` | — | `social/guild_siege.py` (`handle_guild_broker_bid`) | `GuildBrokerBidReq` | eEGS_GUILD_BROKER_BID_REQ (0x007A6900) -> 2681 eEGS_GUILD_BROKER_BID_ACK (0x0075D040). |
 | 2681 | `eEGS_GUILD_BROKER_BID_ACK` | 0x0075D040 | — | `GuildBrokerBidAck` |  |
-| 2682 | `eEGS_GUILD_BROKER_RETURN_POINT_REQ` | — | `social/guild.py` (`handle_guild_broker_return_point`) | `GuildBrokerReturnPointReq` | eEGS_GUILD_BROKER_RETURN_POINT_REQ (0x007A6A50) -> 2683 eEGS_GUILD_BROKER_RETURN_POINT_ACK (0x0075D180). |
+| 2682 | `eEGS_GUILD_BROKER_RETURN_POINT_REQ` | — | `social/guild_siege.py` (`handle_guild_broker_return_point`) | `GuildBrokerReturnPointReq` | eEGS_GUILD_BROKER_RETURN_POINT_REQ (0x007A6A50) -> 2683 eEGS_GUILD_BROKER_RETURN_POINT_ACK (0x0075D180). |
 | 2683 | `eEGS_GUILD_BROKER_RETURN_POINT_ACK` | 0x0075D180 | — | `GuildBrokerReturnPointAck` |  |
-| 2684 | `eEGS_GUILD_SUPPLY_GET_REWARD_REQ` | — | `social/guild.py` (`handle_guild_supply_get_reward`) | `GuildSupplyGetRewardReq` | eEGS_GUILD_SUPPLY_GET_REWARD_REQ (0x007A6AF0) -> 2685 eEGS_GUILD_SUPPLY_GET_REWARD_ACK (0x00783F70). |
+| 2684 | `eEGS_GUILD_SUPPLY_GET_REWARD_REQ` | — | `social/guild_siege.py` (`handle_guild_supply_get_reward`) | `GuildSupplyGetRewardReq` | eEGS_GUILD_SUPPLY_GET_REWARD_REQ (0x007A6AF0) -> 2685 eEGS_GUILD_SUPPLY_GET_REWARD_ACK (0x00783F70). |
 | 2685 | `eEGS_GUILD_SUPPLY_GET_REWARD_ACK` | 0x00783F70 | — | `GuildSupplyGetRewardAck` |  |
 | 2686 | `eEGS_GUILD_SUPPLY_LIST_NOT` | 0x00772920 | — | `GuildSupplyListNot` |  |
 | 2687 | `eEGS_CHEAT_GUILD_BROKER_EXIT_REQ` | — | `gm.py` (`handle_cheat_guild_broker_exit`) | `CheatGuildBrokerExitReq` |  |
