@@ -27,7 +27,7 @@ class DungeonRoom:
     next_drop_uid: int = 0
     # 5047 join requests waiting for the host: char id -> (session, correlation).
     join_requests: dict = field(default_factory=dict)
-    loot_mode: int = 1  # 5088 mode: 1 = free for all (fresh page default), 0 = random looting (0x00584460)
+    loot_mode: int = 0  # Native host defaults to random looting (mode 0); 1 is free for all.
 
 
 class DungeonRoomHandlers(DungeonServiceBase):

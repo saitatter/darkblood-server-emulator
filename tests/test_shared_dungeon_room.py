@@ -155,7 +155,7 @@ class SharedDungeonRoomTest(ServerTestCase):
                 at = 8 + len(wide('Shared test')) + 2
                 joined_info = room_info[:at] + struct.pack('<h', 2) + room_info[at + 2:]
                 self.assertEqual(joined, (b'\0' * 4 + joined_info + struct.pack('<q', host_id) + b'\x10\x82'
-                                          + member_bytes(host_id) + member_bytes(guest_id) + relay + b'\x01\x01'))  # free for all, same rate
+                                          + member_bytes(host_id) + member_bytes(guest_id) + relay + b'\0\x01'))  # random looting, same rate
                 _, notice = await host.expect_event(5035)
                 self.assertEqual(notice, member_bytes(guest_id) + b'\x01')
 
@@ -192,6 +192,14 @@ class SharedDungeonRoomTest(ServerTestCase):
                 self.assertEqual((correlation, looting), (53, struct.pack('<i?', 0, True)))  # result, echoed mode
                 _, synced = await guest.expect_event(5089)
                 self.assertEqual(synced, looting)
+                # A member who joins after the toggle also sees free for all.
+                guest.send_event(5005)
+                await guest.expect_event(5006)
+                await host.expect_event(5036)
+                guest.send_event(5003, struct.pack('<q', room_id))
+                _, after_toggle = await guest.expect_event(5004)
+                self.assertEqual(after_toggle[-2], 1)
+                await host.expect_event(5035)
 
                 # The host opens the dungeon gate: the member enters it too (5044), so
                 # both clients reach the P2P loading barrier, and sees the map choice.
