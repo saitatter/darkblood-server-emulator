@@ -5,12 +5,9 @@ Provides real-time server telemetry, character management, opcode exploration,
 and GM diagnostics through a modern, standalone web UI.
 """
 import argparse
-import html
 import json
-import os
 import socket
 import sys
-import threading
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -23,7 +20,7 @@ if str(REPO_ROOT) not in sys.path:
 if str(REPO_ROOT / 'src') not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / 'src'))
 
-from darkblood.player_management.store import SqliteCharacterStore
+from darkblood.player_management.store import SqliteCharacterStore  # noqa: E402 (after sys.path)
 
 DEFAULT_ACCOUNT = 'OfflinePlayer'  # single local account (Steam shim persona)
 
@@ -932,10 +929,10 @@ def main():
     args = parser.parse_args()
 
     server = HTTPServer((args.host, args.port), DashboardHandler)
-    print(f"=======================================================")
-    print(f" Dark Blood Server Emulator - GM Dashboard Online")
+    print("=======================================================")
+    print(" Dark Blood Server Emulator - GM Dashboard Online")
     print(f" URL: http://{args.host}:{args.port}/")
-    print(f"=======================================================")
+    print("=======================================================")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

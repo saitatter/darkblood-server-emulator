@@ -1,7 +1,7 @@
 """Using a spirit stone (Type 55) sets the main attribute through 2582."""
 import struct
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games.network import messages
 

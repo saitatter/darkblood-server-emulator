@@ -1,14 +1,18 @@
 """Mount / Riding handlers and riding catalog helpers."""
+from typing import Optional, TYPE_CHECKING
 import json
 import time
 
 from darkblood import REPO_ROOT
-from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 _MOUNT_ITEMS_CACHE = None
 
@@ -37,7 +41,7 @@ def mount_item_info(code: str):
     return None
 
 
-def build_ridings_map(char: dict) -> dict:
+def build_ridings_map(char: Optional['StoredCharacter']) -> dict:
     """Build {jhash(ride_code): RidingInfo} for 2007, 2435, 2436, 2647."""
     if not char:
         return {}
@@ -67,11 +71,11 @@ def build_ridings_map(char: dict) -> dict:
     return out
 
 
-class MountHandlersMixin:
+class MountHandlersMixin(PetServiceBase):
     """Mounts / Riding (2434, 2437, 2646)."""
 
     @packet_handler(proto.RidingGetListReq, raw=True)
-    async def handle_riding_get_list(self, correlation, body):
+    async def handle_riding_get_list(self, correlation: int, body: bytes) -> None:
         # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
         ridings = build_ridings_map(self.current_char())
         await self.reply(
@@ -81,7 +85,7 @@ class MountHandlersMixin:
         )
 
     @packet_handler(proto.RidingRideObjectReq)
-    async def handle_riding_ride_object(self, correlation, req):
+    async def handle_riding_ride_object(self, correlation: int, req: proto.RidingRideObjectReq) -> None:
         # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
         char = await self.require_char(correlation, proto.RidingRideObjectAck)
         if char is None:
@@ -97,7 +101,7 @@ class MountHandlersMixin:
         )
 
     @packet_handler(proto.RidingExpireUpdateReq)
-    async def handle_riding_expire_update(self, correlation, req):
+    async def handle_riding_expire_update(self, correlation: int, req: proto.RidingExpireUpdateReq) -> None:
         # eEGS_RIDING_EXPIRE_UPDATE_REQ (0x007A6530) -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK (0x007839F0)
         char = self.current_char()
         updated = []

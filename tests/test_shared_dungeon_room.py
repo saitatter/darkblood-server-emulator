@@ -2,7 +2,7 @@
 
 import struct
 
-from tests.common import CHAT_TAIL, ServerTestCase, chat_request, create_request, lobby_flow, wide
+from tests.common import ServerTestCase, chat_request, create_request, lobby_flow, wide
 from darkblood.core.hashing import jhash
 from darkblood.games.entities.character import Character
 from darkblood.games.network import results

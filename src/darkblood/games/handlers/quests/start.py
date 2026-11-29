@@ -7,11 +7,12 @@ from darkblood.games.missions.quests import ActiveQuest
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import add_reward_items, free_cells, slots_needed
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 
 
-class QuestStartHandlers:
+class QuestStartHandlers(QuestServiceBase):
     @packet_handler(2073)
-    async def handle_quest_start(self, correlation: int, body: bytes):
+    async def handle_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2073 (eEGS_QUEST_START_REQ) -> 2074 (eEGS_QUEST_START_ACK).
 
         Client dispatcher: 0x00659F00 -> 0x00659790.
@@ -69,7 +70,7 @@ class QuestStartHandlers:
         return uid
 
     @packet_handler(2346)
-    async def handle_tutorial_quest_start(self, correlation: int, body: bytes):
+    async def handle_tutorial_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2346 (eEGS_TUTORIAL_QUEST_START_REQ) -> 2347 (eEGS_TUTORIAL_QUEST_START_ACK).
 
         Sender: JBehaviorQuestStart (0x0089B020 -> 0x00799A60), a map trigger,

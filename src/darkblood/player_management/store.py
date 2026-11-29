@@ -6,9 +6,10 @@ import time
 import weakref
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional, Tuple, cast
 
 from darkblood import DATA
+from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
 
 
@@ -46,7 +47,7 @@ def _close_conn(conn):
     if conn is not None:
         try:
             conn.close()
-        except Exception:
+        except sqlite3.Error:
             pass
 
 
@@ -128,7 +129,7 @@ class SqliteCharacterStore(ICharacterStore):
             row = conn.execute('SELECT value FROM meta WHERE key = "next_id"').fetchone()
             return int(row['value']) if row else 1
 
-    def all_characters(self) -> list:
+    def all_characters(self) -> List[Tuple[str, StoredCharacter]]:
         with self.lock:
             conn = self._get_connection()
             rows = conn.execute('SELECT account, id, data_json FROM characters ORDER BY id').fetchall()
@@ -308,7 +309,7 @@ class SqliteCharacterStore(ICharacterStore):
             conn.execute('DELETE FROM guilds WHERE uid = ?', (int(uid),))
             conn.commit()
 
-    def characters(self, account: str) -> list:
+    def characters(self, account: str) -> List[StoredCharacter]:
         with self.lock:
             conn = self._get_connection()
             rows = conn.execute(
@@ -327,7 +328,7 @@ class SqliteCharacterStore(ICharacterStore):
                     result.append(char_dict)
             return result
 
-    def get(self, account: str, char_id: int):
+    def get(self, account: str, char_id: int) -> Optional[StoredCharacter]:
         with self.lock:
             key = (account, char_id)
             if key in self._cache:
@@ -343,7 +344,7 @@ class SqliteCharacterStore(ICharacterStore):
                 return char_dict
             return None
 
-    def get_by_id(self, char_id: int):
+    def get_by_id(self, char_id: int) -> Tuple[Optional[str], Optional[StoredCharacter]]:
         """Indexed lookup of a character across all accounts by char_id. Returns (account, char) or (None, None)."""
         with self.lock:
             for (acc, cid), cached in self._cache.items():
@@ -361,7 +362,7 @@ class SqliteCharacterStore(ICharacterStore):
             self._cache[key] = char_dict
             return row['account'], char_dict
 
-    def get_by_name(self, name: str):
+    def get_by_name(self, name: str) -> Tuple[Optional[str], Optional[StoredCharacter]]:
         """Case-insensitive indexed lookup by character name. Returns (account, char) or (None, None)."""
         if not name:
             return None, None
@@ -384,7 +385,7 @@ class SqliteCharacterStore(ICharacterStore):
             self._cache[key] = char_dict
             return row['account'], char_dict
 
-    def create(self, account: str, request: dict):
+    def create(self, account: str, request: dict) -> Optional[StoredCharacter]:
         with self.lock:
             conn = self._get_connection()
             name = request['name'].strip()
@@ -399,7 +400,7 @@ class SqliteCharacterStore(ICharacterStore):
             )
             conn.commit()
             self._cache[(account, char_id)] = char
-            return char
+            return cast(StoredCharacter, char)
 
     def delete(self, account: str, char_id: int) -> bool:
         with self.lock:
@@ -527,7 +528,7 @@ class SqliteCharacterStore(ICharacterStore):
 
     def send_mail(self, sender_char_id: int, sender_name: str, recipient_char_id: int,
                   title: str, content: str = '', gold: int = 0, extra: int = 0,
-                  items: list = None, post_type: int = 0) -> int:
+                  items: Optional[list] = None, post_type: int = 0) -> int:
         items_json = json.dumps(items or [])
         has_item = 1 if (items and len(items) > 0) or gold > 0 else 0
         send_time = int(time.time())

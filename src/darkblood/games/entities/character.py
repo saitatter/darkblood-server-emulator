@@ -1,7 +1,7 @@
 """Player character entity and its wire encodings (lobby entry, world details)."""
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import List, Tuple
+from typing import Any, List, Mapping, Optional, Tuple
 import struct
 import time
 
@@ -151,8 +151,8 @@ class Character:
     # 0x0095A150 to the blocks behind player +0xCC / +0xD4. The 2211 apply
     # (0x00515B40) writes hair dyes (stain Type 2) to +0xCC and skin dyes
     # (Type 3) to +0xD4. Values are the 2210 dye block; None = undyed.
-    hair_dye: tuple = None
-    skin_dye: tuple = None
+    hair_dye: Optional[tuple] = None
+    skin_dye: Optional[tuple] = None
     # Details +0x7C / +0x7E / +0x80 (i16 x 3), applied by 0x0095A150 -> 0x009460A0 (SetStress).
     stress: int = 0
     stress_week: int = 0
@@ -164,12 +164,12 @@ class Character:
     mark_base_cnt: int = 0
     mark_bonus_cnt: int = 0
     # Details +0x84 (0x00A488F0): 24-byte PlayOption block persisted via 2216 PlayOptionUpdateReq.
-    play_option: bytes = None
+    play_option: Optional[bytes] = None
     # Details +0x1A4: cash-paint duration passed to 0x005DE5D0, as in 2623.
     cash_paint_remain_sec: int = 0
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Character':
+    def from_dict(cls, data: Mapping[str, Any]) -> 'Character':
         """Instantiate a Character from storage JSON dictionary."""
         from darkblood.games.progression import total_ap  # import cycle: progression -> network.messages -> lobby -> this module
         visuals = CharacterVisuals(

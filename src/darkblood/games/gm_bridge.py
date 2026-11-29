@@ -12,7 +12,7 @@ import logging
 import shlex
 import struct
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Dict, List
+from typing import Any, Awaitable, Callable, Dict, List, TYPE_CHECKING
 
 from darkblood.core import options
 from darkblood.core.serialization.jser import event
@@ -40,6 +40,10 @@ from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.skills import learned_skill_map
 
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter  # session imports the handlers that import this module
+    from darkblood.games.session import GameSession
+
 logger = logging.getLogger(__name__)
 
 GM_BRIDGE_HOST = '127.0.0.1'
@@ -48,10 +52,10 @@ GM_BRIDGE_PORT = 9402
 
 @dataclass
 class _BridgeCtx:
-    session: object
+    session: 'GameSession'
     char_id: int
-    char: dict
-    transport: object
+    char: 'StoredCharacter'
+    transport: Any
     cname: str
 
     def save(self) -> None:
@@ -84,6 +88,8 @@ def _list_players() -> list:
 def _client_port(session) -> int:
     """Local TCP port of the session's client socket (the launcher maps it to the client process)."""
     peer = getattr(getattr(session, 'transport', None), 'peer', None)
+    if not peer:
+        return 0
     try:
         return int(peer[1])
     except (TypeError, IndexError, ValueError):
@@ -402,6 +408,7 @@ async def _handle_bridge_client(reader: asyncio.StreamReader, writer: asyncio.St
         else:
             resp = {'ok': False, 'message': f'Unknown action: {action}'}
     except Exception as exc:
+        logger.exception('GM bridge request failed')
         resp = {'ok': False, 'message': str(exc)}
     try:
         writer.write((json.dumps(resp) + '\n').encode('utf-8'))

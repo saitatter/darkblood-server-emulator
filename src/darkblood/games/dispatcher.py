@@ -1,16 +1,20 @@
 """Route client JEvents to asynchronous domain handlers."""
 
 import logging
-from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Optional, Set, Tuple, Type, TypeVar, Union
 
 from darkblood.core.serialization.jser import WireError
+
+if TYPE_CHECKING:
+    from darkblood.core.serialization.wire import WireMessage
 
 
 logger = logging.getLogger(__name__)
 Handler = Callable[[Any, int, Any], Awaitable[None]]
+_F = TypeVar('_F', bound=Callable[..., Any])
 
 
-def packet_handler(opcode_or_msg, raw: bool = False):
+def packet_handler(opcode_or_msg: Union[int, Type['WireMessage']], raw: bool = False) -> Callable[[_F], _F]:
     """Register an async controller method as the handler for an opcode or WireMessage.
 
     With a request class the dispatcher decodes the body and calls
@@ -22,20 +26,20 @@ def packet_handler(opcode_or_msg, raw: bool = False):
         raise TypeError(f'packet_handler expects an int opcode or WireMessage class, got {opcode_or_msg!r}')
     request_type = None if raw or isinstance(opcode_or_msg, int) else opcode_or_msg
 
-    def decorator(fn):
+    def decorator(fn: _F) -> _F:
         opcodes = getattr(fn, '_packet_opcodes', ())
-        fn._packet_opcodes = (*opcodes, opcode)
-        fn._packet_requests = {**getattr(fn, '_packet_requests', {}), opcode: request_type}
+        setattr(fn, '_packet_opcodes', (*opcodes, opcode))
+        setattr(fn, '_packet_requests', {**getattr(fn, '_packet_requests', {}), opcode: request_type})
         return fn
 
     return decorator
 
 
 class PacketDispatcher:
-    def __init__(self):
-        self._handlers: Dict[int, Tuple[Optional[str], Handler, Optional[type]]] = {}
+    def __init__(self) -> None:
+        self._handlers: Dict[int, Tuple[Optional[str], Handler, Optional[Type['WireMessage']]]] = {}
 
-    def register_controller(self, controller_type, session_attr: Optional[str] = None):
+    def register_controller(self, controller_type: type, session_attr: Optional[str] = None) -> None:
         for name in dir(controller_type):
             handler = getattr(controller_type, name)
             opcodes = getattr(handler, '_packet_opcodes', None)
@@ -53,14 +57,14 @@ class PacketDispatcher:
                 request_type = getattr(handler, '_packet_requests', {}).get(opcode)
                 self._handlers[opcode] = (session_attr, handler, request_type)
 
-    def routes(self):
+    def routes(self) -> Dict[int, Handler]:
         """{opcode: handler function} of every registered handler."""
         return {opcode: handler for opcode, (_, handler, _) in self._handlers.items()}
 
-    def opcodes(self):
+    def opcodes(self) -> Set[int]:
         return set(self._handlers)
 
-    async def dispatch(self, session, opcode: int, correlation: int, body: bytes):
+    async def dispatch(self, session: Any, opcode: int, correlation: int, body: bytes) -> None:
         route = self._handlers.get(opcode)
         if route is None:
             session.transport.record('unhandled-event', body, opcode=opcode)

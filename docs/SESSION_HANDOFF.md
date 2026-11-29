@@ -1,5 +1,24 @@
 # Session handoff — 2026-11-29
 
+## Type safety and tooling (2026-11-29)
+
+- Dev tools: `pip install -r requirements-dev.txt` (mypy 1.14.1, last for
+  Python 3.8; ruff 0.8.6), configured in `pyproject.toml`. `tests/test_static_checks.py`
+  runs `ruff check src tests tools` and `mypy src/darkblood` when installed; both are clean.
+- Types: handler signatures come from their registration (architecture test);
+  `gen_messages.py` also writes `messages/*.pyi` stubs; `wire.py` exposes the codecs
+  as Python types under TYPE_CHECKING; each multi-mixin domain has a
+  `service_base.py` declaring shared state and cross-mixin helpers; stored
+  characters are `StoredCharacter` (TypedDict).
+- State: `games/services.py` — each game server installs its own world, parties,
+  shops and broker; the character store is process-wide. Unit tests without a
+  server use `tests.common.fresh_services`.
+- Bugs found by the tools: GM movetouser passed `char_id` (TypeError), instant
+  delete of the selected character set a read-only property (connection drop) and
+  left it in the world, launcher error callbacks used a deleted `except` variable,
+  `__main__` imported RELAY_PORT through a module ruff cleaned. Broad excepts that
+  hid errors were narrowed.
+
 ## Live fixes and guild founding (2026-11-29)
 
 - Party invite refusals use client JERI codes (49 already in a party, 3 full,
@@ -313,7 +332,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **354/354** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **358/358** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 

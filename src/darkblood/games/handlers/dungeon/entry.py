@@ -6,6 +6,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.game_data.world import dungeon_entry_rule
 from darkblood.games.handlers.pets.pets import consume_pet_energy
@@ -19,9 +20,9 @@ from darkblood.games.progression import (
 )
 
 
-class DungeonEntryHandlers:
+class DungeonEntryHandlers(DungeonServiceBase):
     @packet_handler(proto.StartGameReq, raw=True)
-    async def handle_start_game(self, correlation, body):
+    async def handle_start_game(self, correlation: int, body: bytes) -> None:
         try:
             request = proto.StartGameReq.decode(body)
             if not request.map_code or '\x00' in request.map_code:

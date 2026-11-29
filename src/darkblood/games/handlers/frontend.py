@@ -12,6 +12,12 @@ from darkblood.games.handlers.skills import ensure_base_life_skills
 from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES
 from darkblood.games.handlers.character_select import build_select_char_ack, normalize_pet_slots
 from darkblood.games.network import messages as proto
+from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
+from darkblood.core import options
+from darkblood.games.world import GameWorldManager
+from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
+from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 # Pending deletion delay: the client's own text says characters are held for
 # 2 days (UI_PUB_006). The client receives the seconds left, not a date.
@@ -57,19 +63,11 @@ def welcome(account=DEFAULT_ACCOUNT, account_uid=1):
     ).encode())
 
 
-from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
-
-from darkblood.core import options
-from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
-from darkblood.games.progression import active_penalty_notice, refresh_character_timers
-
 class FrontendHandlers(BaseDomainService):
     """Server/channel lists, character list, creation and selection."""
 
     @packet_handler(2402)
-    async def handle_get_server_list(self, correlation: int, body: bytes):
+    async def handle_get_server_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2402 (eEGS_DB_LIST_GET_REQ) -> 2403 (eEGS_DB_LIST_GET_ACK).
 
         Client handler: 0x00775340.
@@ -84,7 +82,7 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(proto.DbListAck(result=0, servers=servers), correlation, note='DB list ack')
 
     @packet_handler(2001)
-    async def handle_knock_square_list(self, correlation: int, body: bytes):
+    async def handle_knock_square_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2001 (eEGS_KNOCK_SQUARELIST_REQ) -> 2002 (eEGS_KNOCK_SQUARELIST_ACK).
 
         Client handler: 0x00757810.
@@ -94,7 +92,7 @@ class FrontendHandlers(BaseDomainService):
                          note='knock square list ack')
 
     @packet_handler(2021)
-    async def handle_get_square_list(self, correlation: int, body: bytes):
+    async def handle_get_square_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2021 (eEGS_SQUARELIST_REQ) -> 2022 (eEGS_SQUARELIST_ACK).
 
         Client handler: 0x0077A550.
@@ -104,7 +102,7 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(proto.SquareListAck(result=0, squares=squares), correlation, note='square list ack')
 
     @packet_handler(5028)
-    async def handle_join_square(self, correlation: int, body: bytes):
+    async def handle_join_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5028 (eERC_JOIN_SQUARE_REQ) -> 5029 (eERC_JOIN_SQUARE_ACK).
 
         Client handler: 0x00757AD0.
@@ -116,14 +114,14 @@ class FrontendHandlers(BaseDomainService):
         # eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT (5134)
         await self.send_msg(proto.RelayAddressNot(port=RELAY_PORT), note='relay address not')
         world = GameWorldManager.get()
-        previous = world.get_player(self.session.active_char_id)
+        previous = world.get_player(self.char_id)
         if previous and previous.session is self.session and previous.square_id != square_id:
             player = world.register_player(self.session, previous.char_id, previous.char_data, square_id=square_id)
             await world.broadcast_player_departure(previous)
             await world.broadcast_player_spawn(player)
 
     @packet_handler(2008)
-    async def handle_get_char_list(self, correlation: int, body: bytes):
+    async def handle_get_char_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2008 (eEGS_GET_CHARLIST_REQ) -> 2009 (eEGS_GET_CHARLIST_ACK).
 
         Client handler: 0x0077CFA0.
@@ -149,7 +147,7 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(ack, correlation, note='char list ack (%d)' % len(chars))
 
     @packet_handler(2006)
-    async def handle_select_character(self, correlation: int, body: bytes):
+    async def handle_select_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK).
 
         Client handler: 0x007AA4B0.
@@ -201,7 +199,7 @@ class FrontendHandlers(BaseDomainService):
         await world.broadcast_player_spawn(player)
 
     @packet_handler(2012)
-    async def handle_create_character(self, correlation: int, body: bytes):
+    async def handle_create_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK).
 
         Client handler: 0x00758070.
@@ -221,7 +219,7 @@ class FrontendHandlers(BaseDomainService):
             await self._send_character_list(correlation)
 
     @packet_handler(proto.DeleteCharacterReq)
-    async def handle_delete_character(self, correlation: int, req: bytes):
+    async def handle_delete_character(self, correlation: int, req: proto.DeleteCharacterReq) -> None:
         """Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK).
 
         Client handler: 0x00758370. Sent by DeleteSelectedCharacter(true)
@@ -245,7 +243,7 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'delete character ack ({req.char_uid}, {complete_time} s left)')
 
     @packet_handler(proto.CheatSystemDeleteCharacterReq)
-    async def handle_cheat_system_delete_character(self, correlation: int, req: bytes):
+    async def handle_cheat_system_delete_character(self, correlation: int, req: proto.CheatSystemDeleteCharacterReq) -> None:
         """Opcode 2244 (eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ) -> 2245 (0x0075A9C0).
 
         Sent by the "Instant Delete" button on character select. Immediately deletes
@@ -254,7 +252,9 @@ class FrontendHandlers(BaseDomainService):
         self.transport.record('cheat-delete-character', req, char_uid=req.char_uid)
         deleted = self.store().delete(self.account, req.char_uid)
         if deleted and self.char_id == req.char_uid:
-            self.char_id = None
+            # The deleted character leaves the world before the session forgets it.
+            await GameWorldManager.get().remove_session_player(self.session)
+            self.session.active_char_id = None
         await self.reply(
             proto.CheatSystemDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, char_uid=req.char_uid),
             correlation,
@@ -262,7 +262,7 @@ class FrontendHandlers(BaseDomainService):
         )
 
     @packet_handler(2246)
-    async def handle_undelete_character(self, correlation: int, body: bytes):
+    async def handle_undelete_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2246 (eEGS_UNDELETE_CHARACTER_REQ) -> 2247 (eEGS_UNDELETE_CHARACTER_ACK).
 
         Sent by UndeleteSelectedCharacter (0x006F1FE0 -> 0x00796BA0), body like
@@ -278,7 +278,7 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'undelete character ack ({req.char_uid})')
 
     @packet_handler(proto.CharNickChangeByIntegrateReq)
-    async def handle_char_nick_change_by_integrate(self, correlation: int, req: bytes):
+    async def handle_char_nick_change_by_integrate(self, correlation: int, req: proto.CharNickChangeByIntegrateReq) -> None:
         """Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324 (0x0075AD10)."""
         new_nick = req.new_nick.strip()
         char = self.store().get(self.account, req.char_uid)
@@ -293,7 +293,7 @@ class FrontendHandlers(BaseDomainService):
                          correlation, note=f'char nick change by integrate ack ({new_nick})')
 
     @packet_handler(proto.EventDeleteCharacterReq)
-    async def handle_event_delete_character(self, correlation: int, req: bytes):
+    async def handle_event_delete_character(self, correlation: int, req: proto.EventDeleteCharacterReq) -> None:
         """Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405 (0x0075AF00)."""
         deleted = self.store().delete(self.account, req.char_uid)
         await self.reply(
@@ -302,14 +302,14 @@ class FrontendHandlers(BaseDomainService):
         )
 
     @packet_handler(proto.CharSlotExtendReq)
-    async def handle_char_slot_extend(self, correlation: int, req: bytes):
+    async def handle_char_slot_extend(self, correlation: int, req: proto.CharSlotExtendReq) -> None:
         """Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442 (0x00781000)."""
         self.transport.record('char-slot-extend-req', req, item_uid=req.item_uid)
         await self.reply(proto.CharSlotExtendAck(result=0, limit_create_char=CHAR_SLOTS, items=[]), correlation,
                          note='char slot extend ack')
 
     @packet_handler(proto.ImpliedJoinLayerReq)
-    async def handle_implied_join_layer(self, correlation: int, req: bytes):
+    async def handle_implied_join_layer(self, correlation: int, req: proto.ImpliedJoinLayerReq) -> None:
         """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ, 0x00797480) -> 5031 JoinLayerAck."""
         layer_body = struct.pack('<iq', 0x7FFFFFFF, req.layer_net_id)
         await self.session.square.handle_join_layer(correlation, layer_body)
