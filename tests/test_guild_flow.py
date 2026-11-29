@@ -1,7 +1,7 @@
 """Guild founding by a party of four, persistence, and the guild state sent after a town load."""
 import struct
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from headless_client import HeadlessClient
 from darkblood.games import guilds
 from darkblood.games.network.messages import (
@@ -30,8 +30,7 @@ async def enter_town(client, name, char_class):
 class GuildFlowTest(ServerTestCase):
     def test_party_of_four_founds_and_keeps_a_guild(self):
         async def scenario(leader):
-            GameWorldManager._instance = GameWorldManager()
-            pm = PartyManager._instance = PartyManager()
+            pm = PartyManager.get()
             store = GameSession.store()
             others = [HeadlessClient(port=leader.port) for _ in range(3)]
             try:
@@ -111,8 +110,7 @@ class GuildFlowTest(ServerTestCase):
         async def scenario(leader):
             from types import SimpleNamespace
             from darkblood.games.handlers.dungeon.rooms import DungeonRoom
-            world = GameWorldManager._instance = GameWorldManager()
-            PartyManager._instance = PartyManager()
+            world = GameWorldManager.get()
             store = GameSession.store()
             others = [HeadlessClient(port=leader.port) for _ in range(3)]
             leader_session = None

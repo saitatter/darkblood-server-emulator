@@ -3,7 +3,7 @@ import asyncio
 import struct
 import unittest
 
-from tests.common import HeadlessClient, ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import HeadlessClient, ServerTestCase, lobby_flow, create_and_select
 from darkblood.core.serialization import jser
 from darkblood.games import session
 

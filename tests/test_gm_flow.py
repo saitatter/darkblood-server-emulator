@@ -401,6 +401,11 @@ class GmFlowTest(ServerTestCase):
             client.send_event(2274, messages.CheatRequestTeleportNot(target_nick='Nobody').encode())
             _, ack = await client.expect_event(2275)
             self.assertNotEqual(struct.unpack_from('<I', ack)[0], 0)
+            # movetouser to an online name (here the GM itself) -> its UID and position
+            client.send_event(2274, messages.CheatRequestTeleportNot(target_nick='CheatTable').encode())
+            _, ack = await client.expect_event(2275)
+            teleport = messages.AcknowledgeTeleportNot.decode(ack)
+            self.assertEqual((teleport.result, teleport.char_uid), (0, char_id))
 
             # petlv without a summoned pet -> refused
             client.send_event(2486, messages.CheatPetLevelReq(level=10).encode())

@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from darkblood.core import hashing
 from darkblood.games import session
 from darkblood.games.game_data.client_dict import tutorial_rewards

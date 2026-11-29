@@ -1,5 +1,5 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
-import struct
+from typing import Any, Dict, List, TYPE_CHECKING
 import time
 
 from darkblood.games.entities.character import Character
@@ -12,6 +12,9 @@ from darkblood.core.hashing import jhash
 from darkblood.games.game_data.client_dict import pet_max_level
 from darkblood.games.handlers.pets import build_ridings_map
 from darkblood.games.handlers.square import waypoint_data
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 
 def build_char_details(char):
@@ -168,7 +171,8 @@ def normalize_pet_slots(char: dict) -> bool:
     pets = char['pets']
     if not isinstance(pets, list):
         return False
-    kept, seen = [], {}
+    kept: List[dict] = []
+    seen: Dict[Any, dict] = {}
     for pet in pets:
         if not isinstance(pet, dict) or 'uid' not in pet:
             continue
@@ -224,7 +228,7 @@ def _build_pets_map(char: dict) -> dict:
     return out
 
 
-def _build_ridings_map(char: dict) -> dict:
+def _build_ridings_map(char: 'StoredCharacter') -> dict:
     """Build {jhash(ride_code): RidingInfo} for 2007 SelectCharacterAck (0x0076ABA0)."""
     return build_ridings_map(char)
 

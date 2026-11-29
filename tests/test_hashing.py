@@ -1,7 +1,6 @@
 """Unit tests for string and data hashing functions."""
 import unittest
 
-from tests.common import ROOT  # ensures paths are set
 from darkblood.core import hashing
 
 

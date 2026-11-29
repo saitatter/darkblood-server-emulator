@@ -6,7 +6,6 @@ Reads decompiled Lua dictionaries from $DARKBLOOD_CLIENT_DATA (or
 TSV and JSON assets into assets/ so the server can run without external client data.
 """
 import json
-import os
 import re
 import sys
 from pathlib import Path
@@ -14,8 +13,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / 'src'))
 
-from darkblood.games.game_data import client_dict
-from darkblood.games.game_data import life_skills
+from darkblood.games.game_data import client_dict  # noqa: E402 (after sys.path)
+from darkblood.games.game_data import life_skills  # noqa: E402
 
 ASSETS_DIR = REPO_ROOT / 'assets'
 

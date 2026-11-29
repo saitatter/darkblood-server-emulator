@@ -5,6 +5,7 @@ from __future__ import annotations
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.core.network.proudnet import relay_address
 
 
@@ -14,11 +15,11 @@ ARENA_CHANNELS = (
 )
 
 
-class ArenaRoomHandlers:
+class ArenaRoomHandlers(ArenaServiceBase):
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
     @packet_handler(proto.ArenaSquareListReq)
-    async def handle_arena_square_list(self, correlation: int, req: bytes):
+    async def handle_arena_square_list(self, correlation: int, req: proto.ArenaSquareListReq) -> None:
         """Opcode 2304 -> 2305 / 2447.
 
         Client handler: 0x004B7E80 -> 0x004B67F0.
@@ -33,7 +34,7 @@ class ArenaRoomHandlers:
         await self.reply(ack, correlation, note='arena square list ack')
 
     @packet_handler(proto.ArenaJoinSquareReq)
-    async def handle_arena_join_square(self, correlation: int, req: proto.ArenaJoinSquareReq):
+    async def handle_arena_join_square(self, correlation: int, req: proto.ArenaJoinSquareReq) -> None:
         """Confirm the selected Arena channel (5137 -> 5138)."""
         if await self.require_char(correlation, proto.ArenaJoinSquareAck) is None:
             return
@@ -47,7 +48,7 @@ class ArenaRoomHandlers:
     # Arena Room Management (Opcodes 2306 / 2307, 5145-5154)
 
     @packet_handler(proto.ArenaGetRoomListReq)
-    async def handle_arena_get_room_list(self, correlation: int, req: bytes):
+    async def handle_arena_get_room_list(self, correlation: int, req: proto.ArenaGetRoomListReq) -> None:
         """Opcode 2306 -> 2307 / 2449.
 
         Client handler: 0x004C6080 -> 0x004B96D0.
@@ -60,7 +61,7 @@ class ArenaRoomHandlers:
         await self.reply(ack, correlation, note='arena get room list ack')
 
     @packet_handler(proto.ArenaCreateRoomReq)
-    async def handle_arena_create_room(self, correlation: int, req: bytes):
+    async def handle_arena_create_room(self, correlation: int, req: proto.ArenaCreateRoomReq) -> None:
         """Opcode 5153 (eERC_ARENA_CREATE_ROOM_REQ) -> 5154 (eERC_ARENA_CREATE_ROOM_ACK).
 
         Client handler: 0x004C6080 -> 0x004BCCE0.
@@ -90,7 +91,7 @@ class ArenaRoomHandlers:
         await self.reply(ack, correlation, note=f'arena create room ack (id={room.room_id}, name={room.room_name})')
 
     @packet_handler(proto.ArenaJoinRoomReq)
-    async def handle_arena_join_room(self, correlation: int, req: bytes):
+    async def handle_arena_join_room(self, correlation: int, req: proto.ArenaJoinRoomReq) -> None:
         """Opcode 5145 (eERC_ARENA_JOIN_ROOM_REQ) -> 5146 (eERC_ARENA_JOIN_ROOM_ACK).
 
         Client handler: 0x004C6080 -> 0x004C5380.
@@ -123,7 +124,7 @@ class ArenaRoomHandlers:
         await self.reply(ack, correlation, note=f'arena join room ack (room={room.room_id})')
 
     @packet_handler(proto.ArenaLeaveRoomReq, raw=True)
-    async def handle_arena_leave_room(self, correlation: int, body: bytes):
+    async def handle_arena_leave_room(self, correlation: int, body: bytes) -> None:
         """Opcode 5148 (eERC_ARENA_LEAVE_ROOM_REQ) -> 5149 (eERC_ARENA_LEAVE_ROOM_ACK).
 
         Client handler: 0x004BB5B0.
@@ -154,7 +155,7 @@ class ArenaRoomHandlers:
             room.host_uid = members[0]['uid']
 
     @packet_handler(proto.ArenaGetInviteListReq, raw=True)
-    async def handle_arena_get_invite_list(self, correlation: int, body: bytes):
+    async def handle_arena_get_invite_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK).
 
         Client handler: 0x004C5200 -> 0x004B4680.

@@ -24,6 +24,7 @@ from darkblood.core.network.proudnet import (
 from darkblood.frontend.relay import RELAY_RMI, RELIABLE_RELAY1, UNRELIABLE_RELAY1, RelayGroups
 from darkblood.games.handlers.arena import ArenaState
 from darkblood.games.life_targets import LifeTargetState
+from darkblood.games.services import GameServices, current as current_services, install as install_services
 from darkblood.games.session import GameSession
 from darkblood.games.world import GameWorldManager
 
@@ -109,8 +110,9 @@ class Session:
             else:
                 try:
                     await self.app.on_disconnect()
-                except Exception as exc:
-                    logger.debug('Error in session on_disconnect: %s', exc)
+                except Exception:
+                    # Cleanup must not stop the socket from closing, but a failure here is a bug.
+                    logger.exception('Error in session on_disconnect')
             self.writer.close()
             try:
                 await self.writer.wait_closed()
@@ -214,6 +216,9 @@ class BootstrapServer:
             RelayGroups(square_resolver=self._resolve_player_square)
             if role == 'relay' else None
         )
+        # A game server owns the world, parties, shops and broker (the relay of the
+        # same process reads the game server's world).
+        self.services = install_services(GameServices()) if role == 'game' else current_services()
         self.dungeon_rooms = {}
         self.room_ids = count(1)
         self.arena = ArenaState()

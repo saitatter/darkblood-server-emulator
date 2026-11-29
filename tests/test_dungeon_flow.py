@@ -364,6 +364,11 @@ class DungeonFlowTest(ServerTestCase):
             client.send_event(2244, CheatSystemDeleteCharacterReq(char_uid=char3_id).encode())
             _, r_fail = await client.expect_event(2245)
             self.assertEqual(struct.unpack_from('<I', r_fail)[0], 1)
+            # Instant Delete of the selected character clears the session's active character.
+            char4_id, _ = await create_and_select(client, 'InstantSel')
+            client.send_event(2244, CheatSystemDeleteCharacterReq(char_uid=char4_id).encode())
+            _, r = await client.expect_event(2245)
+            self.assertEqual(CheatSystemDeleteCharacterAck.decode(r).result, 0)
 
             client.send_event(2441, CharSlotExtendReq(item_uid=900).encode())
             _, r = await client.expect_event(2442)

@@ -6,7 +6,7 @@ and party management (Opcodes 2100-2107, 5049-5056).
 """
 import logging
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, TYPE_CHECKING
 
 from darkblood.games.delivery import has_connection, send_to
 from darkblood.core.network.proudnet import SQUARE_UID_MASK, square_uid
@@ -14,6 +14,10 @@ from darkblood.core.serialization.jser import event
 from darkblood.games.entities.character import Character, layer_net_id
 from darkblood.games.network import messages as proto
 from darkblood.games.party import Party, PartyManager, PartyMember
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter  # session imports world
+    from darkblood.games.session import GameSession
 
 logger = logging.getLogger(__name__)
 
@@ -31,9 +35,9 @@ __all__ = [
 @dataclass
 class WorldPlayer:
     """Connected character in the active game world."""
-    session: any
+    session: 'GameSession'
     char_id: int
-    char_data: dict
+    char_data: 'StoredCharacter'
     square_id: int = 1
     layer_id: int = field(default_factory=layer_net_id)
     x: float = 0.0
@@ -54,9 +58,7 @@ class WorldPlayer:
 
 
 class GameWorldManager:
-    """Central singleton managing active world instances and player presence."""
-
-    _instance = None
+    """World presence of the connected players (one per game server, see services)."""
 
     def __init__(self):
         self.players: Dict[int, WorldPlayer] = {}  # char_id -> WorldPlayer
@@ -64,11 +66,11 @@ class GameWorldManager:
 
     @classmethod
     def get(cls) -> 'GameWorldManager':
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().world
 
-    def register_player(self, session, char_id: int, char_data: dict, square_id: int = 1) -> WorldPlayer:
+    def register_player(self, session, char_id: int, char_data: 'StoredCharacter',
+                        square_id: int = 1) -> WorldPlayer:
         """Register a character entering the world."""
         # Re-entering a square or replacing a connection keeps party membership.
         previous = self.players.get(char_id)
@@ -163,9 +165,8 @@ class GameWorldManager:
         5027 instantiates the JUser entity (JNetUserMgr::SetPeerInfo_At via Reader 0x00A494B0).
         5096 updates the 3D model, visual equipment (0x00A52630), and guild name.
         """
-        from darkblood.games.handlers.character_select import build_char_details  # import cycle: handlers.square imports world
         new_char = town_character(new_player)
-        new_p_data = dict(
+        new_p_data: Dict[str, Any] = dict(
             char_id=new_player.char_id,
             name=new_char.name,
             char_class=new_char.char_class,
@@ -223,7 +224,7 @@ class GameWorldManager:
             existing_players.append((existing, town_character(existing)))
 
         if existing_players:
-            ex_data_list = [
+            ex_data_list: List[Dict[str, Any]] = [
                 dict(
                     char_id=ep.char_id,
                     name=ec.name,

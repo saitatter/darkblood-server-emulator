@@ -74,7 +74,7 @@ def server_handlers():
         if not doc:
             try:
                 body = inspect.getsource(handler).splitlines()[1:]
-                doc = '\n'.join(l for l in body if l.strip().startswith('#'))
+                doc = '\n'.join(line for line in body if line.strip().startswith('#'))
             except (OSError, TypeError):
                 doc = ''
         out[opcode] = (label, first_line(doc))
