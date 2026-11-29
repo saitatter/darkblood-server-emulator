@@ -3,7 +3,8 @@ import unittest
 from types import SimpleNamespace
 
 from darkblood.games.handlers.dungeon.rooms import DungeonRoom
-from darkblood.games.party import PartyManager, PartyMember, town_party
+from darkblood.games.party import PartyMember, town_party
+from tests.common import fresh_services
 
 
 class _Session:
@@ -18,9 +19,7 @@ session = _Session
 
 class TownPartyTest(unittest.TestCase):
     def setUp(self):
-        previous = PartyManager._instance
-        self.addCleanup(setattr, PartyManager, '_instance', previous)
-        self.pm = PartyManager._instance = PartyManager()
+        self.pm = fresh_services(self).parties
 
     def test_no_party(self):
         self.assertIsNone(town_party(session(1)))

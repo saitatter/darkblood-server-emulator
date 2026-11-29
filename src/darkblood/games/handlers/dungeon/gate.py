@@ -1,13 +1,14 @@
 """Dungeon gate: gate selection (5043/5044), map code (5009/5010), reselection (5052/5053) and clear history."""
 from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import gate_dungeons, dungeon_map_copies, dungeon_maps
 
 
-class DungeonGateHandlers:
+class DungeonGateHandlers(DungeonServiceBase):
     @packet_handler(5043)
-    async def handle_select_dungeon(self, correlation, body):
+    async def handle_select_dungeon(self, correlation: int, body: bytes) -> None:
         # eERC_SELECT_DUNGEON_REQ (sender 0x7AC1C0), observed body:
         # ffffff7f + J-wstring gate id ("Act1_G1") -> 5044.
         gate = ''
@@ -84,7 +85,7 @@ class DungeonGateHandlers:
             history[dungeon] = {'map': map_code, 'diff': diff}
 
     @packet_handler(5009)
-    async def handle_change_map_code(self, correlation, body):
+    async def handle_change_map_code(self, correlation: int, body: bytes) -> None:
         # eERC_CHANGE_MAPCODE_REQ (sender 0x7AD680), observed body: ffffff7f
         # + J-wstring map code ("Act1_G1_A10") + bool -> 5010, consumed by
         # JAppStateDungeonGate vf20 -> 0x6D4A00 (only in app state 8).
@@ -106,7 +107,7 @@ class DungeonGateHandlers:
                                    'change mapcode ack (%s)' % code, 'change mapcode (party gate %s)' % code, sync)
 
     @packet_handler(5052)
-    async def handle_again_select_dungeon(self, correlation, body):
+    async def handle_again_select_dungeon(self, correlation: int, body: bytes) -> None:
         # eERC_AGAIN_SELECT_DUNGEON_REQ (0x007AC480) -> 5053 eERC_AGAIN_SELECT_DUNGEON_ACK (0x00770A80).
         char = self.current_char() or {}
         gate_id = self.gate_id or 'Act1_G1'

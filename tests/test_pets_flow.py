@@ -19,10 +19,6 @@ from darkblood.games.network.messages.pets import (
     PetNickChangeReq,
     PetReleaseSummonAck,
     PetReleaseSummonReq,
-    PetReplaceAck,
-    PetReplaceReq,
-    PetSaveAck,
-    PetSaveReq,
     PetSummonAck,
     PetSummonReq,
     RidingGetListAck,
@@ -366,7 +362,7 @@ class PetsFlowTest(ServerTestCase):
             SaleByBulkOptionAck, SaleByBulkOptionReq, SaleByBulkRegistAck, SaleByBulkRegistReq,
         )
         from darkblood.games.network.messages.commerce import (
-            BeautyShopCareReq, BeautyShopInfo, SellItemAllReq, SteamBuyPackageAck, SteamBuyPackageReq,
+            BeautyShopCareReq, BeautyShopInfo, SellItemAllReq, SteamBuyPackageReq,
         )
         from darkblood.games.network.messages.pets import (
             PetCashFoodEquipAck, PetCashFoodEquipReq, PetCashFoodUnequipAck, PetCashFoodUnequipReq,
@@ -715,10 +711,8 @@ class PetsFlowTest(ServerTestCase):
     def test_mount_item_unlock_and_relog_persistence(self):
         from darkblood.core.hashing import jhash
         from darkblood.games.network.messages.inventory import UseItemReq
-        from darkblood.games.network.messages.lobby import SelectCharacterAck
         from darkblood.games.network.messages.pets import (
             RidingChangeListNot,
-            RidingExpireUpdateAck,
             RidingExpireUpdateReq,
             RidingInfo,
         )
@@ -929,8 +923,7 @@ class PetsFlowTest(ServerTestCase):
     def test_login_sends_the_trained_pet_even_when_unsummoned(self):
         """2007 +0x0C is the nurture pet, not only a summoned one; extra slot -1 pets move to storage."""
         from darkblood.games.handlers.character_select import (
-            build_select_char_ack, normalize_pet_slots, nurture_pet_uid)
-        from darkblood.games.network.messages import SelectCharacterAck
+            normalize_pet_slots, nurture_pet_uid)
 
         char = {'id': 9, 'summoned_pet': None, 'pets': [
             {'uid': 15, 'code': 'PetCall111', 'slot': -1},

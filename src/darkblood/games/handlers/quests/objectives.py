@@ -1,5 +1,6 @@
 """Quest objective counters: item collection (MissionType 1) and NPC missions (2113), reported with 2075."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER
 from darkblood.games.game_data.client_dict import (
     quest_item_objectives,
@@ -30,7 +31,7 @@ def take_quest_items(char, quest_id):
             char['items'] = kept
 
 
-class QuestObjectiveHandlers:
+class QuestObjectiveHandlers(QuestServiceBase):
     async def check_quest_item_objectives(self, char=None):
         """Check active quests for item collection objectives (MissionType 1).
 
@@ -81,7 +82,7 @@ class QuestObjectiveHandlers:
             await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'quest update not (item objectives: {updates})')
 
     @packet_handler(2113)
-    async def handle_quest_update_mission(self, correlation: int, body: bytes):
+    async def handle_quest_update_mission(self, correlation: int, body: bytes) -> None:
         """Opcode 2113 (eEGS_QUEST_UPDATE_MISSION_REQ) -> 2114 (eEGS_QUEST_UPDATE_MISSION_ACK).
 
         Observed body: 0x7FFFFFFF prefix + J-wstring mission id ("QM807",

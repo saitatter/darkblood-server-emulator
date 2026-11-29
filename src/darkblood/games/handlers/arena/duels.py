@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.core.network.proudnet import relay_address
 from darkblood.games.handlers.skills import learned_skill_map, proficiency_values_for_char
 
 
-class DuelHandlers:
+class DuelHandlers(ArenaServiceBase):
     # 1v1 Town Duels (Opcodes 5097 - 5113)
 
     def _duel_peer_ack(self, ack_type, uid):
@@ -21,7 +22,7 @@ class DuelHandlers:
         )
 
     @packet_handler(proto.DuelRequestReq)
-    async def handle_duel_request(self, correlation: int, req: bytes):
+    async def handle_duel_request(self, correlation: int, req: proto.DuelRequestReq) -> None:
         """Opcode 5100 (eERC_DUEL_REQUEST_REQ) -> 5101 (eERC_DUEL_REQUEST_ACK).
 
         Client table case: 0x006D2610 -> 0x006C0A10.
@@ -32,7 +33,7 @@ class DuelHandlers:
         await self.reply(ack, correlation, note=f'duel request ack (target={req.target_uid})')
 
     @packet_handler(proto.DuelStartReq)
-    async def handle_duel_start(self, correlation: int, req: bytes):
+    async def handle_duel_start(self, correlation: int, req: proto.DuelStartReq) -> None:
         """Opcode 5097 (eERC_DUEL_START_REQ) -> 5098 (eERC_DUEL_START_ACK) & 5099 (DuelStartNot).
 
         Client table case: 0x006D2610 -> 0x006CBE60.
@@ -56,7 +57,7 @@ class DuelHandlers:
         await self.send_msg(not_start, note=f'duel start not (opponent={req.opponent_uid})')
 
     @packet_handler(proto.DuelResultReq)
-    async def handle_duel_result(self, correlation: int, req: bytes):
+    async def handle_duel_result(self, correlation: int, req: proto.DuelResultReq) -> None:
         """Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK).
 
         Client table case: 0x006D2610 -> 0x006CC6B0.
@@ -67,7 +68,7 @@ class DuelHandlers:
         await self.reply(ack, correlation, note='duel result ack')
 
     @packet_handler(proto.DuelRefuseReq)
-    async def handle_duel_refuse(self, correlation: int, req: bytes):
+    async def handle_duel_refuse(self, correlation: int, req: proto.DuelRefuseReq) -> None:
         """Opcode 5112 (eERC_DUEL_REFUSE_REQ) -> 5113 (eERC_DUEL_REFUSE_ACK).
 
         Client table case: 0x006D2610 -> 0x006B4120.

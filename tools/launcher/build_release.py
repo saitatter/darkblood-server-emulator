@@ -232,7 +232,8 @@ def generate_release_notes(version: str, zip_name: str, zip_sha256: str, root: P
             try:
                 from launcher import _resolve_github_username
             except Exception:
-                _resolve_github_username = lambda n, e='', l='': n
+                def _resolve_github_username(name, email='', login=''):
+                    return name
             for line in proc.stdout.splitlines():
                 parts = line.split('\x1f')
                 if len(parts) != 4:
@@ -281,7 +282,7 @@ def generate_release_notes(version: str, zip_name: str, zip_sha256: str, root: P
             '- **Lobby, World & Multiplayer**: Server/channel lists, character creation/deletion/undeletion, SQLite persistence (WAL mode), two-client town presence, chat/whispers, friends/blocklist/memos, character inspect, and party rooms with host promotion.',
             '- **Dungeons, Combat, Quests & Progression**: Tutorial & Act 1 dungeons, difficulty gate history, monster EXP/level-up, loot drops/pickup, stress (fatigue) & dungeon leave penalty timers, quest kill/item/dungeon-clear tracking (964/964 mission chains), end-of-dungeon rank & chest rewards, achievements, and native GM console (123 commands).',
             '- **Inventory, Skills & Economy**: Bags, equipment, dyeing, durability loss & repair, crafting/enchanting/avatar zam, storage/depot, skills & dual skill trees, NPC shops with full sell & repurchase, offline Steam Cash Shop, P2P trade, personal stalls, broker, mail, fishing, pets, guilds, and arena.',
-            f'- **Protocol & Verification**: **801/1098 opcodes (73%)**, **88% named fields**, 17 schema-generated `WireMessage` domains, and **219 automated headless tests** (including fuzzing and 10-client concurrency).',
+            '- **Protocol & Verification**: **801/1098 opcodes (73%)**, **88% named fields**, 17 schema-generated `WireMessage` domains, and **219 automated headless tests** (including fuzzing and 10-client concurrency).',
             '',
             f'<details><summary>Detailed changelog ({len(commits)} commits)</summary>',
             '',

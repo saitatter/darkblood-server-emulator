@@ -1,11 +1,17 @@
 """Shared access to the owning game session."""
+from typing import TYPE_CHECKING, Optional
+
 from darkblood.core.serialization.jser import event
 from darkblood.games import delivery
+
+if TYPE_CHECKING:  # session imports every handler module
+    from darkblood.games.session import GameSession
+    from darkblood.player_management.character_record import StoredCharacter
 from darkblood.core.network.proudnet import SQUARE_UID_MASK
 
 
 class BaseDomainService:
-    def __init__(self, session):
+    def __init__(self, session: 'GameSession'):
         self.session = session
 
     @property
@@ -20,7 +26,7 @@ class BaseDomainService:
     def char_id(self):
         return self.session.char_id
 
-    def current_char(self):
+    def current_char(self) -> Optional['StoredCharacter']:
         return self.session.current_char()
 
     async def require_char(self, correlation, ack_type, **fields):
@@ -58,8 +64,8 @@ class BaseDomainService:
         else:
             self.store().save()
 
-    async def reply(self, message, correlation: int = 0, note: str = None, compress: bool = False,
-                    opcode: int = None):
+    async def reply(self, message, correlation: int = 0, note: Optional[str] = None, compress: bool = False,
+                    opcode: Optional[int] = None):
         """Encode a typed WireMessage and send it as a JEvent reply. `opcode`
         overrides message.OPCODE for a layout the client reads under two opcodes."""
         await self.transport.send_event(
@@ -69,6 +75,6 @@ class BaseDomainService:
 
     send_to = staticmethod(delivery.send_to)
 
-    async def send_msg(self, message, note: str = None, compress: bool = False):
+    async def send_msg(self, message, note: Optional[str] = None, compress: bool = False):
         """Encode a typed WireMessage (using its OPCODE) and send it as an unsolicited notice."""
         await self.reply(message, correlation=0, note=note, compress=compress)

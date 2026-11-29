@@ -78,6 +78,14 @@ tools/                           gamectl, MCP server, headless client, asset exp
   Read those fields as `char['key']`; keep `.get` only for optional fields and
   for code that also takes partial records (`Character.from_dict`, `total_ap`) or a
   `{}` no-character fallback. Add a field's default there, not at call sites.
+- Server-owned state: a game `BootstrapServer` installs a fresh
+  `games.services.GameServices` (world, parties, shops, broker); the managers'
+  `get()` return the installed instance, and `GameSession.store()` the process-wide
+  character store. Unit tests without a server call `tests.common.fresh_services`.
+- Types: handlers are annotated from their registration, stored characters are
+  `StoredCharacter` (`player_management/character_record.py`), message stubs
+  (`messages/*.pyi`) are generated with the modules. `ruff` and `mypy` run in the
+  suite when `requirements-dev.txt` is installed.
 - Domain rules that are not wire handling (progression, achievements, loot)
   live in plain modules under `games/` so handlers stay thin.
 - Extracted client data (`../darkblood-client-data`) stays private. The

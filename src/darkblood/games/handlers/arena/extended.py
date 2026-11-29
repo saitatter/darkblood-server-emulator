@@ -3,27 +3,28 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of
 
 
-class ArenaExtendedHandlers:
+class ArenaExtendedHandlers(ArenaServiceBase):
     # Extended Arena Room, Square, Team, League CharStat & Random Matching
 
     @packet_handler(proto.ArenaJoinLayerReq)
-    async def handle_arena_join_layer(self, correlation: int, req: bytes):
+    async def handle_arena_join_layer(self, correlation: int, req: proto.ArenaJoinLayerReq) -> None:
         await self.reply(
             proto.ArenaJoinLayerAck(result=0, arena_square_uid=1, join_layer_net_id=req.layer_net_id, join_square_uid=1),
             correlation, note=f'arena join layer ack (layer={req.layer_net_id})',
         )
 
     @packet_handler(proto.ArenaBanishUserReq)
-    async def handle_arena_banish_user(self, correlation: int, req: bytes):
+    async def handle_arena_banish_user(self, correlation: int, req: proto.ArenaBanishUserReq) -> None:
         await self.reply(proto.ArenaBanishUserAck(result=0), correlation,
                          note=f'arena banish user ack (target={req.target_uid})')
 
     @packet_handler(proto.ArenaChangeRoomHostReq)
-    async def handle_arena_change_room_host(self, correlation: int, req: bytes):
+    async def handle_arena_change_room_host(self, correlation: int, req: proto.ArenaChangeRoomHostReq) -> None:
         room_id = self._current_arena_room_id
         room = self.arena.rooms.get(room_id)
         char_uid, _, _, _ = self._get_active_char_info()
@@ -41,12 +42,12 @@ class ArenaExtendedHandlers:
         await self.send_to(peers, ack, f'arena host changed ({new_host_uid})')
 
     @packet_handler(5172)
-    async def handle_arena_start_game(self, correlation: int, body: bytes):
+    async def handle_arena_start_game(self, correlation: int, body: bytes) -> None:
         await self.reply(proto.ArenaStartGameAck(result=0, rand_sync=1, played_map_id=1), correlation,
                          note='arena start game ack')
 
     @packet_handler(proto.ArenaReadyGameReq)
-    async def handle_arena_ready_game(self, correlation: int, req: proto.ArenaReadyGameReq):
+    async def handle_arena_ready_game(self, correlation: int, req: proto.ArenaReadyGameReq) -> None:
         members = self.arena.room_members.get(self._current_arena_room_id, ())
         sender = next((member for member in members if member.get('session') is self.session), None)
         if sender is None or sender['uid'] != self.char_id:
@@ -60,12 +61,12 @@ class ArenaExtendedHandlers:
         await self.send_to(peers, ack, f'arena room member ready ({sender["uid"]}: {req.is_ready})')
 
     @packet_handler(5202)
-    async def handle_arena_random_matching_request(self, correlation: int, body: bytes):
+    async def handle_arena_random_matching_request(self, correlation: int, body: bytes) -> None:
         await self.reply(proto.ArenaRandomMatchingRequestAck(result=0), correlation,
                          note='arena random matching request ack')
 
     @packet_handler(proto.ArenaChangeRoomCharInfoReq)
-    async def handle_arena_change_room_char_info(self, correlation: int, req: bytes):
+    async def handle_arena_change_room_char_info(self, correlation: int, req: proto.ArenaChangeRoomCharInfoReq) -> None:
         char_uid, _, _, _ = self._get_active_char_info()
         await self.reply(
             proto.ArenaChangeRoomCharInfoAck(result=0, char_uid=char_uid, team_id=req.team_id, is_ready=req.is_ready),
@@ -73,22 +74,22 @@ class ArenaExtendedHandlers:
         )
 
     @packet_handler(5267)
-    async def handle_arena_change_slot_char_info(self, correlation: int, body: bytes):
+    async def handle_arena_change_slot_char_info(self, correlation: int, body: bytes) -> None:
         await self.reply(proto.ArenaChangeSlotCharInfoAck(result=0), correlation,
                          note='arena change slot char info ack')
 
     @packet_handler(proto.ArenaTeamBanishReq)
-    async def handle_arena_team_banish(self, correlation: int, req: bytes):
+    async def handle_arena_team_banish(self, correlation: int, req: proto.ArenaTeamBanishReq) -> None:
         await self.reply(proto.ArenaTeamBanishAck(result=0), correlation,
                          note=f'arena team banish ack (target={req.target_uid})')
 
     @packet_handler(proto.ArenaTeamChangeHostReq)
-    async def handle_arena_team_change_host(self, correlation: int, req: bytes):
+    async def handle_arena_team_change_host(self, correlation: int, req: proto.ArenaTeamChangeHostReq) -> None:
         await self.reply(proto.ArenaTeamChangeHostAck(result=0, new_host_uid=req.new_host_uid), correlation,
                          note=f'arena team change host ack (host={req.new_host_uid})')
 
     @packet_handler(proto.ArenaChangeTeamInfoReq)
-    async def handle_arena_change_team_info(self, correlation: int, req: bytes):
+    async def handle_arena_change_team_info(self, correlation: int, req: proto.ArenaChangeTeamInfoReq) -> None:
         team = self.arena.teams.get(self._current_arena_team_id)
         char_uid, _, _, _ = self._get_active_char_info()
         if team is None or not char_uid or team.leader_uid != char_uid:
@@ -102,7 +103,7 @@ class ArenaExtendedHandlers:
                          correlation, note=f'arena change team info ack ({req.team_name})')
 
     @packet_handler(proto.LeagueSeasonArenaCharStatUpdateReq)
-    async def handle_league_season_arena_charstat_update(self, correlation: int, req: bytes):
+    async def handle_league_season_arena_charstat_update(self, correlation: int, req: proto.LeagueSeasonArenaCharStatUpdateReq) -> None:
         char = self.current_char()
         if char is not None:
             char['league_season_stat'] = dict(req.season_stat)
@@ -111,7 +112,7 @@ class ArenaExtendedHandlers:
                          correlation, note='league season arena charstat update ack')
 
     @packet_handler(2561)
-    async def handle_league_season_arena_charstat_init(self, correlation: int, body: bytes):
+    async def handle_league_season_arena_charstat_init(self, correlation: int, body: bytes) -> None:
         char = self.current_char()
         cur_ar = gold_of(char)
         if char is not None:
