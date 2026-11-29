@@ -32,6 +32,7 @@ from darkblood.games.network.messages import (
     StoreRecord,
 )
 from darkblood.player_management.characters import (
+    find_by_uid,
     add_gold,
     add_reward_items,
     clear_item_quickslots,
@@ -206,7 +207,7 @@ class StoreHandlers:
             return
 
         items = char.get('items', [])
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             ack = SellItemAck(result=results.INVEN_ITEM_NOT_FOUND)
             await self.reply(ack, correlation, note='sell item fail (not found)')

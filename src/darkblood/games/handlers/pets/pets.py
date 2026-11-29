@@ -7,7 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, take_from_stack, vacated_slot
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
 from darkblood.games.network.messages.pets import (
     PetCashFoodEquipAck,
@@ -52,7 +52,7 @@ from darkblood.games.network.messages.pets import (
 from darkblood.games.network.messages import (
     TamedMonster,
 )
-from darkblood.player_management.characters import gold_of
+from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
 
@@ -83,15 +83,9 @@ def take_one_feed(char: dict, food: dict) -> Item:
 
     Clears the auto-feed selection (2492) when the selected stack is used up.
     """
-    count = int(food.get('count', 1)) - 1
-    if count <= 0:
-        char.get('items', []).remove(food)
-        if char.get('pet_cash_food_uid') == food.get('uid'):
-            char.pop('pet_cash_food_uid', None)
-        return Item(owner=UPDATE_OWNER, uid=0, code='', container=food.get('container', 1),
-                    slot=food.get('slot', 0), count=0)
-    food['count'] = count
-    return Item(owner=UPDATE_OWNER, **food)
+    if int(food.get('count', 1)) <= 1 and char.get('pet_cash_food_uid') == food.get('uid'):
+        char.pop('pet_cash_food_uid', None)
+    return take_from_stack(char.get('items', []), food)
 
 
 def auto_feed_item(char: dict):
@@ -104,7 +98,7 @@ def auto_feed_item(char: dict):
     uid = char.get('pet_cash_food_uid') if char else None
     if uid is None:
         return None
-    food = next((i for i in char.get('items', []) if i.get('uid') == uid), None)
+    food = find_by_uid(char.get('items', []), uid)
     feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
     if feed is None or feed['kind'] != 'special':
         char.pop('pet_cash_food_uid', None)
@@ -147,7 +141,7 @@ async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
     pet_uid = char.get('summoned_pet')
     if not pet_uid:
         return False
-    pet = next((p for p in (char.get('pets') or []) if p.get('uid') == pet_uid), None)
+    pet = find_by_uid((char.get('pets') or []), pet_uid)
     if pet is None:
         return False
     cur = max(0, int(pet.get('satiety', 0)))
@@ -181,7 +175,7 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     pet_uid = char.get('summoned_pet')
     if not pet_uid:
         return False
-    pet = next((p for p in (char.get('pets') or []) if p.get('uid') == pet_uid), None)
+    pet = find_by_uid((char.get('pets') or []), pet_uid)
     if pet is None:
         return False
 
@@ -276,7 +270,7 @@ class PetCoreHandlersMixin:
             await self.reply(PetCreateAck(result=results.NO_EXIST_CHAR), correlation, note='pet create fail (no char)')
             return
         items = char.get('items', [])
-        egg = next((i for i in items if i.get('uid') == req.pet_uid), None)
+        egg = find_by_uid(items, req.pet_uid)
         egg_code = egg.get('code', '') if egg is not None else ''
         if (not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
                 or egg.get('container') in (DEPOT_CONTAINER, EQUIPPED)):
@@ -290,8 +284,7 @@ class PetCoreHandlersMixin:
             egg_update = Item(owner=UPDATE_OWNER, **egg)
         else:
             items.remove(egg)
-            egg_update = Item(owner=UPDATE_OWNER, uid=0, code='', count=0,
-                              container=egg['container'], slot=egg['slot'])
+            egg_update = vacated_slot(egg['container'], egg['slot'])
 
         pets = char.setdefault('pets', [])
         existing_uids = {int(pet['uid']) for pet in pets}
@@ -341,7 +334,7 @@ class PetCoreHandlersMixin:
             await self.reply(PetDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='pet delete fail (no char)')
             return
         pets = char.setdefault('pets', [])
-        target = next((p for p in pets if p.get('uid') == req.pet_uid), None)
+        target = find_by_uid(pets, req.pet_uid)
         if target:
             pets.remove(target)
         if char.get('summoned_pet') == req.pet_uid:
@@ -440,7 +433,7 @@ class PetCoreHandlersMixin:
     @staticmethod
     def _pet_for_feeding(char):
         pets = char.get('pets', [])
-        summoned = next((p for p in pets if p.get('uid') == char.get('summoned_pet')), None)
+        summoned = find_by_uid(pets, char.get('summoned_pet'))
         if summoned is not None:
             return summoned
         return next((p for p in pets if p.get('slot', -1) == -1), None)
@@ -458,7 +451,7 @@ class PetCoreHandlersMixin:
         char = self.current_char()
         pet = self._pet_for_feeding(char) if char else None
         items = char.get('items', []) if char else []
-        food = next((i for i in items if i.get('uid') == item_uid), None)
+        food = find_by_uid(items, item_uid)
         feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
         if pet is None:
             await self.reply(ack_cls(result=results.INVALID_STATE), correlation, note=f'pet eat {kind} refused (no pet)')
@@ -542,7 +535,7 @@ class PetCoreHandlersMixin:
         char = self.current_char()
         if char:
             pets = char.setdefault('pets', [])
-            target = next((p for p in pets if p.get('uid') == req.pet_uid), None)
+            target = find_by_uid(pets, req.pet_uid)
             if target:
                 target['name'] = req.new_name
             self.save_char()
@@ -561,7 +554,7 @@ class PetCoreHandlersMixin:
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
         req = PetCashFoodEquipReq.decode(body)
         char = self.current_char()
-        food = next((i for i in char.get('items', []) if i.get('uid') == req.cash_food_item_uid), None) \
+        food = find_by_uid(char.get('items', []), req.cash_food_item_uid) \
             if char else None
         feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
         if feed is None or feed['kind'] != 'special':
@@ -620,7 +613,7 @@ class PetCoreHandlersMixin:
             pet_extend[slot] = deadlines[key] - now
             char['pet_depot_extend'] = pet_extend
             items = char.get('items', [])
-            used = next((i for i in items if i.get('uid') == req.item_uid), None)
+            used = find_by_uid(items, req.item_uid)
             if used is not None:
                 rem = int(used.get('count', 1)) - 1
                 if rem <= 0:

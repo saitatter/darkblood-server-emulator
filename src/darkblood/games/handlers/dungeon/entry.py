@@ -6,7 +6,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.game_data.world import dungeon_entry_rule
 from darkblood.games.handlers.pets.pets import consume_pet_energy
 from darkblood.games.handlers.skills import learned_skill_map
@@ -214,10 +214,7 @@ class DungeonEntryHandlers:
                     if stack <= remaining_to_take:
                         remaining_to_take -= stack
                         items.remove(it)
-                        wire_updates.append(Item(
-                            owner=UPDATE_OWNER, uid=0, code='',
-                            container=it.get('container', 1), slot=it.get('slot', 0), count=0,
-                        ))
+                        wire_updates.append(vacated_slot(it.get('container', 1), it.get('slot', 0)))
                     else:
                         it['count'] = stack - remaining_to_take
                         remaining_to_take = 0

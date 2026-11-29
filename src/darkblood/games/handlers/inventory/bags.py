@@ -19,7 +19,7 @@ from darkblood.games.network.messages import (
     SwitchQuickslotAck,
     SwitchQuickslotReq,
 )
-from darkblood.player_management.characters import UI_BAG_SLOTS, add_reward_items, free_cells, next_item_uid
+from darkblood.player_management.characters import UI_BAG_SLOTS, add_reward_items, free_cells, next_item_uid, find_by_uid
 from darkblood.games.game_data.client_dict import item_field
 
 
@@ -32,7 +32,7 @@ class BagHandlersMixin:
         req = OpenBagReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        item = next((i for i in items if i.get('uid') == req.item_uid), None)
+        item = find_by_uid(items, req.item_uid)
         size = item_field(item['code'], 'BagSize') if item else None
         bags = char.setdefault('bags', []) if char else []
         used = {int(b.get('w2a', 0xFFFF)) for b in bags}

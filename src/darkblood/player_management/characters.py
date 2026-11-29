@@ -184,6 +184,11 @@ def fits_equip_slot(code, slot):
     return False
 
 
+def find_by_uid(records, uid):
+    """The record (item, pet, ...) of `records` whose 'uid' is `uid`, or None."""
+    return next((r for r in records or () if r.get('uid') == uid), None)
+
+
 def clear_item_quickslots(char, item_uid):
     """Remove bindings to one inventory UID and return the affected slot numbers."""
     quickslots = char.get('quickslots')

@@ -4,7 +4,7 @@ import struct
 from darkblood.core.serialization.jser import event
 from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
+from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import results
 from darkblood.games.network.messages import (
     AlarmUpdateAck,
@@ -23,6 +23,7 @@ from darkblood.games.network.messages import (
 )
 from darkblood.games.game_data.client_dict import item_stack_limit
 from darkblood.player_management.characters import (
+    find_by_uid,
     clear_item_quickslots, fits_equip_slot, free_cells, mark_slot_unlocked, next_item_uid,
 )
 
@@ -44,7 +45,7 @@ class ItemHandlersMixin:
 
     @staticmethod
     def _locate_dragged_item(char: dict, account_chars: dict, item_uid: int):
-        dragged = next((i for i in char.get('items', []) if i.get('uid') == item_uid), None)
+        dragged = find_by_uid(char.get('items', []), item_uid)
         if dragged is not None:
             return char, dragged
         # Item may reside in another account character's depot.
@@ -137,8 +138,7 @@ class ItemHandlersMixin:
                 source_wire = Item(owner=_wire_owner(old_container, src_char), **dragged)
             else:
                 src_items.remove(dragged)
-                source_wire = Item(owner=_wire_owner(old_container, src_char), uid=0, code='',
-                                   container=old_container, slot=old_slot, count=0)
+                source_wire = vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char))
             self._save_drag_chars(src_char, dest_char)
             await self.reply(
                 DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **target),
@@ -175,8 +175,7 @@ class ItemHandlersMixin:
             self._save_drag_chars(src_char, dest_char)
             wire_items = [
                 Item(owner=_wire_owner(dest_container, dest_char), **dragged),
-                Item(owner=_wire_owner(old_container, src_char), uid=0, code='',
-                     container=old_container, slot=old_slot, count=0),
+                vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char)),
             ]
         await self.reply(DragItemAck(result=0, items=wire_items), correlation,
                          note='drag item ack (uid=%d to c=%d s=%d)' % (req.item_uid, dest_container, req.to_slot))
@@ -193,7 +192,7 @@ class ItemHandlersMixin:
             await self.reply(EquipItemAck(result=results.NO_EXIST_CHAR), correlation, note='equip item fail (no char)')
             return
         items = char.get('items', [])
-        target_item = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target_item = find_by_uid(items, req.item_uid)
         if not target_item:
             await self.reply(EquipItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='equip item fail (not found)')
@@ -212,7 +211,7 @@ class ItemHandlersMixin:
             self.save_char()
             wire_items = [
                 Item(owner=UPDATE_OWNER, **target_item),
-                Item(owner=UPDATE_OWNER, uid=0, code='', container=EQUIPPED, slot=old_slot, count=0),
+                vacated_slot(EQUIPPED, old_slot),
             ]
         else:
             code = target_item.get('code', '')
@@ -243,7 +242,7 @@ class ItemHandlersMixin:
                 self.save_char()
                 wire_items = [
                     Item(owner=UPDATE_OWNER, **target_item),
-                    Item(owner=UPDATE_OWNER, uid=0, code='', container=old_container, slot=old_slot, count=0),
+                    vacated_slot(old_container, old_slot),
                 ]
         await self.reply(EquipItemAck(result=0, items=wire_items), correlation,
                          note='equip item ack (uid=%d slot=%d)' % (req.item_uid, target_item.get('slot', 0)))
@@ -258,7 +257,7 @@ class ItemHandlersMixin:
                              correlation, note='delete item fail (no char)')
             return
         items = char.get('items', [])
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(DeleteItemAck(result=1, item_uid=req.item_uid, del_amount=0),
                              correlation, note='delete item fail (not found)')

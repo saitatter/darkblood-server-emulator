@@ -14,7 +14,7 @@ from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
 from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import gold_of
+from darkblood.player_management.characters import gold_of, find_by_uid
 
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
@@ -307,7 +307,7 @@ class GmHandlers(BaseDomainService):
         req = CheatItemUpgradeReq.decode(body)
         char = self.current_char()
         if char is not None:
-            target = next((i for i in char.get('items', []) if i.get('uid') == req.upg_item_uid), None)
+            target = find_by_uid(char.get('items', []), req.upg_item_uid)
             if target is not None:
                 target['upgrade'] = int(target.get('upgrade', 0)) + 1
                 self.save_char()
@@ -363,7 +363,7 @@ class GmHandlers(BaseDomainService):
         char = self.current_char()
         updated = []
         if char is not None:
-            target = next((i for i in char.get('items', []) if i.get('uid') == req.item_uid), None)
+            target = find_by_uid(char.get('items', []), req.item_uid)
             if target is not None:
                 target['quality'] = int(req.quality)
                 self.save_char()
@@ -693,7 +693,7 @@ class GmHandlers(BaseDomainService):
         # forceupgrade <weapon|cloth>,<level> (2414 per item -> 2415 vecItemOut).
         req = CheatForceItemUpgradeReq.decode(body)
         char = self.current_char()
-        target = next((i for i in (char or {}).get('items', []) if i.get('uid') == req.item_uid), None)
+        target = find_by_uid((char or {}).get('items', []), req.item_uid)
         if target is None:
             await self.reply(CheatForceItemUpgradeAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'cheat force upgrade refused (uid={req.item_uid})')
@@ -728,7 +728,7 @@ class GmHandlers(BaseDomainService):
         req = CheatPetLevelReq.decode(body)
         char = self.current_char() or {}
         pet_uid = char.get('summoned_pet')
-        pet = next((p for p in char.get('pets') or [] if p.get('uid') == pet_uid), None)
+        pet = find_by_uid(char.get('pets') or [], pet_uid)
         if pet is None:
             await self.reply(CheatPetLevelAck(result=results.INVALID_STATE), correlation,
                              note='cheat pet level refused (no summoned pet)')

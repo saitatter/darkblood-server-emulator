@@ -1,5 +1,5 @@
 """Skill learning, quickslots, locked skills, cooltime display, dual skill, proficiency and speech handlers."""
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack
 from darkblood.games.network import results
 from darkblood.games.network.messages import (
     DeleteSkillSpeechAck,
@@ -26,7 +26,7 @@ from darkblood.games.network.messages import (
 )
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
-from darkblood.player_management.characters import gold_of
+from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data.client_dict import skill_learn_cost
 from darkblood.games.game_data.life_skills import life_skill_levels, recipe_skills, skill_level_by_id
 from darkblood.core.hashing import jhash
@@ -321,7 +321,7 @@ class SkillHandlers(BaseDomainService):
         skills[str(req.skill_id)] = new_lv
 
         items = char.get('items', [])
-        used = next((i for i in items if i.get('uid') == req.item_uid), None)
+        used = find_by_uid(items, req.item_uid)
         wire_items = []
         item_code = 0
         if used is not None:
@@ -376,22 +376,15 @@ class SkillHandlers(BaseDomainService):
                               target=req.target_item_uid, material=req.material_item_uid)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.target_item_uid), None)
+        target = find_by_uid(items, req.target_item_uid)
         if not target:
             await self.reply(ReadjustQualityAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'readjust quality fail (target={req.target_item_uid} not found)')
             return
         updated = [Item(owner=UPDATE_OWNER, **target)]
-        mat = next((i for i in items if i.get('uid') == req.material_item_uid), None)
+        mat = find_by_uid(items, req.material_item_uid)
         if mat is not None and mat is not target:
-            cnt = mat.get('count', 1) - 1
-            if cnt <= 0:
-                items.remove(mat)
-                updated.append(Item(owner=UPDATE_OWNER, uid=0, code='',
-                                    container=mat['container'], slot=mat['slot'], count=0))
-            else:
-                mat['count'] = cnt
-                updated.append(Item(owner=UPDATE_OWNER, **mat))
+            updated.append(take_from_stack(items, mat))
             self.save_char()
         await self.reply(ReadjustQualityAck(result=0, items=updated), correlation,
                          note=f'readjust quality ack (target={req.target_item_uid})')
@@ -408,16 +401,9 @@ class SkillHandlers(BaseDomainService):
             return
         items = char.get('items', [])
         updated = []
-        used = next((i for i in items if i.get('uid') == req.item_uid), None)
+        used = find_by_uid(items, req.item_uid)
         if used is not None:
-            cnt = used.get('count', 1) - 1
-            if cnt <= 0:
-                items.remove(used)
-                updated.append(Item(owner=UPDATE_OWNER, uid=0, code='',
-                                    container=used['container'], slot=used['slot'], count=0))
-            else:
-                used['count'] = cnt
-                updated.append(Item(owner=UPDATE_OWNER, **used))
+            updated.append(take_from_stack(items, used))
         skills_map = reset_proficiency(char, int(req.pf_index))
         self.save_char()
         await self.reply(

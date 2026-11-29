@@ -165,3 +165,19 @@ class Bag(WireMessage):
         'f2d',
         'f2e',
     )
+
+
+def vacated_slot(container, slot, owner=UPDATE_OWNER) -> Item:
+    """Zero-count record that clears a bag or equipment cell on the client."""
+    return Item(owner=owner, uid=0, code='', container=container, slot=slot, count=0)
+
+
+def take_from_stack(items, record, amount=1) -> Item:
+    """Remove `amount` units of the stored `record`; at zero it leaves `items`.
+    Returns the wire update for the cell (the stack, or vacated_slot)."""
+    left = int(record.get('count', 1)) - int(amount)
+    if left <= 0:
+        items.remove(record)
+        return vacated_slot(record.get('container', 1), record.get('slot', 0))
+    record['count'] = left
+    return Item(owner=UPDATE_OWNER, **record)

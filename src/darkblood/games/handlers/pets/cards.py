@@ -33,7 +33,7 @@ from darkblood.games.network.messages.pets import (
     MonsterCardSetCharDeckAck,
     MonsterCardSetCharDeckReq,
 )
-from darkblood.player_management.characters import gold_of, spend_gold
+from darkblood.player_management.characters import gold_of, spend_gold, find_by_uid
 
 # DictMonsterCard:LoadSettings (monstercard.lua)
 MONSTER_CARD_BASE_SLOTS = 60
@@ -133,7 +133,7 @@ class MonsterCardHandlersMixin:
         req = MonsterCardInsertReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not char or target is None:
             await self.reply(MonsterCardInsertAck(result=0), correlation,
                              note=f'monster card insert ack (item={req.item_uid})')

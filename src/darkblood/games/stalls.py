@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Tuple
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.core.hashing import jhash
-from darkblood.player_management.characters import add_gold, add_reward_items, free_cells, gold_of, slots_needed
+from darkblood.player_management.characters import add_gold, add_reward_items, free_cells, gold_of, slots_needed, find_by_uid
 from darkblood.games.network.messages import (
     BrokerProduct,
     StallItem,
@@ -117,7 +117,7 @@ class PersonalShopManager:
                 else:
                     continue
 
-                inv_item = next((i for i in char_items if i.get('uid') == uid), None)
+                inv_item = find_by_uid(char_items, uid)
                 if not inv_item:
                     return False, f"Item {uid} not in inventory", None
                 if inv_item.get('count', 1) < count:
@@ -165,7 +165,7 @@ class PersonalShopManager:
             if char:
                 char_items = char.get('items', [])
                 for uid in stall.items:
-                    inv_item = next((i for i in char_items if i.get('uid') == uid), None)
+                    inv_item = find_by_uid(char_items, uid)
                     if inv_item:
                         returned_items.append(inv_item)
                 if store:
@@ -208,7 +208,7 @@ class PersonalShopManager:
                 return False, "Seller record not found", 0, []
 
             seller_items = seller_char.get('items', [])
-            seller_inv_item = next((item for item in seller_items if item.get('uid') == item_uid), None)
+            seller_inv_item = find_by_uid(seller_items, item_uid)
             if (seller_inv_item is None or seller_inv_item.get('code') != stall_item.code
                     or seller_inv_item.get('count', 1) < buy_count):
                 return False, "Insufficient seller stock", 0, []
@@ -301,7 +301,7 @@ class BrokerManager:
         """Register an item from player inventory into the Broker marketplace."""
         with self.lock:
             items = char.get('items', [])
-            target = next((i for i in items if i.get('uid') == item_uid), None)
+            target = find_by_uid(items, item_uid)
             if not target:
                 return False, "Item not found in inventory", None
 

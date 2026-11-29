@@ -2,7 +2,7 @@
 from darkblood.games.network import results
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network.messages import (
     BrokerBuyItemAck,
     BrokerBuyItemReq,
@@ -191,10 +191,7 @@ class StallHandlers:
         wire_items = []
         if success and listing is not None:
             raw = listing.raw_dict
-            wire_items.append(Item(
-                owner=UPDATE_OWNER, uid=0, code='',
-                container=raw.get('container', 3), slot=raw.get('slot', 0), count=0,
-            ))
+            wire_items.append(vacated_slot(raw.get('container', 3), raw.get('slot', 0)))
         char_uid = char.get('id', self.char_id)
         ack = BrokerRegistItemAck(
             result=results.OK if success else results.INVALID_STATE,

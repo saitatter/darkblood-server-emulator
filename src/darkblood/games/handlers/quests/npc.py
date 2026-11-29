@@ -14,7 +14,7 @@ from darkblood.games.network.messages import (
 )
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.game_data.life_skills import gathering_kairo, making_kairo
-from darkblood.player_management.characters import gold_of
+from darkblood.player_management.characters import gold_of, find_by_uid
 
 
 class QuestNpcHandlers:
@@ -58,7 +58,7 @@ class QuestNpcHandlers:
         self.transport.record('npc-seal-item-req', body, item_uid=req.item_uid)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(NpcSealItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'npc seal item fail (uid={req.item_uid} not found)')

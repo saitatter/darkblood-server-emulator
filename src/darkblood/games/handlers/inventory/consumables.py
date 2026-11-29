@@ -6,7 +6,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import Item, UPDATE_OWNER
+from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack, vacated_slot
 from darkblood.games.handlers.pets.cards import free_monster_card_slots
 from darkblood.games.network import results
 from darkblood.games.network.messages import (
@@ -37,6 +37,7 @@ from darkblood.games.network.messages import (
     UseSelectedSkillChangeItemReq,
 )
 from darkblood.player_management.characters import (
+    find_by_uid,
     add_reward_items,
     free_bag_slots,
     gold_of,
@@ -165,7 +166,7 @@ class ConsumableHandlersMixin:
             await self.reply(UseItemAck(result=results.NO_EXIST_CHAR), correlation, note='use item fail (no char)')
             return
         items = char.get('items', [])
-        used_item = next((i for i in items if i.get('uid') == req.item_uid), None)
+        used_item = find_by_uid(items, req.item_uid)
         if not used_item:
             await self.reply(UseItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='use item fail (not found)')
@@ -214,22 +215,8 @@ class ConsumableHandlersMixin:
                                  note='monster card booster refused (account book full)')
                 return
         item_code = jhash(item_str_code)
-        updated = []
-        if count <= 0:
-            items.remove(used_item)
-            # Send a zero-count tombstone at the item's slot so the client
-            # clears the icon from the bag (same pattern as 2211 dye consume).
-            updated.append(Item(
-                owner=UPDATE_OWNER,
-                uid=0,
-                code='',
-                container=used_item.get('container', 1),
-                slot=used_item.get('slot', 0),
-                count=0,
-            ))
-        else:
-            used_item['count'] = count
-            updated.append(Item(owner=UPDATE_OWNER, **used_item))
+        # At zero the cell is cleared with a zero-count record (as for 2211 dye).
+        updated = [take_from_stack(items, used_item, use_count)]
         self.save_char()
         # Reserve the shared slots before a network write can yield to another character.
         card_reward = self._store_booster_cards(card_book, contents) if card_book is not None else None
@@ -259,19 +246,12 @@ class ConsumableHandlersMixin:
             return
         char = self.current_char()
         items = char.get('items', []) if char else []
-        dye_item = next((i for i in items if i.get('uid') == req.dye_uid), None)
+        dye_item = find_by_uid(items, req.dye_uid)
         if dye_item is None:
             await self.reply(UseDyeingItemAck(result=results.INVEN_ITEM_NOT_FOUND, dye=DyeBlock(*_dye_block(req.dye))), correlation,
                              note='use dyeing item fail (uid %d not found)' % req.dye_uid)
             return
-        count = dye_item.get('count', 1) - 1
-        if count <= 0:
-            items.remove(dye_item)
-            update = Item(owner=UPDATE_OWNER, uid=0, code='', container=dye_item['container'],
-                          slot=dye_item['slot'], count=0)
-        else:
-            dye_item['count'] = count
-            update = Item(owner=UPDATE_OWNER, **dye_item)
+        update = take_from_stack(items, dye_item)
         dye_info = client_dict.dye_items().get(dye_item.get('code', ''), {})
         removal = dye_info.get('pattern') == client_dict.DYE_REMOVAL_PATTERN
         slot = {'hair': 'hair_dye', 'skin': 'skin_dye'}.get(dye_info.get('kind'))
@@ -282,7 +262,7 @@ class ConsumableHandlersMixin:
             # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
             # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
             # it reads the item's +0x0C block by (Lua_OnBtn_StartDyeing 0x0051B830, default case).
-            target = next((i for i in items if i.get('uid') == req.target_uid), None)
+            target = find_by_uid(items, req.target_uid)
             if target is not None:
                 dyes = target.setdefault('dyes', {})
                 dyes.pop(str(req.dye.part), None)
@@ -292,7 +272,7 @@ class ConsumableHandlersMixin:
             # skin (3); an item takes its colour from the record in the 2211 item vector,
             # so the target goes back with the dye in its +0x0C block. part 0/1 is read as
             # the Dyeing_out/Dyeing_in position (inferred: a weapon dye sent part 1).
-            target = next((i for i in items if i.get('uid') == req.target_uid), None)
+            target = find_by_uid(items, req.target_uid)
             if target is not None and req.dye.part < 2:
                 dyes = target.setdefault('dyes', {})
                 dyes[str(req.dye.part)] = _dye_block(req.dye)
@@ -366,7 +346,7 @@ class ConsumableHandlersMixin:
         req = SealItemReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(SealItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'seal item fail (uid={req.item_uid} not found)')
@@ -390,15 +370,14 @@ class ConsumableHandlersMixin:
         req = ItemDecomposeReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(ItemDecomposeAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'item decompose fail (uid={req.item_uid} not found)')
             return
         items.remove(target)
         self.save_char()
-        vacated = Item(owner=UPDATE_OWNER, uid=0, code='', container=target['container'],
-                       slot=target['slot'], count=0)
+        vacated = vacated_slot(target['container'], target['slot'])
         await self.reply(ItemDecomposeAck(result=0, items=[vacated]), correlation,
                          note=f'item decompose ack (uid={req.item_uid})')
 
@@ -408,19 +387,12 @@ class ConsumableHandlersMixin:
         req = UseItemLeaguePointAddReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(UseItemLeaguePointAddAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'use league point item fail (uid={req.item_uid} not found)')
             return
-        count = target.get('count', 1) - 1
-        if count <= 0:
-            items.remove(target)
-            update = Item(owner=UPDATE_OWNER, uid=0, code='', container=target['container'],
-                          slot=target['slot'], count=0)
-        else:
-            target['count'] = count
-            update = Item(owner=UPDATE_OWNER, **target)
+        update = take_from_stack(items, target)
         char['league_points'] = char.get('league_points', 0) + 100
         self.save_char()
         await self.reply(

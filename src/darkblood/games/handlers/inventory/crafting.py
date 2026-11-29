@@ -43,7 +43,7 @@ from darkblood.games.network.messages import (
     RareAvatarChangeLookAck,
     RareAvatarChangeLookReq,
 )
-from darkblood.player_management.characters import gold_of
+from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
 
 
@@ -231,7 +231,7 @@ class CraftingHandlersMixin:
         req = AvatarChangerReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.target_avatar_uid), None)
+        target = find_by_uid(items, req.target_avatar_uid)
         res_id = jhash(target.get('code', '')) if target else 0
         await self.reply(
             AvatarChangerAck(result=0, items=[], target_item_uid=req.target_avatar_uid, result_item_id=res_id),
@@ -244,7 +244,7 @@ class CraftingHandlersMixin:
         char = self.current_char()
         gold = gold_of(char)
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.item_uid), None)
+        target = find_by_uid(items, req.item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(
             RandomOptionChangeAck(result=0, target_item_uid=req.item_uid, items=out, current_gold=gold),
@@ -288,7 +288,7 @@ class CraftingHandlersMixin:
         char = self.current_char()
         gold = gold_of(char)
         items = char.get('items', []) if char else []
-        target = next((i for i in items if i.get('uid') == req.target_item_uid), None)
+        target = find_by_uid(items, req.target_item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(
             MarkOptionChangeAck(result=0, target_item_uid=req.target_item_uid, items=out, current_gold=gold),

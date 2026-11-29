@@ -16,6 +16,7 @@ from darkblood.games.network.messages.pets import (
     RidingRideObjectAck,
     RidingRideObjectReq,
 )
+from darkblood.player_management.characters import find_by_uid
 
 _MOUNT_ITEMS_CACHE = None
 
@@ -113,7 +114,7 @@ class MountHandlersMixin:
         updated = []
         if char is not None and req.item_uid:
             items = char.get('items', [])
-            used = next((i for i in items if i.get('uid') == req.item_uid), None)
+            used = find_by_uid(items, req.item_uid)
             if used is not None:
                 minfo = mount_item_info(used.get('code', ''))
                 if minfo is not None:
