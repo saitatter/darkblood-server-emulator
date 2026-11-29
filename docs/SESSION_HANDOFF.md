@@ -42,11 +42,15 @@
   2100-2107 party handlers (client cheat opcodes) were removed. A test now fails
   on undefined names (it found the rebirth-coin import and a NAME_RE import in
   `game_data/items.py`).
-- Next refactor candidate: the character is a raw dict (about 300 `char.get(...)`
-  with ad hoc defaults; `char_class` defaults to 0 in 12 places and 1 in 5). Typed
-  accessors or a Character-backed store record would remove that drift. The lobby
-  frames in `frontend.py` (2403, 2022, 2009, 2007, 2013) are still byte-built and
-  need schemas.
+- Stored characters: `CHARACTER_DEFAULTS` / `normalize_character` (player_management
+  /characters.py) fill canonical fields on store load and create; 172 reads use
+  `char['key']` (the `char_class` default had drifted between 0 and 1; WARRIOR is 0).
+  `.get` stays for optional fields, partial records (`Character.from_dict`) and
+  `{}` no-character fallbacks.
+- Lobby frames are schema messages now: 5020 AuthenticateGameUserAck, 2403
+  DbListAck, 2022 SquareListAck, 2009 CharListAck, 2013 CreateCharacterAck
+  (byte-identical to the old builders). Still byte-built: the 5018 repeat and the
+  5091 mail-result rewrite in dungeon rewards.
 
 ## Full field audit (2026-11-29)
 
@@ -298,7 +302,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **351/351** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **354/354** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 
