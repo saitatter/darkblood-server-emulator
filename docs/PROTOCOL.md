@@ -383,6 +383,14 @@ The native member-joined handler `0x00598D90` reads the float at
 when the factor is below 1.0. Zero had advertised a 0% rate for unstressed
 players. The emulator applies no stress revenue reduction, so it sends 1.0.
 
+### Arena Ready update (2026-11-29)
+
+The success branch of the `5183` handler (`0x004C3F40`) looks up the
+player by character UID at `0x004C4048`, writes the Ready flag at player
+`+0x2B8` and refreshes the room view. Sending that update to the other
+current room members keeps their view synchronized. An unattached session
+gets a result-only failure. Verified with headless room participants.
+
 ### 5014 scalars and RoomMemberInfo stress (2026-11-26, static analysis + headless)
 
 - The 5014 u16 and u32 are read at `0x0078822A`/`0x00788231` into `[esp+0x54]` and

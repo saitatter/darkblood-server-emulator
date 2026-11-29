@@ -175,6 +175,15 @@ class ArenaFlowTest(ServerTestCase):
                 guest.send_event(5145, messages.ArenaJoinRoomReq(room_id=10, password="secret").encode())
                 await guest.expect_event(5146)
 
+                for correlation, ready in ((72, True), (73, False)):
+                    guest.send_event(5182, messages.ArenaReadyGameReq(is_ready=ready).encode(),
+                                     correlation=correlation)
+                    replied_to, response = await guest.expect_event(5183)
+                    broadcast_correlation, notice = await client.expect_event(5183)
+                    self.assertEqual((replied_to, broadcast_correlation, response), (correlation, 0, notice))
+                    status = messages.ArenaReadyGameAck.decode(response)
+                    self.assertEqual((status.result, status.char_uid, status.is_ready), (0, guest_id, ready))
+
                 guest.send_event(5168, messages.ArenaChangeRoomHostReq(new_host_uid=guest_id).encode())
                 _, refused = await guest.expect_event(5169)
                 self.assertNotEqual(messages.ArenaChangeRoomHostAck.decode(refused).result, 0)
@@ -462,7 +471,7 @@ class ArenaFlowTest(ServerTestCase):
 
             client.send_event(5182, ArenaReadyGameReq(is_ready=True).encode())
             _, r = await client.expect_event(5183)
-            self.assertTrue(ArenaReadyGameAck.decode(r).is_ready)
+            self.assertNotEqual(ArenaReadyGameAck.decode(r).result, 0)  # no room
 
             client.send_event(5202, ArenaRandomMatchingRequestReq(match_type=1).encode())
             _, r = await client.expect_event(5203)

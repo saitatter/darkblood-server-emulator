@@ -48,9 +48,17 @@ class ArenaExtendedHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaReadyGameReq)
     async def handle_arena_ready_game(self, correlation: int, req: proto.ArenaReadyGameReq) -> None:
-        char_uid, _, _, _ = self._get_active_char_info()
-        await self.reply(proto.ArenaReadyGameAck(result=0, char_uid=char_uid, is_ready=req.is_ready), correlation,
-                         note=f'arena ready game ack (ready={req.is_ready})')
+        members = self.arena.room_members.get(self._current_arena_room_id, ())
+        sender = next((member for member in members if member.get('session') is self.session), None)
+        if sender is None or sender['uid'] != self.char_id:
+            await self.reply(proto.ArenaReadyGameAck(result=results.INVALID_STATE), correlation,
+                             note='arena ready refused (not in room)')
+            return
+
+        ack = proto.ArenaReadyGameAck(char_uid=sender['uid'], is_ready=req.is_ready)
+        peers = [member.get('session') for member in members if member is not sender]
+        await self.reply(ack, correlation, note=f'arena ready game ack (ready={req.is_ready})')
+        await self.send_to(peers, ack, f'arena room member ready ({sender["uid"]}: {req.is_ready})')
 
     @packet_handler(5202)
     async def handle_arena_random_matching_request(self, correlation: int, body: bytes) -> None:
