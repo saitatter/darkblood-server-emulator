@@ -3,6 +3,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
+from darkblood.games.network import results
+
 logger = logging.getLogger(__name__)
 
 
@@ -85,14 +87,16 @@ class PartyManager:
                       inviter_level: int = 1, session: any = None) -> Tuple[int, Optional[Party]]:
         """Invite target_id to inviter_id's party.
 
-        Returns (result_code, party):
-            result 0: Success
-            result 1: Target already in a party
-            result 2: Party full
-            result 3: Not party leader
+        Returns (result_code, party); the code is a client JERI_* result
+        (shown through 0x00AB29C0 by the 5050 handler 0x00758700):
+            OK: Success
+            NO_EXIST_CHAR: No such target (or the inviter itself)
+            ALREADY_JOIN_CHAR: Target already in a party
+            JOIN_FAIL_ROOM_FULL: Party full
+            INVALID_STATE: Not party leader
         """
         if not target_id or target_id == inviter_id:
-            return 1, None
+            return results.NO_EXIST_CHAR, None
 
         existing_target_party = self.get_player_party(target_id)
         if existing_target_party is not None:
@@ -101,16 +105,16 @@ class PartyManager:
             if len(existing_target_party.members) <= 1:
                 self.leave_party(target_id)
             else:
-                return 1, None
+                return results.ALREADY_JOIN_CHAR, None
 
         party = self.get_player_party(inviter_id)
         if party is None:
             party = self.create_party(inviter_id, inviter_name, inviter_class, inviter_level, session)
         else:
             if party.leader_id != inviter_id:
-                return 3, party
+                return results.INVALID_STATE, party
             if party.is_full():
-                return 2, party
+                return results.JOIN_FAIL_ROOM_FULL, party
 
         party.pending_invites.add(target_id)
         return 0, party
