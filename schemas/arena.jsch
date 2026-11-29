@@ -85,8 +85,8 @@ message 5113 DuelRefuseAck
   u8 level = 1
 end
 
-message 2304 ArenaSquareListReq header?
-  u32 server_key = 1
+message 2304 ArenaSquareListReq bare
+  ## The native Arena button sends no request fields.
 end
 
 struct ArenaSquare

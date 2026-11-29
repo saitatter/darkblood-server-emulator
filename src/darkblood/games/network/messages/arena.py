@@ -222,11 +222,11 @@ class DuelRefuseAck(WireMessage):
 
 @dataclass
 class ArenaSquareListReq(WireMessage):
-    """Opcode 2304: eEGS_ARENA_SQUARELIST_REQ (request)."""
+    """Opcode 2304: eEGS_ARENA_SQUARELIST_REQ (request).
+
+    The native Arena button sends no request fields.
+    """
     OPCODE: ClassVar[int] = 2304
-    _WIRE_HEADER: ClassVar[str] = 'header?'
-    header: i32 = REQUEST_HEADER
-    server_key: u32 = 1
 
 
 @dataclass

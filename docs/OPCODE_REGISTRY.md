@@ -310,7 +310,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2301 | `eEGS_DUNGEON_BONUS_EXP_CHANGE_NOT` | 0x007987D0 | — | `DungeonBonusExpChangeNot` |  |
 | 2302 | `eEGS_READJUST_QUALITY_REQ` | — | `skills.py` (`handle_readjust_quality`) | `ReadjustQualityReq` | Opcode 2302 (eEGS_READJUST_QUALITY_REQ) -> 2303 (eEGS_READJUST_QUALITY_ACK): re-roll equipment quality. |
 | 2303 | `eEGS_READJUST_QUALITY_ACK` | — | — | `ReadjustQualityAck` |  |
-| 2304 | `eEGS_ARENA_SQUARELIST_REQ` | — | `arena/rooms.py` (`handle_arena_square_list`) | `ArenaSquareListReq` | Opcode 2304 -> 2305 / 2447. |
+| 2304 | `eEGS_ARENA_SQUARELIST_REQ` | — | `arena/rooms.py` (`handle_arena_square_list`) | `ArenaSquareListReq` | Opcode 2304 -> 2305. |
 | 2305 | `eEGS_ARENA_SQUARELIST_ACK` | — | — | `ArenaSquareListAck` |  |
 | 2306 | `eEGS_ARENA_GET_ROOMLIST_REQ` | — | `arena/rooms.py` (`handle_arena_get_room_list`) | `ArenaGetRoomListReq` | Opcode 2306 -> 2307 / 2449. |
 | 2307 | `eEGS_ARENA_GET_ROOMLIST_ACK` | — | — | `ArenaGetRoomListAck` |  |

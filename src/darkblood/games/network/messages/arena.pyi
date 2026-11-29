@@ -181,8 +181,6 @@ class DuelRefuseAck(WireMessage):
 @dataclass
 class ArenaSquareListReq(WireMessage):
     OPCODE: ClassVar[int]
-    header: int = ...
-    server_key: int = ...
 
 
 @dataclass

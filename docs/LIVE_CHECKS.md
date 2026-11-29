@@ -70,6 +70,7 @@ purchased. The seller's list still allows retrieving an expired item
 | W6 | Item link / remote item info (`6028 -> 6029`) | Clicking another player's item shows its tooltip (full Item record); an unknown item shows `JERI_INVEN_01`. Confirms that `nItemInfoID` is the item UID's low 32 bits (assumption). **2026-11-27:** a chat item link click sent `6028` with zeros (user report): 5041 left CharUID `+0x82`/ItemInfoID `+0x92` at 0. The server now fills them from the linked item UID (`5040 +0x8A`); re-check that the click opens the tooltip. |
 | W7 | Gold goblin kill (`5366`) | Drop position uses the float `fX`/`fY` (earlier i16 layout was 4 bytes short). |
 | W8 | Trade / teaching requests (`5070`/`5352`) | The dialog shows the real target name, level and class. |
+| W24 | Arena channel selection (`2304` → `2305`) | **Seen live 2026-11-29:** the Arena button sends an empty request. The decoder previously rejected it with a four-byte truncation. Both channels now appear. Confirming a selection sends `5137`; joining the channel still needs a handler. |
 | W9 | Arena relay change (`5135`) | 6-byte address (was 24 bytes); no read error. |
 | W10 | Duel start (`5098`) | Duel begins without a read error; both players' skills/levels are applied (layout was missing seven fields). |
 | W11 | Arena room join (`5146`) and invite list (`2309`) | Join succeeds (relay address now sent); the invite list shows candidates and the page number. After the host leaves, the room list shows the remaining member as host. |
