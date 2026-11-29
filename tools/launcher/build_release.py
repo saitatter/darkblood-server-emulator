@@ -51,7 +51,6 @@ INCLUDE_DOC_FILES = (
 INCLUDE_TOOLS = (
     'tools/launcher/launcher.py',
     'tools/launcher/updater.py',
-    'tools/launcher/dashboard.py',
     'tools/launcher/patcher.py',
     'tools/automation/gamectl.py',
     'tools/automation/multibox.py',

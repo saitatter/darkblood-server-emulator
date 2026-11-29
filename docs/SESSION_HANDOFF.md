@@ -20,10 +20,9 @@
 - **Storage interface split (`src/darkblood/player_management/`)**:
   - Extracted `ICharacterStore` and `TimerRefresher` into `interfaces.py`
     (re-exported in `store.py`) and added `SqliteCharacterStore.list_accounts()`.
-- **Launcher & Dashboard modular splits (`tools/launcher/`)**:
-  - Extracted `DASHBOARD_HTML` (580 lines) from `dashboard.py` into
-    `dashboard_ui.py` (`dashboard.py`: 944 → 366 lines) and narrowed broad
-    `except Exception` blocks.
+- **Launcher modular split & web dashboard removal (`tools/launcher/`)**:
+  - Removed standalone web dashboard (`dashboard.py` / `dashboard_ui.py`),
+    superseded by the launcher's built-in GM tab.
   - Extracted `PagesTabMixin` (News & Patches tabs) from `launcher.py` into
     `launcher_app/pages_tab.py` (`launcher.py`: 1,028 → 813 lines) and narrowed
     `except Exception` blocks.

@@ -141,5 +141,5 @@ Still to write:
 ---
 
 ## Future tools
-- [ ] Packet inspector in the GM dashboard (`tools/launcher/dashboard.py` already shows telemetry and edits characters).
+- [ ] Live packet inspector tab in the launcher (`tools/launcher/launcher.py`).
 - [ ] Asset modding toolkit: browse, modify and repack JPK archives; quest-string localization.
