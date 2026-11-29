@@ -33,6 +33,20 @@
   (`guild.py`, `guild_admin.py`, `guild_siege.py`), pets (`pets.py`, `feeding.py`,
   `storage.py`), game data (`items.py`, `cash_items.py`, `pets.py`).
 - Fixed a NameError in the 2448 daily rebirth coin refusal (missing import).
+- Second pass: the dispatcher decodes typed requests (`@packet_handler(proto.XReq)`
+  -> `handle_x(self, correlation, req)`; int opcodes or `raw=True` keep raw bytes);
+  handlers import messages as `from darkblood.games.network import messages as proto`;
+  `require_char(correlation, AckType)` sends the no-character refusal;
+  `games/delivery.send_to` is the one path to other sessions (`WorldPlayer.online`);
+  `reply(..., opcode=)` covers 5031 reusing the 5046 layout. The invented
+  2100-2107 party handlers (client cheat opcodes) were removed. A test now fails
+  on undefined names (it found the rebirth-coin import and a NAME_RE import in
+  `game_data/items.py`).
+- Next refactor candidate: the character is a raw dict (about 300 `char.get(...)`
+  with ad hoc defaults; `char_class` defaults to 0 in 12 places and 1 in 5). Typed
+  accessors or a Character-backed store record would remove that drift. The lobby
+  frames in `frontend.py` (2403, 2022, 2009, 2007, 2013) are still byte-built and
+  need schemas.
 
 ## Full field audit (2026-11-29)
 
@@ -284,7 +298,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **350/350** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **351/351** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 
