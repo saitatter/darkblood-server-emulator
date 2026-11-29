@@ -136,7 +136,7 @@ def keyword_domain(name):
 def server_handlers():
     sys.path.insert(0, str(ROOT / 'src'))
     from darkblood.games import session  # registers every controller
-    return set(session.DISPATCHER._handlers)
+    return session.DISPATCHER.opcodes()
 
 
 def excluded_counts():

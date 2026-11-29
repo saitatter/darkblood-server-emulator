@@ -53,6 +53,13 @@ class PacketDispatcher:
                 request_type = getattr(handler, '_packet_requests', {}).get(opcode)
                 self._handlers[opcode] = (session_attr, handler, request_type)
 
+    def routes(self):
+        """{opcode: handler function} of every registered handler."""
+        return {opcode: handler for opcode, (_, handler, _) in self._handlers.items()}
+
+    def opcodes(self):
+        return set(self._handlers)
+
     async def dispatch(self, session, opcode: int, correlation: int, body: bytes):
         route = self._handlers.get(opcode)
         if route is None:

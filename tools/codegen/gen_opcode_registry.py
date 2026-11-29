@@ -63,7 +63,7 @@ def first_line(text):
 
 def server_handlers():
     out = {}
-    for opcode, (_, handler) in session.DISPATCHER._handlers.items():
+    for opcode, handler in session.DISPATCHER.routes().items():
         parts = handler.__module__.split('.')
         if len(parts) >= 2 and parts[-2] != 'handlers':
             module = f'{parts[-2]}/{parts[-1]}.py'
