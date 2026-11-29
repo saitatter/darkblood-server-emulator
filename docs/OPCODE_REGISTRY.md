@@ -296,7 +296,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2286 | `eEGS_REBIRTH_COIN_CHANGE_NOT` | 0x007983B0 | — | `RebirthCoinChangeNot` |  |
 | 2287 | `eEGS_NOT_ENOUGH_INVEN_SPACE_NOT` | 0x00771790 | — | `NotEnoughInvenSpaceNot` |  |
 | 2288 | `eEGS_DUNGEON_EXP_BONUS_FINISH_NOT` | 0x007986F0 | — | `DungeonExpBonusFinishNot` |  |
-| 2289 | `eEGS_CRONOS_TAKE_REWARD_REQ` | — | `dungeon/events.py` (`handle_cronos_reward`) | `CronosRewardReq` |  |
+| 2289 | `eEGS_CRONOS_TAKE_REWARD_REQ` | — | `dungeon/events.py` (`handle_cronos_reward`) | `CronosRewardReq` | Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a |
 | 2290 | `eEGS_CRONOS_TAKE_REWARD_ACK` | — | — | `CronosRewardAck` |  |
 | 2291 | `eEGS_CRONOS_UPDATE_DATA_NOT` | — | — | `CronosCalendarNot` |  |
 | 2292 | `eEGS_CHEAT_CRONOS_INSERT_REQ` | — | `dungeon/events.py` (`handle_cronos_info`) | `CronosInfoReq` |  |
@@ -585,9 +585,9 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2633 | `eEGS_MONSTERCARD_LOTTO_REG_REQ` | — | `pets/cards.py` (`handle_monster_card_lotto_reg`) | `MonsterCardLottoRegReq` |  |
 | 2634 | `eEGS_MONSTERCARD_LOTTO_REG_ACK` | — | — | `MonsterCardLottoRegAck` |  |
 | 2635 | `eEGS_MONSTERCARD_LOTTO_NUMBER_NOT` | — | — | `MonsterCardLottoNumberNot` |  |
-| 2636 | `eEGS_MONSTERCARD_GET_REWARD_LOTTO_REQ` | — | `pets/cards.py` (`handle_monster_card_get_reward_lotto`) | `MonsterCardGetRewardLottoReq` |  |
+| 2636 | `eEGS_MONSTERCARD_GET_REWARD_LOTTO_REQ` | — | `pets/cards.py` (`handle_monster_card_get_reward_lotto`) | `MonsterCardGetRewardLottoReq` | Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a |
 | 2637 | `eEGS_MONSTERCARD_GET_REWARD_LOTTO_ACK` | — | — | `MonsterCardGetRewardLottoAck` |  |
-| 2638 | `eEGS_MONSTERCARD_GET_REWARD_POINT_ARRIVAL_REQ` | — | `pets/cards.py` (`handle_monster_card_get_reward_point_arrival`) | `MonsterCardGetRewardPointArrivalReq` |  |
+| 2638 | `eEGS_MONSTERCARD_GET_REWARD_POINT_ARRIVAL_REQ` | — | `pets/cards.py` (`handle_monster_card_get_reward_point_arrival`) | `MonsterCardGetRewardPointArrivalReq` | Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a |
 | 2639 | `eEGS_MONSTERCARD_GET_REWARD_POINT_ARRIVAL_ACK` | — | — | `MonsterCardGetRewardPointArrivalAck` |  |
 | 2641 | `eEGS_SERVERBUFF_ADDITION_FISHING_NOT` | 0x00779500 | — | `ServerBuffAdditionFishingNot` |  |
 | 2643 | `eEGS_MONSTERCARD_LOTTO_INFO_NOT` | — | — | `MonsterCardLottoInfoNot` |  |
@@ -603,7 +603,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2653 | `eEGS_EXPLORE_CANCEL_REQ` | — | `dungeon/events.py` (`handle_explore_cancel`) | `ExploreCancelReq` |  |
 | 2654 | `eEGS_EXPLORE_CANCEL_ACK` | — | — | `ExploreCancelAck` |  |
 | 2655 | `eEGS_EXPLORE_COMPLETE_NOT` | — | — | `ExploreCompleteNot` |  |
-| 2656 | `eEGS_EXPLORE_GET_REWARD_REQ` | — | `dungeon/events.py` (`handle_explore_get_reward`) | `ExploreGetRewardReq` |  |
+| 2656 | `eEGS_EXPLORE_GET_REWARD_REQ` | — | `dungeon/events.py` (`handle_explore_get_reward`) | `ExploreGetRewardReq` | Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a |
 | 2657 | `eEGS_EXPLORE_GET_REWARD_ACK` | — | — | `ExploreGetRewardAck` |  |
 | 2658 | `eEGS_TEACHING_GRADUATION_REWARD_REQ` | — | `social/party.py` (`handle_teaching_graduation_reward`) | `TeachingGraduationRewardReq` | eEGS_TEACHING_GRADUATION_REWARD_REQ (0x007A6180) -> 2659 eEGS_TEACHING_GRADUATION_REWARD_ACK (0x0075C8E0). |
 | 2659 | `eEGS_TEACHING_GRADUATION_REWARD_ACK` | 0x0075C8E0 | — | `TeachingGraduationRewardAck` |  |
