@@ -277,8 +277,7 @@ class GuildHandlers:
         self.transport.record('guild-invite-req', body, target=target_name)
         char = self.current_char()
         guild = self._guild_of(char)
-        target = next((p for p in GameWorldManager.get().players.values()
-                       if p.char_data.get('name', '').lower() == target_name.lower()), None)
+        target = GameWorldManager.get().find_player_by_name(target_name)
         if guild is None:
             result = results.INVALID_STATE
         elif target is None or not target.session or not getattr(target.session, 'transport', None):
@@ -602,8 +601,7 @@ class GuildHandlers:
         req = RefuseGuildInviteNot.decode(body)
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''
-        inviter = next((p for p in GameWorldManager.get().players.values()
-                        if p.char_data.get('name', '').lower() == req.inviter_name.lower()), None)
+        inviter = GameWorldManager.get().find_player_by_name(req.inviter_name)
         if inviter and inviter.session and getattr(inviter.session, 'transport', None):
             fwd = RefuseGuildInviteForwardNot(my_nick=req.inviter_name, refuser_nick=my_nick).encode()
             await inviter.session.transport.send_event(event(6019, fwd),

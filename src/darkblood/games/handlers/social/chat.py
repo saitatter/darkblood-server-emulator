@@ -60,9 +60,8 @@ class ChatHandlers:
         world = GameWorldManager.get()
         me = self.session
         if channel == 2:
-            wanted = (target or '').strip().lower()
-            return [p.session for p in world.players.values()
-                    if p.session is not me and p.char_data.get('name', '').lower() == wanted]
+            player = world.find_player_by_name(target)
+            return [player.session] if player is not None and player.session is not me else []
         room = me.dungeon.room
         in_party = room is not None and room.info.name != '_singleplay'
         if channel != 1 or (in_party and room.started):

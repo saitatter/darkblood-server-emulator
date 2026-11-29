@@ -353,8 +353,7 @@ class PartyHandlers:
         me = world.get_player(self.char_id)
         cur_layer = me.layer_id if me else layer_net_id()
         channel = getattr(self.session, 'channel_id', 1) or 1
-        target = next((p for p in world.players.values()
-                       if p.char_data.get('name', '').lower() == req.target_nick.lower()), None)
+        target = world.find_player_by_name(req.target_nick)
         if not target:
             await self.reply(TeachingSummonRequestAck(result=0xCE), correlation,
                              note=f'teaching summon fail ({req.target_nick} offline)')

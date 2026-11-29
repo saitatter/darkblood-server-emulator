@@ -126,6 +126,14 @@ class GameWorldManager:
     def get_player(self, char_id: int) -> Optional[WorldPlayer]:
         return self.players.get(char_id)
 
+    def find_player_by_name(self, name: str) -> Optional[WorldPlayer]:
+        """Online player whose character name matches `name` (case-insensitive)."""
+        wanted = (name or '').strip('\x00').strip().lower()
+        if not wanted:
+            return None
+        return next((p for p in self.players.values()
+                     if (p.char_data.get('name') or '').lower() == wanted), None)
+
     def get_players_in_square(self, square_id: int, layer_id: Optional[int] = None) -> List[WorldPlayer]:
         layers = self._squares.get(square_id, {})
         groups = layers.values() if layer_id is None else (layers.get(layer_id, ()),)
