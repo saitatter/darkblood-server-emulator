@@ -1,11 +1,16 @@
 """Shared access to the owning game session."""
+from typing import TYPE_CHECKING
+
 from darkblood.core.serialization.jser import event
 from darkblood.games import delivery
+
+if TYPE_CHECKING:  # session imports every handler module
+    from darkblood.games.session import GameSession
 from darkblood.core.network.proudnet import SQUARE_UID_MASK
 
 
 class BaseDomainService:
-    def __init__(self, session):
+    def __init__(self, session: 'GameSession'):
         self.session = session
 
     @property

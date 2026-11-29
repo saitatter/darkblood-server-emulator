@@ -1,5 +1,7 @@
 """Game connection session (JEvent dispatcher)."""
 import asyncio
+from typing import Optional
+
 from darkblood.core.serialization.jser import WireError, event, parse_event
 from darkblood.games.dispatcher import PacketDispatcher, packet_handler
 from darkblood.games.handlers.arena import ArenaHandlers
@@ -50,13 +52,28 @@ class GameSession:
     Only responses with recovered parsers belong there.
     """
 
+    # Domain services, one per CONTROLLERS entry (checked by test_architecture).
+    frontend: FrontendHandlers
+    social: SocialHandlers
+    mail: MailHandlers
+    square: SquareHandlers
+    life: LifeSkillHandlers
+    commerce: CommerceHandlers
+    inventory: InventoryHandlers
+    skills: SkillHandlers
+    quests: QuestHandlers
+    dungeon: DungeonHandlers
+    arena: ArenaHandlers
+    pets: PetHandlers
+    gm: GmHandlers
+
     def __init__(self, transport):
         self.transport = transport
-        self.account = DEFAULT_ACCOUNT
+        self.account: str = DEFAULT_ACCOUNT
         self.authenticated = False
-        self.active_char_id = None
+        self.active_char_id: Optional[int] = None
         self.square_id = 1
-        self._timer_task = None
+        self._timer_task: Optional[asyncio.Task] = None
 
         for name, controller_type in CONTROLLERS:
             setattr(self, name, controller_type(self))

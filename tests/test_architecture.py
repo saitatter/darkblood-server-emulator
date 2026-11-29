@@ -159,5 +159,12 @@ class ArchitectureLayeringTest(unittest.TestCase):
         self.assertEqual(wrong, [])
 
 
+    def test_session_declares_every_service(self):
+        import typing
+        from darkblood.games.session import CONTROLLERS, GameSession
+        hints = typing.get_type_hints(GameSession)
+        self.assertEqual({name: hints.get(name) for name, _ in CONTROLLERS}, dict(CONTROLLERS))
+
+
 if __name__ == '__main__':
     unittest.main()
