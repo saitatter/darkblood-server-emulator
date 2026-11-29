@@ -1,5 +1,5 @@
 """Item movement: drag, equip, delete, split and stat verification (item use is in consumables.py)."""
-from typing import Optional
+from typing import List, Optional, Tuple
 import struct
 
 from darkblood.core.serialization.jser import WireError
@@ -77,6 +77,50 @@ class ItemHandlersMixin(BaseDomainService):
         limit = item_stack_limit(code)
         return bool(limit and limit > 1 and _amount(target) < limit)
 
+    @staticmethod
+    def _wire_owner(container, owner_char: dict) -> int:
+        """Depot records carry their character's id as owner; everything else updates in place."""
+        return int(owner_char['id']) if container == DEPOT_CONTAINER else UPDATE_OWNER
+
+    @staticmethod
+    def _drag_refusal(char: dict, dragged: dict, dest_container, to_slot: int) -> Optional[str]:
+        """Why a drag into the equipment cannot happen, or None."""
+        if dest_container == EQUIPPED and not fits_equip_slot(dragged.get('code', ''), to_slot):
+            return 'item does not fit equip slot %d' % to_slot
+        if dest_container == EQUIPPED and not mark_slot_unlocked(char, to_slot):
+            return 'rune slot %d locked' % to_slot
+        return None
+
+    def _merge_dragged_stack(self, dragged: dict, target: dict, src_char: dict, src_items: list,
+                             old_container, old_slot) -> Tuple[Item, int, int]:
+        """Move as much of `dragged` onto `target` as fits: (source cell update, moved, left)."""
+        limit = item_stack_limit(dragged['code'])
+        moved = min(limit - _amount(target), _amount(dragged))
+        _set_amount(target, _amount(target) + moved)
+        left = _amount(dragged) - moved
+        if left:
+            _set_amount(dragged, left)
+            return Item(owner=self._wire_owner(old_container, src_char), **dragged), moved, left
+        src_items.remove(dragged)
+        return vacated_slot(old_container, old_slot, owner=self._wire_owner(old_container, src_char)), moved, left
+
+    def _place_dragged(self, dragged: dict, target: Optional[dict], src_char: dict, dest_char: dict,
+                       old_container, old_slot, dest_container, to_slot: int) -> List[Item]:
+        """Swap with `target` (or move into the empty cell); returns the wire updates."""
+        src_items, dest_items = src_char['items'], dest_char['items']
+        if src_char is not dest_char:
+            src_items.remove(dragged)
+            dest_items.append(dragged)
+            if target is not None:
+                dest_items.remove(target)
+                src_items.append(target)
+        dragged['container'], dragged['slot'] = dest_container, to_slot
+        moved = Item(owner=self._wire_owner(dest_container, dest_char), **dragged)
+        if target is None:
+            return [moved, vacated_slot(old_container, old_slot, owner=self._wire_owner(old_container, src_char))]
+        target['container'], target['slot'] = old_container, old_slot
+        return [Item(owner=self._wire_owner(old_container, src_char), **target), moved]
+
     @packet_handler(proto.DragItemReq)
     async def handle_drag_item(self, correlation: int, req: proto.DragItemReq) -> None:
         """Opcode 2036 (eEGS_DRAG_ITEM_REQ) -> 2037 (eEGS_DRAG_ITEM_ACK): move or swap an item between bags/depot."""
@@ -88,20 +132,12 @@ class ItemHandlersMixin(BaseDomainService):
         if not dragged:
             await self.reply(proto.DragItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation, note='drag item fail (not found)')
             return
-
         old_container, old_slot = dragged.get('container'), dragged.get('slot')
         dest_char, dest_container = self._resolve_drag_destination(char, account_chars, req.to_container)
-        if dest_container == EQUIPPED and not fits_equip_slot(dragged.get('code', ''), req.to_slot):
-            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
-                             note='drag item fail (item does not fit equip slot %d)' % req.to_slot)
+        refusal = self._drag_refusal(char, dragged, dest_container, req.to_slot)
+        if refusal:
+            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation, note='drag item fail (%s)' % refusal)
             return
-        if dest_container == EQUIPPED and not mark_slot_unlocked(char, req.to_slot):
-            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
-                             note='drag item fail (rune slot %d locked)' % req.to_slot)
-            return
-
-        def _wire_owner(container, owner_char):
-            return int(owner_char['id']) if container == DEPOT_CONTAINER else UPDATE_OWNER
 
         dest_items = dest_char.setdefault('items', [])
         src_items = src_char.setdefault('items', [])
@@ -109,64 +145,58 @@ class ItemHandlersMixin(BaseDomainService):
                        if i.get('container') == dest_container and i.get('slot') == req.to_slot), None)
         if target is dragged:
             await self.reply(
-                proto.DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **dragged)]),
+                proto.DragItemAck(result=0, items=[Item(owner=self._wire_owner(dest_container, dest_char), **dragged)]),
                 correlation, note='drag item ack (no move)',
             )
             return
         if target and self._can_merge_stacks(dragged, target, old_container, dest_container):
-            limit = item_stack_limit(dragged['code'])
-            moved = min(limit - _amount(target), _amount(dragged))
-            _set_amount(target, _amount(target) + moved)
-            left = _amount(dragged) - moved
-            if left:
-                _set_amount(dragged, left)
-                source_wire = Item(owner=_wire_owner(old_container, src_char), **dragged)
-            else:
-                src_items.remove(dragged)
-                source_wire = vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char))
-            self._save_drag_chars(src_char, dest_char)
-            await self.reply(
-                proto.DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **target),
-                                             source_wire]),
-                correlation,
-                note='drag item ack (merge uid=%d into uid=%d: +%d, %d left)' % (
-                    req.item_uid, target['uid'], moved, left),
-            )
-            if (old_container == DEPOT_CONTAINER) != (dest_container == DEPOT_CONTAINER):
-                await self.session.quests.check_quest_item_objectives(char)
-            return
-        if target:
-            if old_container == EQUIPPED and not fits_equip_slot(target.get('code', ''), old_slot):
+            source_wire, moved, left = self._merge_dragged_stack(dragged, target, src_char, src_items,
+                                                                 old_container, old_slot)
+            wire_items = [Item(owner=self._wire_owner(dest_container, dest_char), **target), source_wire]
+            note = 'drag item ack (merge uid=%d into uid=%d: +%d, %d left)' % (req.item_uid, target['uid'], moved, left)
+        else:
+            if target and old_container == EQUIPPED and not fits_equip_slot(target.get('code', ''), old_slot):
                 await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
                                  note='drag item fail (displaced item does not fit equip slot %d)' % old_slot)
                 return
-            if src_char is not dest_char:
-                src_items.remove(dragged)
-                dest_items.remove(target)
-                src_items.append(target)
-                dest_items.append(dragged)
-            target['container'], target['slot'] = old_container, old_slot
-            dragged['container'], dragged['slot'] = dest_container, req.to_slot
-            self._save_drag_chars(src_char, dest_char)
-            wire_items = [
-                Item(owner=_wire_owner(old_container, src_char), **target),
-                Item(owner=_wire_owner(dest_container, dest_char), **dragged),
-            ]
-        else:
-            if src_char is not dest_char:
-                src_items.remove(dragged)
-                dest_items.append(dragged)
-            dragged['container'], dragged['slot'] = dest_container, req.to_slot
-            self._save_drag_chars(src_char, dest_char)
-            wire_items = [
-                Item(owner=_wire_owner(dest_container, dest_char), **dragged),
-                vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char)),
-            ]
-        await self.reply(proto.DragItemAck(result=0, items=wire_items), correlation,
-                         note='drag item ack (uid=%d to c=%d s=%d)' % (req.item_uid, dest_container, req.to_slot))
+            wire_items = self._place_dragged(dragged, target, src_char, dest_char,
+                                             old_container, old_slot, dest_container, req.to_slot)
+            note = 'drag item ack (uid=%d to c=%d s=%d)' % (req.item_uid, dest_container, req.to_slot)
+        self._save_drag_chars(src_char, dest_char)
+        await self.reply(proto.DragItemAck(result=0, items=wire_items), correlation, note=note)
         if (old_container == DEPOT_CONTAINER) != (dest_container == DEPOT_CONTAINER):
             await self.session.quests.check_quest_item_objectives(char)
 
+
+    def _unequip(self, char: dict, item: dict) -> Optional[List[Item]]:
+        """Move an equipped item to the first free bag cell; None when the bags are full."""
+        free_cell = next(iter(free_cells(char)), None)
+        if free_cell is None:
+            return None
+        old_slot = item.get('slot')
+        item['container'], item['slot'] = free_cell
+        return [Item(owner=UPDATE_OWNER, **item), vacated_slot(EQUIPPED, old_slot)]
+
+    @staticmethod
+    def _equip_target_slot(char: dict, items: list, code: str, requested: int) -> Optional[int]:
+        """The requested slot, else the first free (or first fitting) open slot for `code`."""
+        if requested >= 0:
+            return requested
+        taken = {i.get('slot') for i in items if i.get('container') == EQUIPPED}
+        fitting = [s for s in range(31) if fits_equip_slot(code, s) and mark_slot_unlocked(char, s)]
+        candidates = [s for s in fitting if s not in taken] or fitting
+        return candidates[0] if candidates else None
+
+    @staticmethod
+    def _equip(items: list, item: dict, target_slot: int) -> List[Item]:
+        """Equip `item` in `target_slot`, swapping out what was there."""
+        old_container, old_slot = item.get('container'), item.get('slot')
+        previous = next((i for i in items if i.get('container') == EQUIPPED and i.get('slot') == target_slot), None)
+        item['container'], item['slot'] = EQUIPPED, target_slot
+        if previous and previous is not item:
+            previous['container'], previous['slot'] = old_container, old_slot
+            return [Item(owner=UPDATE_OWNER, **previous), Item(owner=UPDATE_OWNER, **item)]
+        return [Item(owner=UPDATE_OWNER, **item), vacated_slot(old_container, old_slot)]
 
     @packet_handler(proto.EquipItemReq)
     async def handle_equip_item(self, correlation: int, req: proto.EquipItemReq) -> None:
@@ -180,33 +210,15 @@ class ItemHandlersMixin(BaseDomainService):
             await self.reply(proto.EquipItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='equip item fail (not found)')
             return
-
-        old_container, old_slot = target_item.get('container'), target_item.get('slot')
-
-        if old_container == EQUIPPED:
-            free_cell = next(iter(free_cells(char)), None)
-            if free_cell is None:
+        if target_item.get('container') == EQUIPPED:
+            wire_items = self._unequip(char, target_item)
+            if wire_items is None:
                 await self.reply(proto.EquipItemAck(result=results.INVEN_FULL), correlation,
                                  note='unequip item fail (bags full)')
                 return
-            bag_id, free_slot = free_cell
-            target_item['container'], target_item['slot'] = bag_id, free_slot
-            self.save_char()
-            wire_items = [
-                Item(owner=UPDATE_OWNER, **target_item),
-                vacated_slot(EQUIPPED, old_slot),
-            ]
         else:
             code = target_item.get('code', '')
-            target_slot: Optional[int]
-            if req.equip_slot >= 0:
-                target_slot = req.equip_slot
-            else:
-                taken = {i.get('slot') for i in items if i.get('container') == EQUIPPED}
-                fitting = [s for s in range(31) if fits_equip_slot(code, s) and mark_slot_unlocked(char, s)]
-                free = [s for s in fitting if s not in taken]
-                candidates = free or fitting
-                target_slot = candidates[0] if candidates else None
+            target_slot = self._equip_target_slot(char, items, code, req.equip_slot)
             if target_slot is None or not fits_equip_slot(code, target_slot):
                 await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (%s does not fit slot %s)' % (code, target_slot))
@@ -215,20 +227,8 @@ class ItemHandlersMixin(BaseDomainService):
                 await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (rune slot %d locked)' % target_slot)
                 return
-            previous_equipped = next(
-                (i for i in items if i.get('container') == EQUIPPED and i.get('slot') == target_slot), None)
-            if previous_equipped and previous_equipped is not target_item:
-                previous_equipped['container'], previous_equipped['slot'] = old_container, old_slot
-                target_item['container'], target_item['slot'] = EQUIPPED, target_slot
-                self.save_char()
-                wire_items = [Item(owner=UPDATE_OWNER, **previous_equipped), Item(owner=UPDATE_OWNER, **target_item)]
-            else:
-                target_item['container'], target_item['slot'] = EQUIPPED, target_slot
-                self.save_char()
-                wire_items = [
-                    Item(owner=UPDATE_OWNER, **target_item),
-                    vacated_slot(old_container, old_slot),
-                ]
+            wire_items = self._equip(items, target_item, target_slot)
+        self.save_char()
         await self.reply(proto.EquipItemAck(result=0, items=wire_items), correlation,
                          note='equip item ack (uid=%d slot=%d)' % (req.item_uid, target_item.get('slot', 0)))
 

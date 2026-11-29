@@ -9,8 +9,10 @@ Opcodes handled:
 - 2236: eEGS_POST_DELETE_REQ -> 2237 eEGS_POST_DELETE_ACK (0x007715F0)
 """
 from __future__ import annotations
+
 import json
 import sqlite3
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
@@ -24,6 +26,9 @@ from darkblood.player_management.characters import (
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.world import GameWorldManager
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 
 class MailHandlers(BaseDomainService):
@@ -86,6 +91,34 @@ class MailHandlers(BaseDomainService):
         ack = proto.PostListAck(result=0, inbox=inbox, outbox=outbox, unread_count=unread_count, notify=notify)
         await self.reply(ack, correlation, note=f'post list ack (inbox={len(inbox)}, outbox={len(outbox)}, unread={unread_count})')
 
+    @staticmethod
+    def _post_refusal(char: 'StoredCharacter', req: proto.PostSendReq,
+                      recipient_char: Optional['StoredCharacter']) -> Optional[Tuple[proto.PostSendAck, str]]:
+        """The 2222 reply refusing a post, or None when it can be sent."""
+        current_gold = gold_of(char)
+        if not recipient_char:
+            return (proto.PostSendAck(result=results.ROUTER_NO_CHAR, remain_gold=current_gold),
+                    f'post send fail ({req.recipient} not found)')
+        if current_gold < req.gold:
+            return proto.PostSendAck(result=1, remain_gold=current_gold), 'post send fail (insufficient gold)'
+        owned = {item['uid'] for item in char['items']}
+        if len(set(req.items)) != len(req.items) or any(uid not in owned for uid in req.items):
+            return proto.PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), 'post send refused (attachment unavailable)'
+        return None
+
+    @staticmethod
+    def _detach_attachments(char: 'StoredCharacter', uids: List[int]) -> Tuple[List[dict], List[Item]]:
+        """Take the attached items out of the bags: (mailed copies, cleared cells for the ack)."""
+        item_by_uid = {item['uid']: item for item in char['items']}
+        attached, cleared = [], []
+        for uid in uids:
+            item = item_by_uid[uid]
+            char['items'].remove(item)
+            attached.append(dict(item))
+            cleared.append(Item(owner=UPDATE_OWNER, uid=-1, code='', count=0,
+                                container=item['container'], slot=item['slot']))
+        return attached, cleared
+
     @packet_handler(proto.PostSendReq)
     async def handle_post_send(self, correlation: int, req: proto.PostSendReq) -> None:
         # eEGS_POST_SEND_REQ (0x00795D70) -> 2222 eEGS_POST_SEND_ACK (0x00795F40).
@@ -93,54 +126,26 @@ class MailHandlers(BaseDomainService):
         char = await self.require_char(correlation, proto.PostSendAck)
         if char is None:
             return
-        sender_id = char.get('id', self.char_id) if char else self.char_id
-        sender_name = char.get('name', 'Sender') if char else 'Sender'
-        current_gold = gold_of(char)
-
         if not req.recipient:
             # Empty / test request
-            ack = proto.PostSendAck(result=0, remain_gold=current_gold)
-            await self.reply(ack, correlation, note='post send ack (default/empty)')
+            await self.reply(proto.PostSendAck(result=0, remain_gold=gold_of(char)), correlation,
+                             note='post send ack (default/empty)')
             return
-
         _, recipient_char = self.store().get_by_name(req.recipient)
-        if not recipient_char:
-            ack = proto.PostSendAck(result=results.ROUTER_NO_CHAR, remain_gold=current_gold)
-            await self.reply(ack, correlation, note=f'post send fail ({req.recipient} not found)')
+        refusal = self._post_refusal(char, req, recipient_char)
+        if refusal is not None:
+            ack, note = refusal
+            await self.reply(ack, correlation, note=note)
             return
-
-        # Check gold
-        if current_gold < req.gold:
-            ack = proto.PostSendAck(result=1, remain_gold=current_gold)
-            await self.reply(ack, correlation, note='post send fail (insufficient gold)')
-            return
-
-        inventory = char['items'] if char is not None else []
-        item_by_uid = {item['uid']: item for item in inventory}
-        if len(set(req.items)) != len(req.items) or any(uid not in item_by_uid for uid in req.items):
-            await self.reply(proto.PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
-                             note='post send refused (attachment unavailable)')
-            return
+        assert recipient_char is not None  # refused above otherwise
 
         if req.gold > 0:
-            char['gold'] = current_gold - req.gold
-
-        attached_items = [dict(item_by_uid[uid]) for uid in req.items]
-        cleared_slots = []
-        for item in attached_items:
-            inventory.remove(item_by_uid[item['uid']])
-            cleared_slots.append(Item(
-                owner=UPDATE_OWNER, uid=-1, code='', count=0,
-                container=item['container'], slot=item['slot'],
-            ))
-
-        if char:
-            self.save_char()
-
-        # Insert mail
+            char['gold'] = gold_of(char) - req.gold
+        attached_items, cleared_slots = self._detach_attachments(char, req.items)
+        self.save_char()
         self.store().send_mail(
-            sender_char_id=sender_id,
-            sender_name=sender_name,
+            sender_char_id=char.get('id', self.char_id),
+            sender_name=char.get('name', 'Sender'),
             recipient_char_id=recipient_char['id'],
             title=req.title,
             content='',
@@ -149,13 +154,10 @@ class MailHandlers(BaseDomainService):
             items=attached_items,
             post_type=0,
         )
-
-        # Notify recipient if online
         recipient = GameWorldManager.get().players.get(recipient_char['id'])
         if recipient is not None:
             await self.send_to([recipient.session], proto.PostNewArrivalNot(),
                                note=f'post new arrival not to {recipient_char.get("name")}')
-
         ack = proto.PostSendAck(result=0, items=cleared_slots, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'post send ack to {req.recipient}')
 

@@ -1,5 +1,5 @@
 """Item use: consumables, cash boxes, dyes, Life Water, seals, decomposition and point/skill items."""
-from typing import Any, Dict, cast
+from typing import Any, Dict, Optional, TYPE_CHECKING, Tuple, cast
 import random
 import struct
 import time
@@ -22,6 +22,9 @@ from darkblood.player_management.characters import (
 from darkblood.games.game_data import client_dict
 from darkblood.games.progression import clear_dungeon_penalty, life_water_cost, add_ap, rune_slate_notices
 from darkblood.games.entities.character import mark_base_count
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 # Dual Skill Activation Order items (Type=54 in item_cash.lua / item_disposable.lua): ItemID -> AdjValue (days).
 DUAL_SKILL_ITEM_DAYS = {
@@ -133,81 +136,84 @@ class ConsumableHandlersMixin(BaseDomainService):
                 note='random box result (%s x%d)' % (reward_code, reward_count),
             )
 
+    def _use_refusal(self, char: 'StoredCharacter', code: str, use_count: int) -> Optional[Tuple[int, str]]:
+        """(result, note) refusing a use before any box is rolled, or None."""
+        if self.session.life.fishing_proficiency_item_at_cap(char, code):
+            return results.INVALID_STATE, 'fishing proficiency item refused (already at cap)'
+        if code == 'IAMk1R190' and int(char['mark_bonus_cnt']) >= 3:
+            return results.INVALID_STATE, 'rune agreement refused (all bonus slots unlocked)'
+        if use_count <= 0:
+            return results.INVALID_STATE, 'use item refused (no units selected)'
+        return None
+
+    @staticmethod
+    def _box_refusal(char: 'StoredCharacter', used_item: dict, remaining: int, code: str, contents: list,
+                     box_kind: str, card_book: Optional[dict]) -> Optional[Tuple[int, str]]:
+        """(result, note) refusing to open a box whose contents cannot be delivered, or None."""
+        if box_kind == 'monster_card' and not contents:
+            return results.INVALID_STATE, 'monster card booster refused (no card reward)'
+        if box_kind == 'random_box' and not contents:
+            # Keep the box rather than consuming it for nothing.
+            return results.INVALID_STATE, f'random box refused ({code}: no item in its table)'
+        if contents and box_kind != 'monster_card':
+            inventory: Any = char
+            if remaining <= 0:  # the box's own cell frees up
+                inventory = dict(char, items=[item for item in char['items'] if item is not used_item])
+            free = free_bag_slots(inventory)
+            needed = slots_needed(contents, inventory)
+            if free is not None and needed > free:
+                return results.INVEN_FULL, 'use item fail (bag full: need %d, free %d)' % (needed, free)
+        if card_book is not None:
+            card_count = sum(max(1, int(qty)) for _, qty in contents)
+            if card_count > free_monster_card_slots(card_book):
+                return results.INVEN_FULL, 'monster card booster refused (account book full)'
+        return None
+
+    async def _announce_card_booster(self, card_reward: Tuple[Any, list], code: str) -> None:
+        change, new_album_codes = card_reward
+        await self.send_msg(change, note=f'monster card booster opened ({code})')
+        for card_code in new_album_codes:
+            await self.send_msg(proto.MonsterCardInsertAlbumNot(album_card_id=jhash(card_code)),
+                                note=f'monster card album insert ({card_code})')
+
     @packet_handler(proto.UseItemReq)
     async def handle_use_item(self, correlation: int, req: proto.UseItemReq) -> None:
         """Opcode 2038 (eEGS_USE_ITEM_REQ) -> 2039 (eEGS_USE_ITEM_ACK): consume an item, open cash boxes or pet/mount items."""
         char = await self.require_char(correlation, proto.UseItemAck)
         if char is None:
             return
-        items = char['items']
-        used_item = find_by_uid(items, req.item_uid)
+        used_item = find_by_uid(char['items'], req.item_uid)
         if not used_item:
             await self.reply(proto.UseItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='use item fail (not found)')
             return
-        item_str_code = used_item.get('code', '')
-        if self.session.life.fishing_proficiency_item_at_cap(char, item_str_code):
-            await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
-                             note='fishing proficiency item refused (already at cap)')
-            return
-        if item_str_code == 'IAMk1R190' and int(char['mark_bonus_cnt']) >= 3:
-            await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
-                             note='rune agreement refused (all bonus slots unlocked)')
-            return
+        code = used_item.get('code', '')
         available = used_item.get('count', 1)
         use_count = min(available, req.use_count)
-        if use_count <= 0:
-            await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
-                             note='use item refused (no units selected)')
+        refusal = self._use_refusal(char, code, use_count)
+        contents, box_kind, card_book = [], '', None
+        if refusal is None:
+            contents, box_kind = self._cash_box_contents(code, use_count, char)
+            card_book = self.store().account_data(self.account) if box_kind == 'monster_card' else None
+            refusal = self._box_refusal(char, used_item, available - use_count, code, contents, box_kind, card_book)
+        if refusal is not None:
+            result, note = refusal
+            await self.reply(proto.UseItemAck(result=result), correlation, note=note)
             return
-        contents, box_kind = self._cash_box_contents(item_str_code, use_count, char)
-        if box_kind == 'monster_card' and not contents:
-            await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
-                             note='monster card booster refused (no card reward)')
-            return
-        if box_kind == 'random_box' and not contents:
-            # Keep the box rather than consuming it for nothing.
-            await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
-                             note=f'random box refused ({item_str_code}: no item in its table)')
-            return
-        count = available - use_count
-        if contents and box_kind != 'monster_card':
-            inventory = char
-            if count <= 0:
-                inventory = dict(char, items=[item for item in items if item is not used_item])
-            free = free_bag_slots(inventory)
-            needed = slots_needed(contents, inventory)
-            if free is not None and needed > free:
-                await self.reply(proto.UseItemAck(result=results.INVEN_FULL), correlation,
-                                 note='use item fail (bag full: need %d, free %d)' % (needed, free))
-                return
-        card_book = self.store().account_data(self.account) if box_kind == 'monster_card' else None
-        if card_book is not None:
-            card_count = sum(max(1, int(qty)) for _, qty in contents)
-            if card_count > free_monster_card_slots(card_book):
-                await self.reply(proto.UseItemAck(result=results.INVEN_FULL), correlation,
-                                 note='monster card booster refused (account book full)')
-                return
-        item_code = jhash(item_str_code)
+        item_code = jhash(code)
         # At zero the cell is cleared with a zero-count record (as for 2211 dye).
-        updated = [take_from_stack(items, used_item, use_count)]
+        updated = [take_from_stack(char['items'], used_item, use_count)]
         self.save_char()
         # Reserve the shared slots before a network write can yield to another character.
         card_reward = self._store_booster_cards(card_book, contents) if card_book is not None else None
 
         await self.reply(proto.UseItemAck(result=0, items=updated, item_id=item_code, use_count=use_count),
                          correlation, note='use item ack (uid=%d code=%08x)' % (req.item_uid, item_code))
-        await self._apply_special_consumable(char, item_str_code, item_code, use_count)
+        await self._apply_special_consumable(char, code, item_code, use_count)
         if card_reward is not None:
-            change, new_album_codes = card_reward
-            await self.send_msg(change, note=f'monster card booster opened ({item_str_code})')
-            for card_code in new_album_codes:
-                await self.send_msg(
-                    proto.MonsterCardInsertAlbumNot(album_card_id=jhash(card_code)),
-                    note=f'monster card album insert ({card_code})',
-                )
+            await self._announce_card_booster(card_reward, code)
         elif contents:
-            await self._grant_opened_box_contents(char, item_str_code, contents, box_kind)
+            await self._grant_opened_box_contents(char, code, contents, box_kind)
 
     @packet_handler(proto.UseDyeingItemReq, raw=True)
     async def handle_use_dyeing_item(self, correlation: int, body: bytes) -> None:

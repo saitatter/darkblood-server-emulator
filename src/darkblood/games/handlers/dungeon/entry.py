@@ -1,10 +1,11 @@
 """Dungeon entry validation, Citadel/daily limit enforcement, stress cost, and start-game fan-out."""
+from typing import Optional, Tuple
 import random
 import time
 
 from darkblood.games.network import results
 from darkblood.core.hashing import jhash
-from darkblood.core.serialization.jser import WireError, event
+from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
@@ -21,75 +22,83 @@ from darkblood.games.progression import (
 
 
 class DungeonEntryHandlers(DungeonServiceBase):
+    def _start_participants(self) -> Tuple[Optional[Tuple[int, str]], list]:
+        """(refusal, sessions entering): the host starts its party room; alone, only itself."""
+        room = self.room
+        if room is None or room.info.name == '_singleplay':
+            return None, [self.session]
+        # Guests enter via the host's 5014. An unfinished start must keep
+        # its seed, admission costs, and accumulated combat state.
+        if room.host is not self.session:
+            return (results.INVALID_STATE, 'party start requires host'), []
+        if room.started and self._finish_game_reply is None:
+            return (results.ALREADY_PLAY_GAME, 'party run already started'), []
+        return None, [m for m in room.members if m.dungeon.room is room]
+
+    async def _begin_run(self, map_code: str, participants: list) -> proto.StartGameAck:
+        """Charge the entry, reset the run state and mark the party room started."""
+        await self._consume_dungeon_entry(map_code, participants)
+        ack = self._start_game_ack(map_code, participants)
+        self.map_code = map_code
+        self._reset_dungeon_stats()
+        if self.room is not None and self.room.host is self.session:
+            self.room.started = True
+            self.room.dead.clear()
+            self.room.floor_drops.clear()
+            self.room.floor_gold.clear()
+        return ack
+
+    async def _start_party_members(self, ack: proto.StartGameAck, map_code: str) -> None:
+        """Shared dungeon, step 1: the members sit in the same gate (5044 at the host's
+        5043), whose dispatcher handles 5014 (0x007880A0). Start them on the host's map
+        so all clients load it and meet in its relay group."""
+        room = self.room
+        if room is None or room.host is not self.session or room.info.name == '_singleplay':
+            return
+        for member in list(room.members):
+            if member is self.session or member.dungeon.room is not room:
+                continue
+            member.dungeon.map_code = map_code
+            member.dungeon.in_dungeon = True
+            member.dungeon.dungeon_cleared = False
+            member.dungeon._reset_dungeon_stats()
+            try:
+                await member.transport.send_event(event(5014, ack.encode()), note='start game (party, %s)' % map_code)
+                await self._consume_session_stress(member)
+                await self._consume_pet_dungeon_entry_energy(member)
+            except (ConnectionError, OSError):
+                pass
+
     @packet_handler(proto.StartGameReq, raw=True)
     async def handle_start_game(self, correlation: int, body: bytes) -> None:
-        try:
-            request = proto.StartGameReq.decode(body)
-            if not request.map_code or '\x00' in request.map_code:
-                raise WireError('Missing or invalid dungeon map code')
-        except (WireError, UnicodeDecodeError):
+        request = proto.StartGameReq.try_decode(body)
+        if request is None or not request.map_code or '\x00' in request.map_code:
             # The success path assumes the map code resolves to a client property.
-            ack = proto.StartGameAck(result=results.INVALID_STATE)
+            await self.reply(proto.StartGameAck(result=results.INVALID_STATE), correlation, note='start game ack')
+            return
+        refusal, participants = self._start_participants()
+        if refusal is not None:
+            result, note = refusal
+            await self.reply(proto.StartGameAck(result=result), correlation, note=note)
+            return
+        entry_err = await self._validate_dungeon_entry(request.map_code, participants)
+        if entry_err is not None:
+            fail_opcode, fail_uid = entry_err
+            await self._notify_dungeon_entry_failure(participants, fail_opcode, fail_uid)
+            # 0x007880A0 skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
+            # because 5136/5222 already displayed the error and re-enabled the gate UI.
+            ack = proto.StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
+                                     else results.ROOM_ENTRY_LIMIT)
         else:
-            room = self.room
-            participants = [self.session]
-            if room is not None and room.info.name != '_singleplay':
-                # Guests enter via the host's 5014. An unfinished start must keep
-                # its seed, admission costs, and accumulated combat state.
-                if room.host is not self.session:
-                    await self.reply(proto.StartGameAck(result=results.INVALID_STATE), correlation,
-                                     note='party start requires host')
-                    return
-                if room.started and self._finish_game_reply is None:
-                    await self.reply(proto.StartGameAck(result=results.ALREADY_PLAY_GAME), correlation,
-                                     note='party run already started')
-                    return
-                participants = [m for m in room.members if m.dungeon.room is room]
-            entry_err = await self._validate_dungeon_entry(request.map_code, participants)
-            if entry_err is not None:
-                fail_opcode, fail_uid = entry_err
-                await self._notify_dungeon_entry_failure(participants, fail_opcode, fail_uid)
-                # 0x007880A0 skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
-                # because 5136/5222 already displayed the error and re-enabled the gate UI.
-                ack = proto.StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
-                                   else results.ROOM_ENTRY_LIMIT)
-            else:
-                await self._consume_dungeon_entry(request.map_code, participants)
-                ack = self._start_game_ack(request.map_code, participants)
-                self.map_code = request.map_code
-                self._reset_dungeon_stats()
-                if self.room is not None and self.room.host is self.session:
-                    self.room.started = True
-                    self.room.dead.clear()
-                    self.room.floor_drops.clear()
-                    self.room.floor_gold.clear()
+            ack = await self._begin_run(request.map_code, participants)
         await self.reply(ack, correlation, note='start game ack')
-        if ack.result == 0:
-            self.in_dungeon = True
-            self.dungeon_cleared = False
-            await self._consume_session_stress(self.session)
-            await self._consume_pet_dungeon_entry_energy(self.session)
-        room = self.room
-        if ack.result == 0 and room is not None and room.host is self.session and room.info.name != '_singleplay':
-            # Shared dungeon, step 1: the members sit in the same gate (5044 at the
-            # host's 5043), whose dispatcher handles 5014 (0x007880A0). Start them on
-            # the host's map so all clients load it and meet in its relay group.
-            for member in list(room.members):
-                if member is self.session or member.dungeon.room is not room:
-                    continue
-                member.dungeon.map_code = request.map_code
-                member.dungeon.in_dungeon = True
-                member.dungeon.dungeon_cleared = False
-                member.dungeon._reset_dungeon_stats()
-                try:
-                    await member.transport.send_event(
-                        event(5014, ack.encode()),
-                        note='start game (party, %s)' % request.map_code,
-                    )
-                    await self._consume_session_stress(member)
-                    await self._consume_pet_dungeon_entry_energy(member)
-                except (ConnectionError, OSError):
-                    pass
+        if ack.result != 0:
+            return
+        self.in_dungeon = True
+        self.dungeon_cleared = False
+        await self._consume_session_stress(self.session)
+        await self._consume_pet_dungeon_entry_energy(self.session)
+        await self._start_party_members(ack, request.map_code)
 
     @staticmethod
     async def _consume_pet_dungeon_entry_energy(member):
