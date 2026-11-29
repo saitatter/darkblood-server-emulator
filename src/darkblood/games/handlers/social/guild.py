@@ -76,7 +76,7 @@ from darkblood.games.network.messages import (
 )
 from darkblood.games.network import results
 from darkblood.player_management.characters import add_gold, gold_of, spend_gold
-from darkblood.games.party import PartyManager
+from darkblood.games.party import town_party
 from darkblood.games.world import GameWorldManager, town_character
 
 
@@ -198,22 +198,15 @@ class GuildHandlers:
         if char is None:
             return results.NO_EXIST_CHAR, []
         my_id = int(char['id'])
-        # The client's party list (0x00929C50) is the town party room: invitees with a
-        # room UID join it through 5003, others through 5054 (PartyManager). Live
-        # 2026-11-29: Mage1 and Hunter1 joined Warr's room by 5003, so the
-        # PartyManager party alone had two members and founding was refused.
-        ids = set()
-        party = PartyManager.get().get_player_party(my_id)
-        if party is not None and party.leader_id == my_id:
-            ids.update(party.member_ids())
-        room = self.session.dungeon.room
-        if room is not None and room.host is self.session:
-            ids.update(int(member['id']) for member in room.members.values())
-        ids.add(my_id)
-        if len(ids) < guilds.FOUND_PARTY_SIZE:
+        # The client's party list (0x00929C50) is the town party room. Live
+        # 2026-11-29: Mage1 and Hunter1 joined Warr's room through 5003 and were
+        # missing from the PartyManager party, so founding was refused.
+        party = town_party(self.session)
+        if party is None or party[0] != my_id or len(party[1]) < guilds.FOUND_PARTY_SIZE:
             return results.INVALID_STATE, []
+        ids = party[1]
         others = []
-        for cid in sorted(ids):
+        for cid in ids:
             if cid == my_id:
                 continue
             account, member, player = self._member_context(cid)

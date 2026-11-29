@@ -217,3 +217,28 @@ class PartyManager:
                     await sess.transport.send_event(ev, note=note)
                 except (ConnectionError, OSError) as e:
                     logger.debug("Failed party broadcast to char %d: %s", cid, e)
+
+
+def town_party(session) -> Optional[Tuple[int, List[int]]]:
+    """(leader char id, member char ids) of the party the client shows, or None.
+
+    The client's party is the town party room (DungeonRoom): 5003 and the 5054
+    accept path both join it, and 5055/5056 have no client handler. Members
+    added only through the legacy 2100/2102 opcodes live in the PartyManager
+    party, so the leader's PartyManager party is merged in.
+    """
+    room = getattr(getattr(session, 'dungeon', None), 'room', None)
+    leader_id, ids = 0, set()
+    if room is not None and room.info.name != '_singleplay':
+        host_char = room.members.get(room.host) or {}
+        leader_id = int(host_char.get('id', 0) or getattr(room.info, 'host_uid', 0) or 0)
+        ids.update(int(member['id']) for member in room.members.values())
+    char_id = int(getattr(session, 'active_char_id', 0) or 0)
+    party = PartyManager.get().get_player_party(leader_id or char_id)
+    if party is not None and (not leader_id or party.leader_id == leader_id):
+        leader_id = party.leader_id
+        ids.update(party.member_ids())
+    if not leader_id:
+        return None
+    ids.add(leader_id)
+    return leader_id, sorted(ids)
