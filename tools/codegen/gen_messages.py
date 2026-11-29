@@ -471,7 +471,7 @@ class PythonBackend:
             return []
         if len(lines) == 1:
             return ['    """%s"""' % lines[0]]
-        return ['    """%s' % lines[0]] + [('    ' + l) if l else '' for l in lines[1:]] + ['    """']
+        return ['    """%s' % lines[0]] + [('    ' + line) if line else '' for line in lines[1:]] + ['    """']
 
     def render(self):
         schema = self.schema

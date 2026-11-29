@@ -36,15 +36,15 @@ import gamectl  # noqa: E402
 import updater  # noqa: E402
 
 from launcher_app.changelog import (  # noqa: E402
-    _current_release_tags,
-    _parse_github_commit_items,
-    _resolve_github_release_range,
-    _resolve_github_username,
+    _current_release_tags,  # noqa: F401 (re-exported: build_release, tests)
+    _parse_github_commit_items,  # noqa: F401 (re-exported: build_release, tests)
+    _resolve_github_release_range,  # noqa: F401 (re-exported: build_release, tests)
+    _resolve_github_username,  # noqa: F401 (re-exported: build_release, tests)
     fetch_recent_commits,
     parse_commit_prefix,
 )
 from launcher_app.client_ops import (  # noqa: E402
-    ensure_hook_deployed,
+    ensure_hook_deployed,  # noqa: F401 (re-exported: build_release, tests)
     extract_client_icon_bytes,
     launch_clients,
     parse_gm_commands_doc,
@@ -55,7 +55,7 @@ from launcher_app.client_ops import (  # noqa: E402
 )
 from launcher_app.theme import (  # noqa: E402
     ACCENT,
-    ACCENT_DARK,
+    ACCENT_DARK,  # noqa: F401 (re-exported: build_release, tests)
     ACCENT_HOVER,
     BG_CARD,
     BG_CARD_ALT,
@@ -68,7 +68,7 @@ from launcher_app.theme import (  # noqa: E402
     CLIENT_EXE,
     COMMIT_BADGES,
     ERR_RED,
-    GITHUB_COMMITS_API,
+    GITHUB_COMMITS_API,  # noqa: F401 (re-exported: build_release, tests)
     GOLD,
     HOOK_BUILD_BAT,
     HOOK_BUILT_DLL,
@@ -1297,7 +1297,7 @@ class DarkBloodLauncher(tk.Tk):
                         online_labels[cid] = target_lbl
                         sub.add_command(
                             label=f"● {cname} (Lv.{clv}, #{cid})  [Current]",
-                            command=lambda c=cid, l=target_lbl: self._select_gm_target(c, l),
+                            command=lambda c=cid, label=target_lbl: self._select_gm_target(c, label),
                         )
                     else:
                         sub.add_command(

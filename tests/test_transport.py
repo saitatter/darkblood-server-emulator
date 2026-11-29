@@ -3,7 +3,6 @@ and bounded JSerBuffer/JEvent serialization (Milestone P1).
 """
 import struct
 import unittest
-import zlib
 
 from darkblood.core.network import proudnet
 from darkblood.core.serialization import jser

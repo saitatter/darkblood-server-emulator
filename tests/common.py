@@ -25,7 +25,7 @@ for _sub in ('automation', 'launcher', 'codegen', 'client_data', 'reverse'):
 
 from darkblood.core.serialization import jser  # noqa: E402
 from darkblood.frontend.server import BootstrapServer  # noqa: E402
-from headless_client import HeadlessClient, lobby_flow  # noqa: E402
+from headless_client import HeadlessClient, lobby_flow  # noqa: E402,F401 (lobby_flow re-exported to tests)
 
 
 def wide(text: str) -> bytes:

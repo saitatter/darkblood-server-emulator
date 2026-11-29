@@ -2,8 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
-from darkblood.core.serialization.jser import event
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from darkblood.games.network.messages.party import (
     PartyAcceptInviteAck, PartyAcceptInviteNot, PartyAcceptInviteReq,
     PartyInviteAck, PartyInviteNot, PartyInviteReq,

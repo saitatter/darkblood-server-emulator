@@ -1,7 +1,7 @@
 """Guild founding by a party of four, persistence, and the guild state sent after a town load."""
 import struct
 
-from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
+from tests.common import ServerTestCase, lobby_flow, create_and_select
 from headless_client import HeadlessClient
 from darkblood.games import guilds
 from darkblood.games.network.messages import (
