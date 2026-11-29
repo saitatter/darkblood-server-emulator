@@ -6,8 +6,9 @@ import unittest
 
 from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization.jser import varuint
+from darkblood.core.network.proudnet import square_uid
 from darkblood.games.handlers.arena.league import league_ladder
-from darkblood.games.network import messages
+from darkblood.games.network import messages, results
 from darkblood.games.session import GameSession
 
 
@@ -37,18 +38,33 @@ class ArenaFlowTest(ServerTestCase):
             client.send_event(2012, create_request('DuelMage', char_class=3))
             _, target = await client.expect_event(2013)
             target_uid = struct.unpack_from('<Q', target, 10)[0]
-            client.send_event(5100, messages.DuelRequestReq(target_uid=target_uid).encode())
-            _, ack5101 = await client.expect_event(5101)
-            duel = messages.DuelRequestAck.decode(ack5101)
-            self.assertEqual((duel.result, duel.target_uid, duel.target_name, duel.char_class, duel.level),
-                             (0, target_uid, 'DuelMage', 3, 1))
+            client.send_event(5100, messages.DuelRequestReq(target_uid=target_uid).encode(), correlation=62)
+            correlation, ack5101 = await client.expect_event(5101)
+            self.assertEqual((correlation, messages.DuelRequestAck.decode(ack5101).result),
+                             (62, results.NO_EXIST_CHAR))
+            from headless_client import HeadlessClient
 
-            # 2. 1v1 Duel Refusal (5112 -> 5113)
-            client.send_event(5112, messages.DuelRefuseReq(challenger_uid=target_uid).encode())
-            _, ack5113 = await client.expect_event(5113)
-            refused = messages.DuelRefuseAck.decode(ack5113)
-            self.assertEqual((refused.result, refused.target_uid, refused.target_name,
-                              refused.char_class, refused.level), (0, target_uid, 'DuelMage', 3, 1))
+            guest = HeadlessClient(port=client.port)
+            try:
+                await lobby_flow(guest)
+                guest.send_event(2006, struct.pack('<iQ', 0x7fffffff, target_uid))
+                await guest.expect_event(2007)
+
+                client.send_event(5100, messages.DuelRequestReq(target_uid=square_uid(target_uid)).encode())
+                correlation, ack5101 = await guest.expect_event(5101)
+                duel = messages.DuelRequestAck.decode(ack5101)
+                self.assertEqual((correlation, duel.result, duel.target_uid, duel.target_name,
+                                  duel.char_class, duel.level),
+                                 (0, 0, square_uid(char_id), 'Gladiator', 1, 1))
+
+                guest.send_event(5112, messages.DuelRefuseReq(challenger_uid=duel.target_uid).encode())
+                correlation, ack5113 = await client.expect_event(5113)
+                refused = messages.DuelRefuseAck.decode(ack5113)
+                self.assertEqual((correlation, refused.result, refused.target_uid, refused.target_name,
+                                  refused.char_class, refused.level),
+                                 (0, 0, square_uid(target_uid), 'DuelMage', 3, 1))
+            finally:
+                await guest.close()
 
             # 3. 1v1 Duel Start (5097 -> 5098 ack, then 5099 not)
             client.send_event(5097, messages.DuelStartReq(opponent_uid=target_uid).encode())
@@ -224,8 +240,6 @@ class ArenaFlowTest(ServerTestCase):
         self.run_async(self.with_server(scenario))
 
     def test_joining_a_closed_room_does_not_recreate_it(self):
-        from darkblood.games.network import results
-
         async def scenario(client):
             await lobby_flow(client)
             char_id, _ = await create_and_select(client, 'RoomCloser')
