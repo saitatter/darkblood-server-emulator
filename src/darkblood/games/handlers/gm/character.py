@@ -53,7 +53,8 @@ from darkblood.games.network.messages import (
     RebirthCoinChangeNot,
     StressChangedNot,
 )
-from darkblood.games.handlers.pets.pets import PetCoreHandlersMixin, consume_pet_energy, pet_max_energy
+from darkblood.games.handlers.pets.feeding import PetFeedingHandlersMixin
+from darkblood.games.handlers.pets.pets import consume_pet_energy, pet_max_energy
 from darkblood.games.handlers.skills import learned_skill_map, reset_proficiency
 
 
@@ -194,7 +195,7 @@ class GmCharacterHandlers:
         satiety = max(0, min(pet_max_energy(), int(req.satiety)))
         is_cash_food = bool(req.is_cash_food)
         char = self.current_char()
-        pet = PetCoreHandlersMixin._pet_for_feeding(char) if char else None
+        pet = PetFeedingHandlersMixin._pet_for_feeding(char) if char else None
         summoned = pet is not None and char.get('summoned_pet') == pet.get('uid')
         if pet is not None:
             pet['satiety'] = satiety

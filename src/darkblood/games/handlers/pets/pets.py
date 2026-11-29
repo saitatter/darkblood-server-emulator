@@ -7,12 +7,15 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, take_from_stack, vacated_slot
-from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
+from darkblood.games.entities.items import (
+    DEPOT_CONTAINER,
+    EQUIPPED,
+    Item,
+    UPDATE_OWNER,
+    take_from_stack,
+    vacated_slot,
+)
 from darkblood.games.network.messages.pets import (
-    PetCashFoodEquipAck,
-    PetCashFoodEquipReq,
-    PetCashFoodUnequipAck,
     PetChangeExpNot,
     PetConsumeSatietyNot,
     PetCreateAck,
@@ -20,13 +23,8 @@ from darkblood.games.network.messages.pets import (
     PetDeleteAck,
     PetDeleteReq,
     PetEatCashAck,
-    PetEatCashReq,
-    PetEatNormalAck,
-    PetEatNormalReq,
     PetEvolutionAck,
     PetEvolutionReq,
-    PetExtendDepotAck,
-    PetExtendDepotReq,
     PetInfo,
     PetLevelUpNot,
     PetLoadAck,
@@ -41,17 +39,12 @@ from darkblood.games.network.messages.pets import (
     PetSaveReq,
     PetSummonAck,
     PetSummonReq,
-    PetSwitchStorageAck,
-    PetSwitchStorageReq,
-    RidingChangeListNot,
     TameingMonsterDeleteReq,
     TameingMonsterInsertReq,
     TamingMonsterDeleteAck,
     TamingMonsterInsertAck,
 )
-from darkblood.games.network.messages import (
-    TamedMonster,
-)
+from darkblood.games.network.messages import TamedMonster
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
@@ -430,55 +423,6 @@ class PetCoreHandlersMixin:
         await self.reply(PetReplaceAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet replace ack (uid={req.pet_uid})')
 
-    @staticmethod
-    def _pet_for_feeding(char):
-        pets = char.get('pets', [])
-        summoned = find_by_uid(pets, char.get('summoned_pet'))
-        if summoned is not None:
-            return summoned
-        return next((p for p in pets if p.get('slot', -1) == -1), None)
-
-    async def _feed_pet(self, correlation, item_uid, special, ack_cls):
-        """Eat one pet feed: add its AdjValue energy up to Max and consume the item.
-
-        Normal feed (Type 41, 2480) clears bCashFood and special feed (Type 42,
-        2482) sets it; the flag selects the Burst threshold (140 / 110) and the
-        buff. Clearing it on normal feed follows the feed tooltips; the original
-        server rule is not recovered. Refused, keeping the item, when the pet is
-        already at Max energy.
-        """
-        kind = 'special' if special else 'normal'
-        char = self.current_char()
-        pet = self._pet_for_feeding(char) if char else None
-        items = char.get('items', []) if char else []
-        food = find_by_uid(items, item_uid)
-        feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
-        if pet is None:
-            await self.reply(ack_cls(result=results.INVALID_STATE), correlation, note=f'pet eat {kind} refused (no pet)')
-            return
-        if feed is None or feed['kind'] != kind:
-            await self.reply(ack_cls(result=results.INVEN_ITEM_NOT_FOUND), correlation,
-                             note=f'pet eat {kind} refused (item uid={item_uid} is not a {kind} feed)')
-            return
-        max_energy = pet_max_energy()
-        current = max(0, int(pet.get('satiety', 0)))
-        if current >= max_energy:
-            await self.reply(ack_cls(result=results.INVALID_STATE), correlation,
-                             note=f'pet eat {kind} refused (energy {current}/{max_energy})')
-            return
-        pet['satiety'] = min(max_energy, current + int(feed['energy']))
-        pet['is_cash_food'] = bool(special)
-        update = take_one_feed(char, food)
-        self.save_char()
-        await self.reply(ack_cls(result=0, items=[update], satiety=pet['satiety'], **{
-            'is_cash_food' if special else 'cash_food': bool(special)}), correlation,
-            note=f'pet eat {kind} ack ({food.get("code")} {current} -> {pet["satiety"]}/{max_energy})')
-
-    @packet_handler(PetEatNormalReq)
-    async def handle_pet_eat_normal(self, correlation, body):
-        # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
-        req = PetEatNormalReq.decode(body)
-        await self._feed_pet(correlation, req.item_uid, False, PetEatNormalAck)
 
     @packet_handler(PetEvolutionReq)
     async def handle_pet_evolution(self, correlation, body):
@@ -542,160 +486,8 @@ class PetCoreHandlersMixin:
         await self.reply(PetNickChangeAck(result=0, pet_uid=req.pet_uid, new_name=req.new_name), correlation,
                          note=f'pet nick change ack (uid={req.pet_uid}, name={req.new_name})')
 
-    @packet_handler(2482)
-    async def handle_pet_eat_cash(self, correlation, body):
-        # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
-        req = PetEatCashReq.decode(body)
-        await self._feed_pet(correlation, req.item_uid, True, PetEatCashAck)
-
-    @packet_handler(2492)
-    async def handle_pet_cash_food_equip(self, correlation, body):
-        # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
-        # Selects a special feed stack for auto-feeding; the stack stays in the bag.
-        req = PetCashFoodEquipReq.decode(body)
-        char = self.current_char()
-        food = find_by_uid(char.get('items', []), req.cash_food_item_uid) \
-            if char else None
-        feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
-        if feed is None or feed['kind'] != 'special':
-            await self.reply(PetCashFoodEquipAck(result=results.INVEN_ITEM_NOT_FOUND,
-                                                 cash_food_item_uid=req.cash_food_item_uid),
-                             correlation, note=f'pet cash food equip refused (uid={req.cash_food_item_uid})')
-            return
-        char['pet_cash_food_uid'] = req.cash_food_item_uid
-        self.save_char()
-        await self.reply(PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),
-                         correlation, note=f'pet cash food equip ack (uid={req.cash_food_item_uid})')
-        pet = self._pet_for_feeding(char)
-        if pet is not None and char.get('summoned_pet') == pet.get('uid'):
-            if await auto_feed_pet(self.session, char, pet):
-                self.save_char()
-
-    async def restore_cash_food(self):
-        """Re-send the auto-feed selection after a town load (5124).
-
-        The client clears player +0x31D on login and no login packet carries it;
-        only 2493 (0x007A0A20) sets it, after finding the uid in the bag.
-        """
-        char = self.current_char()
-        food = auto_feed_item(char) if char else None
-        if food is None:
-            return
-        await self.send_msg(PetCashFoodEquipAck(result=0, cash_food_item_uid=int(food['uid'])),
-                            note=f'restore pet cash food (uid={food["uid"]})')
-
-    @packet_handler(2494)
-    async def handle_pet_cash_food_unequip(self, correlation, body):
-        # eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30)
-        char = self.current_char()
-        if char is not None:
-            char.pop('pet_cash_food_uid', None)
-            self.save_char()
-        await self.reply(PetCashFoodUnequipAck(result=0), correlation, note='pet cash food unequip ack')
-
-    @packet_handler(2498)
-    async def handle_pet_extend_depot(self, correlation, body):
-        # eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990)
-        req = PetExtendDepotReq.decode(body)
-        extend_time = 30 * 86400
-        wire_items = []
-        char = self.current_char()
-        if char is not None:
-            pet_extend = list(char.get('pet_depot_extend', [0, 0, 0, 0]))
-            slot = max(0, int(req.depot_slot_index))
-            while len(pet_extend) <= slot:
-                pet_extend.append(0)
-            now = int(time.time())
-            deadlines = char.setdefault('pet_depot_extend_expires', {})
-            key = str(slot)
-            previous_deadline = int(deadlines.get(key, now + int(pet_extend[slot])))
-            deadlines[key] = max(now, previous_deadline) + extend_time
-            pet_extend[slot] = deadlines[key] - now
-            char['pet_depot_extend'] = pet_extend
-            items = char.get('items', [])
-            used = find_by_uid(items, req.item_uid)
-            if used is not None:
-                rem = int(used.get('count', 1)) - 1
-                if rem <= 0:
-                    items.remove(used)
-                    wire_items.append(Item(
-                        owner=UPDATE_OWNER,
-                        uid=0,
-                        code='',
-                        container=used.get('container', 3),
-                        slot=used.get('slot', 0),
-                        count=0,
-                    ))
-                else:
-                    used['count'] = rem
-                    wire_items.append(Item(owner=UPDATE_OWNER, **used))
-            self.save_char()
-        await self.reply(
-            PetExtendDepotAck(result=0, depot_slot_index=req.depot_slot_index,
-                              extend_time=extend_time, items=wire_items),
-            correlation, note=f'pet extend depot ack (slot={req.depot_slot_index}, time={extend_time})',
-        )
-
-    @packet_handler(2500)
-    async def handle_pet_switch_storage(self, correlation, body):
-        # eEGS_PET_SWITCH_STORAGE_REQ (0x007A0D00) -> 2501 eEGS_PET_SWITCH_STORAGE_ACK (0x007A0E30)
-        req = PetSwitchStorageReq.decode(body)
-        char = self.current_char()
-        source_slot, target_slot = req.move_slot_index, req.target_slot_index
-        if char and min(source_slot, target_slot) >= 0 and source_slot != target_slot:
-            pets_by_slot = {pet.get('slot', -1): pet for pet in char.get('pets', [])}
-            source = pets_by_slot.get(source_slot)
-            target = pets_by_slot.get(target_slot)
-            if source is not None:
-                source['slot'] = target_slot
-            if target is not None:
-                target['slot'] = source_slot
-            if source is not None or target is not None:
-                self.save_char()
-
-        await self.reply(
-            PetSwitchStorageAck(result=0, move_slot_index=req.move_slot_index,
-                                target_slot_index=req.target_slot_index),
-            correlation, note=f'pet switch storage ack ({req.move_slot_index}->{req.target_slot_index})',
-        )
 
     # Helper for item use integration
-    async def apply_pet_or_mount_item(self, char, code):
-        """When an inventory item for a pet or mount (Type=38 / ridecall*) is consumed."""
-        if not char or not code:
-            return
-        if code.startswith('PetCall'):
-            pets = char.setdefault('pets', [])
-            new_uid = max((int(pet.get('uid', 0)) for pet in pets), default=0) + 1
-            occupied_slots = {pet.get('slot', -1) for pet in pets}
-            free_slot = next(slot for slot in range(len(pets) + 1) if slot not in occupied_slots)
-            pets.append({
-                'uid': new_uid,
-                'code': code,
-                'name': 'Pet',
-                'level': 1,
-                'satiety': 100,
-                'slot': free_slot,
-            })
-            self.save_char()
-            return
-        minfo = mount_item_info(code)
-        if minfo is not None:
-            ride_code, valid_hours = minfo
-            now = int(time.time())
-            ridings = char.setdefault('ridings', {})
-            existing = ridings.get(ride_code, {})
-            base_expire = max(now, int(existing.get('expire_ts', 0)))
-            ridings[ride_code] = {
-                'expire_ts': base_expire + max(1, valid_hours) * 3600,
-                'dye_colors': existing.get('dye_colors', []),
-            }
-            self.save_char()
-            ridings_map = build_ridings_map(char)
-            await self.send_msg(
-                RidingChangeListNot(ridings=ridings_map),
-                note=f'riding change list not ({ride_code}, +{valid_hours}h, count={len(ridings_map)})',
-            )
 
 
 def _tamed_list(tamed):

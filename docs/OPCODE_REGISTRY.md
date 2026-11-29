@@ -454,9 +454,9 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2477 | `eEGS_PET_REPLACE_REQ` | — | `pets/pets.py` (`handle_pet_replace`) | `PetReplaceReq` | eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770) |
 | 2478 | `eEGS_PET_REPLACE_ACK` | 0x0079F770 | — | `PetReplaceAck` |  |
 | 2479 | `eEGS_PET_CONSUME_SATIETY_NOT` | 0x0079F980 | — | `PetConsumeSatietyNot` |  |
-| 2480 | `eEGS_PET_EAT_NORMAL_REQ` | — | `pets/pets.py` (`handle_pet_eat_normal`) | `PetEatNormalReq` | eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260) |
+| 2480 | `eEGS_PET_EAT_NORMAL_REQ` | — | `pets/feeding.py` (`handle_pet_eat_normal`) | `PetEatNormalReq` | eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260) |
 | 2481 | `eEGS_PET_EAT_NORMAL_ACK` | 0x00781260 | — | `PetEatNormalAck` |  |
-| 2482 | `eEGS_PET_EAT_CASH_REQ` | — | `pets/pets.py` (`handle_pet_eat_cash`) | `PetEatCashReq` | eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0) |
+| 2482 | `eEGS_PET_EAT_CASH_REQ` | — | `pets/feeding.py` (`handle_pet_eat_cash`) | `PetEatCashReq` | eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0) |
 | 2483 | `eEGS_PET_EAT_CASH_ACK` | 0x007815F0 | — | `PetEatCashAck` |  |
 | 2484 | `eEGS_PET_EVOLUTION_REQ` | — | `pets/pets.py` (`handle_pet_evolution`) | `PetEvolutionReq` | 2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet. |
 | 2485 | `eEGS_PET_EVOLUTION_ACK` | 0x0079FEF0 | — | `PetEvolutionAck` |  |
@@ -466,15 +466,15 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2489 | `eEGS_CHEAT_PET_SATIETY_ACK` | 0x007A0280 | — | `CheatPetSatietyAck` |  |
 | 2490 | `eEGS_CHEAT_PET_EVOLUTION_REQ` | — | `gm/character.py` (`handle_cheat_pet_evolution`) | `CheatPetEvolutionReq` |  |
 | 2491 | `eEGS_CHEAT_PET_EVOLUTION_ACK` | 0x007A0450 | — | `CheatPetEvolutionAck` |  |
-| 2492 | `eEGS_PET_CASH_FOOD_EQUIP_REQ` | — | `pets/pets.py` (`handle_pet_cash_food_equip`) | `PetCashFoodEquipReq` | eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20) |
+| 2492 | `eEGS_PET_CASH_FOOD_EQUIP_REQ` | — | `pets/feeding.py` (`handle_pet_cash_food_equip`) | `PetCashFoodEquipReq` | eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20) |
 | 2493 | `eEGS_PET_CASH_FOOD_EQUIP_ACK` | 0x007A0A20 | — | `PetCashFoodEquipAck` |  |
-| 2494 | `eEGS_PET_CASH_FOOD_UNEQUIP_REQ` | — | `pets/pets.py` (`handle_pet_cash_food_unequip`) | `PetCashFoodUnequipReq` | eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30) |
+| 2494 | `eEGS_PET_CASH_FOOD_UNEQUIP_REQ` | — | `pets/feeding.py` (`handle_pet_cash_food_unequip`) | `PetCashFoodUnequipReq` | eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30) |
 | 2495 | `eEGS_PET_CASH_FOOD_UNEQUIP_ACK` | 0x007A0C30 | — | `PetCashFoodUnequipAck` |  |
 | 2496 | `eEGS_NPC_MAKING_KAIRO_REQ` | — | `quests/npc.py` (`handle_npc_making_kairo`) | `NpcMakingKairoReq` | Opcode 2496 (eEGS_NPC_MAKING_KAIRO_REQ) -> 2497 (eEGS_NPC_MAKING_KAIRO_ACK): NPC Kairo crafting. |
 | 2497 | `eEGS_NPC_MAKING_KAIRO_ACK` | — | — | `NpcMakingKairoAck` |  |
-| 2498 | `eEGS_PET_EXTEND_DEPOT_REQ` | — | `pets/pets.py` (`handle_pet_extend_depot`) | `PetExtendDepotReq` | eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990) |
+| 2498 | `eEGS_PET_EXTEND_DEPOT_REQ` | — | `pets/storage.py` (`handle_pet_extend_depot`) | `PetExtendDepotReq` | eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990) |
 | 2499 | `eEGS_PET_EXTEND_DEPOT_ACK` | 0x00781990 | — | `PetExtendDepotAck` |  |
-| 2500 | `eEGS_PET_SWITCH_STORAGE_REQ` | — | `pets/pets.py` (`handle_pet_switch_storage`) | `PetSwitchStorageReq` | eEGS_PET_SWITCH_STORAGE_REQ (0x007A0D00) -> 2501 eEGS_PET_SWITCH_STORAGE_ACK (0x007A0E30) |
+| 2500 | `eEGS_PET_SWITCH_STORAGE_REQ` | — | `pets/storage.py` (`handle_pet_switch_storage`) | `PetSwitchStorageReq` | eEGS_PET_SWITCH_STORAGE_REQ (0x007A0D00) -> 2501 eEGS_PET_SWITCH_STORAGE_ACK (0x007A0E30) |
 | 2501 | `eEGS_PET_SWITCH_STORAGE_ACK` | 0x007A0E30 | — | `PetSwitchStorageAck` |  |
 | 2502 | `eEGS_PET_DEPOT_EXTEND_EXPIRE_NOT` | 0x00775EA0 | — | `PetDepotExtendExpireNot` |  |
 | 2509 | `eEGS_MONSTER_LAYER_MOVE_NOT` | — | `dungeon/combat.py` (`handle_monster_layer_move`) | — | eEGS_MONSTER_LAYER_MOVE_NOT: notification without an ACK opcode |

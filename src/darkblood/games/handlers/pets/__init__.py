@@ -6,11 +6,15 @@ from darkblood.games.handlers.pets.mounts import (
     build_ridings_map,
     mount_item_info,
 )
+from darkblood.games.handlers.pets.feeding import PetFeedingHandlersMixin
 from darkblood.games.handlers.pets.pets import PetCoreHandlersMixin
+from darkblood.games.handlers.pets.storage import PetStorageHandlersMixin
 
 
 class PetHandlers(
     PetCoreHandlersMixin,
+    PetFeedingHandlersMixin,
+    PetStorageHandlersMixin,
     MountHandlersMixin,
     MonsterCardHandlersMixin,
     BaseDomainService,
