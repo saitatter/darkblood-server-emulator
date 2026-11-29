@@ -2,9 +2,9 @@
 import unittest
 from types import SimpleNamespace
 
+from tests.common import fresh_services
 from darkblood.games.handlers.dungeon.rooms import DungeonRoom
 from darkblood.games.party import PartyMember, town_party
-from tests.common import fresh_services
 
 
 class _Session:

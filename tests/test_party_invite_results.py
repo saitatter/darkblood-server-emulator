@@ -1,6 +1,7 @@
 """Party invite refusals carry the client's JERI_* result codes (shown via 0x00AB29C0)."""
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.games.network import results
 from darkblood.games.party import PartyManager
 

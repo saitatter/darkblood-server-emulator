@@ -2,6 +2,7 @@
 import struct
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.games.entities.character import Character
 
 

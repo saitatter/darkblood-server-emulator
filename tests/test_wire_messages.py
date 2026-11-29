@@ -2,6 +2,7 @@
 import struct
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.core import hashing
 from darkblood.core.serialization import jser
 from darkblood.games.entities.character import Character, layer_net_id

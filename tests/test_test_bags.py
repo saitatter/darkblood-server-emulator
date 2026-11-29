@@ -1,6 +1,7 @@
 """Unit test for grant_test_bags helper."""
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.player_management.characters import (
     EQUIP_CONTAINER, ensure_inventory, free_bag_slots, grant_test_bags)
 

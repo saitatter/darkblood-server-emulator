@@ -4,6 +4,7 @@ and bounded JSerBuffer/JEvent serialization (Milestone P1).
 import struct
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.core.network import proudnet
 from darkblood.core.serialization import jser
 

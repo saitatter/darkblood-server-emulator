@@ -1,6 +1,7 @@
 """Unit tests for string and data hashing functions."""
 import unittest
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.core import hashing
 
 

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import tests.common  # noqa: F401  (puts src/ on sys.path for single-file runs)
 from darkblood.player_management.characters import ensure_inventory
 from darkblood.player_management.store import SqliteCharacterStore
 
