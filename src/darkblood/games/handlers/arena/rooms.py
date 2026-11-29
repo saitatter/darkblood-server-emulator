@@ -104,7 +104,6 @@ class ArenaRoomHandlers(ArenaServiceBase):
                              note=f'arena join room refused (room={req.room_id} no longer exists)')
             return
 
-        member_entry = {'uid': char_uid, 'name': char_name, 'class': char_class, 'level': char_level}
         members = self.arena.room_members.setdefault(room.room_id, [])
         existing = next((m for m in members if m['uid'] == char_uid), None)
         if existing is None and room.max_players and len(members) >= room.max_players:
@@ -114,10 +113,16 @@ class ArenaRoomHandlers(ArenaServiceBase):
         if self._current_arena_room_id != room.room_id:
             self.leave_room()
         if existing is None:
-            members.append(member_entry)
+            members.append({
+                'uid': char_uid,
+                'name': char_name,
+                'class': char_class,
+                'level': char_level,
+                'session': self.session,
+            })
+        else:
+            existing['session'] = self.session
         self._current_arena_room_id = room.room_id
-        member = next(member for member in members if member['uid'] == char_uid)
-        member['session'] = self.session
 
         self.transport.record('arena-join-room-req', req, room_id=req.room_id)
         ack = proto.ArenaJoinRoomAck(result=0, room=room, host_uid=room.host_uid, relay=relay_address())

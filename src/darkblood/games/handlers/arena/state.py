@@ -2,9 +2,21 @@
 from __future__ import annotations
 
 from itertools import count
-from typing import Dict
+from typing import Dict, List, TypedDict, TYPE_CHECKING
 
 from darkblood.games.network import messages as proto
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
+
+
+ArenaRoomMember = TypedDict('ArenaRoomMember', {
+    'uid': int,
+    'name': str,
+    'class': int,
+    'level': int,
+    'session': 'GameSession',
+})
 
 
 class ArenaState:
@@ -16,7 +28,7 @@ class ArenaState:
 
     def __init__(self) -> None:
         self.rooms: Dict[int, proto.ArenaRoomInfo] = {}
-        self.room_members: Dict[int, list] = {}   # room id -> member dicts (server state, not on the wire)
+        self.room_members: Dict[int, List[ArenaRoomMember]] = {}
         self.teams: Dict[int, proto.ArenaTeamInfo] = {}
         self.room_ids = count(1)
         self.team_ids = count(1)

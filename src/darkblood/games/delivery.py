@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from darkblood.games.handlers.arena.state import ArenaState
     from darkblood.games.handlers.dungeon.rooms import DungeonRoom
     from darkblood.games.life_targets import LifeTargetState
+    from darkblood.games.services import GameServices
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,9 @@ class GameHost(Protocol):
 
     @property
     def life_targets(self) -> 'LifeTargetState': ...
+
+    @property
+    def services(self) -> 'GameServices': ...
 
 
 class GameTransport(Protocol):

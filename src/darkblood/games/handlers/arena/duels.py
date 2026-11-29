@@ -1,6 +1,9 @@
 """Arena: 1v1 town duels (5097-5113)."""
 from __future__ import annotations
 
+from typing import Callable
+
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.network import messages as proto, results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
@@ -11,7 +14,8 @@ from darkblood.games.handlers.skills import learned_skill_map, proficiency_value
 class DuelHandlers(ArenaServiceBase):
     # 1v1 Town Duels (Opcodes 5097 - 5113)
 
-    async def _deliver_duel_dialog(self, ack_type, target_uid, correlation, note):
+    async def _deliver_duel_dialog(self, ack_type: Callable[..., WireMessage],
+                                   target_uid: int, correlation: int, note: str) -> None:
         world = self.transport.server.services.world
         sender = world.get_player(self.char_id)
         target = world.get_player(self.char_id_from_uid(target_uid))

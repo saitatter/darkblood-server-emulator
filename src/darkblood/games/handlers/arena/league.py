@@ -1,12 +1,13 @@
 """Arena: League season arena rankings (2550-2553), built from the stored characters."""
 from __future__ import annotations
 
-from typing import List
+from typing import Any, Iterable, List, Mapping
 
 from darkblood.games.config import OFFLINE_SERVER_ID
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import messages as proto
+from darkblood.player_management.character_record import StoredCharacter
 
 # LeagueArenaCharInfo: win + lose + draw < 10 is the placement phase, and 2553
 # (0x00492A10) shows a rank only above 9 games.
@@ -14,7 +15,7 @@ PLACEMENT_GAMES = 10
 UNRANKED = -1  # 2553: a negative rank shows UI_2933 "Not ranked"
 
 
-def league_arena_info(char) -> proto.LeagueArenaCharInfo:
+def league_arena_info(char: Mapping[str, Any]) -> proto.LeagueArenaCharInfo:
     """The character's stored league record (`char['league_arena']`) with the client's defaults."""
     la = char.get('league_arena', {}) or {}
     return proto.LeagueArenaCharInfo(
@@ -35,7 +36,7 @@ def league_arena_info(char) -> proto.LeagueArenaCharInfo:
     )
 
 
-def league_ladder(characters) -> List[proto.LeagueRankEntry]:
+def league_ladder(characters: Iterable[StoredCharacter]) -> List[proto.LeagueRankEntry]:
     """Ranked ladder of the characters past placement, by rating, then wins, then id."""
     ranked = []
     for char in characters:
@@ -62,7 +63,7 @@ def league_ladder(characters) -> List[proto.LeagueRankEntry]:
     ]
 
 
-def league_rank(ladder, char_id):
+def league_rank(ladder: Iterable[proto.LeagueRankEntry], char_id: int) -> int:
     return next((entry.rank for entry in ladder if entry.char_uid == char_id), UNRANKED)
 
 

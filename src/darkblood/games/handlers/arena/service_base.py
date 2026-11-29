@@ -1,8 +1,11 @@
 """Shared state and cross-mixin helpers of the arena service, declared for type
 checking: ArenaHandlers initialises the state and implements the helpers."""
-from typing import TYPE_CHECKING, Any, Optional, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
 from darkblood.games.handlers.base import BaseDomainService
+
+if TYPE_CHECKING:
+    from darkblood.games.handlers.arena.state import ArenaState
 
 
 class ArenaServiceBase(BaseDomainService):
@@ -11,5 +14,5 @@ class ArenaServiceBase(BaseDomainService):
 
     if TYPE_CHECKING:
         @property
-        def arena(self) -> Any: ...
+        def arena(self) -> 'ArenaState': ...
         def _get_active_char_info(self) -> Tuple[int, str, int, int]: ...

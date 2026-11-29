@@ -1,6 +1,9 @@
 """Arena: Arena teams (5269-5275)."""
 from __future__ import annotations
 
+from typing import Callable
+
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
@@ -10,7 +13,7 @@ class ArenaTeamHandlers(ArenaServiceBase):
     # Arena Teams (Opcodes 5269 - 5275)
 
     @staticmethod
-    def _team_ack(ack_cls, team):
+    def _team_ack(ack_cls: Callable[..., WireMessage], team: proto.ArenaTeamInfo) -> WireMessage:
         """5270/5272 reply carrying the team summary."""
         return ack_cls(result=0, team_id=team.team_id, team_type=team.team_type, score=team.score,
                        member_count=team.member_count, team_name=team.team_name,
@@ -64,7 +67,7 @@ class ArenaTeamHandlers(ArenaServiceBase):
             self.arena.teams[req.team_id] = team
 
         if self._current_arena_team_id != team.team_id:
-            previous_team = self.arena.teams.get(self._current_arena_team_id)
+            previous_team = self.arena.teams.get(self._current_arena_team_id) if self._current_arena_team_id is not None else None
             if previous_team is not None:
                 previous_team.member_count = max(0, previous_team.member_count - 1)
             team.member_count += 1

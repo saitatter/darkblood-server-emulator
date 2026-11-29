@@ -32,6 +32,7 @@ module = [
     "darkblood.games.dispatcher",
     "darkblood.games.delivery",
     "darkblood.games.guilds",
+    "darkblood.games.handlers.arena.*",
     "darkblood.games.handlers.base",
     "darkblood.games.handlers.inventory.items",
     "darkblood.games.life_targets",

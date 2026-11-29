@@ -26,10 +26,10 @@ class ArenaExtendedHandlers(ArenaServiceBase):
     @packet_handler(proto.ArenaChangeRoomHostReq)
     async def handle_arena_change_room_host(self, correlation: int, req: proto.ArenaChangeRoomHostReq) -> None:
         room_id = self._current_arena_room_id
-        room = self.arena.rooms.get(room_id)
+        room = self.arena.rooms.get(room_id) if room_id is not None else None
         char_uid, _, _, _ = self._get_active_char_info()
         new_host_uid = self.char_id_from_uid(req.new_host_uid)
-        members = self.arena.room_members.get(room_id, [])
+        members = self.arena.room_members.get(room_id, []) if room_id is not None else []
         if room is None or room.host_uid != char_uid or not any(m['uid'] == new_host_uid for m in members):
             await self.reply(proto.ArenaChangeRoomHostAck(result=results.INVALID_STATE), correlation,
                              note='arena change room host refused')
@@ -48,7 +48,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaReadyGameReq)
     async def handle_arena_ready_game(self, correlation: int, req: proto.ArenaReadyGameReq) -> None:
-        members = self.arena.room_members.get(self._current_arena_room_id, ())
+        room_id = self._current_arena_room_id
+        members = self.arena.room_members.get(room_id, []) if room_id is not None else []
         sender = next((member for member in members if member.get('session') is self.session), None)
         if sender is None or sender['uid'] != self.char_id:
             await self.reply(proto.ArenaReadyGameAck(result=results.INVALID_STATE), correlation,
@@ -90,7 +91,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaChangeTeamInfoReq)
     async def handle_arena_change_team_info(self, correlation: int, req: proto.ArenaChangeTeamInfoReq) -> None:
-        team = self.arena.teams.get(self._current_arena_team_id)
+        team_id = self._current_arena_team_id
+        team = self.arena.teams.get(team_id) if team_id is not None else None
         char_uid, _, _, _ = self._get_active_char_info()
         if team is None or not char_uid or team.leader_uid != char_uid:
             await self.reply(proto.ArenaChangeTeamInfoAck(result=results.INVALID_STATE), correlation,

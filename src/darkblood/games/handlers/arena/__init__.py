@@ -10,6 +10,8 @@ and verified against client dispatchers:
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.handlers.arena.duels import DuelHandlers
 from darkblood.games.handlers.arena.rooms import ArenaRoomHandlers
@@ -18,6 +20,9 @@ from darkblood.games.handlers.arena.league import LeagueHandlers
 from darkblood.games.handlers.arena.minigame import GbbHandlers
 from darkblood.games.handlers.arena.extended import ArenaExtendedHandlers
 from darkblood.games.handlers.arena.state import ArenaState
+
+if TYPE_CHECKING:
+    from darkblood.games.session import GameSession
 
 
 class ArenaHandlers(
@@ -31,13 +36,13 @@ class ArenaHandlers(
 ):
     """Arena matches, teams, ladder rankings, and 1v1 town duels handlers."""
 
-    def __init__(self, session) -> None:
+    def __init__(self, session: GameSession) -> None:
         super().__init__(session)
         self._current_arena_room_id = None   # arena room this session joined (5145/5147)
         self._current_arena_team_id = None   # arena team this session created or joined
 
     @property
-    def arena(self):
+    def arena(self) -> ArenaState:
         """Server-wide arena state (rooms, teams, ladder) owned by the BootstrapServer."""
         return self.transport.server.arena
 
