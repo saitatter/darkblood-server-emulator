@@ -6,26 +6,31 @@ import time
 import weakref
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import List, Optional, Tuple, cast
+from types import TracebackType
+from typing import Any, Dict, Iterable, List, Literal, Optional, Protocol, Tuple, Type, Union, cast
 
 from darkblood import DATA
 from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
 
 
+class TimerRefresher(Protocol):
+    def __call__(self, char: StoredCharacter, *, now: float) -> bool: ...
+
+
 class ICharacterStore(ABC):
     """Abstract interface contract for character storage backends."""
 
     @abstractmethod
-    def characters(self, account: str) -> list:
+    def characters(self, account: str) -> List[StoredCharacter]:
         pass
 
     @abstractmethod
-    def get(self, account: str, char_id: int):
+    def get(self, account: str, char_id: int) -> Optional[StoredCharacter]:
         pass
 
     @abstractmethod
-    def create(self, account: str, request: dict):
+    def create(self, account: str, request: dict) -> Optional[StoredCharacter]:
         pass
 
     @abstractmethod
@@ -33,17 +38,17 @@ class ICharacterStore(ABC):
         pass
 
     @abstractmethod
-    def save(self):
+    def save(self) -> None:
         pass
 
 
-def _index_columns(char):
+def _index_columns(char: StoredCharacter) -> Tuple[str, int, int]:
     """(name, char_class, level) for the indexed columns, with the canonical defaults."""
-    return (char.get('name', ''), char.get('char_class', CHARACTER_DEFAULTS['char_class']),
-            char.get('level', CHARACTER_DEFAULTS['level']))
+    return (char.get('name', ''), char.get('char_class', cast(int, CHARACTER_DEFAULTS['char_class'])),
+            char.get('level', cast(int, CHARACTER_DEFAULTS['level'])))
 
 
-def _close_conn(conn):
+def _close_conn(conn: Optional[sqlite3.Connection]) -> None:
     if conn is not None:
         try:
             conn.close()
@@ -54,21 +59,21 @@ def _close_conn(conn):
 class SqliteCharacterStore(ICharacterStore):
     """SQLite character store (data/darkblood.db); records are JSON documents per character."""
 
-    def __init__(self, db_path=None, timer_refresher=None):
+    def __init__(self, db_path: Optional[Union[str, Path]] = None, timer_refresher: Optional[TimerRefresher] = None) -> None:
         self.db_path = Path(db_path or DATA / 'darkblood.db')
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
-        self._cache = {}  # (account, char_id) -> dict
-        self._account_cache = {}  # account.lower() -> dict
-        self._guild_cache = {}  # guild uid -> dict
+        self._cache: Dict[Tuple[str, int], StoredCharacter] = {}
+        self._account_cache: Dict[str, Dict[str, Any]] = {}
+        self._guild_cache: Dict[int, Dict[str, Any]] = {}
         self._timer_refresher = timer_refresher
-        self._conn = self._open_connection()
+        self._conn: Optional[sqlite3.Connection] = self._open_connection()
         self._finalizer: Optional[weakref.finalize] = weakref.finalize(self, _close_conn, self._conn)
         self._init_db()
         if self._timer_refresher is not None:
             self.refresh_all_timers()
 
-    def _open_connection(self):
+    def _open_connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute('PRAGMA journal_mode=WAL')
@@ -76,14 +81,14 @@ class SqliteCharacterStore(ICharacterStore):
         conn.execute('PRAGMA busy_timeout=5000')
         return conn
 
-    def _get_connection(self):
+    def _get_connection(self) -> sqlite3.Connection:
         """Return the persistent SQLite connection (must be called under self.lock)."""
         if self._conn is None:
             self._conn = self._open_connection()
             self._finalizer = weakref.finalize(self, _close_conn, self._conn)
         return self._conn
 
-    def close(self):
+    def close(self) -> None:
         """Close the persistent SQLite connection."""
         with self.lock:
             conn = self._conn
@@ -93,14 +98,15 @@ class SqliteCharacterStore(ICharacterStore):
                 self._finalizer = None
             _close_conn(conn)
 
-    def __enter__(self):
+    def __enter__(self) -> 'SqliteCharacterStore':
         return self
 
-    def __exit__(self, exc_type, exc, tb):
+    def __exit__(self, exc_type: Optional[Type[BaseException]],
+                 exc: Optional[BaseException], tb: Optional[TracebackType]) -> Literal[False]:
         self.close()
         return False
 
-    def refresh_all_timers(self, now=None, refresher=None):
+    def refresh_all_timers(self, now: Optional[float] = None, refresher: Optional[TimerRefresher] = None) -> None:
         """Reconcile persisted wall-clock timers across all characters on DB load / startup."""
         fn = refresher or self._timer_refresher
         now = time.time() if now is None else float(now)
@@ -119,7 +125,7 @@ class SqliteCharacterStore(ICharacterStore):
             self.save()
 
     @property
-    def path(self):
+    def path(self) -> Path:
         return self.db_path
 
     @property
@@ -145,7 +151,7 @@ class SqliteCharacterStore(ICharacterStore):
                     result.append((r['account'], char_dict))
             return result
 
-    def _init_db(self):
+    def _init_db(self) -> None:
         with self.lock:
             conn = self._get_connection()
             conn.execute('''
@@ -217,7 +223,7 @@ class SqliteCharacterStore(ICharacterStore):
                 conn.execute('INSERT INTO meta (key, value) VALUES ("next_id", "1")')
             conn.commit()
 
-    def _get_next_id(self, conn) -> int:
+    def _get_next_id(self, conn: sqlite3.Connection) -> int:
         val = int(conn.execute('SELECT value FROM meta WHERE key = "next_id"').fetchone()['value'])
         conn.execute('UPDATE meta SET value = ? WHERE key = "next_id"', (str(val + 1),))
         return val
@@ -251,12 +257,12 @@ class SqliteCharacterStore(ICharacterStore):
             self._account_cache[key] = data
             return data
 
-    def save_account_data(self, account: str):
+    def save_account_data(self, account: str) -> None:
         """Persist the shared per-account data dict."""
         with self.lock, self._get_connection() as conn:
             self._write_account_data(conn, account)
 
-    def _write_account_data(self, conn, account):
+    def _write_account_data(self, conn: sqlite3.Connection, account: str) -> None:
         data = self._account_cache.get((account or '').lower())
         if data is not None:
             conn.execute(
@@ -295,14 +301,14 @@ class SqliteCharacterStore(ICharacterStore):
             return self._get_connection().execute(
                 'SELECT 1 FROM guilds WHERE name = ?', (name,)).fetchone() is not None
 
-    def save_guild(self, guild: dict):
+    def save_guild(self, guild: dict) -> None:
         with self.lock:
             conn = self._get_connection()
             conn.execute('UPDATE guilds SET name = ?, data_json = ? WHERE uid = ?',
                          (guild['name'], json.dumps(guild), guild['uid']))
             conn.commit()
 
-    def delete_guild(self, uid: int):
+    def delete_guild(self, uid: int) -> None:
         with self.lock:
             self._guild_cache.pop(int(uid), None)
             conn = self._get_connection()
@@ -392,15 +398,16 @@ class SqliteCharacterStore(ICharacterStore):
             if conn.execute('SELECT id FROM characters WHERE name = ?', (name,)).fetchone():
                 return None
             char_id = self._get_next_id(conn)
-            char = dict(request, id=char_id, name=name, level=1, tutorial_cleared=False)
-            normalize_character(char)
+            record = dict(request, id=char_id, name=name, level=1, tutorial_cleared=False)
+            normalize_character(record)
+            char = cast(StoredCharacter, record)
             conn.execute(
                 'INSERT INTO characters (id, account, name, char_class, level, data_json) VALUES (?, ?, ?, ?, ?, ?)',
                 (char_id, account, name, char['char_class'], char['level'], json.dumps(char))
             )
             conn.commit()
             self._cache[(account, char_id)] = char
-            return cast(StoredCharacter, char)
+            return char
 
     def delete(self, account: str, char_id: int) -> bool:
         with self.lock:
@@ -410,7 +417,7 @@ class SqliteCharacterStore(ICharacterStore):
             conn.commit()
             return cur.rowcount > 0
 
-    def save_char(self, account: str, char_id: int):
+    def save_char(self, account: str, char_id: int) -> None:
         """Persist a single cached character to SQLite without rewriting unrelated characters."""
         with self.lock:
             char = self._cache.get((account, char_id))
@@ -425,7 +432,7 @@ class SqliteCharacterStore(ICharacterStore):
             )
             conn.commit()
 
-    def rename_character(self, account: str, char: dict, new_name: str) -> bool:
+    def rename_character(self, account: str, char: StoredCharacter, new_name: str) -> bool:
         """Persist a unique name before updating the live character record."""
         with self.lock:
             conn = self._get_connection()
@@ -443,7 +450,7 @@ class SqliteCharacterStore(ICharacterStore):
             char['name'] = new_name
             return True
 
-    def save_chars(self, pairs, *, account_data_for=None):
+    def save_chars(self, pairs: Iterable[Tuple[str, int]], *, account_data_for: Optional[str] = None) -> None:
         """Persist character pairs and optional shared account data in one transaction."""
         with self.lock, self._get_connection() as conn:
             for account, char_id in pairs:
@@ -459,7 +466,7 @@ class SqliteCharacterStore(ICharacterStore):
             if account_data_for is not None:
                 self._write_account_data(conn, account_data_for)
 
-    def save(self):
+    def save(self) -> None:
         """Persist all active cached character changes to SQLite atomically."""
         with self.lock:
             conn = self._get_connection()
@@ -471,7 +478,7 @@ class SqliteCharacterStore(ICharacterStore):
                 )
             conn.commit()
 
-    def update(self, account: str, char: dict):
+    def update(self, account: str, char: StoredCharacter) -> None:
         """Update serialized record of a character."""
         with self.lock:
             char_id = char.get('id')
@@ -544,7 +551,7 @@ class SqliteCharacterStore(ICharacterStore):
             ''', (recipient_char_id, sender_char_id, sender_name, post_type,
                   title, content, gold, extra, has_item, can_return, send_time, items_json))
             conn.commit()
-            return cur.lastrowid
+            return cast(int, cur.lastrowid)  # A successful INSERT sets lastrowid.
 
     def read_mail(self, mail_uid: int) -> bool:
         with self.lock:

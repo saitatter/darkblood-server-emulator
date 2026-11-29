@@ -122,7 +122,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
         if char is not None and info:
             await self._drop_loot(msg.param, info, char)
 
-    async def _update_quest_monsters(self, mon_code, char):
+    async def _update_quest_monsters(self, mon_code, char) -> None:
         """Advance kill counters for active quests targeting mon_code."""
         objectives = quest_monster_objectives().get(mon_code, [])
         if not objectives:

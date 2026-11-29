@@ -14,7 +14,7 @@ class ArenaState:
     live in ArenaHandlers class attributes shared by every server and test.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.rooms: Dict[int, proto.ArenaRoomInfo] = {}
         self.room_members: Dict[int, list] = {}   # room id -> member dicts (server state, not on the wire)
         self.teams: Dict[int, proto.ArenaTeamInfo] = {}

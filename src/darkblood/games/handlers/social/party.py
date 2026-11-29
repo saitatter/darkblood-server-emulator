@@ -54,7 +54,7 @@ class PartyHandlers(SocialServiceBase):
         await self._invite_to_party(correlation, 0, req.name)
 
 
-    async def _invite_to_party(self, correlation, target_id, target_name):
+    async def _invite_to_party(self, correlation, target_id, target_name) -> None:
         """Shared invite path for 5049 and 5092 (target by id or name)."""
         target_id = self.char_id_from_uid(target_id)
         char = self.current_char()
@@ -93,7 +93,7 @@ class PartyHandlers(SocialServiceBase):
             await self._send_party_invite_notice(char_id, char_name, target_id)
 
 
-    async def _send_party_invite_notice(self, char_id, char_name, target_id):
+    async def _send_party_invite_notice(self, char_id, char_name, target_id) -> None:
 
         world = GameWorldManager.get()
         target = world.get_player(target_id)

@@ -1,5 +1,5 @@
 """Item movement: drag, equip, delete, split and stat verification (item use is in consumables.py)."""
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import struct
 
 from darkblood.core.serialization.jser import WireError
@@ -9,6 +9,7 @@ from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDA
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import item_stack_limit
+from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.characters import (
     find_by_uid,
     clear_item_quickslots, fits_equip_slot, free_cells, mark_slot_unlocked, next_item_uid,
@@ -31,7 +32,8 @@ class ItemHandlersMixin(BaseDomainService):
     """Item drag/equip/use/dye/delete/divide/decompose/seal and misc consumables."""
 
     @staticmethod
-    def _locate_dragged_item(char: dict, account_chars: dict, item_uid: int):
+    def _locate_dragged_item(char: StoredCharacter, account_chars: Dict[int, StoredCharacter],
+                             item_uid: int) -> Tuple[StoredCharacter, Optional[Dict[str, Any]]]:
         dragged = find_by_uid(char['items'], item_uid)
         if dragged is not None:
             return char, dragged
@@ -49,7 +51,8 @@ class ItemHandlersMixin(BaseDomainService):
         return char, None
 
     @staticmethod
-    def _resolve_drag_destination(char: dict, account_chars: dict, to_container: int):
+    def _resolve_drag_destination(char: StoredCharacter, account_chars: Dict[int, StoredCharacter],
+                                  to_container: int) -> Tuple[StoredCharacter, int]:
         # JAppPageStorage::OnDragItem (0x00650D00) sends to_container = pjDepot->m_nCharUID
         # (whereas JAppPageInven sends bag_id and equipment uses 2042 EquipItemReq).
         bag_ids = {
@@ -62,14 +65,14 @@ class ItemHandlersMixin(BaseDomainService):
             return account_chars[to_container], DEPOT_CONTAINER
         return char, to_container
 
-    def _save_drag_chars(self, src_char: dict, dest_char: dict):
+    def _save_drag_chars(self, src_char: StoredCharacter, dest_char: StoredCharacter) -> None:
         if dest_char is src_char:
             self.store().save_char(self.account, src_char['id'])
         else:
             self.store().save_chars([(self.account, src_char['id']), (self.account, dest_char['id'])])
 
     @staticmethod
-    def _can_merge_stacks(dragged: dict, target: dict, old_container, dest_container) -> bool:
+    def _can_merge_stacks(dragged: dict, target: dict, old_container: int, dest_container: int) -> bool:
         """Same stackable code (item_overlap.lua Count > 1), outside the equipment, target not full."""
         code = dragged.get('code')
         if not code or target.get('code') != code or EQUIPPED in (old_container, dest_container):
@@ -78,12 +81,12 @@ class ItemHandlersMixin(BaseDomainService):
         return bool(limit and limit > 1 and _amount(target) < limit)
 
     @staticmethod
-    def _wire_owner(container, owner_char: dict) -> int:
+    def _wire_owner(container: int, owner_char: StoredCharacter) -> int:
         """Depot records carry their character's id as owner; everything else updates in place."""
         return int(owner_char['id']) if container == DEPOT_CONTAINER else UPDATE_OWNER
 
     @staticmethod
-    def _drag_refusal(char: dict, dragged: dict, dest_container, to_slot: int) -> Optional[str]:
+    def _drag_refusal(char: StoredCharacter, dragged: dict, dest_container: int, to_slot: int) -> Optional[str]:
         """Why a drag into the equipment cannot happen, or None."""
         if dest_container == EQUIPPED and not fits_equip_slot(dragged.get('code', ''), to_slot):
             return 'item does not fit equip slot %d' % to_slot
@@ -91,8 +94,8 @@ class ItemHandlersMixin(BaseDomainService):
             return 'rune slot %d locked' % to_slot
         return None
 
-    def _merge_dragged_stack(self, dragged: dict, target: dict, src_char: dict, src_items: list,
-                             old_container, old_slot) -> Tuple[Item, int, int]:
+    def _merge_dragged_stack(self, dragged: dict, target: dict, src_char: StoredCharacter, src_items: list,
+                             old_container: int, old_slot: int) -> Tuple[Item, int, int]:
         """Move as much of `dragged` onto `target` as fits: (source cell update, moved, left)."""
         limit = item_stack_limit(dragged['code'])
         moved = min(limit - _amount(target), _amount(dragged))
@@ -104,8 +107,9 @@ class ItemHandlersMixin(BaseDomainService):
         src_items.remove(dragged)
         return vacated_slot(old_container, old_slot, owner=self._wire_owner(old_container, src_char)), moved, left
 
-    def _place_dragged(self, dragged: dict, target: Optional[dict], src_char: dict, dest_char: dict,
-                       old_container, old_slot, dest_container, to_slot: int) -> List[Item]:
+    def _place_dragged(self, dragged: dict, target: Optional[dict], src_char: StoredCharacter,
+                       dest_char: StoredCharacter, old_container: int, old_slot: int,
+                       dest_container: int, to_slot: int) -> List[Item]:
         """Swap with `target` (or move into the empty cell); returns the wire updates."""
         src_items, dest_items = src_char['items'], dest_char['items']
         if src_char is not dest_char:
@@ -149,6 +153,10 @@ class ItemHandlersMixin(BaseDomainService):
                 correlation, note='drag item ack (no move)',
             )
             return
+        if old_container is None or old_slot is None:
+            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
+                             note='drag item fail (source location missing)')
+            return
         if target and self._can_merge_stacks(dragged, target, old_container, dest_container):
             source_wire, moved, left = self._merge_dragged_stack(dragged, target, src_char, src_items,
                                                                  old_container, old_slot)
@@ -168,7 +176,7 @@ class ItemHandlersMixin(BaseDomainService):
             await self.session.quests.check_quest_item_objectives(char)
 
 
-    def _unequip(self, char: dict, item: dict) -> Optional[List[Item]]:
+    def _unequip(self, char: StoredCharacter, item: dict) -> Optional[List[Item]]:
         """Move an equipped item to the first free bag cell; None when the bags are full."""
         free_cell = next(iter(free_cells(char)), None)
         if free_cell is None:
@@ -178,7 +186,7 @@ class ItemHandlersMixin(BaseDomainService):
         return [Item(owner=UPDATE_OWNER, **item), vacated_slot(EQUIPPED, old_slot)]
 
     @staticmethod
-    def _equip_target_slot(char: dict, items: list, code: str, requested: int) -> Optional[int]:
+    def _equip_target_slot(char: StoredCharacter, items: list, code: str, requested: int) -> Optional[int]:
         """The requested slot, else the first free (or first fitting) open slot for `code`."""
         if requested >= 0:
             return requested
@@ -313,11 +321,8 @@ class ItemHandlersMixin(BaseDomainService):
         dest_char.setdefault('items', []).append(part)
         self._save_drag_chars(src_char, dest_char)
 
-        def owner(container, owner_char):
-            return int(owner_char['id']) if container == DEPOT_CONTAINER else UPDATE_OWNER
-
-        items = [Item(owner=owner(source['container'], src_char), **source),
-                 Item(owner=owner(dest_container, dest_char), **part)]
+        items = [Item(owner=self._wire_owner(source['container'], src_char), **source),
+                 Item(owner=self._wire_owner(dest_container, dest_char), **part)]
         await self.reply(proto.DivideItemAck(result=0, items=items), correlation,
                          note=f'divide item ack (uid={req.source_item_uid}: {count} -> uid={part["uid"]} '
                               f'c={dest_container} s={req.dest_slot})')

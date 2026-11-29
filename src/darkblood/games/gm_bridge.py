@@ -384,7 +384,7 @@ async def execute_gm_command(command_line: str, char_id=None) -> dict:
         return {'ok': False, 'message': f'Error: {exc}'}
 
 
-async def _handle_bridge_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
+async def _handle_bridge_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     try:
         line = await asyncio.wait_for(reader.readline(), timeout=5.0)
         if not line:

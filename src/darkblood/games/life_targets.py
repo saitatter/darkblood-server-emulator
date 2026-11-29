@@ -14,23 +14,23 @@ the server-side algorithm of the original service is not known.
 The launcher option gather_respawn_time (options.NUMERIC_OPTIONS) multiplies
 RegenSecond, read live on every check.
 """
-from typing import Any, Dict
 import math
 import random
 import time
+from typing import Dict, List, Optional, Tuple
 
 from darkblood.core import options
 from darkblood.core.hashing import jhash
-from darkblood.games.game_data.life_skills import FISHING, GATHERING, MAKING, town_gtargets
+from darkblood.games.game_data.life_skills import FISHING, GATHERING, MAKING, TargetKind, town_gtargets
 from darkblood.games.network import messages as proto
 
 
-def regen_seconds(kind) -> float:
+def regen_seconds(kind: TargetKind) -> float:
     """RegenSecond of a DictTarget entry scaled by the gather_respawn_time option."""
     return kind['regen_second'] * options.number('gather_respawn_time')
 
 
-def square_of_layer(layer_id: int):
+def square_of_layer(layer_id: int) -> Optional[str]:
     """Town square name of a layer net id (high dword = jhash(SquareID)), or None."""
     high = (int(layer_id) >> 32) & 0xFFFFFFFF
     for square in town_gtargets():
@@ -42,16 +42,16 @@ def square_of_layer(layer_id: int):
 class LifeTargetState:
     """Active flags of every town GTarget, per square, with gathering regeneration."""
 
-    def __init__(self, rng=None):
+    def __init__(self, rng: Optional[random.Random] = None) -> None:
         self.rng = rng or random.Random()
-        self._targets = {}      # square -> {uid: DictTarget entry}
-        self._active = {}       # square -> {uid: bool}
-        self._depleted = {}     # (square, uid) -> time the node was gathered
-        self._last_check = {}   # (square, target id) -> time of the last regeneration check
+        self._targets: Dict[str, Dict[int, TargetKind]] = {}
+        self._active: Dict[str, Dict[int, bool]] = {}
+        self._depleted: Dict[Tuple[str, int], float] = {}    # time the node was gathered
+        self._last_check: Dict[Tuple[str, str], float] = {}  # last regeneration check by target kind
 
-    def _square(self, square, now):
+    def _square(self, square: str, now: float) -> Dict[int, bool]:
         if square not in self._active:
-            targets = dict(town_gtargets().get(square, ()))
+            targets = dict(town_gtargets().get(square, []))
             self._targets[square] = targets
             active = {uid: kind['kind'] in (FISHING, MAKING) for uid, kind in targets.items()}
             for target_id, uids in self._groups(targets).items():
@@ -63,31 +63,31 @@ class LifeTargetState:
         return self._active[square]
 
     @staticmethod
-    def _groups(targets):
-        groups: Dict[Any, Any] = {}
+    def _groups(targets: Dict[int, TargetKind]) -> Dict[str, List[int]]:
+        groups: Dict[str, List[int]] = {}
         for uid, kind in sorted(targets.items()):
             if kind['kind'] == GATHERING:
                 groups.setdefault(kind['id'], []).append(uid)
         return groups
 
     @staticmethod
-    def _quota(rate, count):
+    def _quota(rate: float, count: int) -> int:
         return min(count, max(1, math.ceil(rate * count))) if count else 0
 
-    def states(self, square, now=None):
+    def states(self, square: str, now: Optional[float] = None) -> List[proto.TargetState]:
         """TargetState list for 5125: every target of the square with its active flag."""
         active = self._square(square, time.time() if now is None else now)
         return [proto.TargetState(target_uid=uid, is_active=flag, is_jackpot=False) for uid, flag in active.items()]
 
-    def target(self, square, uid):
+    def target(self, square: str, uid: int) -> Optional[TargetKind]:
         """DictTarget entry of a map object, or None."""
         self._square(square, time.time())
         return self._targets.get(square, {}).get(int(uid))
 
-    def is_active(self, square, uid):
+    def is_active(self, square: str, uid: int) -> bool:
         return bool(self._square(square, time.time()).get(int(uid)))
 
-    def deplete(self, square, uid, now=None):
+    def deplete(self, square: str, uid: int, now: Optional[float] = None) -> Optional[proto.TargetState]:
         """Mark a gathered node inactive; returns its TargetState, or None if it was not active."""
         now = time.time() if now is None else now
         active = self._square(square, now)
@@ -98,10 +98,10 @@ class LifeTargetState:
         self._depleted[(square, uid)] = now
         return proto.TargetState(target_uid=uid, is_active=False, is_jackpot=False)
 
-    def regenerate(self, now=None):
+    def regenerate(self, now: Optional[float] = None) -> Dict[str, List[proto.TargetState]]:
         """Return depleted/inactive nodes whose check is due: {square: [TargetState]} of the changes."""
         now = time.time() if now is None else now
-        changes: Dict[Any, Any] = {}
+        changes: Dict[str, List[proto.TargetState]] = {}
         for square, active in self._active.items():
             targets = self._targets[square]
             for target_id, uids in self._groups(targets).items():

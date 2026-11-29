@@ -11,7 +11,7 @@ from darkblood.games.world import GameWorldManager
 
 
 class StallHandlers(CommerceServiceBase):
-    async def _broadcast_square(self, evt_data: bytes):
+    async def _broadcast_square(self, evt_data: bytes) -> None:
         """Broadcast an event to the other players on the seller's square layer."""
         world = GameWorldManager.get()
         player = world.players.get(self.char_id)

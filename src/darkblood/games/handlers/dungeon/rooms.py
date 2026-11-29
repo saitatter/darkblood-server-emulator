@@ -68,7 +68,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         room = self.transport.server.dungeon_rooms.get(room_uid)
         result = results.OK if room is not None and room.members else results.ROOM_NOT_EXISTS
         members = []
-        if result == results.OK:
+        if room is not None:
             for member, record in room.members.items():
                 members.append(self._member_info(member, record))
         ack = proto.RoomMemInfoAck(result=result, room_uid=room_uid, members=members)
@@ -183,7 +183,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         await self.join_room(room, correlation)
 
 
-    async def join_room(self, room, correlation=0):
+    async def join_room(self, room, correlation=0) -> None:
         """Join `room` and answer with 5004 (shared by 5003 and the 5054 invite accept)."""
         char = self.current_char()
         result = results.OK
@@ -216,19 +216,19 @@ class DungeonRoomHandlers(DungeonServiceBase):
             await self._notify_room(room, peers, event(5035, joined.encode()), 'room member joined')
 
 
-    async def _reply_and_sync(self, message, correlation, note, sync_note, sync=True):
+    async def _reply_and_sync(self, message, correlation, note, sync_note, sync=True) -> None:
         """Answer the requester, then send the same message to the other members of its room."""
         await self.reply(message, correlation, note=note)
         room = self.room
         if sync and room is not None:
             await self._notify_room(room, [m for m in room.members if m is not self.session], message, sync_note)
 
-    async def _notify_room(self, room, peers, packet, note):
+    async def _notify_room(self, room, peers, packet, note) -> None:
         """Send to the peers that are still in `room`."""
         await self.send_to([peer for peer in peers if peer.dungeon.room is room], packet, note)
 
 
-    async def leave_room(self):
+    async def leave_room(self) -> None:
         room = self.room
         if room is None:
             return

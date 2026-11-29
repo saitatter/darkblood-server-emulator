@@ -85,7 +85,7 @@ class QuestPromotionHandlers(QuestServiceBase):
         char.pop('temp_skills', None)
         return info, cleared
 
-    async def _promote_after_quest(self, char, quest_id):
+    async def _promote_after_quest(self, char, quest_id) -> None:
         """Final class-promotion quests switch the class, reset combat skills and refund AP (2283).
 
         Life skills (professions) are kept and sent back in the learned-skill map.
@@ -108,7 +108,7 @@ class QuestPromotionHandlers(QuestServiceBase):
                             note=f'promotion not (class {cur_class:#x} -> {promo_class:#x}, sp={new_sp})')
         await self._send_cleared_skill_quickslots(cleared)
 
-    async def _send_cleared_skill_quickslots(self, cleared):
+    async def _send_cleared_skill_quickslots(self, cleared) -> None:
         for slot_type, slot_num in cleared:
             await self.send_msg(
                 proto.AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),

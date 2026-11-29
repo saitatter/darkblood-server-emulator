@@ -35,13 +35,13 @@ class GuildHandlers(SocialServiceBase):
             entries.append(guilds.roster_entry(char, record, player.square_id if player else None))
         return entries
 
-    async def _send_to_members(self, guild, message, note, exclude=None):
+    async def _send_to_members(self, guild, message, note, exclude=None) -> None:
         world = GameWorldManager.get()
         sessions = [p.session for p in (world.get_player(cid) for cid in guilds.member_ids(guild))
                     if p is not None and p.char_id != exclude]
         await self.send_to(sessions, message, note=note)
 
-    async def _refresh_peer_view(self, player):
+    async def _refresh_peer_view(self, player) -> None:
         """5096 to the member's town so peers show the new guild name above it."""
         if player is None or player.loading:
             return
@@ -51,7 +51,7 @@ class GuildHandlers(SocialServiceBase):
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
             note=f'update char info 5096 (guild) {char.name}')
 
-    async def send_guild_state(self):
+    async def send_guild_state(self) -> None:
         """2157 + 2158 for the active character (after a town load), and its online
         entry to the other members."""
         char = self.current_char()

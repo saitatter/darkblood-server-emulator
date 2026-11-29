@@ -15,9 +15,9 @@ Sources (client dict files):
 The town map objects themselves come from assets/gtargets.tsv
 (tools/client_data/extract_gtargets.py).
 """
-from typing import Any, Dict
 import json
 from functools import lru_cache
+from typing import Dict, List, Tuple, TypedDict, cast
 
 from darkblood.games.game_data.loader import (
     _env_override,
@@ -33,6 +33,22 @@ MAKING = 'making'
 BAIT_ITEM_TYPE = 45
 PROFICIENCY_ITEM_TYPE = 46
 FISHING_PROFICIENCY = 9    # ProficiencyType of DictKairo:LoadFishing and the 9009 Fishing skill
+
+
+class TargetKind(TypedDict):
+    kind: str
+    id: str
+    resource_num: int
+    resource_idx: int
+    always_show: bool
+    demand_lv: int
+    req_skill: int
+    req_skill_lv: int
+    req_proficiency: float
+    req_item: str
+    enable_rate: float
+    regen_second: int
+    regen_prob: float
 
 
 def _read(name):
@@ -112,9 +128,10 @@ def life_data() -> dict:
 
 
 @lru_cache(maxsize=None)
-def target_kinds() -> dict:
+def target_kinds() -> Dict[Tuple[int, int], TargetKind]:
     """(ResourceNum, ResourceIdx) -> DictTarget entry."""
-    return {(t['resource_num'], t['resource_idx']): t for t in life_data()['targets']}
+    targets = cast(List[TargetKind], life_data()['targets'])
+    return {(t['resource_num'], t['resource_idx']): t for t in targets}
 
 
 @lru_cache(maxsize=None)
@@ -178,10 +195,10 @@ def max_proficiency(skill_index, skill_level) -> float:
 
 
 @lru_cache(maxsize=None)
-def town_gtargets() -> dict:
+def town_gtargets() -> Dict[str, List[Tuple[int, TargetKind]]]:
     """Square name -> [(uid, DictTarget entry)] for the map objects that are life-skill targets."""
     path = bundled_asset('gtargets.tsv')
-    out: Dict[Any, Any] = {}
+    out: Dict[str, List[Tuple[int, TargetKind]]] = {}
     if path is None:
         return out
     kinds = target_kinds()

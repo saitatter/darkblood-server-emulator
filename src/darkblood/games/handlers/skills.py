@@ -6,6 +6,7 @@ from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.player_management.characters import gold_of, find_by_uid
+from darkblood.player_management.character_record import StoredCharacter
 from darkblood.games.game_data.client_dict import skill_learn_cost
 from darkblood.games.game_data.life_skills import life_skill_levels, recipe_skills, skill_level_by_id
 from darkblood.core.hashing import jhash
@@ -33,7 +34,7 @@ BASE_SUPPLY_LIFE_SKILLS = (9005, 9006, 9009)
 MAX_CHOSEN_PROFICIENCIES = 2
 
 
-def ensure_base_life_skills(char: dict) -> bool:
+def ensure_base_life_skills(char: StoredCharacter) -> bool:
     """Ensure BaseSupply=1 life skills (9005, 9006, 9009) are present at level >= 1."""
     if not isinstance(char, dict):
         return False

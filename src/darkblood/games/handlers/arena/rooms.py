@@ -117,7 +117,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
         ack = proto.ArenaLeaveRoomAck(result=0)
         await self.reply(ack, correlation, note='arena leave room ack')
 
-    def leave_room(self):
+    def leave_room(self) -> None:
         """Release this session's membership and hand over the room if it remains open."""
         room_id, self._current_arena_room_id = self._current_arena_room_id, None
         if room_id is None:

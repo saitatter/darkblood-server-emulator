@@ -4,6 +4,7 @@ import os
 import struct
 from dataclasses import dataclass, field
 from itertools import count
+from typing import Callable, Dict, Optional, Sequence, Tuple, TYPE_CHECKING
 
 from darkblood.core.network.proudnet import (
     FAST_KEY_BITS,
@@ -15,6 +16,11 @@ from darkblood.core.network.proudnet import (
     blob,
 )
 from darkblood.core.serialization.jser import varuint
+
+if TYPE_CHECKING:
+    from darkblood.frontend.server import Session
+
+GroupKey = Tuple[int, int, int]
 
 
 # Maximum queued write bytes on a target peer before dropping unreliable
@@ -37,7 +43,7 @@ RELAY_RMI = {1001: 'JoinGroup', 1002: 'LeaveGroup'}
 RELAY_GROUP_HOST_ID = 0x10000  # local choice; any HostID distinct from peers
 
 
-def join_group_ack(group_host_id, members):
+def join_group_ack(group_host_id: int, members: Sequence[Tuple[int, int]]) -> bytes:
     """RMI 3001 JoinGroupACK: i32 group HostID + ByteArray roster.
 
     The roster is read by 0x00963CE0 -> 0x0090DD90: tag 0x10, varuint count,
@@ -66,7 +72,7 @@ P2P_GROUP_MEMBER_JOIN = 0xF619
 P2P_GROUP_MEMBER_LEAVE = 0xF61E
 
 
-def p2p_member_join(group_host_id, member_host_id, aes_key, fast_key, event_id=0):
+def p2p_member_join(group_host_id: int, member_host_id: int, aes_key: bytes, fast_key: bytes, event_id: int = 0) -> bytes:
     return (b'\x01' + struct.pack('<Hii', P2P_GROUP_MEMBER_JOIN, group_host_id, member_host_id)
             + blob(b'') + struct.pack('<I', event_id) + blob(aes_key) + blob(fast_key)
             + struct.pack('<I', 0) + b'\x00' * 16 + struct.pack('<?I', False, 0))
@@ -90,20 +96,20 @@ UNRELIABLE_RELAY1, UNRELIABLE_RELAY2 = 0x16, 0x1A
 @dataclass
 class RelayGroup:
     host_id: int
-    members: dict = field(default_factory=dict)
+    members: Dict[int, 'Session'] = field(default_factory=dict)
 
 
 class RelayGroups:
     """Group membership and reliable forwarding for one relay listener."""
 
-    def __init__(self, square_resolver=None):
-        self.groups = {}
-        self.memberships = {}
+    def __init__(self, square_resolver: Optional[Callable[[int], int]] = None) -> None:
+        self.groups: Dict[GroupKey, RelayGroup] = {}
+        self.memberships: Dict['Session', GroupKey] = {}
         self.host_ids = count(RELAY_GROUP_HOST_ID)
         self.lock = asyncio.Lock()
         self._square_resolver = square_resolver
 
-    def group_key(self, kind, scope_uid, layer_uid, char_id):
+    def group_key(self, kind: int, scope_uid: int, layer_uid: int, char_id: int) -> GroupKey:
         if kind == 0 and scope_uid == -1:
             # The first town JoinGroup can precede the client learning the
             # square UID. Use the injected world resolver when available.
@@ -117,14 +123,14 @@ class RelayGroups:
         return kind, scope_uid, layer_uid
 
     @staticmethod
-    async def send(member, payload, note):
+    async def send(member: 'Session', payload: bytes, note: str) -> None:
         if not member.writer.is_closing():
             try:
                 await member.send_payload(payload, note=note)
             except (ConnectionError, OSError):
                 pass
 
-    async def handle_rmi(self, transport, rmi_id, args):
+    async def handle_rmi(self, transport: 'Session', rmi_id: int, args: bytes) -> None:
         transport.record('relay-rmi', args, rmi=RELAY_RMI[rmi_id])
         if len(args) != struct.calcsize('<Iqqq'):
             raise ProtocolError('Invalid relay group arguments')
@@ -142,7 +148,7 @@ class RelayGroups:
                   and self.memberships.get(transport) == key):
                 await self.remove(transport, notify_departing=True)
 
-    async def join(self, transport, key):
+    async def join(self, transport: 'Session', key: GroupKey) -> None:
         newcomer = self.memberships.get(transport) != key
         if newcomer:
             await self.remove(transport, notify_departing=True)
@@ -165,7 +171,7 @@ class RelayGroups:
             if member is transport or newcomer:
                 await self.send(member, ack, note)
 
-    async def remove(self, transport, notify_departing=False):
+    async def remove(self, transport: 'Session', notify_departing: bool = False) -> None:
         key = self.memberships.pop(transport, None)
         if key is None:
             return
@@ -174,7 +180,7 @@ class RelayGroups:
         if not group.members:
             del self.groups[key]
         # ProudS2C 0xF61E reads member HostID then group HostID.
-        def leave(member_host_id):
+        def leave(member_host_id: int) -> bytes:
             return b'\x01' + struct.pack('<HII', P2P_GROUP_MEMBER_LEAVE, member_host_id, group.host_id)
         payload = leave(transport.host_id)
         for other in group.members.values():
@@ -188,11 +194,11 @@ class RelayGroups:
                 await self.send(transport, leave(other.host_id), 'relay peer left (to departing)')
             await self.send(transport, payload, 'relay group left')
 
-    async def disconnect(self, transport):
+    async def disconnect(self, transport: 'Session') -> None:
         async with self.lock:
             await self.remove(transport)
 
-    async def forward(self, transport, payload):
+    async def forward(self, transport: 'Session', payload: bytes) -> None:
         reliable = payload[0] == RELIABLE_RELAY1
         count_offset = 1
         if not reliable:
@@ -217,9 +223,10 @@ class RelayGroups:
             raise ProtocolError('Invalid relay payload length')
 
         async with self.lock:
-            group = self.groups.get(self.memberships.get(transport))
-            if group is None:
+            key = self.memberships.get(transport)
+            if key is None:
                 return
+            group = self.groups[key]
             sender = struct.pack('<i', transport.host_id)
             body = scalar(length) + payload[start:]
             for destination in struct.iter_unpack(destination_format, payload[offset:end]):

@@ -16,13 +16,17 @@ import time
 import uuid
 from itertools import count
 from pathlib import Path
+from typing import Dict, Optional, TextIO, Tuple, Union
+
 from darkblood import REPO_ROOT
 from darkblood.core.network.crypto import AES, CryptoError, RSAKey, envelope_decrypt
 from darkblood.core.network.proudnet import (
     FAST_KEY_BITS, ProtocolError, connection_success, frame, pop_frame, read_scalar, scalar,
 )
+from darkblood.core.serialization.wire import WireMessage
 from darkblood.frontend.relay import RELAY_RMI, RELIABLE_RELAY1, UNRELIABLE_RELAY1, RelayGroups
 from darkblood.games.handlers.arena import ArenaState
+from darkblood.games.handlers.dungeon.rooms import DungeonRoom
 from darkblood.games.life_targets import LifeTargetState
 from darkblood.games.services import GameServices, current as current_services, install as install_services
 from darkblood.games.session import GameSession
@@ -36,7 +40,7 @@ logger = logging.getLogger('ProudNet')
 AES_KEY_BITS = 128
 
 
-def server_settings():
+def server_settings() -> bytes:
     # Reader 0xB70DE0 (fixed-width little-endian fields); defaults 0xB82850.
     return (struct.pack('<B', 0)                     # +00 fallback method
             + struct.pack('<iii', 0x10000, 0x10000, 60000)  # +04 +08 +0C
@@ -49,7 +53,7 @@ def server_settings():
             + struct.pack('<i', 0))                  # +28
 
 
-def read_blob(data, offset):
+def read_blob(data: bytes, offset: int) -> Tuple[bytes, int]:
     result = read_scalar(data, offset)
     if result is None:
         raise ProtocolError('Truncated blob length')
@@ -60,22 +64,25 @@ def read_blob(data, offset):
 
 
 class Session:
-    def __init__(self, server, reader, writer, host_id):
+    char_id: int  # Set by the relay before the session enters a group.
+
+    def __init__(self, server: 'BootstrapServer', reader: asyncio.StreamReader,
+                 writer: asyncio.StreamWriter, host_id: int) -> None:
         self.server, self.reader, self.writer = server, reader, writer
         self.peer = writer.get_extra_info('peername')
         self.host_id = host_id
         self.state = 'new'
-        self.aes = None
-        self.fast_key = None
+        self.aes: Optional[AES] = None
+        self.fast_key: Optional[bytes] = None
         self.app = GameSession(self) if server.role == 'game' else None
 
-    def record(self, event, data=b'', **extra):
+    def record(self, event: str, data: Union[bytes, bytearray, WireMessage] = b'', **extra: object) -> None:
         """Log an event; `data` is bytes or a decoded WireMessage (logged re-encoded)."""
-        if hasattr(data, 'encode') and not isinstance(data, (bytes, bytearray, str)):
+        if isinstance(data, WireMessage):
             data = data.encode()
         self.server.record(self.peer, event, data, **extra)
 
-    async def send_payload(self, payload, note=None):
+    async def send_payload(self, payload: bytes, note: Optional[str] = None) -> None:
         if self.writer.is_closing():
             raise ConnectionError('Cannot send to a closing connection')
         wire = frame(payload)
@@ -83,10 +90,10 @@ class Session:
         self.writer.write(wire)
         await self.writer.drain()
 
-    async def send_event(self, event_bytes, note=None):
+    async def send_event(self, event_bytes: bytes, note: Optional[str] = None) -> None:
         await self.send_payload(b'\x02' + event_bytes, note=note)
 
-    async def run(self):
+    async def run(self) -> None:
         buffer = bytearray()
         self.record('connect')
         try:
@@ -105,7 +112,7 @@ class Session:
             logger.info('%s closed: %r', self.peer, exc)
         finally:
             self.record('disconnect')
-            if self.server.role == 'relay':
+            if self.server.relay_groups is not None:
                 await self.server.relay_groups.disconnect(self)
             elif self.app is not None:
                 try:
@@ -119,7 +126,7 @@ class Session:
             except (ConnectionError, OSError):
                 pass
 
-    async def handle(self, payload):
+    async def handle(self, payload: bytes) -> None:
         kind = payload[0]
         if kind not in (RELIABLE_RELAY1, UNRELIABLE_RELAY1):
             self.record('message', payload)
@@ -156,7 +163,7 @@ class Session:
             await self.send_payload(b'\x1f')
         elif kind in (0x26, 0x27):
             await self.handle_encrypted(payload)
-        elif kind in (RELIABLE_RELAY1, UNRELIABLE_RELAY1) and self.server.role == 'relay':
+        elif kind in (RELIABLE_RELAY1, UNRELIABLE_RELAY1) and self.server.relay_groups is not None:
             await self.server.relay_groups.forward(self, payload)
         elif kind in (0x02, 0x03):
             if self.app is not None:
@@ -168,7 +175,7 @@ class Session:
         else:
             self.record('unhandled', payload)
 
-    async def handle_rmi(self, payload):
+    async def handle_rmi(self, payload: bytes) -> None:
         if len(payload) >= 3:
             rmi_id = struct.unpack_from('<H', payload, 1)[0]
             if rmi_id == 0xfa01:
@@ -183,18 +190,20 @@ class Session:
             elif rmi_id == 0xfa13:
                 self.record('rmi-fa13', payload)
                 return
-            elif self.server.role == 'relay' and rmi_id in RELAY_RMI:
+            elif self.server.relay_groups is not None and rmi_id in RELAY_RMI:
                 await self.server.relay_groups.handle_rmi(self, rmi_id, payload[3:])
                 return
         self.record('unhandled-rmi', payload)
 
-    async def handle_encrypted(self, payload):
+    async def handle_encrypted(self, payload: bytes) -> None:
         # Writer 0xB762C0: type, encryption mode (u8), scalar length, ciphertext.
         if payload[0] != 0x26:
             self.record('unhandled-fast', payload)
             return
         mode = payload[1]
         cipher, offset = read_blob(payload, 2)
+        if self.aes is None:
+            raise ProtocolError('Received encrypted message before key exchange')
         plain = envelope_decrypt(self.aes, cipher)
         # Reliable sends prefix a u16 encryption counter (writer 0x955E30).
         counter = struct.unpack_from('<H', plain)[0]
@@ -203,8 +212,8 @@ class Session:
 
 
 class BootstrapServer:
-    def __init__(self, host='127.0.0.1', port=9400, log_path=None,
-                 key_path=None, role='game'):
+    def __init__(self, host: str = '127.0.0.1', port: int = 9400, log_path: Optional[Union[str, Path]] = None,
+                 key_path: Optional[Union[str, Path]] = None, role: str = 'game') -> None:
         if host != '127.0.0.1':
             raise ValueError('The research server must bind to IPv4 loopback')
         self.host, self.port = host, port
@@ -219,19 +228,19 @@ class BootstrapServer:
         # A game server owns the world, parties, shops and broker (the relay of the
         # same process reads the game server's world).
         self.services = install_services(GameServices()) if role == 'game' else current_services()
-        self.dungeon_rooms = {}
+        self.dungeon_rooms: Dict[int, DungeonRoom] = {}
         self.room_ids = count(1)
         self.arena = ArenaState()
         self.life_targets = LifeTargetState()
         self.log_path = Path(log_path) if log_path else ROOT / 'logs' / 'wire.jsonl'
-        self._log_stream = None
-        self._log_queue = None
-        self._log_thread = None
+        self._log_stream: Optional[TextIO] = None
+        self._log_queue: Optional['queue.Queue[Optional[Dict[str, object]]]'] = None
+        self._log_thread: Optional[threading.Thread] = None
         self.record_drops = 0
         self.guid = uuid.UUID('a1d7e8c2-5a20-44af-94e1-52424c4f4f44').bytes_le
         key_file = str(key_path) if key_path else str(ROOT / 'logs' / 'server_rsa.key')
         self.rsa = RSAKey.load_or_create(key_file)
-        self.server = None
+        self.server: Optional[asyncio.AbstractServer] = None
         self.next_host_id = 2
 
     @staticmethod
@@ -239,7 +248,7 @@ class BootstrapServer:
         player = GameWorldManager.get().get_player(char_id)
         return player.square_id if player else 1
 
-    def _log_worker(self, log_queue, stream):
+    def _log_worker(self, log_queue: 'queue.Queue[Optional[Dict[str, object]]]', stream: TextIO) -> None:
         try:
             while True:
                 item = log_queue.get()
@@ -256,7 +265,7 @@ class BootstrapServer:
             except OSError:
                 pass
 
-    async def start(self):
+    async def start(self) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log_stream = self.log_path.open('a', encoding='utf-8', buffering=1)
         self._log_queue = queue.Queue(maxsize=4096)
@@ -270,7 +279,7 @@ class BootstrapServer:
         self.server = await asyncio.start_server(self.handle_client, self.host, self.port)
         logger.info('Listening on %s:%s (%s)', self.host, self.port, self.role)
 
-    def close_log(self):
+    def close_log(self) -> None:
         if self._log_queue is not None:
             try:
                 self._log_queue.put(None, timeout=1.0)
@@ -288,8 +297,8 @@ class BootstrapServer:
                 pass
             self._log_stream = None
 
-    def record(self, peer, event, data=b'', **extra):
-        entry = dict(time=time.time(), peer=peer, event=event, hex=data.hex())
+    def record(self, peer: object, event: str, data: Union[bytes, bytearray] = b'', **extra: object) -> None:
+        entry: Dict[str, object] = dict(time=time.time(), peer=peer, event=event, hex=data.hex())
         if self.role != 'game':
             entry['role'] = self.role
         for k, v in extra.items():
@@ -309,7 +318,7 @@ class BootstrapServer:
             logger.info('%s %s %s %s', peer, event, data.hex(' ')[:600],
                         ' '.join('%s=%s' % kv for kv in extra.items() if kv[1] is not None))
 
-    async def handle_client(self, reader, writer):
+    async def handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         host_id = self.next_host_id
         self.next_host_id += 1
         await Session(self, reader, writer, host_id).run()

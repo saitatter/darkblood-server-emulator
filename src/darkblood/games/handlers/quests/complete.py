@@ -1,4 +1,6 @@
 """Quest completion (2076): rewards, EXP and level-ups, roulette points and the class promotion."""
+from typing import Any, Dict, Optional
+
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.character import mark_base_count
@@ -14,7 +16,7 @@ from darkblood.player_management.characters import add_reward_items, free_cells,
 
 
 class QuestCompleteHandlers(QuestServiceBase):
-    async def grant_exp(self, char, exp):
+    async def grant_exp(self, char, exp) -> None:
         """Add EXP, carry excess across levels, and publish the updated progress.
 
         Shared by quest completion (2076) and monster kills (5063). Level
@@ -64,7 +66,7 @@ class QuestCompleteHandlers(QuestServiceBase):
         already = quest_id in char.get('quests_done', [])  # char may be {} (no character)
         if already:
             exp = gold = gp = 0
-        inventory = None
+        inventory: Optional[Dict[str, Any]] = None
         if char and not already:
             inventory = dict(char, items=[dict(item) for item in char['items']])
             take_quest_items(inventory, quest_id)
@@ -97,7 +99,7 @@ class QuestCompleteHandlers(QuestServiceBase):
             await self._quest_roulette_points(char, gold)
             await self._promote_after_quest(char, quest_id)
 
-    async def _quest_roulette_points(self, char, gold):
+    async def _quest_roulette_points(self, char, gold) -> None:
         """A first completion adds 2 roulette points and feeds the quest gold to the jackpot."""
         new_pts = add_roulette_points(char, 2)
         if gold > 0:

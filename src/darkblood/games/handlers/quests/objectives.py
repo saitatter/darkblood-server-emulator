@@ -12,7 +12,7 @@ from darkblood.games.handlers.quests.wire import parse_mission_id
 from darkblood.games.network import messages as proto
 
 
-def take_quest_items(char, quest_id):
+def take_quest_items(char, quest_id) -> None:
     """Remove the items a collection quest asked for (MissionType 1 targets) from the bags."""
     for item_code, q_list in quest_item_objectives().items():
         for target_qid, _, target_val in q_list:
@@ -33,7 +33,7 @@ def take_quest_items(char, quest_id):
 
 
 class QuestObjectiveHandlers(QuestServiceBase):
-    async def check_quest_item_objectives(self, char=None):
+    async def check_quest_item_objectives(self, char=None) -> None:
         """Check active quests for item collection objectives (MissionType 1).
 
         Compares inventory quantities against quest targets, updates active quest

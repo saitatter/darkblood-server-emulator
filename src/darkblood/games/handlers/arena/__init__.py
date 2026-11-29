@@ -31,7 +31,7 @@ class ArenaHandlers(
 ):
     """Arena matches, teams, ladder rankings, and 1v1 town duels handlers."""
 
-    def __init__(self, session):
+    def __init__(self, session) -> None:
         super().__init__(session)
         self._current_arena_room_id = None   # arena room this session joined (5145/5147)
         self._current_arena_team_id = None   # arena team this session created or joined

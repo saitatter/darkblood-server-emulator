@@ -3,6 +3,7 @@ import asyncio
 from typing import Optional
 
 from darkblood.core.serialization.jser import WireError, event, parse_event
+from darkblood.games.delivery import GameTransport
 from darkblood.games.dispatcher import PacketDispatcher, packet_handler
 from darkblood.games.handlers.arena import ArenaHandlers
 from darkblood.games.handlers.commerce import CommerceHandlers
@@ -68,19 +69,19 @@ class GameSession:
     pets: PetHandlers
     gm: GmHandlers
 
-    def __init__(self, transport):
+    def __init__(self, transport: GameTransport) -> None:
         self.transport = transport
         self.account: str = DEFAULT_ACCOUNT
         self.authenticated = False
         self.active_char_id: Optional[int] = None
         self.square_id = 1
         self.gm_all_drop = False  # GM alldrop (5115): every drop group drops in this session's runs
-        self._timer_task: Optional[asyncio.Task] = None
+        self._timer_task: Optional[asyncio.Task[None]] = None
 
         for name, controller_type in CONTROLLERS:
             setattr(self, name, controller_type(self))
 
-    def start_timer_loop(self, interval: float = 5.0):
+    def start_timer_loop(self, interval: float = 5.0) -> None:
         """Start (or restart) the per-session periodic cooldown/stress/penalty ticker."""
         self.stop_timer_loop()
         try:
@@ -89,13 +90,13 @@ class GameSession:
             return
         self._timer_task = loop.create_task(self._run_timer_loop(interval))
 
-    def stop_timer_loop(self):
+    def stop_timer_loop(self) -> None:
         task = getattr(self, '_timer_task', None)
         if task is not None and not task.done():
             task.cancel()
         self._timer_task = None
 
-    async def tick_timers(self, now=None):
+    async def tick_timers(self, now: Optional[float] = None) -> None:
         """Run one timer tick: live town stress recovery (2023) and penalty step/expiry (2085)."""
         char = self.current_char()
         if char is None:
@@ -130,7 +131,7 @@ class GameSession:
         # Server-wide gathering node regeneration (5126); any ticking session advances it.
         await self.life.tick_regeneration(now)
 
-    async def _run_timer_loop(self, interval: float):
+    async def _run_timer_loop(self, interval: float) -> None:
         try:
             while True:
                 await asyncio.sleep(interval)
@@ -139,7 +140,7 @@ class GameSession:
             return
 
     @property
-    def char_id(self):
+    def char_id(self) -> int:
         return self.active_char_id or 0
 
     def current_char(self) -> Optional[StoredCharacter]:
@@ -147,7 +148,7 @@ class GameSession:
             return None
         return self.store().get(self.account, self.active_char_id)
 
-    async def on_connected(self):
+    async def on_connected(self) -> None:
         await self.transport.send_event(event(2), note='accept not (login)')
 
     @packet_handler(5386)
@@ -166,7 +167,7 @@ class GameSession:
             welcome(account, self.store().account_uid(account)), note=f'welcome 5020 ({account})'
         )
 
-    async def on_disconnect(self):
+    async def on_disconnect(self) -> None:
         self.stop_timer_loop()
         self.life.stop_fishing()
         self.arena.leave_room()
@@ -174,7 +175,7 @@ class GameSession:
         if self.active_char_id:
             await GameWorldManager.get().remove_session_player(self)
 
-    async def on_user_message(self, data):
+    async def on_user_message(self, data: bytes) -> None:
         try:
             opcode, correlation, compressed, body = parse_event(data)
         except WireError as exc:

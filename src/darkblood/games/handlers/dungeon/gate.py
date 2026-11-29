@@ -63,7 +63,7 @@ class DungeonGateHandlers(DungeonServiceBase):
                                 dun_history=self._dungeon_history(char, set(gate_dungeons().get(gate, []))),
                                 quest_ids=self._active_quest_ids(char))
 
-    def _record_dungeon_clear(self, char, map_code):
+    def _record_dungeon_clear(self, char, map_code) -> None:
         """Remember the highest cleared difficulty per dungeon (5044 history).
 
         34 quest maps (QuestLink) are copies of their dungeon's regular map at that

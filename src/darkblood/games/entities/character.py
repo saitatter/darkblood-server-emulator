@@ -65,7 +65,7 @@ class CharacterClass(IntEnum):
 
 
 
-def delete_seconds_left(delete_time: int) -> int:
+def delete_seconds_left(delete_time: float) -> int:
     """Seconds until a pending deletion completes (never negative)."""
     return max(0, int(delete_time) - int(time.time()))
 

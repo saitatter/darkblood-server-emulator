@@ -134,7 +134,7 @@ class FrontendHandlers(BaseDomainService):
                 self.store().delete(self.account, char['id'])
         await self._send_character_list(correlation)
 
-    async def _send_character_list(self, correlation: int):
+    async def _send_character_list(self, correlation: int) -> None:
         chars = self.store().characters(self.account)
         # Second vector: Item records (0x004B94C0) copied by 0x00538DF0 into
         # the character-select item list. Sent empty, every model showed the

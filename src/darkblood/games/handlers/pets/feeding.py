@@ -20,7 +20,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
             return summoned
         return next((p for p in pets if p.get('slot', -1) == -1), None)
 
-    async def _feed_pet(self, correlation, item_uid, special, ack_cls):
+    async def _feed_pet(self, correlation, item_uid, special, ack_cls) -> None:
         """Eat one pet feed: add its AdjValue energy up to Max and consume the item.
 
         Normal feed (Type 41, 2480) clears bCashFood and special feed (Type 42,
@@ -90,7 +90,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
             if await auto_feed_pet(self.session, char, pet):
                 self.save_char()
 
-    async def restore_cash_food(self):
+    async def restore_cash_food(self) -> None:
         """Re-send the auto-feed selection after a town load (5124).
 
         The client clears player +0x31D on login and no login packet carries it;
@@ -112,7 +112,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
             self.save_char()
         await self.reply(proto.PetCashFoodUnequipAck(result=0), correlation, note='pet cash food unequip ack')
 
-    async def apply_pet_or_mount_item(self, char, code):
+    async def apply_pet_or_mount_item(self, char, code) -> None:
         """When an inventory item for a pet or mount (Type=38 / ridecall*) is consumed."""
         if not char or not code:
             return

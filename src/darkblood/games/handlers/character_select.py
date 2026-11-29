@@ -1,5 +1,7 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
 from typing import Any, Dict, List, Mapping
+
+from darkblood.player_management.character_record import StoredCharacter
 import time
 
 from darkblood.games.entities.character import Character
@@ -160,7 +162,7 @@ def nurture_pet_uid(char: dict) -> int:
     return int(nurture['uid']) if nurture else 0
 
 
-def normalize_pet_slots(char: dict) -> bool:
+def normalize_pet_slots(char: StoredCharacter) -> bool:
     """Keep one pet per UID and one in the nurture slot, cap levels; True if changed.
 
     Older saves have two pets in slot -1 (or the same UID twice); the client shows

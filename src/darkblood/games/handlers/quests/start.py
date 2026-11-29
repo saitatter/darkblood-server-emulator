@@ -24,9 +24,8 @@ class QuestStartHandlers(QuestServiceBase):
         """
         quest_id, target_class, skill_hashes = parse_quest_start_body(body)
         char = self.store().get(self.account, self.char_id)
-        is_new = bool(char) and str(quest_id) not in char['quests_active']
         offered = []
-        if is_new:
+        if char and str(quest_id) not in char['quests_active']:
             group = (quests().get(quest_id) or {}).get('offer')
             offered = [(code, count) for code, _, count in item_groups().get(group or '', [])]
             if offered and len(free_cells(char)) < slots_needed(offered, char):
@@ -42,7 +41,7 @@ class QuestStartHandlers(QuestServiceBase):
             await self._give_offer_items(char, offered)
         await self.check_quest_item_objectives(char)
 
-    async def _give_offer_items(self, char, offered):
+    async def _give_offer_items(self, char, offered) -> None:
         """Hand over the quest's OfferItemG items (e.g. a letter to deliver).
 
         2074's own item vector (reader 0x4B9210) is not recovered, so the items

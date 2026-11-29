@@ -20,7 +20,7 @@ class DepotHandlersMixin(BaseDomainService):
                 return char, other
         return char, char
 
-    def _save_depot_ar(self, char, target, previous_gold, previous_depot_gold):
+    def _save_depot_ar(self, char, target, previous_gold, previous_depot_gold) -> None:
         characters = [(self.account, char['id'])]
         if target is not char:
             characters.append((self.account, target['id']))

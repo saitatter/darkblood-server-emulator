@@ -4,6 +4,7 @@ Evidence: frame writer 0xB7FBE0, reader 0xB7FD80, signed scalar writer
 0xB95CB0/reader 0xB95D90. See docs/PROTOCOL.md for remaining unknowns.
 """
 import struct
+from typing import Optional, Tuple, Union
 
 
 MAGIC = b'\x13\x57'
@@ -16,14 +17,14 @@ class ProtocolError(ValueError):
     pass
 
 
-def scalar(value):
+def scalar(value: int) -> bytes:
     for width in (1, 2, 4, 8):
         if -(1 << (8 * width - 1)) <= value < (1 << (8 * width - 1)):
             return bytes([width]) + value.to_bytes(width, 'little', signed=True)
     raise OverflowError('ProudNet scalar exceeds signed 64-bit range')
 
 
-def read_scalar(data, offset=0):
+def read_scalar(data: Union[bytes, bytearray], offset: int = 0) -> Optional[Tuple[int, int]]:
     if offset >= len(data):
         return None
     width = data[offset]
@@ -35,13 +36,13 @@ def read_scalar(data, offset=0):
     return int.from_bytes(data[offset + 1:end], 'little', signed=True), end
 
 
-def frame(payload):
+def frame(payload: bytes) -> bytes:
     if not 0 < len(payload) <= MAX_FRAME:
         raise ProtocolError('Invalid frame length')
     return MAGIC + scalar(len(payload)) + payload
 
 
-def pop_frame(buffer):
+def pop_frame(buffer: bytearray) -> Optional[bytes]:
     """Return one payload and remove it, or None for an incomplete TCP frame."""
     if len(buffer) < 2:
         return None
@@ -60,16 +61,16 @@ def pop_frame(buffer):
     return payload
 
 
-def blob(data):
+def blob(data: bytes) -> bytes:
     return scalar(len(data)) + data
 
 
-def wide_string(text):
+def wide_string(text: str) -> bytes:
     raw = text.encode('utf-16le')
     return scalar(len(raw) // 2) + raw
 
 
-def connection_success(host_id, server_guid, peer):
+def connection_success(host_id: int, server_guid: bytes, peer: Tuple[str, int]) -> bytes:
     # Handler 0xB5ED30: host ID u32, GUID raw16, user data blob,
     # endpoint (UTF-16 address + little-endian u16 port).
     return (b'\x0b' + struct.pack('<I', host_id) + server_guid
@@ -82,7 +83,7 @@ def connection_success(host_id, server_guid, peer):
 RELAY_PORT = 9401
 
 
-def relay_address(port=RELAY_PORT):
+def relay_address(port: int = RELAY_PORT) -> bytes:
     return bytes([127, 0, 0, 1]) + struct.pack('<H', port)
 
 

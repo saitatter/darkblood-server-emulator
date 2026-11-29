@@ -37,7 +37,7 @@ def total_ap(char):
     return min(MAX_AP, max(earned, char.get('sp', 0) + spent))
 
 
-def add_ap(char, amount):
+def add_ap(char, amount) -> None:
     total = total_ap(char)
     remaining = char['sp'] + amount
     new_total = total + amount
@@ -46,7 +46,7 @@ def add_ap(char, amount):
     char.update(sp=remaining, total_ap=new_total)
 
 
-def advance_level(char, level, exp):
+def advance_level(char, level, exp) -> None:
     total = total_ap(char)
     gain = sum(ap_at_level(n) for n in range(char['level'] + 1, level + 1))
     stats = char_level_stat(int(char['char_class']), level)
@@ -131,7 +131,7 @@ def consume_stress(char, amount=STRESS_PER_DUNGEON_ROOM, now=None):
     return new != old
 
 
-def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None):
+def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None) -> None:
     """Set stress fields directly (used by GM cheat 2130 and recovery items)."""
     now = time.time() if now is None else float(now)
     char['stress'] = max(0, min(MAX_STRESS, int(stress)))

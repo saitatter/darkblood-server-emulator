@@ -101,7 +101,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         await self._start_party_members(ack, request.map_code)
 
     @staticmethod
-    async def _consume_pet_dungeon_entry_energy(member):
+    async def _consume_pet_dungeon_entry_energy(member) -> None:
         """Consume 1 Energy when entering a dungeon with a summoned pet and arm the 30s drain timer."""
         char = member.dungeon.current_char()
         if char is not None and char.get('summoned_pet'):
@@ -166,7 +166,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
                     return (5136, cid)
         return None
 
-    async def _notify_dungeon_entry_failure(self, participants, fail_opcode: int, fail_char_uid: int):
+    async def _notify_dungeon_entry_failure(self, participants, fail_opcode: int, fail_char_uid: int) -> None:
         msg = (
             proto.FailDungeonEnterItemNot(fail_char_uid=fail_char_uid)
             if fail_opcode == 5136
@@ -174,7 +174,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         )
         await self.send_to(participants, msg, f'dungeon entry fail {fail_opcode} (char={fail_char_uid})')
 
-    async def _consume_dungeon_entry(self, map_code: str, participants):
+    async def _consume_dungeon_entry(self, map_code: str, participants) -> None:
         """Decrement Citadel/daily entry counts and consume required entry items on dungeon start."""
         rule = dungeon_entry_rule(map_code)
         if not rule:
@@ -229,7 +229,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
             if changed:
                 member.dungeon.save_char()
 
-    def _reset_dungeon_stats(self):
+    def _reset_dungeon_stats(self) -> None:
         self.dungeon_kill_count = 0
         self.dungeon_score = 0
         self.dungeon_exp = 0
@@ -238,7 +238,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         self.reward_card = None
         self.reward_cards_claimed = set()
 
-    async def _consume_session_stress(self, session, amount=None):
+    async def _consume_session_stress(self, session, amount=None) -> None:
         char = session.dungeon.current_char()
         if char is None:
             return

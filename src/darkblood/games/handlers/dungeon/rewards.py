@@ -100,7 +100,7 @@ def _parse_finish_game_tail(tail: bytes):
 
 
 class DungeonRewardsHandlers(DungeonServiceBase):
-    async def _update_quest_dungeon_clear(self, map_code, char):
+    async def _update_quest_dungeon_clear(self, map_code, char) -> None:
         """Advance dungeon-clear objectives (mission types 2 and 3) on 5017 clear."""
         if not map_code:
             return
@@ -227,7 +227,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
                               extra_box_count=extra_boxes, rank=rank)
         return reward, extra_cost
 
-    async def _count_daily_clear(self, member, char, map_code):
+    async def _count_daily_clear(self, member, char, map_code) -> None:
         """Clear-limited dungeons (rule clear_limit > 0) count today's clears and push
         the whole map with 2443 (handler 0x0079D0A0 -> 0x00964A00, the map 2007 fills at
         +0x3DD). Daily reset: progression.refresh_dungeon_entry_limits."""
@@ -241,7 +241,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         notice = proto.DailyDunClearCountUpdateNot(clear_counts={jhash(k): int(v) for k, v in counts.items()})
         await self.send_to([member], notice, f'daily dun clear count ({map_code}={counts[map_code]})')
 
-    async def _drop_loot(self, source_id, monster, char):
+    async def _drop_loot(self, source_id, monster, char) -> None:
         """Roll itemlooting.lua drops for a kill and announce them with 5064.
 
         source_id is the 5063 instance id: 0x0078A870 looks the monster up by
@@ -338,7 +338,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             return results.NOT_ENOUGH_AR, f'extra reward card {idx} refused (need {cost} AR, have {gold_of(char)})'
         return None
 
-    def _mail_reward(self, char_id, char, code, count):
+    def _mail_reward(self, char_id, char, code, count) -> None:
         """Send a chest reward that does not fit in the bags to the character's mailbox."""
         self.store().send_mail(
             sender_char_id=0, sender_name='System', recipient_char_id=char_id, title='Dungeon Reward',
@@ -367,7 +367,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             return
         await self._pickup_item_drop(req.drop_uid, code, drops, run, is_random, char)
 
-    async def _pickup_gold_drop(self, drop_uid, code, money, holder, drops, run, is_random, char):
+    async def _pickup_gold_drop(self, drop_uid, code, money, holder, drops, run, is_random, char) -> None:
         # AR drop: 5114 eERC_GET_DROP_AR_NOT (0x00792700) removes the drop
         # (0x0086AFF0) and plays the picker's pickup before it checks the
         # result; only result 0 adds the amount to the *local* player +0x70.
@@ -391,7 +391,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         seen = proto.GetDropArNot(result=1, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
         await self.send_to(others, event(5114, seen), 'AR picked by %s' % char.get('name'))
 
-    async def _pickup_item_drop(self, drop_uid, code, drops, run, is_random, char):
+    async def _pickup_item_drop(self, drop_uid, code, drops, run, is_random, char) -> None:
         reward = [(code, 1)]
         if is_random:
             # A player can accept the drop in a free cell or an existing stack.

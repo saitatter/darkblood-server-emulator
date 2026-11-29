@@ -17,6 +17,7 @@ import os
 import struct
 import zlib
 from pathlib import Path
+from typing import Union
 
 
 # --------------------------------------------------------------- AES (FIPS-197)
@@ -24,7 +25,7 @@ _SBOX = [0] * 256
 _INV = [0] * 256
 
 
-def _init_tables():
+def _init_tables() -> None:
     p = q = 1
     while True:
         p = p ^ ((p << 1) & 0xff) ^ (0x1b if p & 0x80 else 0)
@@ -47,11 +48,11 @@ def _init_tables():
 _init_tables()
 
 
-def _xt(a):
+def _xt(a: int) -> int:
     return ((a << 1) ^ 0x1b) & 0xff if a & 0x80 else a << 1
 
 
-def _mul(a, b):
+def _mul(a: int, b: int) -> int:
     r = 0
     while b:
         if b & 1:
@@ -70,7 +71,7 @@ _MUL14 = tuple(_mul(i, 14) for i in range(256))
 
 
 class AES:
-    def __init__(self, key):
+    def __init__(self, key: bytes) -> None:
         if len(key) not in (16, 24, 32):
             raise ValueError('AES key must be 16, 24 or 32 bytes')
         nk = len(key) // 4
@@ -88,7 +89,7 @@ class AES:
             words.append([a ^ b for a, b in zip(words[i - nk], t)])
         self.keys = [tuple(sum(words[4 * r:4 * r + 4], [])) for r in range(self.rounds + 1)]
 
-    def encrypt_block(self, block):
+    def encrypt_block(self, block: bytes) -> bytes:
         sbox, m2, m3 = _SBOX, _MUL2, _MUL3
         keys = self.keys
         k0 = keys[0]
@@ -116,7 +117,7 @@ class AES:
                 s = [s[i] ^ kr[i] for i in range(16)]
         return bytes(s)
 
-    def decrypt_block(self, block):
+    def decrypt_block(self, block: bytes) -> bytes:
         inv, m9, m11, m13, m14 = _INV, _MUL9, _MUL11, _MUL13, _MUL14
         keys = self.keys
         kl = keys[self.rounds]
@@ -146,13 +147,13 @@ class CryptoError(ValueError):
     pass
 
 
-def envelope_encrypt(aes, plain, block=16):
+def envelope_encrypt(aes: AES, plain: bytes, block: int = 16) -> bytes:
     pad = block - (len(plain) + 5) % block
     data = plain + b'\x00' * pad + struct.pack('<I', zlib.crc32(plain) & 0xffffffff) + bytes([pad])
     return b''.join(aes.encrypt_block(data[i:i + block]) for i in range(0, len(data), block))
 
 
-def envelope_decrypt(aes, cipher, block=16):
+def envelope_decrypt(aes: AES, cipher: bytes, block: int = 16) -> bytes:
     if not cipher or len(cipher) % block:
         raise CryptoError('Ciphertext is not a whole number of blocks')
     data = b''.join(aes.decrypt_block(cipher[i:i + block]) for i in range(0, len(cipher), block))
@@ -167,7 +168,7 @@ def envelope_decrypt(aes, cipher, block=16):
 
 
 # ----------------------------------------------------------------- RSA / OAEP
-def _probable_prime(n):
+def _probable_prime(n: int) -> bool:
     if n < 2:
         return False
     for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
@@ -191,7 +192,7 @@ def _probable_prime(n):
     return True
 
 
-def _prime(bits):
+def _prime(bits: int) -> int:
     while True:
         n = int.from_bytes(os.urandom(bits // 8), 'big') | (3 << (bits - 2)) | 1
         if _probable_prime(n):
@@ -199,12 +200,12 @@ def _prime(bits):
 
 
 class RSAKey:
-    def __init__(self, n, e, d):
+    def __init__(self, n: int, e: int, d: int) -> None:
         self.n, self.e, self.d = n, e, d
         self.size = (n.bit_length() + 7) // 8
 
     @classmethod
-    def generate(cls, bits=1024, e=65537):
+    def generate(cls, bits: int = 1024, e: int = 65537) -> 'RSAKey':
         while True:
             p, q = _prime(bits // 2), _prime(bits // 2)
             phi = (p - 1) * (q - 1)
@@ -212,7 +213,7 @@ class RSAKey:
                 return cls(p * q, e, pow(e, -1, phi))
 
     @classmethod
-    def load_or_create(cls, path, bits=1024):
+    def load_or_create(cls, path: Union[str, Path], bits: int = 1024) -> 'RSAKey':
         try:
             n, e, d = (int(x, 16) for x in Path(path).read_text().split())
             return cls(n, e, d)
@@ -223,11 +224,11 @@ class RSAKey:
                 stream.write('%x %x %x\n' % (key.n, key.e, key.d))
             return key
 
-    def public_der(self):
+    def public_der(self) -> bytes:
         """PKCS#1 RSAPublicKey: SEQUENCE { INTEGER n, INTEGER e }."""
         return _der(0x30, _der_int(self.n) + _der_int(self.e))
 
-    def oaep_decrypt(self, cipher, label=b''):
+    def oaep_decrypt(self, cipher: bytes, label: bytes = b'') -> bytes:
         if len(cipher) != self.size:
             raise CryptoError('RSA ciphertext has wrong length')
         em = pow(int.from_bytes(cipher, 'big'), self.d, self.n).to_bytes(self.size, 'big')
@@ -245,7 +246,7 @@ class RSAKey:
         return rest[1:]
 
 
-def _mgf1(seed, length):
+def _mgf1(seed: bytes, length: int) -> bytes:
     out = b''
     counter = 0
     while len(out) < length:
@@ -254,17 +255,17 @@ def _mgf1(seed, length):
     return out[:length]
 
 
-def _der_len(n):
+def _der_len(n: int) -> bytes:
     if n < 128:
         return bytes([n])
     raw = n.to_bytes((n.bit_length() + 7) // 8, 'big')
     return bytes([0x80 | len(raw)]) + raw
 
 
-def _der(tag, body):
+def _der(tag: int, body: bytes) -> bytes:
     return bytes([tag]) + _der_len(len(body)) + body
 
 
-def _der_int(value):
+def _der_int(value: int) -> bytes:
     raw = value.to_bytes(value.bit_length() // 8 + 1, 'big')
     return _der(0x02, raw)

@@ -6,29 +6,47 @@ Sections:
   [client]   - Per-file client patches/hooks loaded by steam_api.dll on SteamAPI_Init.
   [server]   - Server-side toggles read by the Python server when used.
 """
-from typing import Any, Dict, Optional, Tuple
 import configparser
 import os
 from pathlib import Path
+from typing import Any, Dict, Mapping, Optional, Tuple, TypedDict
 
 from darkblood import REPO_ROOT
 
 OPTIONS_PATH = Path(os.environ.get(
     'DARKBLOOD_OPTIONS', REPO_ROOT / 'research' / 'client' / 'darkblood_options.ini'))
 
-NETWORK_DEFAULTS = {
+class NetworkOptions(TypedDict):
+    host: str
+    port: int
+    relay_port: int
+
+
+class LauncherOptions(TypedDict):
+    account: str
+    clients: int
+
+
+class Options(TypedDict):
+    network: NetworkOptions
+    launcher: LauncherOptions
+    options: Dict[str, bool]
+    numbers: Dict[str, float]
+
+
+NETWORK_DEFAULTS: NetworkOptions = {
     'host': '127.0.0.1',
     'port': 9400,
     'relay_port': 9401,
 }
 
-LAUNCHER_DEFAULTS: Dict[str, Any] = {
+LAUNCHER_DEFAULTS: LauncherOptions = {
     'account': 'OfflinePlayer',
     'clients': 1,
 }
 
 # key -> (section, default, label, description). Order is the GUI order.
-OPTIONS: Dict[str, Tuple[Any, ...]] = {
+OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
     'borderless_fullscreen': (
         'client', True, 'Borderless fullscreen',
         'Converts exclusive fullscreen into a monitor-pinned borderless popup window.',
@@ -115,13 +133,13 @@ CATEGORIES = (
 )
 
 
-def _load_parser():
+def _load_parser() -> configparser.ConfigParser:
     parser = configparser.ConfigParser()
     parser.read(OPTIONS_PATH, encoding='utf-8')
     return parser
 
 
-def _parse_port(raw, default):
+def _parse_port(raw: object, default: int) -> int:
     try:
         port = int(str(raw).strip())
     except (TypeError, ValueError):
@@ -129,7 +147,7 @@ def _parse_port(raw, default):
     return port if 1 <= port <= 65535 else default
 
 
-def validate_network(host, port, relay_port=None):
+def validate_network(host: Optional[str], port: object, relay_port: object = None) -> NetworkOptions:
     """Validate and normalize network settings; raises ValueError on bad input."""
     host_str = (host or '').strip()
     if not host_str or any(ch.isspace() for ch in host_str):
@@ -152,7 +170,7 @@ def validate_network(host, port, relay_port=None):
     return {'host': host_str, 'port': port_int, 'relay_port': relay_int}
 
 
-def read():
+def read() -> Dict[str, bool]:
     """Return boolean toggle values for all OPTIONS."""
     parser = _load_parser()
     values = {}
@@ -164,7 +182,7 @@ def read():
     return values
 
 
-def read_network():
+def read_network() -> NetworkOptions:
     """Return [network] settings: host, port, relay_port."""
     parser = _load_parser()
     host = parser.get('network', 'host', fallback=NETWORK_DEFAULTS['host']).strip()
@@ -178,7 +196,7 @@ def read_network():
     return {'host': host, 'port': port, 'relay_port': relay_port}
 
 
-def read_launcher():
+def read_launcher() -> LauncherOptions:
     """Return [launcher] settings: account, clients."""
     parser = _load_parser()
     account = parser.get('launcher', 'account', fallback=LAUNCHER_DEFAULTS['account']).strip()
@@ -192,7 +210,7 @@ def read_launcher():
     return {'account': account, 'clients': clients}
 
 
-def clamp_number(key, raw):
+def clamp_number(key: str, raw: object) -> float:
     """Parse and clamp a NUMERIC_OPTIONS value; falls back to the default when invalid."""
     _, default, _, _, lo, hi = NUMERIC_OPTIONS[key]
     try:
@@ -204,7 +222,7 @@ def clamp_number(key, raw):
     return max(lo, min(hi, value))
 
 
-def read_numbers():
+def read_numbers() -> Dict[str, float]:
     """Return NUMERIC_OPTIONS values (clamped)."""
     parser = _load_parser()
     return {key: clamp_number(key, parser.get(section, key, fallback=str(default)))
@@ -214,7 +232,7 @@ def read_numbers():
 _number_cache: Dict[str, Any] = {'stamp': None, 'values': None}
 
 
-def number(key):
+def number(key: str) -> float:
     """A NUMERIC_OPTIONS value, re-read only when the options file changes (cheap for hot paths)."""
     try:
         st = OPTIONS_PATH.stat()
@@ -227,7 +245,7 @@ def number(key):
     return _number_cache['values'][key]
 
 
-def read_all():
+def read_all() -> Options:
     """Return full configuration dictionary: network, launcher, options and numbers."""
     return {
         'network': read_network(),
@@ -237,7 +255,8 @@ def read_all():
     }
 
 
-def write_all(values=None, network=None, launcher=None, numbers=None):
+def write_all(values: Optional[Mapping[str, object]] = None, network: Optional[Mapping[str, Any]] = None,
+              launcher: Optional[Mapping[str, Any]] = None, numbers: Optional[Mapping[str, object]] = None) -> None:
     """Write configuration to OPTIONS_PATH, preserving unspecified sections."""
     current = read_all()
     opts = dict(current['options'])
@@ -248,7 +267,7 @@ def write_all(values=None, network=None, launcher=None, numbers=None):
             elif key not in opts:
                 opts[key] = default
 
-    net = dict(current['network'])
+    net = current['network'].copy()
     if network is not None:
         net = validate_network(
             network.get('host', net['host']),
@@ -256,7 +275,7 @@ def write_all(values=None, network=None, launcher=None, numbers=None):
             network.get('relay_port', net['relay_port']),
         )
 
-    lnch = dict(current['launcher'])
+    lnch = current['launcher'].copy()
     if launcher is not None:
         acc = (launcher.get('account', lnch['account']) or '').strip()
         lnch['account'] = acc or LAUNCHER_DEFAULTS['account']
@@ -283,7 +302,7 @@ def write_all(values=None, network=None, launcher=None, numbers=None):
             parser.add_section(section)
         parser.set(section, key, '1' if opts.get(key, default) else '0')
 
-    nums: Dict[str, Any] = dict(current['numbers'])
+    nums = dict(current['numbers'])
     if numbers is not None:
         for key in NUMERIC_OPTIONS:
             if key in numbers:
@@ -303,10 +322,10 @@ def write_all(values=None, network=None, launcher=None, numbers=None):
         parser.write(stream)
 
 
-def write(values):
+def write(values: Mapping[str, object]) -> None:
     """Write boolean toggle values while preserving [network] and [launcher]."""
     write_all(values=values)
 
 
-def get(key):
+def get(key: str) -> bool:
     return read()[key]

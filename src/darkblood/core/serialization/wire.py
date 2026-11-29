@@ -11,7 +11,7 @@ from __future__ import annotations
 import struct
 import sys
 from dataclasses import dataclass, fields as dc_fields
-from typing import Any, Callable, ClassVar, Dict, List, Optional, TYPE_CHECKING, Type, TypeVar
+from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple, TYPE_CHECKING, Type, TypeVar, Union, cast
 
 from darkblood.core.serialization.jser import (
     JSerBufferReader,
@@ -30,7 +30,7 @@ class JSerBufferWriter:
 
     __slots__ = ('_buf',)
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._buf = bytearray()
 
     def to_bytes(self) -> bytes:
@@ -103,7 +103,7 @@ class JSerBufferWriter:
     def write_rest(self, data: bytes) -> None:
         self._buf.extend(bytes(data))
 
-    def write_empty_container(self, tag) -> None:
+    def write_empty_container(self, tag: Optional[int]) -> None:
         if tag is not None:
             self._buf.append(tag)
         self._buf.append(0x80)
@@ -116,44 +116,46 @@ class WireCodec:
 
     readable: bool = True
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Any) -> None:
         raise NotImplementedError
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> Any:
         raise NotImplementedError
 
 
 class _ScalarCodec(WireCodec):
-    def __init__(self, name: str, fmt: str, write_fn, read_fn, mask: int = 0):
+    def __init__(self, name: str, fmt: str, write_fn: Callable[[JSerBufferWriter, Any], None],
+                 read_fn: Callable[[JSerBufferReader], Any], mask: int = 0) -> None:
         self.name = name
         self.fmt = fmt
         self._write_fn = write_fn
         self._read_fn = read_fn
         self._mask = mask
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Any) -> None:
         self._write_fn(w, value)
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> Any:
         return self._read_fn(r)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.name
 
 
 class _SimpleCodec(WireCodec):
-    def __init__(self, name: str, write_fn, read_fn):
+    def __init__(self, name: str, write_fn: Callable[[JSerBufferWriter, Any], None],
+                 read_fn: Callable[[JSerBufferReader], Any]) -> None:
         self.name = name
         self._write_fn = write_fn
         self._read_fn = read_fn
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Any) -> None:
         self._write_fn(w, value)
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> Any:
         return self._read_fn(r)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.name
 
 
@@ -161,33 +163,33 @@ class _RawFactory:
     def __getitem__(self, size: int) -> WireCodec:
         return _SimpleCodec(
             f'Raw[{size}]',
-            lambda w, v, n=size: w.write_raw(v, n),
-            lambda r, n=size: r.read_bytes(n),
+            lambda w, v: w.write_raw(v, size),
+            lambda r: r.read_bytes(size),
         )
 
 
 class _StructCodec(WireCodec):
-    def __init__(self, cls, encode_method: str = 'encode', readable: bool = True):
+    def __init__(self, cls: Type[Any], encode_method: str = 'encode', readable: bool = True) -> None:
         self.cls = cls
         self.encode_method = encode_method
         self.readable = readable
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Any) -> None:
         w.write_bytes(getattr(value, self.encode_method)())
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> Any:
         return self.cls.read(r)
 
 
 class _SeqCodec(WireCodec):
-    def __init__(self, kind: str, tag, item_codec: WireCodec, sort: bool = False):
+    def __init__(self, kind: str, tag: Optional[int], item_codec: WireCodec, sort: bool = False) -> None:
         self.kind = kind
         self.tag = tag
         self.item = item_codec
         self.sort = sort
         self.readable = item_codec.readable and kind != 'pairs'
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Any) -> None:
         seq = sorted(value) if self.sort else value
         if self.tag is not None:
             w.write_u8(self.tag)
@@ -196,19 +198,19 @@ class _SeqCodec(WireCodec):
         for elem in seq:
             item.write(w, elem)
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> List[Any]:
         if self.tag is not None:
             r.expect_tag(self.tag)
         return r.read_vector(self.item.read)
 
 
 class _MapCodec(WireCodec):
-    def __init__(self, key_codec: WireCodec, val_codec: WireCodec):
+    def __init__(self, key_codec: WireCodec, val_codec: WireCodec) -> None:
         self.key = key_codec
         self.val = val_codec
         self.readable = key_codec.readable and val_codec.readable
 
-    def write(self, w: JSerBufferWriter, value) -> None:
+    def write(self, w: JSerBufferWriter, value: Dict[Any, Any]) -> None:
         w.write_u8(0x17)
         w.write_varuint(len(value))
         k_codec, v_codec = self.key, self.val
@@ -217,44 +219,43 @@ class _MapCodec(WireCodec):
             k_codec.write(w, k)
             v_codec.write(w, v)
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> Dict[Any, Any]:
         return r.read_tagged_map(self.key.read, self.val.read)
 
 
 class _EmptyContainerCodec(WireCodec):
-    def __init__(self, name: str, tag):
+    def __init__(self, name: str, tag: Optional[int]) -> None:
         self.name = name
         self.tag = tag
 
-    def write(self, w: JSerBufferWriter, value=None) -> None:
+    def write(self, w: JSerBufferWriter, value: Any = None) -> None:
         w.write_empty_container(self.tag)
 
-    def read(self, r: JSerBufferReader):
+    def read(self, r: JSerBufferReader) -> None:
         r.read_empty_container(self.tag)
-        return None
 
 
 class _SeqFactory:
-    def __init__(self, kind: str, tag, sort: bool = False):
+    def __init__(self, kind: str, tag: Optional[int], sort: bool = False) -> None:
         self._kind = kind
         self._tag = tag
         self._sort = sort
 
-    def __getitem__(self, item_type) -> WireCodec:
+    def __getitem__(self, item_type: object) -> WireCodec:
         return _SeqCodec(self._kind, self._tag, resolve_codec(item_type), sort=self._sort)
 
 
 class _MapFactory:
-    def __getitem__(self, args) -> WireCodec:
+    def __getitem__(self, args: Tuple[object, object]) -> WireCodec:
         k_type, v_type = args
         return _MapCodec(resolve_codec(k_type), resolve_codec(v_type))
 
 
 class _ExternFactory:
-    def __getitem__(self, args) -> WireCodec:
+    def __getitem__(self, args: Union[Type[Any], Tuple[Type[Any], str], Tuple[Type[Any], str, bool]]) -> WireCodec:
         if isinstance(args, tuple):
             cls, encode_method = args[0], args[1]
-            readable = args[2] if len(args) > 2 else hasattr(cls, 'read')
+            readable = args[2] if len(args) == 3 else hasattr(cls, 'read')
             return _StructCodec(cls, encode_method=encode_method, readable=readable)
         return _StructCodec(args, readable=hasattr(args, 'read'))
 
@@ -327,7 +328,7 @@ EmptyMap = _EmptyContainerCodec('map<?>', 0x17)
 EmptyArray = _EmptyContainerCodec('array<?>', None)
 
 
-def resolve_codec(annotation) -> WireCodec:
+def resolve_codec(annotation: object) -> WireCodec:
     """Resolve a Python type annotation into a WireCodec."""
     if isinstance(annotation, WireCodec):
         return annotation
@@ -368,7 +369,11 @@ class ComputedStep:
     cond: str = ''
 
 
-def Const(wire_type, value=None, cond: str = '') -> ConstStep:
+WireStep = Union[FieldStep, ConstStep, LitStep, ComputedStep]
+WirePlan = Tuple[WireStep, ...]
+
+
+def Const(wire_type: object, value: object = None, cond: str = '') -> ConstStep:
     return ConstStep(resolve_codec(wire_type), value, cond)
 
 
@@ -376,12 +381,12 @@ def Lit(data: bytes, cond: str = '') -> LitStep:
     return LitStep(data, cond)
 
 
-def Computed(wire_type, fn, cond: str = '') -> ComputedStep:
+def Computed(wire_type: object, fn: Callable[[Any], Any], cond: str = '') -> ComputedStep:
     """Encode-only wire step whose value is computed from the instance (`fn(self)`)."""
     return ComputedStep(resolve_codec(wire_type), fn, cond)
 
 
-def _cond_holds(cond: str, getter) -> bool:
+def _cond_holds(cond: str, getter: Callable[[str], object]) -> bool:
     if not cond:
         return True
     if cond.startswith('!'):
@@ -389,7 +394,7 @@ def _cond_holds(cond: str, getter) -> bool:
     return bool(getter(cond))
 
 
-def _resolve_annotations(cls):
+def _resolve_annotations(cls: type) -> Dict[str, object]:
     """Resolve cls.__annotations__ (including PEP 563 string annotations) without typing._type_check."""
     ns = sys.modules[cls.__module__].__dict__
     out = {}
@@ -400,12 +405,12 @@ def _resolve_annotations(cls):
     return out
 
 
-def _compile_plan(cls):
+def _compile_plan(cls: Type[WireMessage]) -> WirePlan:
     """Compile the wire step list for a WireMessage subclass once on first use."""
     hints = _resolve_annotations(cls)
     raw_layout = cls.__dict__.get('_WIRE_LAYOUT')
     header_mode = cls.__dict__.get('_WIRE_HEADER', '')
-    steps: List[Any] = []
+    steps: List[WireStep] = []
 
     if raw_layout is not None:
         # Explicit layout tuple containing field names, (name, cond), Const(...), Lit(...), Computed(...)
@@ -420,7 +425,7 @@ def _compile_plan(cls):
                 steps.append(FieldStep(item, resolve_codec(hints[item]),
                                        optional_header=(item == 'header' and header_mode == 'header?')))
     else:
-        for f in dc_fields(cls):
+        for f in dc_fields(cast(Any, cls)):
             if f.name in hints:
                 steps.append(FieldStep(
                     f.name, resolve_codec(hints[f.name]),
@@ -447,17 +452,18 @@ class WireMessage:
     are inferred automatically from those field types.
     """
 
+    OPCODE: ClassVar[int]
     _WIRE_HEADER: ClassVar[str] = ''
     _WIRE_OK_INDEX: ClassVar[Optional[int]] = None
     # Results that keep the whole body although the message is ok_only.
     _WIRE_FULL_RESULTS: ClassVar[tuple] = ()
     _WIRE_LAYOUT: ClassVar[Optional[tuple]] = None
-    _WIRE_PLAN: ClassVar[Optional[list]] = None
+    _WIRE_PLAN: ClassVar[Optional[WirePlan]] = None
     _WIRE_READABLE: bool = True
 
     def encode(self) -> bytes:
         cls = type(self)
-        plan = cls.__dict__.get('_WIRE_PLAN')
+        plan: Optional[WirePlan] = cls.__dict__.get('_WIRE_PLAN')
         if plan is None:
             plan = _compile_plan(cls)
         if not plan:
@@ -482,7 +488,7 @@ class WireMessage:
 
     @classmethod
     def read(cls: Type[_W], r: JSerBufferReader) -> _W:
-        plan = cls.__dict__.get('_WIRE_PLAN')
+        plan: Optional[WirePlan] = cls.__dict__.get('_WIRE_PLAN')
         if plan is None:
             plan = _compile_plan(cls)
         if not cls._WIRE_READABLE:
@@ -499,7 +505,7 @@ class WireMessage:
                     kw[step.name] = step.codec.read(r)
             elif isinstance(step, ConstStep):
                 step.codec.read(r)
-            else:
+            elif isinstance(step, LitStep):
                 r.expect_bytes(step.data)
             if (ok_index is not None and idx == ok_index - 1 and kw['result'] != 0
                     and kw['result'] not in cls._WIRE_FULL_RESULTS):

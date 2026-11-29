@@ -53,7 +53,7 @@ def _dye_block(dye) -> list:
 
 
 class ConsumableHandlersMixin(BaseDomainService):
-    async def _apply_special_consumable(self, char: dict, item_str_code: str, item_code: int, use_count: int):
+    async def _apply_special_consumable(self, char: 'StoredCharacter', item_str_code: str, item_code: int, use_count: int) -> None:
         """Apply side effects of special consumable items (Book of AP, Dual Skill, Agreement of Rune, Pets/Mounts)."""
         if item_str_code == 'Ispaa0001':
             add_ap(char, max(1, use_count))
@@ -118,7 +118,7 @@ class ConsumableHandlersMixin(BaseDomainService):
         self.store().save_account_data(self.account)
         return proto.MonsterCardChangeListNot(new_cards=new_cards, from_random_card=True), new_album_codes
 
-    async def _grant_opened_box_contents(self, char: dict, box_code: str, contents: list, box_kind: str):
+    async def _grant_opened_box_contents(self, char: 'StoredCharacter', box_code: str, contents: list, box_kind: str) -> None:
         stored = add_reward_items(char, contents)
         self.save_char()
         wire_items = [Item(owner=UPDATE_OWNER, **i) for i in stored]

@@ -335,7 +335,7 @@ class FriendsHandlers(SocialServiceBase):
         # nItemInfoID is matched against the target's item UIDs (assumption: low 32 bits).
         record = next((i for i in (target or {}).get('items', [])
                        if int(i.get('uid', 0)) & 0xFFFFFFFF == req.item_info_id), None)
-        if record is None:
+        if target is None or record is None:
             ack = proto.RequestItemInfoAck(result=results.INVEN_ITEM_NOT_FOUND)
         else:
             ack = proto.RequestItemInfoAck(result=0, char_uid=req.target_char_uid,

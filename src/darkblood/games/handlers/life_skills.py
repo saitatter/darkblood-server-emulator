@@ -1,6 +1,6 @@
 """Town GTargets and life skills: target list (5124/5125/5126), gathering and crafting (2177/2496) and fishing (2523-2529)."""
-from typing import Any
 import asyncio
+from typing import Any, Optional
 
 from darkblood.core import options
 from darkblood.core.hashing import jhash
@@ -44,9 +44,9 @@ FISHING_TIME_SCALE = 1.0
 class LifeSkillHandlers(BaseDomainService):
     """Town GTargets (fishing holes, gathering nodes, crafting stations) and their life skills."""
 
-    def __init__(self, session):
+    def __init__(self, session) -> None:
         super().__init__(session)
-        self._fishing_task = None
+        self._fishing_task: Optional[asyncio.Task[None]] = None
 
     @property
     def targets(self):
@@ -80,7 +80,7 @@ class LifeSkillHandlers(BaseDomainService):
         # Guild membership (2157 jGuild sets player +0x210) and roster (2158).
         await self.session.social.send_guild_state()
 
-    async def broadcast_targets(self, square, states):
+    async def broadcast_targets(self, square, states) -> None:
         """5126 eERC_CHANGE_GTARGET_NOT to every player in the town `square`."""
         if not states:
             return
@@ -89,7 +89,7 @@ class LifeSkillHandlers(BaseDomainService):
         await self.send_to(sessions, proto.ChangeGTargetNot(result=0, targets=states),
                            note=f'change gtarget not ({square}: {len(states)})')
 
-    async def tick_regeneration(self, now=None):
+    async def tick_regeneration(self, now=None) -> None:
         """Return depleted gathering nodes whose regeneration is due and announce them."""
         for square, states in self.targets.regenerate(now).items():
             await self.broadcast_targets(square, states)
@@ -115,7 +115,7 @@ class LifeSkillHandlers(BaseDomainService):
         char['proficiencies'] = values
         return True, new
 
-    async def handle_gathering(self, correlation, req):
+    async def handle_gathering(self, correlation, req) -> None:
         """Opcode 2177 for a gathering Kairo (ge000NN) -> 2178 ActKairoAck.
 
         Sent by the gathering mini game on success (0x007EAE90 -> 0x007AEE00): the
@@ -195,7 +195,7 @@ class LifeSkillHandlers(BaseDomainService):
             return results.INVALID_STATE, f'missing materials {missing}'
         return None
 
-    async def handle_making(self, correlation, kairo_id, ack_cls):
+    async def handle_making(self, correlation, kairo_id, ack_cls) -> None:
         """Craft one DictKairo:LoadMaking recipe: 2177 -> 2178 (station) or 2496 -> 2497 (NPC).
 
         Client (static, 0x0080BC30 / 0x005C60C0, Kairo kind 1): KairoResult +0x1C set =
@@ -259,7 +259,7 @@ class LifeSkillHandlers(BaseDomainService):
                      if i.get('container') not in (DEPOT_CONTAINER, EQUIPPED)
                      and jhash(i.get('code', '')) & 0xFFFFFFFF == wanted and i.get('count', 1) > 0), None)
 
-    def _cancel_fishing(self):
+    def _cancel_fishing(self) -> None:
         task, self._fishing_task = self._fishing_task, None
         if task is not None and not task.done() and task is not asyncio.current_task():
             task.cancel()
@@ -314,11 +314,11 @@ class LifeSkillHandlers(BaseDomainService):
         """MaxTime of the hole minus the bait's casting time reduction (at least 1 s)."""
         return max(1.0, kairo['max_time'] - (bait_time_reduction(bait.get('code')) or 0)) * FISHING_TIME_SCALE
 
-    def stop_fishing(self):
+    def stop_fishing(self) -> None:
         """End the cast loop (2525, disconnect)."""
         self._cancel_fishing()
 
-    async def _fish(self, kairo, bait_item_id, char_id):
+    async def _fish(self, kairo, bait_item_id, char_id) -> None:
         """Cast until the bait runs out or the player stops (2525), leaves or changes character."""
         while True:
             char = self.current_char() if self.char_id == char_id else None
@@ -373,7 +373,7 @@ class LifeSkillHandlers(BaseDomainService):
         cap = max_proficiency(skill, self._skill_level(char, skill))
         return proficiency_values_for_char(char)[FISHING_PROFICIENCY] >= cap
 
-    async def use_fishing_proficiency_item(self, char, code, use_count):
+    async def use_fishing_proficiency_item(self, char, code, use_count) -> None:
         """Type 46 items: "Increases the proficiency of the fisher by N when used" (AdjValue).
 
         2529 FishingProficiencyNot carries the new total: its handler 0x00776400 passes

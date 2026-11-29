@@ -20,7 +20,7 @@ class DungeonHandlers(
 ):
     """Rooms, dungeon gate, map code, entry limits, combat, loot, rewards and events."""
 
-    def __init__(self, session):
+    def __init__(self, session) -> None:
         super().__init__(session)
         self.room = None
         self.gate_id = ''             # last gate opened with 5043 (5052 reopens it)

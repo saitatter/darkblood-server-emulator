@@ -60,7 +60,7 @@ class WorldPlayer:
 class GameWorldManager:
     """World presence of the connected players (one per game server, see services)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.players: Dict[int, WorldPlayer] = {}  # char_id -> WorldPlayer
         self._squares: Dict[int, Dict[int, Set[int]]] = {}
 
@@ -94,11 +94,11 @@ class GameWorldManager:
             party.members[char_id].session = session
         return player
 
-    def _add_presence(self, player: WorldPlayer):
+    def _add_presence(self, player: WorldPlayer) -> None:
         layers = self._squares.setdefault(player.square_id, {})
         layers.setdefault(player.layer_id, set()).add(player.char_id)
 
-    def _remove_presence(self, player: WorldPlayer):
+    def _remove_presence(self, player: WorldPlayer) -> None:
         layers = self._squares[player.square_id]
         occupants = layers[player.layer_id]
         occupants.remove(player.char_id)
@@ -147,7 +147,7 @@ class GameWorldManager:
         return [self.players[cid] for occupants in groups for cid in occupants]
 
     async def broadcast_to_square(self, square_id: int, ev: bytes, exclude_char_id: Optional[int] = None,
-                                  note: str = "", layer_id: Optional[int] = None):
+                                  note: str = "", layer_id: Optional[int] = None) -> None:
         """Broadcast an event payload to all players in a square channel."""
         for p in self.get_players_in_square(square_id, layer_id):
             if p.char_id == exclude_char_id or self.players.get(p.char_id) is not p:
@@ -158,7 +158,7 @@ class GameWorldManager:
                 continue
             await send_to([p.session], ev, note=note)
 
-    async def broadcast_player_spawn(self, new_player: WorldPlayer):
+    async def broadcast_player_spawn(self, new_player: WorldPlayer) -> None:
         """Broadcast Opcode 5027 (eERC_JOIN_LAYER_NOT) and Opcode 5096 (eERC_UPDATE_CHAR_INFO_NOT)
         for mutual player visibility in the town square.
 
@@ -206,7 +206,7 @@ class GameWorldManager:
         # 2. Send existing players in square to newcomer
         await self.send_existing_players(new_player)
 
-    async def player_ready(self, session):
+    async def player_ready(self, session) -> None:
         """5124 after a town load: the client can now show its peers."""
         player = self.players.get(getattr(session, 'active_char_id', None) or 0)
         if player is None or player.session is not session or not player.loading:
@@ -214,7 +214,7 @@ class GameWorldManager:
         player.loading = False
         await self.broadcast_player_spawn(player)
 
-    async def send_existing_players(self, new_player: WorldPlayer):
+    async def send_existing_players(self, new_player: WorldPlayer) -> None:
         if new_player.loading:
             return
         existing_players = []
@@ -257,7 +257,7 @@ class GameWorldManager:
                 except (ConnectionError, OSError) as e:
                     logger.debug("Failed sending 5096 to newcomer: %s", e)
 
-    async def broadcast_layer_leave(self, player: WorldPlayer, layer_id: int):
+    async def broadcast_layer_leave(self, player: WorldPlayer, layer_id: int) -> None:
         """5039 removes the departed character from the old layer on the client."""
         await self.broadcast_to_square(
             player.square_id,
@@ -267,10 +267,10 @@ class GameWorldManager:
             note=f"leave layer not ({player.char_id})",
         )
 
-    async def broadcast_player_departure(self, player: WorldPlayer):
+    async def broadcast_player_departure(self, player: WorldPlayer) -> None:
         await self.broadcast_layer_leave(player, player.layer_id)
 
-    async def remove_session_player(self, session):
+    async def remove_session_player(self, session) -> None:
         """Send departure once, for the session that owns the registration."""
         player = self.unregister_player(session.active_char_id, session=session)
         if player is not None:

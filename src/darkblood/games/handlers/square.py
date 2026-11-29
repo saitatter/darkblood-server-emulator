@@ -167,7 +167,7 @@ class SquareHandlers(BaseDomainService):
             except (ConnectionError, OSError):
                 pass
 
-    async def _sync_passive_stress(self):
+    async def _sync_passive_stress(self) -> None:
         """Apply passive town stress recovery (1/min) and daily reset, notifying client on change."""
         char = self.current_char()
         if char is not None and refresh_stress(char):
@@ -179,7 +179,7 @@ class SquareHandlers(BaseDomainService):
         stored = char.get('join_layer_net_id') if char else None
         return stored if stored is not None and _is_town_layer(stored) else layer_net_id()
 
-    def _remember_layer(self, layer_id):
+    def _remember_layer(self, layer_id) -> None:
         """Keep the last town layer (5030) so 2007 and 5046 spawn the player there."""
         char = self.current_char()
         if char is None or not _is_town_layer(layer_id) or char.get('join_layer_net_id') == layer_id:

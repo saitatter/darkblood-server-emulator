@@ -21,7 +21,7 @@ class PetHandlers(
 ):
     """Pet summoning, evolution, feeding, mounts, monster taming and monster cards."""
 
-    def __init__(self, session):
+    def __init__(self, session) -> None:
         super().__init__(session)
         self.pet_energy_last_tick = None
 

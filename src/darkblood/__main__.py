@@ -13,7 +13,7 @@ from darkblood.frontend.server import BootstrapServer
 from darkblood.games.gm_bridge import start_gm_bridge
 
 
-async def serve():
+async def serve() -> None:
     game = BootstrapServer()
     relay = BootstrapServer(port=RELAY_PORT, role='relay')
     await game.start()
@@ -38,7 +38,7 @@ async def serve():
         relay.close_log()
 
 
-def main():
+def main() -> None:
     handlers = None
     if sys.stderr is None:
         log_dir = REPO_ROOT / 'logs'

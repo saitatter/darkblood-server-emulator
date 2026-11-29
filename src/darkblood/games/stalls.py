@@ -80,7 +80,7 @@ def _find_char_by_id(store: 'SqliteCharacterStore', char_id: int) -> Optional['S
 class PersonalShopManager:
     """Active personal stalls in town (one per game server, see services)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.stalls: Dict[int, PersonalStall] = {}  # owner_uid -> PersonalStall
         self.lock = threading.Lock()
 
@@ -271,7 +271,7 @@ class BrokerListing:
 class BrokerManager:
     """Marketplace listings (one per game server, see services)."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.listings: Dict[int, BrokerListing] = {}  # listing_id -> BrokerListing
         self.next_listing_id: int = 1
         self.price_history: Dict[int, List[int]] = {}  # item hash -> [prices]

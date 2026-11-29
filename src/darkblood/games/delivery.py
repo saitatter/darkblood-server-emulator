@@ -1,13 +1,39 @@
 """Sending events to other connected sessions."""
 import logging
-from typing import TYPE_CHECKING, Any, Iterable, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, Iterable, Iterator, Optional, Protocol, Union
 
 from darkblood.core.serialization.jser import event
 
 if TYPE_CHECKING:
     from darkblood.core.serialization.wire import WireMessage
+    from darkblood.games.handlers.arena.state import ArenaState
+    from darkblood.games.handlers.dungeon.rooms import DungeonRoom
+    from darkblood.games.life_targets import LifeTargetState
 
 logger = logging.getLogger(__name__)
+
+
+class GameHost(Protocol):
+    @property
+    def arena(self) -> 'ArenaState': ...
+
+    @property
+    def dungeon_rooms(self) -> Dict[int, 'DungeonRoom']: ...
+
+    @property
+    def room_ids(self) -> Iterator[int]: ...
+
+    @property
+    def life_targets(self) -> 'LifeTargetState': ...
+
+
+class GameTransport(Protocol):
+    @property
+    def server(self) -> GameHost: ...
+
+    def record(self, event: str, data: Union[bytes, bytearray, 'WireMessage'] = b'', **extra: object) -> None: ...
+
+    async def send_event(self, event_bytes: bytes, note: Optional[str] = None) -> None: ...
 
 
 def has_connection(session: Any) -> bool:
