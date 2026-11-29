@@ -19,6 +19,15 @@
   `__main__` imported RELAY_PORT through a module ruff cleaned. Broad excepts that
   hid errors were narrowed.
 
+## Launcher GM target and Rune Slate (2026-11-29)
+
+- A stale explicit GM target could run a command in the only open client.
+  Reproduced on isolated saves: a command for offline KnightQA raised active
+  LiveQA to level 31. The launcher now requires a matching hook or sends a
+  supported server command to the bridge with the original character ID.
+- LiveQA reached level 30 from the launcher command path. The same path granted
+  `MMrk103` and `IAMk1R190`. The latter is also a Rune quest reward.
+
 ## Live fixes and guild founding (2026-11-29)
 
 - Party invite refusals use client JERI codes (49 already in a party, 3 full,

@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 from darkblood.games.gm_bridge import GM_BRIDGE_HOST, GM_BRIDGE_PORT, SERVER_LIVE_COMMANDS
-import gamectl
 
 from launcher_app import gm_channel
 
@@ -100,6 +99,8 @@ def stage_client_folder(exe_path: Path, target_dir: Path = CLIENT_DIR,
     if not exe_path.is_file():
         raise FileNotFoundError(f'DarkBlood.exe not found: {exe_path}')
     if verify_hash:
+        import gamectl
+
         digest = hashlib.sha256(exe_path.read_bytes()).hexdigest()
         if digest != gamectl.CLIENT_SHA256:
             raise ValueError(
@@ -264,7 +265,16 @@ def run_gm_command(command: str, char_id=None) -> dict:
     if name in BRIDGE_ONLY_COMMANDS:
         return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
     status = query_gm_bridge({'action': 'status'})
-    resp = gm_channel.send_command(text, _client_port_for(char_id, status))
+    client_port = _client_port_for(char_id, status)
+    if char_id is not None and not client_port:
+        if name in SERVER_LIVE_COMMANDS:
+            return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
+        if not status.get('ok'):
+            return status
+        return {'ok': False, 'message': 'The selected character has no active client connection.'}
+    if char_id is None and len(status.get('players', [])) > 1:
+        return {'ok': False, 'message': 'Several characters are online; select the character to command.'}
+    resp = gm_channel.send_command(text, client_port)
     if resp.get('no_channel') and name in SERVER_LIVE_COMMANDS:
         return query_gm_bridge({'action': 'exec', 'command': text, 'char_id': char_id})
     return resp
