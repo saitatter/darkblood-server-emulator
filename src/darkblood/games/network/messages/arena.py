@@ -22,6 +22,7 @@ __all__ = [
     'DuelStartReq',
     'DuelStartAck',
     'DuelStartNot',
+    'DuelP2pDirectConnectResultNot',
     'DuelResultReq',
     'DuelResultAck',
     'DuelGiveupNot',
@@ -193,6 +194,18 @@ class DuelStartNot(WireMessage):
     """
     OPCODE: ClassVar[int] = 5099
     duel: DuelInfo = field(default_factory=DuelInfo)
+
+
+@dataclass
+class DuelP2pDirectConnectResultNot(WireMessage):
+    """Opcode 5102: eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT (reply).
+
+    Live 2026-11-29: eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT (0x7FFFFFFF + bool success).
+    """
+    OPCODE: ClassVar[int] = 5102
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    success: bool = False
 
 
 @dataclass

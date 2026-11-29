@@ -44,7 +44,7 @@ Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not sp
 ## Implementation route
 
 - Current server: `python run_server.py` from the repo root, binding `127.0.0.1:9400` (game) and `9401` (relay).
-- Code layout follows MHServerEmu for a later C# port: `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message dataclass + `on_<opcode>` in the domain mixin + headless test).
+- Code layout follows MHServerEmu for a later C# port: `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message schema in `schemas/<domain>.jsch` -> `gen_messages.py` -> `@packet_handler(proto.XReq)` in the domain mixin + headless test). **Never** add new handlers with a hardcoded integer opcode (`@packet_handler(1234)`) — always define a schema message and bind `@packet_handler(proto.XReq)` / `@packet_handler(proto.XNot)`.
 - Drive live tests with `tools/automation/gamectl.py` (or the `darkblood` MCP server): it verifies the client hash, refuses a busy port, and stops only processes it started. Use `enter-lobby` to reach character select.
 - Decompile with `tools/reverse/decomp.ps1 OUT.c 0xADDR...`; dump behaviour with the shim's `bp.txt` tracer and `sample.txt` sampler (see STATUS.md).
 - Opcode names: `assets/opcodes.tsv`. Handler addresses: `research/client/handler_map.txt` (written by the shim on connect).

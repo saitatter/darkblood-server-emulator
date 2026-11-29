@@ -759,7 +759,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5099 | `eERC_DUEL_START_NOT` | — | — | `DuelStartNot` |  |
 | 5100 | `eERC_DUEL_REQUEST_REQ` | — | `arena/duels.py` (`handle_duel_request`) | `DuelRequestReq` | Opcode 5100 (eERC_DUEL_REQUEST_REQ) -> 5101 (eERC_DUEL_REQUEST_ACK). |
 | 5101 | `eERC_DUEL_REQUEST_ACK` | — | — | `DuelRequestAck` |  |
-| 5102 | `eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT` | — | `arena/duels.py` (`handle_duel_p2p_direct_result`) | — | eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT: client reports relay/P2P connect success. |
+| 5102 | `eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT` | — | `arena/duels.py` (`handle_duel_p2p_direct_result`) | `DuelP2pDirectConnectResultNot` | eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT: client reports relay/P2P connect success. |
 | 5105 | `eERC_DUEL_RESULT_REQ` | — | `arena/duels.py` (`handle_duel_result`) | `DuelResultReq` | Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK). |
 | 5106 | `eERC_DUEL_RESULT_ACK` | — | — | `DuelResultAck` |  |
 | 5108 | `eERC_DUEL_GIVEUP_NOT` | — | — | `DuelGiveupNot` |  |

@@ -18,6 +18,7 @@ __all__ = [
     'DuelStartReq',
     'DuelStartAck',
     'DuelStartNot',
+    'DuelP2pDirectConnectResultNot',
     'DuelResultReq',
     'DuelResultAck',
     'DuelGiveupNot',
@@ -161,6 +162,13 @@ class DuelStartAck(WireMessage):
 class DuelStartNot(WireMessage):
     OPCODE: ClassVar[int]
     duel: DuelInfo = ...
+
+
+@dataclass
+class DuelP2pDirectConnectResultNot(WireMessage):
+    OPCODE: ClassVar[int]
+    header: int = ...
+    success: bool = ...
 
 
 @dataclass

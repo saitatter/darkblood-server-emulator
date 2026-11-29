@@ -68,11 +68,12 @@ tools/                           gamectl, MCP server, headless client, asset exp
   `@packet_handler(proto.XReq)` `handle_<name>(self, correlation, req)` method in the
   matching `games/handlers/` service: the dispatcher decodes the body with
   `XReq.decode` and passes the typed request (a body the schema rejects is
-  logged and dropped). Use `@packet_handler(opcode)` or
-  `@packet_handler(XReq, raw=True)` only when the handler must parse the raw
-  bytes itself (tolerant or shared layouts). `transport.record()` accepts the
-  typed request. Then add a headless test. Regenerate
-  `docs/OPCODE_REGISTRY.md` with `python tools/codegen/gen_opcode_registry.py`.
+  logged and dropped). **Never** add new handlers with a hardcoded integer
+  opcode (`@packet_handler(1234)`); always define the message in `schemas/`
+  first and bind `@packet_handler(proto.XReq)` (use `raw=True` only when a
+  handler genuinely needs tolerant or shared raw-byte parsing).
+  `transport.record()` accepts the typed request. Then add a headless test.
+  Regenerate `docs/OPCODE_REGISTRY.md` with `python tools/codegen/gen_opcode_registry.py`.
 - Stored characters are dicts normalized by the store on load and create
   (`player_management/characters.py`: `CHARACTER_DEFAULTS`, `normalize_character`).
   Read those fields as `char['key']`; keep `.get` only for optional fields and

@@ -77,6 +77,11 @@ message 5099 DuelStartNot
   DuelInfo duel = DuelInfo()
 end
 
+message 5102 DuelP2pDirectConnectResultNot header?
+  ## Live 2026-11-29: eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT (0x7FFFFFFF + bool success).
+  bool success
+end
+
 message 5105 DuelResultReq header?
   ## Live 2026-11-29: 21-byte DuelResultInfo (winner_uid, loser_uid=-1, end_type, duel_uid=-1).
   DuelResultInfo duel_result = DuelResultInfo()

@@ -110,10 +110,10 @@ class DuelHandlers(ArenaServiceBase):
             await self.send_to(spectators, proto.DuelStartNot(duel=duel),
                                note=f'duel start not (duel={duel_uid})')
 
-    @packet_handler(5102)
-    async def handle_duel_p2p_direct_result(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.DuelP2pDirectConnectResultNot)
+    async def handle_duel_p2p_direct_result(self, correlation: int, req: proto.DuelP2pDirectConnectResultNot) -> None:
         # eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT: client reports relay/P2P connect success.
-        pass
+        self.transport.record('duel-p2p-direct-result', req, success=req.success)
 
     @packet_handler(proto.DuelResultReq)
     async def handle_duel_result(self, correlation: int, req: proto.DuelResultReq) -> None:
