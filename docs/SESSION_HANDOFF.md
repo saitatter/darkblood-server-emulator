@@ -52,6 +52,13 @@
   (byte-identical to the old builders). Still byte-built: the 5018 repeat and the
   5091 mail-result rewrite in dungeon rewards.
 
+## Party drop-rate dialog (2026-11-29)
+
+The room join reply and member-joined notice now set `bIsAllCharSameRate`
+for rooms hosted by one server. Verified on two native clients that the
+mixed-server warning no longer appears. The separate 0% Game Revenue
+chat line still needs investigation.
+
 ## Full field audit (2026-11-29)
 
 - First pass reduced previously anonymous schema fields from 159 to 126. Confirmed
