@@ -1,6 +1,5 @@
 """Cash item table, cash packages and random boxes (item_cash.lua, item groups)."""
-from typing import Dict, List, Tuple, TypedDict, cast
-import json
+from typing import Dict, List, Tuple, TypedDict
 import re
 from functools import lru_cache
 
@@ -34,7 +33,7 @@ class RandomBoxCriteria(TypedDict):
 def cash_items() -> Dict[str, CashItem]:
     """{ItemID: {'type': int, 'adj': str}} for item_cash.lua DictItem:LoadItem entries."""
     override = _env_override('item_cash.lua')
-    tsv = bundled_asset('cash_items.tsv', override)
+    tsv = bundled_asset('game/economy/cash_items.tsv', override)
     if tsv:
         out: Dict[str, CashItem] = {}
         for parts in tsv_rows(tsv):
@@ -75,7 +74,7 @@ def cash_items() -> Dict[str, CashItem]:
 def cash_packages() -> Dict[str, List[Tuple[str, int]]]:
     """{GroupID: [(ItemID, count)]} from DictItem:LoadPackage (PACKAGEnnn)."""
     override = _env_override('item_cash.lua')
-    tsv = bundled_asset('cash_packages.tsv', override)
+    tsv = bundled_asset('game/economy/cash_packages.tsv', override)
     if tsv:
         out: Dict[str, List[Tuple[str, int]]] = {}
         for parts in tsv_rows(tsv):
@@ -109,18 +108,17 @@ def random_boxes() -> Tuple[Dict[str, List[Tuple[float, List[str]]]], Dict[str, 
     """(states, groups) from DictRandomBox: states = {RandomID: [(prob, [GroupID])]},
     groups = {GroupID: [(ItemID, count)]}."""
     override = _env_override('item_cash.lua')
-    json_path = bundled_asset('random_boxes.json', override)
-    if json_path:
-        data = json.loads(json_path.read_text(encoding='utf-8'))
-        states = {}
-        for rid, grades in data.get('states', {}).items():
-            states[rid] = [
-                (float(g['prob']), g['groups']) if isinstance(g, dict) else (float(g[0]), list(g[1]))
-                for g in grades
-            ]
-        groups = {}
-        for gid, items in data.get('groups', {}).items():
-            groups[gid] = [(item, int(cnt)) for item, cnt in items]
+    st_tsv = bundled_asset('game/items/random_box_states.tsv', override)
+    gr_tsv = bundled_asset('game/items/random_box_groups.tsv', override)
+    if st_tsv and gr_tsv:
+        states: Dict[str, List[Tuple[float, List[str]]]] = {}
+        for r in tsv_rows(st_tsv):
+            if len(r) >= 3:
+                states.setdefault(r[0], []).append((float(r[1]), r[2].split(',') if r[2] else []))
+        groups: Dict[str, List[Tuple[str, int]]] = {}
+        for r in tsv_rows(gr_tsv):
+            if len(r) >= 3:
+                groups.setdefault(r[0], []).append((r[1], int(r[2])))
         return states, groups
 
     paths = [override] if override else [
@@ -173,12 +171,24 @@ def random_box_criteria() -> Dict[str, RandomBoxCriteria]:
     2 accessory) and level range. BaseClass 0..5 indexes DemandBClass; -2 is
     the opener's class. Upg_Prob / upg_*_Prob are not applied yet.
     """
-    json_path = bundled_asset('random_boxes.json', _env_override('item_cash.lua'))
-    if json_path:
-        data = json.loads(json_path.read_text(encoding='utf-8'))
-        if 'criteria' in data:
-            return {rid: cast(RandomBoxCriteria, dict(c, grades=[(float(p), int(g)) for p, g in c['grades']]))
-                    for rid, c in data['criteria'].items()}
+    tsv = bundled_asset('game/items/random_box_criteria.tsv', _env_override('item_cash.lua'))
+    if tsv:
+        out_tsv: Dict[str, RandomBoxCriteria] = {}
+        for r in tsv_rows(tsv):
+            if len(r) >= 6:
+                grades_list = [
+                    (float(p), int(g))
+                    for entry in (r[5].split(',') if r[5] else [])
+                    for p, g in (entry.split(':', 1),)
+                ]
+                out_tsv[r[0]] = {
+                    'base_class': int(r[1]),
+                    'item_type': int(r[2]),
+                    'lv_min': int(r[3]),
+                    'lv_max': int(r[4]),
+                    'grades': grades_list,
+                }
+        return out_tsv
     out: Dict[str, RandomBoxCriteria] = {}
     path = data_root() / 'item_randombox.lua'
     if not path.exists():

@@ -1,0 +1,21 @@
+kind	id	resource_num	resource_idx	always_show	demand_lv	req_skill	req_skill_lv	req_proficiency	req_item	enable_rate	regen_second	regen_prob
+fishing	Fish_ACT1_N0	743	0	1	10	9009	1	0		1	0	1
+fishing	Fish_ACT1_S1	775	0	1	20	9009	1	200	ILicR5	1	0	1
+fishing	Fish_ACT2_N2	743	1	1	20	9009	1	200		1	0	1
+fishing	Fish_ACT2_S3	775	1	1	30	9009	2	500	ILicR6	1	0	1
+fishing	Fish_ACT4_N4	743	2	1	40	9009	3	500		1	0	1
+fishing	Fish_ACT4_S5	775	2	1	40	9009	3	1000	ILicR7	1	0	1
+gathering	G1mscA01n0	252	0	0	0	9007	1	0		0.1	60	0.2
+gathering	G1mscA01n1	251	0	0	0	9007	2	200		0.1	60	0.2
+gathering	G1mscA01n2	253	0	0	0	9007	3	400		0.1	60	0.2
+gathering	G1mscA01n3	254	0	0	0	9007	4	600		0.1	60	0.2
+gathering	G19ReedAA01n0	255	0	0	0	9008	1	0		0.1	60	0.2
+gathering	G19ReedAA01n1	255	1	0	0	9008	2	200		0.1	60	0.2
+gathering	G19ReedAA01n2	255	2	0	0	9008	3	400		0.1	60	0.2
+gathering	G19ReedAA01n3	255	3	0	0	9008	4	600		0.1	60	0.2
+gathering	G1barA01n0	256	0	1	0	9008	1	0		0.35	60	0.7
+gathering	G1barA01n1	256	1	1	0	9008	2	200		0.35	60	0.7
+gathering	G1barA01n2	256	2	1	0	9008	3	400		0.35	60	0.7
+gathering	G1barA01n3	256	3	1	0	9008	4	600		0.35	60	0.7
+making	ma2700	270	0	1	0	0	0	0		1	0	1
+making	ma2710	271	0	1	0	0	0	0		1	0	1

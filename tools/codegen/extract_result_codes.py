@@ -14,7 +14,7 @@ constants are tracked through mov/xor/or/inc/dec/lea.
 
 Usage: python tools/codegen/extract_result_codes.py research/unpacked.analysis.exe \
            ../darkblood-client-data/files/data/localization_st/error_st.dat \
-           assets/result_codes.tsv
+           assets/protocol/result_codes.tsv
 Requires pefile and capstone. Checked against code 206 = JERI_ROUTER_00
 ("cannot find this character."), which mail/friend handlers already use.
 """

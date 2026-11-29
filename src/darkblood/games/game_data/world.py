@@ -1,6 +1,5 @@
 """Monster stats, loot tables, money drops, dungeon maps and gate listings."""
 from typing import Any, Dict, List, Optional, Sequence, Tuple, TypedDict
-import json
 import re
 from functools import lru_cache
 from darkblood.core.hashing import jhash
@@ -50,7 +49,7 @@ class DungeonEntryRule(TypedDict):
 def monsters() -> Dict[int, Monster]:
     """{jhash(ID) & 0xFFFFFFFF: {'id', 'exp', 'lv', 'drop_cnt'}} from monster.lua."""
     override = _env_override('monster.lua')
-    tsv = bundled_asset('monsters.tsv', override)
+    tsv = bundled_asset('game/world/monsters.tsv', override)
     if tsv:
         out: Dict[int, Monster] = {}
         for parts in tsv_rows(tsv):
@@ -94,16 +93,30 @@ def looting() -> Tuple[Dict[str, List[LootRule]], Dict[str, Tuple[str, List[str]
       groups        {GroupID: [ItemID]}
     """
     override = _env_override('itemlooting.lua')
-    json_path = bundled_asset('looting.json', override)
-    if json_path:
-        data = json.loads(json_path.read_text(encoding='utf-8'))
-        items = {}
-        for lid, val in data.get('looting_items', {}).items():
-            if isinstance(val, (list, tuple)):
-                items[lid] = (val[0], val[1])
-            else:
-                items[lid] = (val.get('one_item', ''), val.get('groups', []))
-        return data.get('mon_looting', {}), items, data.get('groups', {})
+    mon_tsv = bundled_asset('game/world/looting_monsters.tsv', override)
+    items_tsv = bundled_asset('game/world/looting_items.tsv', override)
+    groups_tsv = bundled_asset('game/world/looting_groups.tsv', override)
+    if mon_tsv and items_tsv and groups_tsv:
+        mon_out: Dict[str, List[LootRule]] = {}
+        for r in tsv_rows(mon_tsv):
+            if len(r) >= 7:
+                mon_out.setdefault(r[0], []).append({
+                    'mon_id': r[1],
+                    'looting_id': r[2],
+                    'prob': float(r[3]),
+                    'ave_hp': float(r[4]),
+                    'adjust_hp': r[5] == '1',
+                    'rotate': int(r[6]),
+                })
+        items_out: Dict[str, Tuple[str, List[str]]] = {}
+        for r in tsv_rows(items_tsv):
+            if len(r) >= 3:
+                items_out[r[0]] = (r[1], r[2].split(',') if r[2] else [])
+        groups_out: Dict[str, List[str]] = {}
+        for r in tsv_rows(groups_tsv):
+            if len(r) >= 2:
+                groups_out[r[0]] = r[1].split(',') if r[1] else []
+        return mon_out, items_out, groups_out
 
     path = override or (data_root() / 'itemlooting.lua')
     if not path.exists():
@@ -153,7 +166,7 @@ def looting() -> Tuple[Dict[str, List[LootRule]], Dict[str, Tuple[str, List[str]
 def money_drops() -> Dict[str, Tuple[float, float]]:
     """{item id: (GoldMin, GoldMax)} for AR drop items."""
     override = _env_override('item_moneysetting.lua')
-    tsv = bundled_asset('money_drops.tsv', override)
+    tsv = bundled_asset('game/world/money_drops.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -182,7 +195,7 @@ def dungeon_maps() -> Dict[str, Tuple[str, int, str]]:
     (Difficult 0..3), later ones quest variants with a QuestLink.
     """
     override = _env_override('maplist.lua')
-    tsv = bundled_asset('dungeon_maps.tsv', override)
+    tsv = bundled_asset('game/world/dungeon_maps.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -211,7 +224,7 @@ def dungeon_map_copies() -> Dict[str, str]:
     same file, monsters and stats; only MapID, PlayOrder, QuestLink and Money
     differ). Quest maps with their own content are not listed."""
     override = _env_override('maplist.lua')
-    tsv = bundled_asset('dungeon_maps.tsv', override)
+    tsv = bundled_asset('game/world/dungeon_maps.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -246,7 +259,7 @@ def dungeon_map_copies() -> Dict[str, str]:
 def gate_dungeons() -> Dict[str, List[str]]:
     """Mapping: gate_id ("Act1_G1") -> list of dungeon_ids (["Act1_G1_A1", ...])."""
     override = _env_override('maplist.lua')
-    tsv = bundled_asset('map_gates.tsv', override)
+    tsv = bundled_asset('game/world/map_gates.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -280,10 +293,30 @@ def dungeon_rewards() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Sequenc
       dungeons {DungeonID: [[prize_code, [n_prob, s_prob, r_prob, u_prob]], ...]}
     """
     override = _env_override('dungeonreward.lua')
-    json_path = bundled_asset('dungeon_rewards.json', override)
-    if json_path:
-        data = json.loads(json_path.read_text(encoding='utf-8'))
-        return data.get('prizes', {}), data.get('dungeons', {})
+    prizes_tsv = bundled_asset('game/world/dungeon_reward_prizes.tsv', override)
+    dungeons_tsv = bundled_asset('game/world/dungeon_reward_dungeons.tsv', override)
+    if prizes_tsv and dungeons_tsv:
+        prizes_out: Dict[str, Dict[str, Any]] = {}
+        for r in tsv_rows(prizes_tsv):
+            if len(r) >= 5:
+                items_list = [
+                    [code, int(cnt)]
+                    for entry in (r[4].split(',') if r[4] else [])
+                    for code, cnt in (entry.split(':', 1),)
+                ]
+                prizes_out[r[0]] = {
+                    'items': items_list,
+                    'kind': r[1],
+                    'level': int(r[2]),
+                    'grade': int(r[3]),
+                }
+        dungeons_out: Dict[str, List[Sequence[Any]]] = {}
+        for r in tsv_rows(dungeons_tsv):
+            if len(r) >= 6:
+                dungeons_out.setdefault(r[0], []).append(
+                    [r[1], [float(r[2]), float(r[3]), float(r[4]), float(r[5])]]
+                )
+        return prizes_out, dungeons_out
 
     path = override or (data_root() / 'dungeonreward.lua')
     if not path.exists():
@@ -322,24 +355,34 @@ def dungeon_rewards() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Sequenc
 @lru_cache(maxsize=None)
 def _waypoint_asset() -> Tuple[Dict[int, Waypoint], Dict[str, Dict[str, int]], Dict[int, float]]:
     """Load town waypoint coordinates, localization keys, and portal cost tables."""
-    json_path = ASSETS_DIR / 'waypoints.json'
-    if not json_path.is_file():
+    wp_path = ASSETS_DIR / 'game/world/waypoints.tsv'
+    costs_path = ASSETS_DIR / 'game/world/waypoint_costs.tsv'
+    ratios_path = ASSETS_DIR / 'game/world/waypoint_level_ratios.tsv'
+    if not wp_path.is_file():
         return {}, {}, {}
-    data = json.loads(json_path.read_text(encoding='utf-8'))
     by_layer: Dict[int, Waypoint] = {}
-    for entry in data.get('waypoints', []):
-        key = ((jhash(entry['square']) & 0xFFFFFFFF) << 32) | (int(entry['layer']) & 0xFFFFFFFF)
-        by_layer[key] = {
-            'square': entry['square'],
-            'layer': int(entry['layer']),
-            'id': entry['id'],
-            'id_hash': jhash(entry['id']) & 0xFFFFFFFF,
-            'name': entry['name'],
-            'x': int(entry['x']),
-            'y': int(entry['y']),
-        }
-    costs = data.get('costs', {})
-    ratios = {int(k): float(v) for k, v in data.get('level_ratios', {}).items()}
+    for r in tsv_rows(wp_path):
+        if len(r) >= 6:
+            key = ((jhash(r[0]) & 0xFFFFFFFF) << 32) | (int(r[1]) & 0xFFFFFFFF)
+            by_layer[key] = {
+                'square': r[0],
+                'layer': int(r[1]),
+                'id': r[2],
+                'id_hash': jhash(r[2]) & 0xFFFFFFFF,
+                'name': r[3],
+                'x': int(r[4]),
+                'y': int(r[5]),
+            }
+    costs: Dict[str, Dict[str, int]] = {}
+    if costs_path.is_file():
+        for r in tsv_rows(costs_path):
+            if len(r) >= 3:
+                costs.setdefault(r[0], {})[r[1]] = int(r[2])
+    ratios: Dict[int, float] = {}
+    if ratios_path.is_file():
+        for r in tsv_rows(ratios_path):
+            if len(r) >= 2:
+                ratios[int(r[0])] = float(r[1])
     return by_layer, costs, ratios
 
 
@@ -368,10 +411,21 @@ def portal_cost(start_wp_id: str, dest_wp_id: str, level: int = 1) -> int:
 @lru_cache(maxsize=None)
 def dungeon_entry_rules() -> Dict[str, DungeonEntryRule]:
     """MapID -> {dungeon_id, enter_item_id, enter_item_amount, enter_limit, clear_limit, is_citadel}."""
-    json_path = ASSETS_DIR / 'dungeon_entry_rules.json'
-    if not json_path.is_file():
+    tsv = ASSETS_DIR / 'game/world/dungeon_entry_rules.tsv'
+    if not tsv.is_file():
         return {}
-    return json.loads(json_path.read_text(encoding='utf-8'))
+    out: Dict[str, DungeonEntryRule] = {}
+    for r in tsv_rows(tsv):
+        if len(r) >= 7:
+            out[r[0]] = {
+                'dungeon_id': r[1],
+                'enter_item_id': r[2],
+                'enter_item_amount': int(r[3]),
+                'enter_limit': int(r[4]),
+                'clear_limit': int(r[5]),
+                'is_citadel': r[6] == '1',
+            }
+    return out
 
 
 def dungeon_entry_rule(map_id: str) -> Optional[DungeonEntryRule]:

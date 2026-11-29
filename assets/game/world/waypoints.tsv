@@ -1,0 +1,12 @@
+square	layer	id	name	x	y
+Act1	0	act1_01	@LayerName_2	1536	-1792
+Act1	4	act1_02	@LayerName_10	2688	-1408
+Act1	8	act1_03	@LayerName_681	3200	-2048
+Act2	12	act2_01	@LayerName_139	4352	-2048
+Act2	2	act2_02	@LayerName_134	1408	-1280
+Act2	13	act2_03	@LayerName_140	3840	-2560
+Act2	11	act2_04	@LayerName_138	1408	-640
+Act4	0	act4_01	@LayerName_390	6784	-4864
+Act4	6	act4_02	@LayerName_396	2944	-512
+Act4	1	act4_03	@LayerName_391	2432	-3200
+Act4	10	act4_04	@LayerName_399	2816	-1152

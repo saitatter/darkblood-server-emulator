@@ -31,7 +31,7 @@ QuestObjectives = Dict[Union[str, int], List[Tuple[int, int, int]]]
 @lru_cache(maxsize=None)
 def quests() -> Dict[int, QuestRewards]:
     """jhash(quest id) -> {'id', 'exp', 'gold', 'gp', 'items', 'select', 'offer'} from DictQuest:LoadQuest."""
-    tsv = bundled_asset('quests.tsv', _quest_override_files())
+    tsv = bundled_asset('game/quests/quests.tsv', _quest_override_files())
     if tsv:
         out: Dict[int, QuestRewards] = {}
         for parts in tsv_rows(tsv):
@@ -79,7 +79,7 @@ def quests() -> Dict[int, QuestRewards]:
 @lru_cache(maxsize=None)
 def item_groups() -> Dict[str, List[Tuple[str, int, int]]]:
     """GroupID -> [(item id, second field, count)]."""
-    tsv = bundled_asset('quest_item_groups.tsv', _quest_override_files())
+    tsv = bundled_asset('game/quests/quest_item_groups.tsv', _quest_override_files())
     if tsv:
         out: Dict[str, List[Tuple[str, int, int]]] = {}
         for parts in tsv_rows(tsv):
@@ -139,12 +139,12 @@ def _mission_table() -> Tuple[Dict[str, Tuple[str, str, Optional[int]]], List[Tu
     """
     missions: Dict[str, Tuple[str, str, Optional[int]]] = {}
     chains: List[Tuple[int, int, str]] = []
-    if not _quest_override_files() and (ASSETS_DIR / 'quest_missions.tsv').is_file() \
-            and (ASSETS_DIR / 'quest_chains.tsv').is_file():
-        for parts in tsv_rows(ASSETS_DIR / 'quest_missions.tsv'):
+    if not _quest_override_files() and (ASSETS_DIR / 'game/quests/quest_missions.tsv').is_file() \
+            and (ASSETS_DIR / 'game/quests/quest_chains.tsv').is_file():
+        for parts in tsv_rows(ASSETS_DIR / 'game/quests/quest_missions.tsv'):
             if len(parts) >= 4:
                 missions[parts[0]] = (parts[1], parts[2], int(parts[3]))
-        for parts in tsv_rows(ASSETS_DIR / 'quest_chains.tsv'):
+        for parts in tsv_rows(ASSETS_DIR / 'game/quests/quest_chains.tsv'):
             if len(parts) >= 3:
                 chains.append((jhash(parts[0]) & 0xFFFFFFFF, int(parts[1]), parts[2]))
         return missions, chains
@@ -252,7 +252,7 @@ def _promotion_target_class(base_class: int, promo_type: int) -> int:
 @lru_cache(maxsize=None)
 def quest_promotion_classes() -> Dict[int, int]:
     """Mapping: jhash(quest_id) -> promoted class ID (u8) for final class-promotion quests."""
-    tsv = bundled_asset('quest_promotions.tsv', _quest_override_files())
+    tsv = bundled_asset('game/quests/quest_promotions.tsv', _quest_override_files())
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -312,7 +312,7 @@ def quest_promotion_class(quest_hash: int) -> Optional[int]:
 @lru_cache(maxsize=None)
 def quest_temp_skill_indices() -> Dict[int, int]:
     """Mapping: jhash(temp_skill_id) -> NameIndex (u16) for promotion trial skills."""
-    tsv = ASSETS_DIR / 'quest_temp_skills.tsv'
+    tsv = ASSETS_DIR / 'game/quests/quest_temp_skills.tsv'
     out = {}
     if tsv.is_file():
         for parts in tsv_rows(tsv):

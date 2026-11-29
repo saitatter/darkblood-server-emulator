@@ -13,7 +13,7 @@ The uid is the GTarget UID that 5125/5126 TargetState entries refer to
 the town layer (zone) index; it is kept for reference.
 
 Usage: python tools/client_data/extract_gtargets.py [--maps DIR] [--check]
-Writes assets/gtargets.tsv (square, uid, resource_num, resource_idx, layer, x, y).
+Writes assets/game/life_skills/gtargets.tsv (square, uid, resource_num, resource_idx, layer, x, y).
 """
 import argparse
 import re
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MAPS = ROOT.parent / 'darkblood-client-data' / 'files' / 'data' / 'map' / 'mywork'
-OUTPUT = ROOT / 'assets' / 'gtargets.tsv'
+OUTPUT = ROOT / 'assets' / 'game' / 'life_skills' / 'gtargets.tsv'
 
 # Town square (SQUARE_IDS) -> map file.
 TOWN_MAPS = {'Act1': 'act1.map', 'Act2': 'act2.map', 'Act4': 'act4.map'}

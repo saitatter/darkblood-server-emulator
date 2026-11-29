@@ -118,7 +118,7 @@ def main():
             zf.write(hmap_path, 'handler_map.txt')
 
         # 5. Opcodes TSV
-        opcodes_tsv = REPO_ROOT / 'assets' / 'opcodes.tsv'
+        opcodes_tsv = REPO_ROOT / 'assets' / 'protocol' / 'opcodes.tsv'
         if opcodes_tsv.is_file():
             zf.write(opcodes_tsv, 'opcodes.tsv')
 

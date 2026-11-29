@@ -94,7 +94,7 @@ def build_launcher_exe(output_dir: Path = None, root: Path = ROOT) -> Path:
     out_dir = Path(output_dir or (root / 'dist'))
     work_dir = out_dir / 'pyinstaller_build'
     out_dir.mkdir(parents=True, exist_ok=True)
-    ico_path = root / 'assets' / 'darkblood.ico'
+    ico_path = root / 'assets' / 'ui' / 'darkblood.ico'
     cmd = [
         sys.executable, '-m', 'PyInstaller',
         '--onefile',

@@ -2,7 +2,6 @@
 
 Cash items and random boxes are in cash_items.py, pet data in pets.py."""
 from typing import Dict, FrozenSet, Iterable, List, Optional, Tuple, TypedDict, overload
-import json
 import re
 from functools import lru_cache
 from darkblood.games.game_data.loader import (
@@ -15,7 +14,7 @@ from darkblood.games.game_data.loader import (
 def default_equipment() -> Dict[Optional[int], List[str]]:
     """Job -> [item ids] from DictItem:LoadDefaultEquipItem."""
     override = _env_override('defaultequipitem.lua')
-    tsv = bundled_asset('starter_equipment.tsv', override)
+    tsv = bundled_asset('game/character/starter_equipment.tsv', override)
     if tsv:
         out: Dict[Optional[int], List[str]] = {}
         for parts in tsv_rows(tsv):
@@ -75,7 +74,7 @@ def _load_item_section_lines(lines: Iterable[str]) -> List[str]:
 @lru_cache(maxsize=None)
 def item_int_fields() -> Dict[str, Dict[str, int]]:
     """{item id: {field: int}} for integer top-level fields (BuyPrice, SellPrice, BagSize, RepairPrice)."""
-    tsv = ASSETS_DIR / 'item_fields.tsv'
+    tsv = ASSETS_DIR / 'game/items/item_fields.tsv'
     if tsv.is_file():
         out = {}
         for parts in tsv_rows(tsv):
@@ -132,9 +131,9 @@ def lua_item_int_fields() -> Dict[str, Dict[str, int]]:
 
 @lru_cache(maxsize=None)
 def untradeable_items() -> FrozenSet[str]:
-    asset = ASSETS_DIR / 'untradeable_items.json'
-    if asset.is_file():
-        return frozenset(json.loads(asset.read_text(encoding='utf-8')))
+    tsv = ASSETS_DIR / 'game/items/untradeable_items.tsv'
+    if tsv.is_file():
+        return frozenset(r[0] for r in tsv_rows(tsv) if r and r[0])
     return frozenset(code for code, fields in lua_item_int_fields().items() if fields.get('ReTraded') == 0)
 
 
@@ -164,7 +163,7 @@ ITEM_ID_RE = re.compile(r'^ {4}ItemID = "([^"]+)",?$')
 @lru_cache(maxsize=None)
 def item_durabilities() -> Dict[str, float]:
     """Returns {item id: max Durability} truncated to integer as the client loads it into short (+0xBE)."""
-    tsv = ASSETS_DIR / 'item_durabilities.tsv'
+    tsv = ASSETS_DIR / 'game/items/item_durabilities.tsv'
     if tsv.is_file():
         out = {}
         for parts in tsv_rows(tsv):
@@ -201,7 +200,7 @@ def item_max_durability(code: str) -> Optional[float]:
 @lru_cache(maxsize=1)
 def life_water_prices() -> Dict[int, List[int]]:
     """{level: [step0, step1, step2, step3, step4]} AR costs from DictDunPenalty:LoadLifeWater."""
-    tsv = ASSETS_DIR / 'life_water.tsv'
+    tsv = ASSETS_DIR / 'game/economy/life_water.tsv'
     if tsv.is_file():
         out = {}
         for parts in tsv_rows(tsv):
@@ -230,7 +229,7 @@ TUTORIAL_REWARD_RE = re.compile(r'\{RewardItemAmount = (\d+), RewardItemID = "([
 def tutorial_rewards() -> Dict[str, List[Tuple[str, int]]]:
     """{'complete': [(item, n)], 'skip': [(item, n)]}."""
     override = _env_override('tutorialreward.lua')
-    tsv = bundled_asset('tutorial_rewards.tsv', override)
+    tsv = bundled_asset('game/character/tutorial_rewards.tsv', override)
     if tsv:
         out: Dict[str, List[Tuple[str, int]]] = {'complete': [], 'skip': []}
         for parts in tsv_rows(tsv):
@@ -255,7 +254,7 @@ def tutorial_rewards() -> Dict[str, List[Tuple[str, int]]]:
 @lru_cache(maxsize=None)
 def equip_base_class_masks() -> Dict[str, str]:
     """{ItemID: DemandBClass} (7 chars, one per base class) for equipment entries."""
-    tsv = ASSETS_DIR / 'equip_index.tsv'
+    tsv = ASSETS_DIR / 'game/items/equip_index.tsv'
     if tsv.is_file():
         rows = list(tsv_rows(tsv))
         if rows and all(len(r) >= 5 for r in rows):
@@ -276,7 +275,7 @@ def equip_base_class_masks() -> Dict[str, str]:
 @lru_cache(maxsize=None)
 def equip_index() -> List[Tuple[str, int, int, str]]:
     """[(ItemID, Grade, DemandLv, Demand1Class)] for equipment entries."""
-    tsv = ASSETS_DIR / 'equip_index.tsv'
+    tsv = ASSETS_DIR / 'game/items/equip_index.tsv'
     if tsv.is_file():
         out = []
         for parts in tsv_rows(tsv):
@@ -313,7 +312,7 @@ def item_overlap_rules() -> List[Tuple[str, int]]:
     an ItemID (IMnr20N -> "I" + "Mnr", Count 1000). Count is the stack size.
     """
     override = _env_override('item_overlap.lua')
-    tsv = bundled_asset('item_overlap.tsv', override)
+    tsv = bundled_asset('game/items/item_overlap.tsv', override)
     rules = []
     if tsv:
         rules = [(parts[0], int(parts[1])) for parts in tsv_rows(tsv) if len(parts) >= 2]
@@ -352,9 +351,9 @@ def dye_items() -> Dict[str, DyeItem]:
     Type picks what the dye colours (DYE_KINDS); ColorPattern 4 marks the removal
     items (Item_IdyeW1Cash23 "Weapon Dye Removal", ...), 0..3 the colour patterns.
     """
-    json_path = bundled_asset('dye_items.json', _env_override('item_cash.lua'))
-    if json_path:
-        return json.loads(json_path.read_text(encoding='utf-8'))
+    tsv = bundled_asset('game/items/dye_items.tsv', _env_override('item_cash.lua'))
+    if tsv:
+        return {r[0]: {'kind': r[1], 'pattern': int(r[2])} for r in tsv_rows(tsv) if len(r) >= 3}
     out: Dict[str, DyeItem] = {}
     for name in ('item_cash.lua', 'item_disposable.lua'):
         path = data_root() / name
@@ -386,9 +385,16 @@ def random_attributes() -> RandomAttributeTables:
     empty the tooltip (0x00687012) prints UI_1355 "Effect when worn: Undecided"
     once per slot. No weights are given, so a slot's effects are equally likely.
     """
-    json_path = bundled_asset('random_attributes.json', _env_override('item_equip1_15lv.lua'))
-    if json_path:
-        return json.loads(json_path.read_text(encoding='utf-8'))
+    override = _env_override('item_equip1_15lv.lua')
+    items_tsv = bundled_asset('game/items/random_attribute_items.tsv', override)
+    groups_tsv = bundled_asset('game/items/random_attribute_groups.tsv', override)
+    if items_tsv and groups_tsv:
+        items_out = {r[0]: r[1] for r in tsv_rows(items_tsv) if len(r) >= 2}
+        groups_out: Dict[str, List[List[str]]] = {}
+        for r in tsv_rows(groups_tsv):
+            if len(r) >= 3:
+                groups_out.setdefault(r[0], []).append(r[2].split(',') if r[2] else [])
+        return {'items': items_out, 'groups': groups_out}
     from darkblood.games.game_data.loader import lua_tables
     items: Dict[str, str] = {}
     groups: Dict[str, List[List[str]]] = {}
@@ -417,7 +423,7 @@ def mark_items() -> Dict[str, Tuple[int, str]]:
     AdjValue is the rune's DictMark:LoadAdvantage id (item +0x7F MarkAdvanID).
     """
     override = _env_override('mark.lua')
-    tsv = bundled_asset('mark_items.tsv', override)
+    tsv = bundled_asset('game/items/mark_items.tsv', override)
     if tsv:
         return {r[0]: (int(r[1]), r[2] if len(r) >= 3 else '') for r in tsv_rows(tsv) if len(r) >= 2}
     path = data_root() / 'mark.lua'
@@ -438,7 +444,7 @@ def mark_items() -> Dict[str, Tuple[int, str]]:
 def mark_penalty_ids() -> List[str]:
     """PenaltyID list of mark.lua DictMark:LoadPenalty, in file order (Pnt000..Pnt009)."""
     override = _env_override('mark.lua')
-    tsv = bundled_asset('mark_penalties.tsv', override)
+    tsv = bundled_asset('game/items/mark_penalties.tsv', override)
     if tsv:
         return [r[0] for r in tsv_rows(tsv) if r and r[0]]
     path = data_root() / 'mark.lua'

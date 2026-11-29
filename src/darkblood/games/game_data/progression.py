@@ -30,7 +30,7 @@ class LevelStats(TypedDict):
 def char_level_stats() -> Dict[Tuple[int, int], LevelStats]:
     """Returns mapping (char_class, level) -> {'upexp', 'hp', 'mp'}."""
     override = _env_override('charstat.lua')
-    tsv = bundled_asset('char_stats.tsv', override)
+    tsv = bundled_asset('game/character/char_stats.tsv', override)
     if tsv:
         out: Dict[Tuple[int, int], LevelStats] = {}
         for parts in tsv_rows(tsv):
@@ -87,7 +87,7 @@ def char_level_stat(char_class: int, level: int) -> LevelStats:
 def level_up_ap() -> Dict[int, int]:
     """AP awarded at each level in the client's DictChar:LoadLevelUp table."""
     override = _env_override('levelup.lua')
-    tsv = bundled_asset('levelup_ap.tsv', override)
+    tsv = bundled_asset('game/character/levelup_ap.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -107,7 +107,7 @@ def level_up_ap() -> Dict[int, int]:
 def skill_costs() -> Dict[Tuple[int, int], Tuple[int, int]]:
     """{(skill index, level): (DemandPoint SP, DemandAr)} from skill and making tables."""
     override = _env_override('skill.lua')
-    tsv = bundled_asset('skills.tsv', override)
+    tsv = bundled_asset('game/skills/skills.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -164,7 +164,7 @@ class SkillFormula(TypedDict):
 def skill_formulas() -> Dict[Tuple[int, int], SkillFormula]:
     """{(skill_index, level): SkillFormula} parsed from `Data/Dict/skill.lua` (`assets/skill_formulas.tsv`)."""
     override = _env_override('skill.lua')
-    tsv = bundled_asset('skill_formulas.tsv', override)
+    tsv = bundled_asset('game/skills/skill_formulas.tsv', override)
     if tsv:
         out: Dict[Tuple[int, int], SkillFormula] = {}
         for parts in tsv_rows(tsv):
@@ -234,7 +234,7 @@ def achievement_table() -> List[Tuple[str, int, int, int, int]]:
     GroupCondition and are completed through the client's 2444 report).
     """
     override = _env_override('achieve.lua')
-    tsv = bundled_asset('achievements.tsv', override)
+    tsv = bundled_asset('game/character/achievements.tsv', override)
     if tsv:
         out = []
         for parts in tsv_rows(tsv):

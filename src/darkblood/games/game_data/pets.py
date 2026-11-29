@@ -1,11 +1,11 @@
 """Pet data from pet.lua and the feed items: satiety, forms, levels."""
 from typing import Any, Dict
-import json
 import re
 from functools import lru_cache
 
 from darkblood.games.game_data.loader import (
     bundled_asset,
+    tsv_rows,
     _env_override,
     _top_entries,
     data_root,
@@ -30,9 +30,19 @@ def pet_energy() -> Dict[str, Dict[str, Any]]:
     the Type 41 (normal, 2480) / 42 (special, 2482) items; AdjValue is the energy
     they restore.
     """
-    json_path = bundled_asset('pet_energy.json', _env_override('pet.lua'))
-    if json_path:
-        return json.loads(json_path.read_text(encoding='utf-8'))
+    override = _env_override('pet.lua')
+    sat_tsv = bundled_asset('game/pets/pet_satiety.tsv', override)
+    feeds_tsv = bundled_asset('game/pets/pet_feeds.tsv', override)
+    if sat_tsv and feeds_tsv:
+        satiety_out: Dict[str, Any] = {}
+        for r in tsv_rows(sat_tsv):
+            if len(r) >= 2:
+                satiety_out[r[0]] = int(r[1]) if r[1].lstrip('-').isdigit() else r[1]
+        feeds_out = {
+            r[0]: {'energy': int(r[1]), 'kind': r[2]}
+            for r in tsv_rows(feeds_tsv) if len(r) >= 3
+        }
+        return {'satiety': satiety_out, 'feeds': feeds_out}
     from darkblood.games.game_data.loader import lua_table
     satiety = dict(PET_SATIETY_DEFAULTS)
     pet_lua = data_root() / 'pet.lua'
@@ -62,9 +72,18 @@ def pet_forms() -> Dict[str, Dict[str, Any]]:
     name it, when the pet has DemandLv and the player DemandAr; SkillID lists the
     new form's pet skills (2485 vecSkill, PetInfo +0x31).
     """
-    json_path = bundled_asset('pet_forms.json', _env_override('pet.lua'))
-    if json_path:
-        return json.loads(json_path.read_text(encoding='utf-8'))
+    tsv = bundled_asset('game/pets/pet_forms.tsv', _env_override('pet.lua'))
+    if tsv:
+        return {
+            r[0]: {
+                'demand_pet': r[1],
+                'demand_lv': int(r[2]),
+                'demand_ar': int(r[3]),
+                'type': int(r[4]),
+                'skills': [int(s) for s in r[5].split(',')] if len(r) >= 6 and r[5] else [],
+            }
+            for r in tsv_rows(tsv) if len(r) >= 5
+        }
     from darkblood.games.game_data.loader import lua_table
     path = data_root() / 'pet.lua'
     if not path.is_file():
@@ -92,9 +111,9 @@ def pet_level_exp() -> Dict[int, float]:
     The pet curve matches the character curve only at low levels (Lv 59: pet
     3,791,811 vs character 2,353,181,997,883), so pet EXP uses its own table.
     """
-    json_path = bundled_asset('pet_level_exp.json', _env_override('pet.lua'))
-    if json_path:
-        return {int(k): float(v) for k, v in json.loads(json_path.read_text(encoding='utf-8')).items()}
+    tsv = bundled_asset('game/pets/pet_level_exp.tsv', _env_override('pet.lua'))
+    if tsv:
+        return {int(r[0]): float(r[1]) for r in tsv_rows(tsv) if len(r) >= 2}
     from darkblood.games.game_data.loader import lua_table
     path = data_root() / 'pet.lua'
     if not path.is_file():

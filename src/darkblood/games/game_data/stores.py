@@ -11,7 +11,7 @@ from darkblood.games.game_data.loader import (
 def npc_stores() -> Dict[int, Tuple[str, List[str]]]:
     """jhash(npc id) -> (npc id, [store ids])."""
     override = _env_override('npc.lua')
-    tsv = bundled_asset('npcs.tsv', override)
+    tsv = bundled_asset('game/economy/npcs.tsv', override)
     if tsv:
         out = {}
         for parts in tsv_rows(tsv):
@@ -29,7 +29,7 @@ def npc_stores() -> Dict[int, Tuple[str, List[str]]]:
 def store_items() -> Dict[str, List[Tuple[str, int]]]:
     """store id -> [(item id, count)] (count -1 = unlimited)."""
     override = _env_override('storelist.lua')
-    tsv = bundled_asset('stores.tsv', override)
+    tsv = bundled_asset('game/economy/stores.tsv', override)
     if tsv:
         out: Dict[str, List[Tuple[str, int]]] = {}
         for parts in tsv_rows(tsv):

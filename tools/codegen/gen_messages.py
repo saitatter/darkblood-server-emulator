@@ -5,7 +5,7 @@ The schema files are the source of truth for message layouts, in the way
 MHServerEmu keeps .proto files and generates C# from them. Dark Blood has no
 embedded schemas (JSerBuffer is not protobuf), so the .jsch files are written
 by hand from the recovered client readers and writers; the opcode names come
-from the client's own table in assets/opcodes.tsv.
+from the client's own table in assets/protocol/opcodes.tsv.
 
 Only a Python backend exists today. The parser produces a plain model
 (Schema/Struct/Field), so a C# backend for the port can be added next to
@@ -26,7 +26,7 @@ from typing import Dict, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_DIR = ROOT / 'schemas'
 OUTPUT_DIR = ROOT / 'src' / 'darkblood' / 'games' / 'network' / 'messages'
-OPCODES = ROOT / 'assets' / 'opcodes.tsv'
+OPCODES = ROOT / 'assets' / 'protocol' / 'opcodes.tsv'
 
 # name -> (struct format char, python type, reader method)
 SCALARS = {
@@ -322,7 +322,7 @@ class Parser:
         if unknown:
             self.fail('unknown flags %s' % sorted(unknown))
         if opcode not in self.names:
-            self.fail('opcode %d is not in assets/opcodes.tsv' % opcode)
+            self.fail('opcode %d is not in assets/protocol/opcodes.tsv' % opcode)
         client = self.names[opcode]
         direction = 'request' if client.endswith('_REQ') else 'reply'
         header = 'header?' if 'header?' in flags else ('header' if 'header' in flags else '')

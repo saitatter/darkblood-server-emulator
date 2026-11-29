@@ -23,7 +23,11 @@ MONSTER_CARD_EXTEND_PRICE = 500_000
 def _monster_card_codes() -> Set[str]:
     """Card codes ('Card001') of every MCard* item the drop and random box tables name."""
     codes: Set[Any] = set()
-    for name in ('looting.json', 'random_boxes.json'):
+    for name in (
+        'game/world/looting_items.tsv',
+        'game/world/looting_groups.tsv',
+        'game/items/random_box_groups.tsv',
+    ):
         path = bundled_asset(name)
         if path is not None:
             codes.update(m[1:] for m in re.findall(r'MCard\w+', path.read_text(encoding='utf-8')))

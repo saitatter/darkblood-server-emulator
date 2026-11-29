@@ -47,7 +47,7 @@ Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not sp
 - Code layout follows MHServerEmu for a later C# port: `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message schema in `schemas/<domain>.jsch` -> `gen_messages.py` -> `@packet_handler(proto.XReq)` in the domain mixin + headless test). **Never** add new handlers with a hardcoded integer opcode (`@packet_handler(1234)`) — always define a schema message and bind `@packet_handler(proto.XReq)` / `@packet_handler(proto.XNot)`.
 - Drive live tests with `tools/automation/gamectl.py` (or the `darkblood` MCP server): it verifies the client hash, refuses a busy port, and stops only processes it started. Use `enter-lobby` to reach character select.
 - Decompile with `tools/reverse/decomp.ps1 OUT.c 0xADDR...`; dump behaviour with the shim's `bp.txt` tracer and `sample.txt` sampler (see STATUS.md).
-- Opcode names: `assets/opcodes.tsv`. Handler addresses: `research/client/handler_map.txt` (written by the shim on connect).
+- Opcode names: `assets/protocol/opcodes.tsv`. Handler addresses: `research/client/handler_map.txt` (written by the shim on connect).
 - No legacy or data-migration code until the first release: the speculative prototype and the JSON character store were removed on 2026-11-16. Change the stored format freely and reset `data/` instead of migrating.
 - ProudNet scalars and JSerBuffer varints are different: width-prefixed signed integers versus seven-bit groups terminating when bit 7 is **set**.
 - Game events travel in ProudNet user messages (observed type `2`). Type `1` is RMI traffic; captured `0xFA01` does not establish a game login request.

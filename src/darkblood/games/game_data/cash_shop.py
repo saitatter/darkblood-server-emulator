@@ -6,7 +6,7 @@ from darkblood import DATA, REPO_ROOT
 
 
 CATALOG_PATH = DATA / 'cash_shop.tsv'
-DEFAULT_CATALOG_PATH = REPO_ROOT / 'assets' / 'cash_shop.tsv'
+DEFAULT_CATALOG_PATH = REPO_ROOT / 'assets' / 'game' / 'economy' / 'cash_shop.tsv'
 HEADER = 'product_id\titem_code\tquantity'
 
 

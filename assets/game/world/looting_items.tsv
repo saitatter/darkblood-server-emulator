@@ -1,0 +1,550 @@
+looting_id	one_item	groups
+10M_Ar	Gmar10M	
+10N_Accessory		
+10N_Ar	Gmara0028	
+10N_Armor		
+10N_MonsterCard		10N_MonsterCard_1
+10N_Weapon		
+10R_Accessory		
+10R_Ar	Gmara0029	
+10R_Armor		
+10R_Weapon		
+10S_Accessory		
+10S_Armor		
+10S_ArmorUp		10S_ArmorUp_1
+10S_Weapon		
+10S_WeaponUp		10S_WeaponUp_1
+10U_Ar	Gmara0027	
+11M_Ar	Gmar11M	
+11N_Ar	Gmara0031	
+11N_RandomBox		11N_RandomBox_1,11N_RandomBox_2,11N_RandomBox_3
+11R_Ar	Gmara0032	
+11R_GoblingreedBox	IRanAEtc150R382	
+11R_RandomBox		11R_RandomBox_1,11R_RandomBox_2,11R_RandomBox_3
+11S_RandomBox		11S_RandomBox_1,11S_RandomBox_2,11S_RandomBox_3
+11U_Ar	Gmara0030	
+12M_Ar	Gmar12M	
+12N_Ar	Gmara0034	
+12N_MonsterCard		12N_MonsterCard_1
+12R_Ar	Gmara0035	
+12U_Ar	Gmara0033	
+13M_Ar	Gmar13M	
+13N_Ar	Gmara0037	
+13N_Potion		13N_Potion_1
+13R_Ar	Gmara0038	
+13U_Ar	Gmara0036	
+14M_Ar	Gmar14M	
+14N_Ar	Gmara0040	
+14N_MonsterCard		14N_MonsterCard_1
+14R_Ar	Gmara0041	
+14U_Ar	Gmara0039	
+15M_Ar	Gmar15M	
+15N_Accessory		
+15N_Ar	Gmara0043	
+15N_Armor		
+15N_Weapon		
+15R_Ar	Gmara0044	
+15R_Armor		
+15R_Weapon		
+15S_Accessory		
+15S_Armor		
+15S_Weapon		
+15U_Ar	Gmara0042	
+16M_Ar	Gmar16M	
+16N_Ar	Gmara0046	
+16N_MonsterCard		16N_MonsterCard_1
+16R_Ar	Gmara0047	
+16U_Ar	Gmara0045	
+17M_Ar	Gmar17M	
+17N_Ar	Gmara0049	
+17R_Ar	Gmara0050	
+17U_Ar	Gmara0048	
+18M_Ar	Gmar18M	
+18N_Ar	Gmara0052	
+18N_MonsterCard		18N_MonsterCard_1
+18N_Potion		18N_Potion_1
+18R_Ar	Gmara0053	
+18U_Ar	Gmara0051	
+19M_Ar	Gmar19M	
+19N_Ar	Gmara0055	
+19R_Ar	Gmara0056	
+19U_Ar	Gmara0054	
+1M_Ar	Gmar1M	
+1M_Bag	Ibaga0003	
+1M_ClearAvatar		1M_ClearAvatar_1,1M_ClearAvatar_2,1M_ClearAvatar_3,1M_ClearAvatar_4
+1N_Ar	Gmara0001	
+1N_Bag	Ibaga0004	
+1N_RandomBox		1N_RandomBox_1,1N_RandomBox_2,1N_RandomBox_3
+1R_Ar	Gmara0002	
+1R_Armor		
+1R_Avatar		
+1R_Bag	Ibaga0002	
+1R_RandomBox		1R_RandomBox_1,1R_RandomBox_2,1R_RandomBox_3
+1R_Weapon		
+1S_Armor		
+1S_Bag	Ibaga0001	
+1S_RandomBox		1S_RandomBox_1,1S_RandomBox_2,1S_RandomBox_3
+1S_Weapon		
+1U_Ar	Gmara0000	
+20M_Accessory		
+20M_Ar	Gmar20M	
+20M_Armor		
+20M_ColorfulArche	IMaia0023	
+20M_Weapon		
+20N_Accessory		
+20N_Ar	Gmara0058	
+20N_Armor		
+20N_Material		20N_Material_1
+20N_MonsterCard		20N_MonsterCard_1
+20N_Qbutton	Iquea0267	
+20N_Qhands	Iquea0265	
+20N_Qneckl	Iquea0262	
+20N_Qpoison	Iquea0266	
+20N_Qrecp	Iquea0261	
+20N_Weapon		
+20R_Accessory		
+20R_Ar	Gmara0059	
+20R_Armor		
+20R_ChaosStone	IMnra0020	
+20R_Weapon		
+20S_Accessory		
+20S_Armor		
+20S_ArmorUp		20S_ArmorUp_1
+20S_RedArche	IArka0002	
+20S_Weapon		
+20S_WeaponUp		20S_WeaponUp_1
+20U_Accessory		
+20U_Ar	Gmara0057	
+20U_Armor		
+20U_Weapon		
+21M_Ar	Gmar21M	
+21M_CombatMark	Iunia0001	
+21M_ProtectMark	Iunia0006	
+21N_Ar	Gmara0061	
+21N_RandomBox		21N_RandomBox_1,21N_RandomBox_2,21N_RandomBox_3
+21R_Ar	Gmara0062	
+21R_Avatar		
+21R_GoblingreedBox	IRanAEtc150R383	
+21R_RandomBox		21R_RandomBox_1,21R_RandomBox_2,21R_RandomBox_3
+21S_RandomBox		21S_RandomBox_1,21S_RandomBox_2,21S_RandomBox_3
+21U_Ar	Gmara0060	
+21U_RandomBox		21U_RandomBox_1,21U_RandomBox_2,21U_RandomBox_3
+22M_Ar	Gmar22M	
+22N_Ar	Gmara0064	
+22N_MonsterCard		22N_MonsterCard_1
+22R_Ar	Gmara0065	
+22U_Ar	Gmara0063	
+23M_Ar	Gmar23M	
+23N_Ar	Gmara0067	
+23N_Potion		23N_Potion_1
+23R_Ar	Gmara0068	
+23U_Ar	Gmara0066	
+24M_Accessory		
+24M_Ar	Gmar24M	
+24M_Armor		
+24M_Weapon		
+24N_Accessory		
+24N_Ar	Gmara0070	
+24N_Armor		
+24N_MonsterCard		24N_MonsterCard_1
+24N_Weapon		
+24R_Accessory		
+24R_Ar	Gmara0071	
+24R_Armor		
+24R_Weapon		
+24S_Accessory		
+24S_Armor		
+24S_ArmorUp		24S_ArmorUp_1
+24S_Weapon		
+24S_WeaponUp		24S_WeaponUp_1
+24U_Ar	Gmara0069	
+25M_Ar	Gmar25M	
+25N_Ar	Gmara0073	
+25N_MonsterCard		25N_MonsterCard_1
+25R_Ar	Gmara0074	
+25U_Ar	Gmara0072	
+26M_Ar	Gmar26M	
+26N_Ar	Gmara0076	
+26N_MonsterCard		26N_MonsterCard_1
+26R_Ar	Gmara0077	
+26U_Ar	Gmara0075	
+27M_Accessory		
+27M_Ar	Gmar27M	
+27M_Armor		
+27M_Weapon		
+27N_Accessory		
+27N_Ar	Gmara0079	
+27N_Armor		
+27N_MonsterCard		27N_MonsterCard_1
+27N_Weapon		
+27R_Accessory		
+27R_Ar	Gmara0080	
+27R_Armor		
+27R_Weapon		
+27S_Accessory		
+27S_Armor		
+27S_ArmorUp		27S_ArmorUp_1
+27S_Weapon		
+27S_WeaponUp		27S_WeaponUp_1
+27U_Ar	Gmara0078	
+28M_Ar	Gmar28M	
+28N_Ar	Gmara0082	
+28N_MonsterCard		28N_MonsterCard_1
+28N_Potion		28N_Potion_1
+28R_Ar	Gmara0083	
+28U_Ar	Gmara0081	
+29M_Ar	Gmar29M	
+29N_Ar	Gmara0085	
+29R_Ar	Gmara0086	
+29R_AsuraEnter	IticR4050	
+29U_Ar	Gmara0084	
+2M_Ar	Gmar2M	
+2N_Ar	Gmara0004	
+2R_Ar	Gmara0005	
+2U_Ar	Gmara0003	
+30M_Accessory		
+30M_Ar	Gmar30M	
+30M_Armor		
+30M_Weapon		
+30N_Accessory		
+30N_Ar	Gmara0088	
+30N_Armor		
+30N_MonsterCard		30N_MonsterCard_1
+30N_MonsterCard_C1		30N_MonsterCard_C1_1
+30N_MonsterCard_C2		30N_MonsterCard_C2_1
+30N_MonsterCard_C3		30N_MonsterCard_C3_1
+30N_MonsterCard_C4		30N_MonsterCard_C4_1
+30N_MonsterCard_C5		30N_MonsterCard_C5_1
+30N_MonsterCard_F		30N_MonsterCard_F_1
+30N_MonsterCard_H		30N_MonsterCard_H_1
+30N_MonsterCard_K		30N_MonsterCard_K_1
+30N_MonsterCard_M		30N_MonsterCard_M_1
+30N_MonsterCard_T		30N_MonsterCard_T_1
+30N_MonsterCard_W		30N_MonsterCard_W_1
+30N_Weapon		
+30R_Accessory		
+30R_Ar	Gmara0089	
+30R_Armor		
+30R_Weapon		
+30S_Accessory		
+30S_Armor		
+30S_ArmorUp		30S_ArmorUp_1
+30S_MonsterCard		30S_MonsterCard_1
+30S_MonsterCard_C5		30S_MonsterCard_C5_1
+30S_Weapon		
+30S_WeaponUp		30S_WeaponUp_1
+30U_Accessory		
+30U_Ar	Gmara0087	
+30U_Armor		
+30U_AsuraAr	GmarAusura30	
+30U_Weapon		
+31M_Ar	Gmar31M	
+31M_Avatar		
+31M_CombatMark	Iunia0002	
+31M_ProtectMark	Iunia0007	
+31N_Ar	Gmara0091	
+31N_RandomBox		31N_RandomBox_1,31N_RandomBox_2,31N_RandomBox_3
+31R_Ar	Gmara0092	
+31R_GoblingreedBox	IRanAEtc150R384	
+31R_RandomBox		31R_RandomBox_1,31R_RandomBox_2,31R_RandomBox_3
+31S_RandomBox		31S_RandomBox_1,31S_RandomBox_2,31S_RandomBox_3
+31U_Ar	Gmara0090	
+31U_RandomBox		31U_RandomBox_1,31U_RandomBox_2,31U_RandomBox_3
+32M_Ar	Gmar32M	
+32N_Ar	Gmara0094	
+32N_MonsterCard		32N_MonsterCard_1
+32R_Ar	Gmara0095	
+32U_Ar	Gmara0093	
+33M_Ar	Gmar33M	
+33N_Ar	Gmara0097	
+33N_MonsterCard		33N_MonsterCard_1
+33N_Potion		33N_Potion_1
+33R_Ar	Gmara0098	
+33U_Ar	Gmara0096	
+34M_Accessory		
+34M_Ar	Gmar34M	
+34M_Armor		
+34M_Weapon		
+34N_Accessory		
+34N_Ar	Gmara0100	
+34N_Armor		
+34N_MonsterCard		34N_MonsterCard_1
+34N_Weapon		
+34R_Accessory		
+34R_Ar	Gmara0101	
+34R_Armor		
+34R_Weapon		
+34S_Accessory		
+34S_Armor		
+34S_ArmorUp		34S_ArmorUp_1
+34S_Weapon		
+34S_WeaponUp		34S_WeaponUp_1
+34U_Accessory		
+34U_Ar	Gmara0099	
+34U_Armor		
+34U_Weapon		
+35M_Ar	Gmar35M	
+35N_Ar	Gmara0103	
+35N_MonsterCard		35N_MonsterCard_1
+35R_Ar	Gmara0104	
+35U_Ar	Gmara0102	
+36M_Ar	Gmar36M	
+36N_Ar	Gmara0106	
+36R_Ar	Gmara0107	
+36U_Ar	Gmara0105	
+37M_Accessory		
+37M_Ar	Gmar37M	
+37M_Armor		
+37M_Weapon		
+37N_Accessory		
+37N_Ar	Gmara0109	
+37N_Armor		
+37N_MonsterCard		37N_MonsterCard_1
+37N_Weapon		
+37R_Accessory		
+37R_Ar	Gmara0110	
+37R_Armor		
+37R_Weapon		
+37S_Accessory		
+37S_Armor		
+37S_ArmorUp		37S_ArmorUp_1
+37S_Weapon		
+37S_WeaponUp		37S_WeaponUp_1
+37U_Accessory		
+37U_Ar	Gmara0108	
+37U_Armor		
+37U_Weapon		
+38M_Ar	Gmar38M	
+38N_Ar	Gmara0112	
+38N_MonsterCard		38N_MonsterCard_1
+38N_Potion		38N_Potion_1
+38R_Ar	Gmara0113	
+38U_Ar	Gmara0111	
+39M_Ar	Gmar39M	
+39N_Ar	Gmara0115	
+39N_MonsterCard		39N_MonsterCard_1
+39R_Ar	Gmara0116	
+39R_AsuraEnter	IticR4047	
+39U_Ar	Gmara0114	
+3M_Ar	Gmar3M	
+3N_Ar	Gmara0007	
+3N_MonsterCard		3N_MonsterCard_1
+3N_Potion		3N_Potion_1
+3R_Ar	Gmara0008	
+3U_Ar	Gmara0006	
+40M_Accessory		
+40M_Ar	Gmar40M	
+40M_Armor		
+40M_Weapon		
+40N_Accessory		
+40N_Ar	Gmara0118	
+40N_Armor		
+40N_MonsterCard		40N_MonsterCard_1
+40N_Weapon		
+40R_Accessory		
+40R_Ar	Gmara0119	
+40R_Armor		
+40R_MonsterCard		40R_MonsterCard_1
+40R_Weapon		
+40S_Accessory		
+40S_Armor		
+40S_ArmorUp		40S_ArmorUp_1
+40S_MonsterCard		40S_MonsterCard_1
+40S_Weapon		
+40S_WeaponUp		40S_WeaponUp_1
+40U_Accessory		
+40U_Ar	Gmara0117	
+40U_Armor		
+40U_AsuraAr	GmarAusura40	
+40U_Weapon		
+41M_Ar	Gmar41M	
+41M_Avatar		
+41M_CombatMark	Iunia0004	
+41M_ProtectMark	Iunia0009	
+41N_Ar	Gmara0121	
+41N_MonsterCard		41N_MonsterCard_1
+41N_RandomBox		41N_RandomBox_1,41N_RandomBox_2,41N_RandomBox_3
+41R_Ar	Gmara0122	
+41R_GoblingreedBox	IRanAEtc150R385	
+41R_RandomBox		41R_RandomBox_1,41R_RandomBox_2,41R_RandomBox_3
+41S_RandomBox		41S_RandomBox_1,41S_RandomBox_2,41S_RandomBox_3
+41U_Ar	Gmara0120	
+41U_RandomBox		41U_RandomBox_1,41U_RandomBox_2,41U_RandomBox_3
+42M_Ar	Gmar42M	
+42N_Ar	Gmara0124	
+42N_MonsterCard		42N_MonsterCard_1
+42R_Ar	Gmara0125	
+42U_Ar	Gmara0123	
+43M_Ar	Gmar43M	
+43N_Ar	Gmara0127	
+43N_MonsterCard		43N_MonsterCard_1
+43N_Potion		43N_Potion_1
+43R_Ar	Gmara0128	
+43U_Ar	Gmara0126	
+44M_Accessory		
+44M_Ar	Gmar44M	
+44M_Armor		
+44M_Weapon		
+44N_Accessory		
+44N_Ar	Gmara0130	
+44N_Armor		
+44N_MonsterCard		44N_MonsterCard_1
+44N_Weapon		
+44R_Accessory		
+44R_Ar	Gmara0131	
+44R_Armor		
+44R_Weapon		
+44S_Accessory		
+44S_Armor		
+44S_ArmorUp		44S_ArmorUp_1
+44S_Weapon		
+44S_WeaponUp		44S_WeaponUp_1
+44U_Accessory		
+44U_Ar	Gmara0129	
+44U_Armor		
+44U_Weapon		
+45M_Ar	Gmar45M	
+45N_Ar	Gmara0133	
+45N_MonsterCard		45N_MonsterCard_1
+45R_Ar	Gmara0134	
+45U_Ar	Gmara0132	
+46M_Ar	Gmar46M	
+46N_Ar	Gmara0136	
+46N_MonsterCard		46N_MonsterCard_1
+46R_Ar	Gmara0137	
+46U_Ar	Gmara0135	
+47M_Accessory		
+47M_Ar	Gmar47M	
+47M_Armor		
+47M_Weapon		
+47N_Accessory		
+47N_Ar	Gmara0139	
+47N_Armor		
+47N_MonsterCard		47N_MonsterCard_1
+47N_Weapon		
+47R_Accessory		
+47R_Ar	Gmara0140	
+47R_Armor		
+47R_Weapon		
+47S_Accessory		
+47S_Armor		
+47S_ArmorUp		47S_ArmorUp_1
+47S_Weapon		
+47S_WeaponUp		47S_WeaponUp_1
+47U_Accessory		
+47U_Ar	Gmara0138	
+47U_Armor		
+47U_Weapon		
+48M_Ar	Gmar48M	
+48N_Ar	Gmara0142	
+48N_MonsterCard		48N_MonsterCard_1
+48N_Potion		48N_Potion_1
+48R_Ar	Gmara0143	
+48U_Ar	Gmara0141	
+49M_Ar	Gmar49M	
+49N_Ar	Gmara0145	
+49N_MonsterCard		49N_MonsterCard_1
+49R_Ar	Gmara0146	
+49R_AsuraEnter	IticR5040	
+49U_Ar	Gmara0144	
+4M_Ar	Gmar4M	
+4N_Ar	Gmara0010	
+4R_Ar	Gmara0011	
+4U_Ar	Gmara0009	
+50M_Accessory		
+50M_Ar	Gmar50M	
+50M_Armor		
+50M_Weapon		
+50N_Accessory		
+50N_Ar	Gmara0148	
+50N_Armor		
+50N_MonsterCard		50N_MonsterCard_1
+50N_Weapon		
+50R_Accessory		
+50R_Ar	Gmara0149	
+50R_Armor		
+50R_MonsterCard		50R_MonsterCard_1
+50R_Weapon		
+50S_Accessory		
+50S_Armor		
+50S_ArmorUp		50S_ArmorUp_1
+50S_MonsterCard		50S_MonsterCard_1
+50S_Weapon		
+50S_WeaponUp		50S_WeaponUp_1
+50U_Accessory		
+50U_Ar	Gmara0147	
+50U_Armor		
+50U_AsuraAr	GmarAusura50	
+50U_FrozenAvaRan	IRanAEtc150R248	
+50U_FrozenEquRan	IRanAEtc5055U	
+50U_LArmorToken	EvenU136	
+50U_Weapon		
+51M_Ar	Gmar51M	
+51N_Ar	Gmara0151	
+51R_Ar	Gmara0152	
+51U_Ar	Gmara0150	
+52M_Ar	Gmar52M	
+52N_Ar	Gmara0154	
+52R_Ar	Gmara0155	
+52U_Ar	Gmara0153	
+53M_Ar	Gmar53M	
+53N_Ar	Gmara0157	
+53R_Ar	Gmara0158	
+53U_Ar	Gmara0156	
+54M_Ar	Gmar54M	
+54N_Ar	Gmara0160	
+54R_Ar	Gmara0161	
+54U_Ar	Gmara0159	
+55M_Ar	Gmar55M	
+55N_Ar	Gmara0163	
+55R_Ar	Gmara0164	
+55U_Ar	Gmara0162	
+56M_Ar	Gmar56M	
+56N_Ar	Gmara0166	
+56R_Ar	Gmara0167	
+56U_Ar	Gmara0165	
+57M_Ar	Gmar57M	
+57N_Ar	Gmara0169	
+57R_Ar	Gmara0170	
+57U_Ar	Gmara0168	
+58M_Ar	Gmar58M	
+58N_Ar	Gmara0172	
+58R_Ar	Gmara0173	
+58U_Ar	Gmara0171	
+59M_Ar	Gmar59M	
+59N_Ar	Gmara0175	
+59R_Ar	Gmara0176	
+59U_Ar	Gmara0174	
+5M_Ar	Gmar5M	
+5N_Ar	Gmara0013	
+5N_Armor		
+5N_Weapon		
+5R_Ar	Gmara0014	
+5R_Armor		
+5R_Weapon		
+5S_Armor		
+5S_Weapon		
+5U_Ar	Gmara0012	
+60M_Ar	Gmar60M	
+60N_Ar	Gmara0178	
+60R_Ar	Gmara0179	
+60U_Ar	Gmara0177	
+6M_Ar	Gmar6M	
+6N_Ar	Gmara0016	
+6N_MonsterCard		6N_MonsterCard_1
+6R_Ar	Gmara0017	
+6U_Ar	Gmara0015	
+7M_Ar	Gmar7M	
+7N_Ar	Gmara0019	
+7R_Ar	Gmara0020	
+7U_Ar	Gmara0018	
+8M_Ar	Gmar8M	
+8N_Ar	Gmara0022	
+8N_MonsterCard		8N_MonsterCard_1
+8N_Potion		8N_Potion_1
+8R_Ar	Gmara0023	
+8U_Ar	Gmara0021	
+9M_Ar	Gmar9M	
+9N_Ar	Gmara0025	
+9R_Ar	Gmara0026	
+9U_Ar	Gmara0024	

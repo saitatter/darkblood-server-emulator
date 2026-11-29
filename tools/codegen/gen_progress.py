@@ -6,7 +6,7 @@ because the client reader that consumes it has not been mapped to a meaning, so
 the share of named fields measures how much of the implemented wire is understood.
 
 Coverage counts the client-facing opcodes (eEGS_, eERC_, eERT_ in
-assets/opcodes.tsv) that have a schema message or a server handler. Each opcode
+assets/protocol/opcodes.tsv) that have a schema message or a server handler. Each opcode
 is assigned to a domain: its schema's domain when it has one, otherwise by the
 keyword rules in DOMAIN_RULES. GM cheats, anti-cheat, login/billing back ends
 and similar opcodes (OUT_OF_SCOPE) are not counted. Overall = coverage x field
@@ -40,7 +40,7 @@ OUT_OF_SCOPE_GROUPS = (
 OUT_OF_SCOPE = re.compile(
     r'^(NPROTECT|XTRAP|AUTOCHECK|LOG_|COMPUTER|FRAME_STAT|WARFLAG_HACK|BILLING|ACTOZ)'
 )
-# Opcodes present in the client's enum string table (assets/opcodes.tsv) that have been
+# Opcodes present in the client's enum string table (assets/protocol/opcodes.tsv) that have been
 # verified against unpacked.analysis.exe + handler_map.txt to have no sender or handler
 # in this client build (a82ae3d7...): replaced or removed features, or fire-and-forget ACKs.
 UNUSED_IN_CLIENT = frozenset({
@@ -114,7 +114,7 @@ def bar(done, total):
 
 def client_opcodes():
     names = {}
-    for line in (ROOT / 'assets' / 'opcodes.tsv').read_text(encoding='utf-8').splitlines():
+    for line in (ROOT / 'assets' / 'protocol' / 'opcodes.tsv').read_text(encoding='utf-8').splitlines():
         parts = line.split('	')
         if len(parts) >= 2 and parts[0].isdigit():
             op = int(parts[0])
@@ -142,7 +142,7 @@ def server_handlers():
 def excluded_counts():
     counts = {label: 0 for label, _ in OUT_OF_SCOPE_GROUPS}
     counts['unused in client'] = 0
-    for line in (ROOT / 'assets' / 'opcodes.tsv').read_text(encoding='utf-8').splitlines():
+    for line in (ROOT / 'assets' / 'protocol' / 'opcodes.tsv').read_text(encoding='utf-8').splitlines():
         parts = line.split('\t')
         if len(parts) >= 2 and parts[0].isdigit():
             match = re.match(r'eE(?:GS|RC|RT)_(.*)', parts[1])

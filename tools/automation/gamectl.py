@@ -514,7 +514,7 @@ def select_character(timeout=15):
 # ---------------------------------------------------------------------- events
 def _opcode_names():
     names = {}
-    path = ROOT / 'assets' / 'opcodes.tsv'
+    path = ROOT / 'assets' / 'protocol' / 'opcodes.tsv'
     if path.exists():
         for line in path.read_text(encoding='utf-8').splitlines():
             if line and not line.startswith('#'):

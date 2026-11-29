@@ -1,5 +1,14 @@
 # Session handoff — 2026-11-30
 
+## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
+
+- **Reorganized `assets/` from 48 flat mixed TSV/JSON files (4.42 MB) into 65 domain-grouped files in 100% TSV format (3.17 MB)**:
+  - `assets/ui/darkblood.ico` (launcher icon).
+  - `assets/protocol/` (`opcodes.tsv`, `opcode_pairs.tsv`, `opcode_flags.tsv`, `result_codes.tsv`).
+  - `assets/game/{character,economy,items,life_skills,pets,quests,skills,world}/*.tsv` — converted all 14 legacy JSON assets (`untradeable_items`, `dye_items`, `mount_items`, `random_attributes`, `random_boxes`, `dungeon_entry_rules`, `dungeon_rewards`, `looting`, `waypoints`, `pet_energy`/`pet_forms`/`pet_level_exp`, `life_targets`) to normalized relational TSV tables.
+- Updated all loaders in `src/darkblood/games/game_data/` (`items.py`, `cash_items.py`, `cash_shop.py`, `pets.py`, `world.py`, `life_skills.py`, `progression.py`, `quests.py`, `stores.py`), `handlers/pets/{mounts,cards}.py`, `tools/client_data/{export_assets,extract_gtargets}.py`, `tools/codegen/*`, `tools/automation/*`, `tools/launcher/*`, `tools/reverse/*`, and `docs/OPCODE_REGISTRY.md`.
+- Verified 371/371 headless tests, `ruff`, `mypy`, `extract_gtargets.py --check`, and all three codegen checks.
+
 ## Client hook isolation, Steam vtables, typed handlers, store & launcher splits (2026-11-30)
 
 - **Complete offline network isolation (`client_hook/patches/network_redirect.c`)**:

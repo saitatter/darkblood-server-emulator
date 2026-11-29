@@ -122,7 +122,7 @@ class DarkBloodLauncher(PagesTabMixin, GmTabMixin, tk.Tk):
         style.map('Dark.Vertical.TScrollbar', background=[('active', '#3d455e')])
 
     def _load_client_icon(self):
-        bundled = ROOT / 'assets' / 'darkblood.ico'
+        bundled = ROOT / 'assets' / 'ui' / 'darkblood.ico'
         ico_bytes = bundled.read_bytes() if bundled.is_file() else extract_client_icon_bytes(CLIENT_EXE)
         if not ico_bytes:
             return

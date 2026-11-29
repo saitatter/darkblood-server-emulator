@@ -1,0 +1,17 @@
+map_id	dungeon_id	enter_item_id	enter_item_amount	enter_limit	clear_limit	is_citadel
+Act2_G2_E13	Act2_G2_E1	IticR5040	1	0	0	0
+Act2_G2_R13	Act2_G2_R1	IticR4050	3	6	3	0
+Act3_G2_R13	Act3_G2_R1	IticR4047	2	6	3	0
+Act3_G2_R23	Act3_G2_R2	IticR4047	3	6	2	0
+Act4_G2_R13	Act4_G2_R1	IticR5040	2	6	3	0
+Act4_G2_R23	Act4_G2_R2	IticR5040	3	6	2	0
+Citadel_A13	Citadel_A1		0	0	0	1
+Citadel_A14	Citadel_A1		0	0	0	1
+Citadel_A23	Citadel_A2		0	0	0	1
+Citadel_A24	Citadel_A2		0	0	0	1
+Citadel_A33	Citadel_A3		0	0	0	1
+Citadel_A34	Citadel_A3		0	0	0	1
+Citadel_A43	Citadel_A4		0	0	0	1
+Citadel_A44	Citadel_A4		0	0	0	1
+Citadel_A53	Citadel_A5		0	0	0	1
+Citadel_A54	Citadel_A5		0	0	0	1

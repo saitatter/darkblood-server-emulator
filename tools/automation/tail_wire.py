@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WIRE = ROOT / 'logs' / 'wire.jsonl'
 
 OPCODES = {}
-tsv = ROOT / 'assets' / 'opcodes.tsv'
+tsv = ROOT / 'assets' / 'protocol' / 'opcodes.tsv'
 if tsv.exists():
     for line in tsv.read_text(encoding='utf-8').splitlines():
         if line and not line.startswith('#'):

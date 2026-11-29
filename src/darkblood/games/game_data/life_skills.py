@@ -12,10 +12,9 @@ Sources (client dict files):
 - DictItem:LoadItem (fishing.lua) Type 46: caught fish that raise the fishing
   proficiency by AdjValue when used ("Increases the proficiency of the fisher by N").
 
-The town map objects themselves come from assets/gtargets.tsv
+The town map objects themselves come from assets/game/life_skills/gtargets.tsv
 (tools/client_data/extract_gtargets.py).
 """
-import json
 from functools import lru_cache
 from typing import cast, Dict, List, Optional, Tuple, TypedDict
 
@@ -152,13 +151,113 @@ def _from_lua() -> dict:
                 proficiency_items=proficiency_items, permits=permits, boost_groups=boost_groups)
 
 
+def _dec2(text: str) -> List[List[object]]:
+    if not text:
+        return []
+    out: List[List[object]] = []
+    for entry in text.split(','):
+        c, n = entry.split(':', 1)
+        out.append([c, int(n)])
+    return out
+
+
+def _dec3(text: str) -> List[List[object]]:
+    if not text:
+        return []
+    out: List[List[object]] = []
+    for entry in text.split(','):
+        c, n, p = entry.split(':', 2)
+        out.append([c, int(n), float(p)])
+    return out
+
+
 @lru_cache(maxsize=None)
 def life_data() -> dict:
-    """The life-skill tables (see module docstring), from assets/life_targets.json or the dict files."""
+    """The life-skill tables (see module docstring), from assets/game/life_skills/*.tsv or the dict files."""
     override = _env_override('fishing.lua') or _env_override('gathering.lua')
-    path = bundled_asset('life_targets.json', override)
-    if path:
-        return json.loads(path.read_text(encoding='utf-8'))
+    targets_tsv = bundled_asset('game/life_skills/targets.tsv', override)
+    if targets_tsv:
+        base = targets_tsv.parent
+        targets = [
+            dict(
+                kind=r[0], id=r[1], resource_num=int(r[2]), resource_idx=int(r[3]),
+                always_show=(r[4] == '1'), demand_lv=int(r[5]),
+                req_skill=int(r[6]), req_skill_lv=int(r[7]),
+                req_proficiency=float(r[8]), req_item=r[9],
+                enable_rate=float(r[10]), regen_second=int(r[11]), regen_prob=float(r[12]),
+            )
+            for r in tsv_rows(targets_tsv) if len(r) >= 13
+        ]
+        gathering_kairo = [
+            dict(
+                id=r[0], target=r[1], proficiency_type=int(r[2]),
+                proficiency_up=float(r[3]), jackpot_prob=float(r[4]),
+                req_items=(r[5].split(',') if r[5] else []),
+                items=_dec3(r[6]), jackpot_items=_dec3(r[7]),
+            )
+            for r in tsv_rows(base / 'gathering.tsv') if len(r) >= 8
+        ]
+        fishing_kairo = [
+            dict(
+                id=r[0], target=r[1], proficiency_type=int(r[2]), max_time=int(r[3]),
+                groups=[[gid, float(p)] for e in (r[4].split(',') if r[4] else []) for gid, p in (e.split(':', 1),)],
+                add_groups=[
+                    [bg, ig, float(p)]
+                    for e in (r[5].split(',') if r[5] else [])
+                    for bg, ig, p in (e.split(':', 2),)
+                ],
+            )
+            for r in tsv_rows(base / 'fishing.tsv') if len(r) >= 6
+        ]
+        fish_groups: Dict[str, List[List[object]]] = {}
+        for r in tsv_rows(base / 'fish_groups.tsv'):
+            if len(r) >= 4:
+                fish_groups.setdefault(r[0], []).append([r[1], int(r[2]), float(r[3])])
+        making_kairo = [
+            dict(
+                id=r[0], target=r[1], proficiency_type=int(r[2]),
+                req_skill=int(r[3]), req_skill_lv=int(r[4]), req_proficiency=float(r[5]),
+                buy_price=int(r[6]), success_rate=float(r[7]),
+                success_up=float(r[8]), fail_up=float(r[9]),
+                req_items=_dec2(r[10]), items=_dec3(r[11]), fail_items=_dec3(r[12]),
+            )
+            for r in tsv_rows(base / 'making.tsv') if len(r) >= 13
+        ]
+        skills = [
+            dict(
+                skill=int(r[0]), level=int(r[1]), max_proficiency=float(r[2]),
+                proficiency_type=int(r[3]), id=r[4], demand_lv=int(r[5]),
+                demand_proficiency=float(r[6]),
+            )
+            for r in tsv_rows(base / 'life_skills.tsv') if len(r) >= 7
+        ]
+        recipes = [
+            dict(
+                skill=int(r[0]), level=int(r[1]), id=r[2], demand_lv=int(r[3]),
+                demand_skill=(r[4].split(',') if r[4] else []),
+            )
+            for r in tsv_rows(base / 'life_recipes.tsv') if len(r) >= 5
+        ]
+        baits: Dict[str, int] = {}
+        proficiency_items: Dict[str, int] = {}
+        permits: Dict[str, str] = {}
+        for r in tsv_rows(base / 'fishing_items.tsv'):
+            if len(r) >= 3:
+                if r[0] == 'bait':
+                    baits[r[1]] = int(r[2])
+                elif r[0] == 'proficiency':
+                    proficiency_items[r[1]] = int(r[2])
+                elif r[0] == 'permit':
+                    permits[r[1]] = r[2]
+        boost_groups = {
+            r[0]: (r[1].split(',') if r[1] else [])
+            for r in tsv_rows(base / 'fishing_boost_groups.tsv') if len(r) >= 2
+        }
+        return dict(
+            targets=targets, gathering=gathering_kairo, fishing=fishing_kairo, making=making_kairo,
+            fish_groups=fish_groups, skills=skills, recipes=recipes, baits=baits,
+            proficiency_items=proficiency_items, permits=permits, boost_groups=boost_groups,
+        )
     return _from_lua()
 
 
@@ -251,7 +350,7 @@ def max_proficiency(skill_index: int, skill_level: int) -> float:
 @lru_cache(maxsize=None)
 def town_gtargets() -> Dict[str, List[Tuple[int, TargetKind]]]:
     """Square name -> [(uid, DictTarget entry)] for the map objects that are life-skill targets."""
-    path = bundled_asset('gtargets.tsv')
+    path = bundled_asset('game/life_skills/gtargets.tsv')
     out: Dict[str, List[Tuple[int, TargetKind]]] = {}
     if path is None:
         return out

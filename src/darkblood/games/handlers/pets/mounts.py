@@ -1,11 +1,11 @@
 """Mount / Riding handlers and riding catalog helpers."""
 from typing import Any, Mapping, Optional, Tuple
-import json
 import time
 
 from darkblood import REPO_ROOT
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.game_data.loader import tsv_rows
 from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
@@ -16,12 +16,15 @@ _MOUNT_ITEMS_CACHE = None
 
 
 def _load_mount_items() -> dict:
-    """Load Type=38 mount item -> {ride_code, valid_hours} from assets/mount_items.json."""
+    """Load Type=38 mount item -> {ride_code, valid_hours} from assets/game/items/mount_items.tsv."""
     global _MOUNT_ITEMS_CACHE
     if _MOUNT_ITEMS_CACHE is None:
-        path = REPO_ROOT / 'assets' / 'mount_items.json'
+        path = REPO_ROOT / 'assets' / 'game' / 'items' / 'mount_items.tsv'
         if path.is_file():
-            _MOUNT_ITEMS_CACHE = json.loads(path.read_text(encoding='utf-8'))
+            _MOUNT_ITEMS_CACHE = {
+                r[0]: {'ride_code': r[1], 'valid_hours': int(r[2])}
+                for r in tsv_rows(path) if len(r) >= 3
+            }
         else:
             _MOUNT_ITEMS_CACHE = {}
     return _MOUNT_ITEMS_CACHE
