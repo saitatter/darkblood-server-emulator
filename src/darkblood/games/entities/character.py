@@ -381,7 +381,9 @@ class Character:
         if active_mark and base_cnt == 0:
             base_cnt = 3
         b += struct.pack('<?HH', active_mark, mark_base_wire(base_cnt) & 0xFFFF, int(self.mark_bonus_cnt) & 0xFFFF)
-        b += struct.pack('<f', 0.0)
+        # +0x1C5: stress revenue multiplier. The party UI at 0x00598F9E
+        # treats values below 1.0 as a reduction. The server applies none.
+        b += struct.pack('<f', 1.0)
         # Reader 0xA52630: bool +1C9, u8 +1CA, u16 +1CB, bool +1CD/+1CE.
         b += struct.pack('<?BH??', False, 0, 0, False, False)
         b += wide_string('')
