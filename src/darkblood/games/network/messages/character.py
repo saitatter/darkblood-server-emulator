@@ -129,6 +129,7 @@ class CharacterWorldDetails(WireMessage):
     dual_skill_index: u16 = 0  # +0x18A -> skill_mgr +0x18
     dual_skill_remain_sec: u64 = 0  # +0x194 -> 0x00945C60
     cash_paint_remain_sec: i64 = 0  # +0x1A4 -> 0x005DE5D0 (as in 2623)
+    main_spirit_stone_item_id: u32 = 0  # +0x1AC -> player +0x134 (nMainSpiritStoneItemID, same as 2582)
     monster_card_deck: Vector[u64] = field(default_factory=list)  # +0x1B0 (0x004AFD30 -> AppPage(0x93) 0x005FD220 -> player +0x358)
     active_mark: bool = False  # +0x1C0 bActiveMark
     mark_base_count: u16 = 0  # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
@@ -195,7 +196,7 @@ class CharacterWorldDetails(WireMessage):
         'dual_skill_remain_sec',
         Const(u64, 0),
         'cash_paint_remain_sec',
-        Const(u32, 0),
+        'main_spirit_stone_item_id',
         'monster_card_deck',
         'active_mark',
         'mark_base_count',

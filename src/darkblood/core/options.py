@@ -60,8 +60,8 @@ OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
         'Lowers the town P2P position revision throttle from 2000 ms to 100 ms (0x00966C9C).',
     ),
     'char_slots_14': (
-        'client', True, '14 character slots counter (X / 14)',
-        'Updates the character select slot label from "X / 6" to "X / 14" (0x006DD64A).',
+        'client', True, '18 character slots counter (X / 18)',
+        'Updates the character select slot label from "X / 6" to "X / 18" (0x006DD64A).',
     ),
     'request_list_view_info': (
         'client', True, 'Fix View Info on Duel/Trade requests',

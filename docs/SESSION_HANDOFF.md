@@ -17,6 +17,19 @@
   `social/friends.py` into `social/profile.py`; extracted the 845-line GM
   Commands tab and pinned macro editor from `tools/launcher/launcher.py` into
   `tools/launcher/launcher_app/gm_tab.py` (`GmTabMixin`).
+- **Character slots 14 → 18, `main_spirit_stone_item_id`, and `rune_slot_swap` fix**:
+  - Raised `CHAR_SLOTS` in `src/darkblood/games/config.py` and
+    `client_hook/patches/char_slots.c` (`0x006DD64A`: `6A 06` → `6A 12`) to 18
+    (3 full pages × 6 models in `0x006DC220`).
+  - Named `CharacterWorldDetails +0x1AC` as `main_spirit_stone_item_id`
+    (`player +0x134`, `nMainSpiritStoneItemID` as in `2582`), bringing
+    `character` to **88/109 (81%)**.
+  - Fixed `client_hook/patches/rune_slot_swap.c`: `Lua_OnBtnDrop_EquipFrame`
+    checks `cmp dword ptr [0x00F4C064], 0` at `0x0055C5F6` (0 = dragged from
+    EquipFrame, 1 = dragged from bag) and exited before reaching `0x0055C642`.
+    Moved the detour to `0x0055C5F6` so dragging an equipped rune onto another
+    Rune Slate slot (`23..30`) now calls `DragItemREQ` (`2036`, `0x00795700`).
+    Rebuilt `client_hook/steam_api.dll`.
 - **CharacterWorldDetails field recovery (`character`: 58% → 80%)**:
   Decompiled `0x00A52630`, `0x0095A150`, and `0x007AA4B0` (`2007` consumer) and
   named 21 previously anonymous fields in `schemas/character.jsch`:

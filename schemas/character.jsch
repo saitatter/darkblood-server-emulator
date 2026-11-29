@@ -116,7 +116,7 @@ struct CharacterWorldDetails
   u64 dual_skill_remain_sec  # +0x194 -> 0x00945C60
   u64 _                      # +0x19C, meaning unknown
   i64 cash_paint_remain_sec  # +0x1A4 -> 0x005DE5D0 (as in 2623)
-  u32 _                      # +0x1AC -> player +0x134, meaning unknown
+  u32 main_spirit_stone_item_id  # +0x1AC -> player +0x134 (nMainSpiritStoneItemID, same as 2582)
   vector<u64> monster_card_deck  # +0x1B0 (0x004AFD30 -> AppPage(0x93) 0x005FD220 -> player +0x358)
   bool active_mark           # +0x1C0 bActiveMark
   u16 mark_base_count        # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)

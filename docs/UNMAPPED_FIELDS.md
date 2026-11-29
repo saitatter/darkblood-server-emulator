@@ -16,7 +16,7 @@
 | `ArenaTeamInfo` | `map<?>` | arena.jsch:250 |  |
 | `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:477 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
 
-## character (22 of 109 fields)
+## character (21 of 109 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -36,7 +36,6 @@
 | `CharacterWorldDetails` | `map<?>` | character.jsch:113 | +0x179 (0x00A50470 -> 0x0082D880) |
 | `CharacterWorldDetails` | `u64` | character.jsch:115 | +0x18C, meaning unknown |
 | `CharacterWorldDetails` | `u64` | character.jsch:117 | +0x19C, meaning unknown |
-| `CharacterWorldDetails` | `u32` | character.jsch:119 | +0x1AC -> player +0x134, meaning unknown |
 | `CharacterWorldDetails` | `bool` | character.jsch:125 | +0x1C9 -> player +0x389, meaning unknown |
 | `CharacterWorldDetails` | `u8` | character.jsch:126 | +0x1CA -> player +0x38A, meaning unknown |
 | `CharacterWorldDetails` | `u16` | character.jsch:127 | +0x1CB -> player +0x32E, meaning unknown |
