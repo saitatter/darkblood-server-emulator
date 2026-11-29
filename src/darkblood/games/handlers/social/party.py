@@ -45,22 +45,20 @@ from darkblood.games.handlers.dungeon import DungeonRoom, relay_address
 
 
 class PartyHandlers:
-    @packet_handler(5351)
-    async def handle_request_teaching(self, correlation, body):
+    @packet_handler(RequestTeachingReq)
+    async def handle_request_teaching(self, correlation, req):
         # eERC_REQUEST_TEACHING_REQ -> 5352 eERC_REQUEST_TEACHING_ACK (0x0075C200).
-        req = RequestTeachingReq.decode(body)
-        self.transport.record('request-teaching-req', body, target_uid=req.target_uid)
+        self.transport.record('request-teaching-req', req, target_uid=req.target_uid)
         target = self.find_char(req.target_uid) or {}
         ack = RequestTeachingAck(result=0, target_uid=req.target_uid, target_name=target.get('name', ''),
                                  level=min(int(target.get('level', 1)), 0xFF), job=int(target.get('char_class', 0)) & 0xFF)
         await self.reply(ack, correlation, note=f'request teaching ack (target={req.target_uid})')
 
 
-    @packet_handler(5353)
-    async def handle_accept_request_teaching(self, correlation, body):
+    @packet_handler(AcceptRequestTeachingReq)
+    async def handle_accept_request_teaching(self, correlation, req):
         # eERC_ACCEPT_REQUEST_TEACHING_REQ -> 5354 eERC_ACCEPT_REQUEST_TEACHING_ACK (0x0075C430).
-        req = AcceptRequestTeachingReq.decode(body)
-        self.transport.record('accept-request-teaching-req', body, mentor_uid=req.mentor_uid)
+        self.transport.record('accept-request-teaching-req', req, mentor_uid=req.mentor_uid)
         ack = AcceptRequestTeachingAck(result=0, accepted=True, mentor_uid=req.mentor_uid, mentor_name='Master')
         await self.reply(ack, correlation, note=f'accept request teaching ack (mentor={req.mentor_uid})')
 
@@ -75,14 +73,13 @@ class PartyHandlers:
         await self._invite_to_party(2101, correlation, req.target_uid, '')
 
 
-    @packet_handler(5049)
-    async def handle_party_invite(self, correlation, body):
+    @packet_handler(PartyInviteReq)
+    async def handle_party_invite(self, correlation, req):
         """Opcode 5049 (eERC_INVITE_REQ) -> 5050 (eERC_INVITE_ACK).
 
         Client handler: 0x00758700. Invites target player to co-op party.
         """
-        req = PartyInviteReq.decode(body)
-        self.transport.record('party-invite-req', body, target_uid=req.target_uid,
+        self.transport.record('party-invite-req', req, target_uid=req.target_uid,
                               is_invite=req.is_invite)
         await self._invite_to_party(5050, correlation, req.target_uid, '')
 
@@ -193,10 +190,9 @@ class PartyHandlers:
             await pm.broadcast_to_party(party_id, event(5056, notif), exclude_char_id=char_id, note='party accept invite not')
 
 
-    @packet_handler(5054)
-    async def handle_party_accept_invite(self, correlation, body):
+    @packet_handler(PartyAcceptInviteReq)
+    async def handle_party_accept_invite(self, correlation, req):
         """Opcode 5054 (eERC_ACCEPT_INVITE_REQ) -> 5055 (eERC_ACCEPT_INVITE_ACK)."""
-        req = PartyAcceptInviteReq.decode(body)
         char = self.current_char()
         char_id = char.get('id', 0) if char else self.session.active_char_id or 0
         char_name = char.get('name', 'Member') if char else 'Member'
@@ -272,10 +268,9 @@ class PartyHandlers:
                 )
 
 
-    @packet_handler(2356)
-    async def handle_guide_waitlist_update(self, correlation, body):
+    @packet_handler(GuideWaitlistUpdateReq)
+    async def handle_guide_waitlist_update(self, correlation, req):
         # eEGS_GUIDE_WAITLIST_UPDATE_REQ (0x0079A260) -> 2357 eEGS_GUIDE_WAITLIST_UPDATE_ACK.
-        req = GuideWaitlistUpdateReq.decode(body)
         char = self.current_char()
         if char is not None:
             char['guide_waitlist'] = list(req.guide_ids)
@@ -284,10 +279,9 @@ class PartyHandlers:
                          note=f'guide waitlist update ack ({len(req.guide_ids)})')
 
 
-    @packet_handler(2360)
-    async def handle_guide_donelist_update(self, correlation, body):
+    @packet_handler(GuideDonelistUpdateReq)
+    async def handle_guide_donelist_update(self, correlation, req):
         # eEGS_GUIDE_DONELIST_UPDATE_REQ (0x0079A110) -> 2361 eEGS_GUIDE_DONELIST_UPDATE_ACK.
-        req = GuideDonelistUpdateReq.decode(body)
         char = self.current_char()
         if char is not None:
             char['guide_donelist'] = list(req.guide_ids)
@@ -296,51 +290,46 @@ class PartyHandlers:
                          note=f'guide donelist update ack ({len(req.guide_ids)})')
 
 
-    @packet_handler(2648)
-    async def handle_teaching_stress_reward(self, correlation, body):
+    @packet_handler(TeachingStressRewardReq)
+    async def handle_teaching_stress_reward(self, correlation, req):
         # eEGS_TEACHING_STRESS_REWARD_REQ (0x007A60E0) -> 2649 eEGS_TEACHING_STRESS_REWARD_ACK (0x0075C7B0).
-        req = TeachingStressRewardReq.decode(body)
-        self.transport.record('teaching-stress-reward-req', body, reward_idx=req.reward_idx)
+        self.transport.record('teaching-stress-reward-req', req, reward_idx=req.reward_idx)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(TeachingStressRewardAck(result=results.INVALID_STATE), correlation,
                          note=f'teaching stress reward ack (idx={req.reward_idx})')
 
 
-    @packet_handler(2658)
-    async def handle_teaching_graduation_reward(self, correlation, body):
+    @packet_handler(TeachingGraduationRewardReq)
+    async def handle_teaching_graduation_reward(self, correlation, req):
         # eEGS_TEACHING_GRADUATION_REWARD_REQ (0x007A6180) -> 2659 eEGS_TEACHING_GRADUATION_REWARD_ACK (0x0075C8E0).
-        req = TeachingGraduationRewardReq.decode(body)
-        self.transport.record('teaching-graduation-reward-req', body, reward_idx=req.reward_idx)
+        self.transport.record('teaching-graduation-reward-req', req, reward_idx=req.reward_idx)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(TeachingGraduationRewardAck(result=results.INVALID_STATE), correlation,
                          note=f'teaching graduation reward ack (idx={req.reward_idx})')
 
 
-    @packet_handler(5130)
-    async def handle_summon_acknowledge(self, correlation, body):
+    @packet_handler(SummonAcknowledgeReq)
+    async def handle_summon_acknowledge(self, correlation, req):
         # eERC_SUMMON_ACKNOWLEDGE_REQ (0x004D31D0) -> 5131 eERC_SUMMON_ACKNOWLEDGE_ACK.
-        req = SummonAcknowledgeReq.decode(body)
-        self.transport.record('summon-acknowledge-req', body, accept=req.accept)
+        self.transport.record('summon-acknowledge-req', req, accept=req.accept)
         await self.reply(SummonAcknowledgeAck(result=0), correlation,
                          note=f'summon acknowledge ack (accept={req.accept})')
 
 
-    @packet_handler(5356)
-    async def handle_teaching_summon_accept(self, correlation, body):
+    @packet_handler(TeachingSummonAcceptReq)
+    async def handle_teaching_summon_accept(self, correlation, req):
         # eERC_TEACHING_SUMMON_ACCEPT_REQ (0x007A6490) -> 5357 eERC_TEACHING_SUMMON_ACCEPT_ACK (0x0077B780).
-        req = TeachingSummonAcceptReq.decode(body)
         char = self.current_char()
         nick = char.get('name', '') if char else ''
         await self.reply(TeachingSummonAcceptAck(result=0, answer=req.accept, nick=nick), correlation,
                          note=f'teaching summon accept ack (accept={req.accept})')
 
 
-    @packet_handler(6030)
-    async def handle_teaching_delete(self, correlation, body):
+    @packet_handler(TeachingDeleteReq)
+    async def handle_teaching_delete(self, correlation, req):
         # eERT_TEACHING_DELETE_REQ (0x007A5CB0) -> 6031 eERT_TEACHING_DELETE_ACK (0x007A5D60).
-        req = TeachingDeleteReq.decode(body)
         target_id = self.char_id_from_uid(req.target_uid)
         _, target = self.store().get_by_id(target_id)
         nick = target.get('name', '') if target else ''
@@ -348,10 +337,9 @@ class PartyHandlers:
                          note=f'teaching delete ack (target={target_id})')
 
 
-    @packet_handler(6032)
-    async def handle_teaching_summon_request(self, correlation, body):
+    @packet_handler(TeachingSummonRequestReq)
+    async def handle_teaching_summon_request(self, correlation, req):
         # eERT_TEACHING_SUMMON_REQUEST_REQ (0x007A6240) -> 6033 eERT_TEACHING_SUMMON_REQUEST_ACK (0x0075CA40).
-        req = TeachingSummonRequestReq.decode(body)
         char = self.current_char()
         my_name = char.get('name', '') if char else ''
         world = GameWorldManager.get()

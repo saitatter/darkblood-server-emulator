@@ -39,10 +39,9 @@ class DepotHandlersMixin:
             raise
 
     @packet_handler(DepotSaveArReq)
-    async def handle_depot_save_ar(self, correlation, body):
+    async def handle_depot_save_ar(self, correlation, req):
         """Opcode 2228 (eEGS_DEPOT_SAVE_AR_REQ) -> 2229 (eEGS_DEPOT_SAVE_AR_ACK): deposit AR into depot."""
-        req = DepotSaveArReq.decode(body)
-        self.transport.record('depot-save-ar-req', body, depot_uid=req.depot_uid, gold=req.gold)
+        self.transport.record('depot-save-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
         char, target = self._depot_target_char(req.depot_uid)
         depot_ar = {}
         if char and target:
@@ -61,10 +60,9 @@ class DepotHandlersMixin:
                          note=f'depot save ar ack (depot={req.depot_uid} deposit={req.gold} remain_player_gold={current_gold})')
 
     @packet_handler(DepotLoadArReq)
-    async def handle_depot_load_ar(self, correlation, body):
+    async def handle_depot_load_ar(self, correlation, req):
         """Opcode 2230 (eEGS_DEPOT_LOAD_AR_REQ) -> 2231 (eEGS_DEPOT_LOAD_AR_ACK): withdraw AR from depot."""
-        req = DepotLoadArReq.decode(body)
-        self.transport.record('depot-load-ar-req', body, depot_uid=req.depot_uid, gold=req.gold)
+        self.transport.record('depot-load-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
         char, target = self._depot_target_char(req.depot_uid)
         depot_ar = {}
         if char and target:
@@ -88,10 +86,9 @@ class DepotHandlersMixin:
         await self.reply(DepotShareExpireTimeGetAck(), correlation, note='depot share expire time ack (none)')
 
     @packet_handler(DepotSlotExtendReq)
-    async def handle_depot_slot_extend(self, correlation, body):
+    async def handle_depot_slot_extend(self, correlation, req):
         """Opcode 2461 (eEGS_DEPOT_SLOT_EXTEND_REQ) -> 2462 (eEGS_DEPOT_SLOT_EXTEND_ACK): expand depot storage slots."""
-        req = DepotSlotExtendReq.decode(body)
-        self.transport.record('depot-slot-extend-req', body, item_uid=req.item_uid, slot_index=req.slot_index)
+        self.transport.record('depot-slot-extend-req', req, item_uid=req.item_uid, slot_index=req.slot_index)
         remain_sec = 30 * 86400
         char = self.current_char()
         if char:

@@ -64,8 +64,13 @@ tools/                           gamectl, MCP server, headless client, asset exp
   `__init__.py` is generated; never edit them by hand. Logic that builds
   message values from game state (store records, learned-skill maps, level-up
   notices) lives next to the handler or domain module that owns it. Then add a
-  `@packet_handler(...)` `handle_<name>` method in the
-  matching `games/handlers/` service, then a headless test. Regenerate
+  `@packet_handler(XReq)` `handle_<name>(self, correlation, req)` method in the
+  matching `games/handlers/` service: the dispatcher decodes the body with
+  `XReq.decode` and passes the typed request (a body the schema rejects is
+  logged and dropped). Use `@packet_handler(opcode)` or
+  `@packet_handler(XReq, raw=True)` only when the handler must parse the raw
+  bytes itself (tolerant or shared layouts). `transport.record()` accepts the
+  typed request. Then add a headless test. Regenerate
   `docs/OPCODE_REGISTRY.md` with `python tools/codegen/gen_opcode_registry.py`.
 - Domain rules that are not wire handling (progression, achievements, loot)
   live in plain modules under `games/` so handlers stay thin.

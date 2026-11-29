@@ -31,15 +31,14 @@ class QuestJournalHandlers:
         return info, cleared
 
     @packet_handler(QuestGiveupReq)
-    async def handle_quest_giveup(self, correlation: int, body: bytes):
+    async def handle_quest_giveup(self, correlation: int, req: bytes):
         """Opcode 2078 (eEGS_QUEST_GIVEUP_REQ) -> 2079 (eEGS_QUEST_GIVEUP_ACK).
 
         Client handler: 0x006223B0.
         Removes active quest from character's tracked log upon abandonment.
         """
-        req = QuestGiveupReq.decode(body)
         special_info, cleared = self._drop_active_quest(req.quest_id)
-        self.transport.record('quest-giveup', body, quest_id=req.quest_id)
+        self.transport.record('quest-giveup', req, quest_id=req.quest_id)
         ack = QuestGiveupAck(
             result=0,
             quest_ids=[req.quest_id] if req.quest_id else [],
@@ -49,25 +48,23 @@ class QuestJournalHandlers:
         await self._send_cleared_skill_quickslots(cleared)
 
     @packet_handler(QuestFailReq)
-    async def handle_quest_fail(self, correlation: int, body: bytes):
+    async def handle_quest_fail(self, correlation: int, req: bytes):
         """Opcode 2080 (eEGS_QUEST_FAIL_REQ) -> 2081 (eEGS_QUEST_FAIL_ACK).
 
         Client handler: 0x006223B0.
         Processes quest objective expiration or failure condition.
         """
-        req = QuestFailReq.decode(body)
         special_info, cleared = self._drop_active_quest(req.quest_id)
-        self.transport.record('quest-fail', body, quest_id=req.quest_id)
+        self.transport.record('quest-fail', req, quest_id=req.quest_id)
         ack = QuestFailAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info)
         await self.reply(ack, correlation, note=f'quest fail ack ({req.quest_id:#010x})')
         await self._send_cleared_skill_quickslots(cleared)
 
     @packet_handler(QuestDiscardReq)
-    async def handle_quest_discard(self, correlation: int, body: bytes):
+    async def handle_quest_discard(self, correlation: int, req: bytes):
         """Opcode 2090 (eEGS_QUEST_DISCARD_REQ) -> 2091 (eEGS_QUEST_DISCARD_ACK): discard an active quest."""
-        req = QuestDiscardReq.decode(body)
         special_info, cleared = self._drop_active_quest(req.quest_id)
-        self.transport.record('quest-discard', body, quest_id=req.quest_id)
+        self.transport.record('quest-discard', req, quest_id=req.quest_id)
         await self.reply(
             QuestDiscardAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info),
             correlation, note=f'quest discard ack ({req.quest_id:#010x})',
@@ -75,10 +72,9 @@ class QuestJournalHandlers:
         await self._send_cleared_skill_quickslots(cleared)
 
     @packet_handler(QuestAlimiChangeNot)
-    async def handle_quest_alimi_change(self, correlation: int, body: bytes):
+    async def handle_quest_alimi_change(self, correlation: int, req: bytes):
         """Opcode 2098 (eEGS_QUEST_ALIMI_CHANGE_NOT): persist quest tracker (Alimi) checkbox state."""
-        req = QuestAlimiChangeNot.decode(body)
-        self.transport.record('quest-alimi-change', body, quest_id=req.quest_id, tracked=req.tracked)
+        self.transport.record('quest-alimi-change', req, quest_id=req.quest_id, tracked=req.tracked)
         char = self.current_char()
         if char:
             record = char.get('quests_active', {}).get(str(req.quest_id))
@@ -86,7 +82,7 @@ class QuestJournalHandlers:
                 record['tracked'] = bool(req.tracked)
                 self.save_char()
 
-    @packet_handler(GetQuestTagReq)
+    @packet_handler(GetQuestTagReq, raw=True)
     async def handle_get_quest_tag(self, correlation: int, body: bytes):
         """Opcode 2126 (eEGS_GET_QUEST_TAG_REQ) -> 2127 (eEGS_GET_QUEST_TAG_ACK): return quest tag string."""
         await self.reply(GetQuestTagAck(result=0, tag=''), correlation, note='get quest tag ack')

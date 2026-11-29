@@ -27,9 +27,8 @@ class BagHandlersMixin:
     """Bag equip/close/switch/rename/property and hotbar quickslot operations."""
 
     @packet_handler(OpenBagReq)
-    async def handle_open_bag(self, correlation, body):
+    async def handle_open_bag(self, correlation, req):
         """Opcode 2026 (eEGS_OPEN_BAG_REQ) -> 2027 (eEGS_OPEN_BAG_ACK): equip a bag item into a free UI slot."""
-        req = OpenBagReq.decode(body)
         char = self.current_char()
         items = char.get('items', []) if char else []
         item = find_by_uid(items, req.item_uid)
@@ -60,10 +59,9 @@ class BagHandlersMixin:
                                 note='refresh remaining bag stack')
 
     @packet_handler(CloseBagReq)
-    async def handle_close_bag(self, correlation, body):
+    async def handle_close_bag(self, correlation, req):
         """Opcode 2028 (eEGS_CLOSE_BAG_REQ) -> 2029 (eEGS_CLOSE_BAG_ACK): unequip an empty bag back to inventory."""
-        req = CloseBagReq.decode(body)
-        self.transport.record('close-bag', body, bag_id=req.bag_id)
+        self.transport.record('close-bag', req, bag_id=req.bag_id)
         char = self.current_char()
         bags = char.get('bags', []) if char else []
         bag = next((b for b in bags if b.get('bag_id') == req.bag_id), None)
@@ -85,10 +83,9 @@ class BagHandlersMixin:
                          correlation, note=f'close bag ack (bag_id={req.bag_id})')
 
     @packet_handler(SwitchBagReq)
-    async def handle_switch_bag(self, correlation, body):
+    async def handle_switch_bag(self, correlation, req):
         """Opcode 2030 (eEGS_SWITCH_BAG_REQ) -> 2031 (eEGS_SWITCH_BAG_ACK): swap two equipped bag slots."""
 
-        req = SwitchBagReq.decode(body)
         char = self.current_char()
         source_slot, target_slot = req.from_index, req.to_index
         if char and source_slot != target_slot and max(source_slot, target_slot) < UI_BAG_SLOTS:
@@ -105,10 +102,9 @@ class BagHandlersMixin:
                          correlation, note=f'switch bag ack ({req.from_index} <-> {req.to_index})')
 
     @packet_handler(ChangeBagNameReq)
-    async def handle_change_bag_name(self, correlation, body):
+    async def handle_change_bag_name(self, correlation, req):
         """Opcode 2032 (eEGS_CHANGE_BAG_NAME_REQ) -> 2033 (eEGS_CHANGE_BAG_NAME_ACK): rename an equipped bag."""
-        req = ChangeBagNameReq.decode(body)
-        self.transport.record('change-bag-name-req', body, bag_uid=req.bag_uid, name=req.name)
+        self.transport.record('change-bag-name-req', req, bag_uid=req.bag_uid, name=req.name)
         char = self.current_char()
         if char:
             for b in char.get('bags', []):
@@ -120,9 +116,8 @@ class BagHandlersMixin:
                          correlation, note=f'change bag name ack (bag={req.bag_uid} name={req.name})')
 
     @packet_handler(AssignQuickslotReq)
-    async def handle_assign_quickslot(self, correlation, body):
+    async def handle_assign_quickslot(self, correlation, req):
         """Opcode 2044 (eEGS_ASSIGN_QUICKSLOT_REQ) -> 2045 (eEGS_ASSIGN_QUICKSLOT_ACK): bind an item or skill to a hotbar slot."""
-        req = AssignQuickslotReq.decode(body)
         char = self.current_char()
         if char:
             qs = char.setdefault('quickslots', {})
@@ -138,9 +133,8 @@ class BagHandlersMixin:
             correlation, note='assign quickslot ack (slot=%d ref=%08x)' % (req.slot_num, req.ref_id))
 
     @packet_handler(SwitchQuickslotReq)
-    async def handle_switch_quickslot(self, correlation, body):
+    async def handle_switch_quickslot(self, correlation, req):
         """Opcode 2046 (eEGS_SWITCH_QUCIKSLOT_REQ) -> 2047 (eEGS_SWITCH_QUCIKSLOT_ACK): swap two hotbar quickslots."""
-        req = SwitchQuickslotReq.decode(body)
         char = self.current_char()
         if char:
             qs = char.setdefault('quickslots', {})
@@ -157,9 +151,8 @@ class BagHandlersMixin:
             correlation, note=f'switch quickslot ack ({req.from_slot} -> {req.to_slot})')
 
     @packet_handler(ChangeBagPropertyReq)
-    async def handle_change_bag_property(self, correlation, body):
+    async def handle_change_bag_property(self, correlation, req):
         """Opcode 2048 (eEGS_CHANGE_BAG_PROPERTY_REQ) -> 2049 (eEGS_CHANGE_BAG_PROPERTY_ACK): update bag filter property."""
-        req = ChangeBagPropertyReq.decode(body)
         char = self.current_char()
         if char:
             for bag in char.get('bags', []):

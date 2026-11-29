@@ -114,7 +114,7 @@ class DungeonRoomHandlers:
             level=min(int(record.get('level', 1)), 0xFF))
 
 
-    @packet_handler(ChangeRoomInfoReq)
+    @packet_handler(ChangeRoomInfoReq, raw=True)
     async def handle_change_room_info(self, correlation, body):
         # eERC_CHANGE_ROOMINFO_REQ (Party info OK) -> 5012. The request is a whole
         # jRoomInfo; the client locks input until the ack arrives (froze without it).
@@ -141,7 +141,7 @@ class DungeonRoomHandlers:
                                    'change room info (member sync)')
 
 
-    @packet_handler(ChangeItemObtainReq)
+    @packet_handler(ChangeItemObtainReq, raw=True)
     async def handle_change_item_obtain(self, correlation, body):
         # eERC_CHANGE_ITEM_OBTAIN_REQ (looting mode button) -> 5089 (i32 result, bool).
         # Echoing the mode alternates the two modes (see the 5089 schema notes).
@@ -179,7 +179,7 @@ class DungeonRoomHandlers:
         await self.send_to([host], ack, 'request join room (%s -> room %d)' % (char.get('name'), room_uid))
 
 
-    @packet_handler(CreateRoomReq)
+    @packet_handler(CreateRoomReq, raw=True)
     async def handle_create_room(self, correlation, body):
         # eERC_CREATE_ROOM_REQ (sender 0x0058B060) -> 5002 CREATE_ROOM_ACK.
         char = self.current_char()
@@ -202,7 +202,7 @@ class DungeonRoomHandlers:
         await self.reply(ack, correlation, note='create room ack (%s)' % req.name)
 
 
-    @packet_handler(JoinRoomReq)
+    @packet_handler(JoinRoomReq, raw=True)
     async def handle_join_room(self, correlation, body):
         try:
             req = JoinRoomReq.decode(body)
@@ -281,7 +281,7 @@ class DungeonRoomHandlers:
             await self._notify_room(room, peers, host_notice, f'change room host ({promoted_host_uid})')
 
 
-    @packet_handler(ChangeRoomHostReq)
+    @packet_handler(ChangeRoomHostReq, raw=True)
     async def handle_change_room_host(self, correlation, body):
         # eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022
         # to every member. Only the host of a room that has not started may hand over.
@@ -361,10 +361,9 @@ class DungeonRoomHandlers:
 
 
     @packet_handler(ChangeTeamReq)
-    async def handle_change_team(self, correlation, body):
+    async def handle_change_team(self, correlation, req):
         # eERC_CHANGE_TEAM_REQ -> 5016 eERC_CHANGE_TEAM_ACK.
-        req = ChangeTeamReq.decode(body)
-        self.transport.record('change-team-req', body, team_id=req.team_id)
+        self.transport.record('change-team-req', req, team_id=req.team_id)
         ack = ChangeTeamAck(result=0, team_id=req.team_id)
         await self.reply(ack, correlation, note=f'change team ack (team={req.team_id})')
 

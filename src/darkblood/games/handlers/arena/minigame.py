@@ -19,10 +19,9 @@ class GbbHandlers:
         """Opcode 2715 (eEGS_MINIGAME_GBB_START_REQ, 0x007A8280) -> 2716."""
         await self.reply(MinigameGbbStartAck(result=0), correlation, note='minigame gbb start ack')
 
-    @packet_handler(2717)
-    async def handle_gbb_challenge(self, correlation: int, body: bytes):
+    @packet_handler(GbbChallengeReq)
+    async def handle_gbb_challenge(self, correlation: int, req: bytes):
         """Opcode 2717 (eEGS_GBB_CHALLENGE_REQ, 0x007A8300) -> 2718."""
-        req = GbbChallengeReq.decode(body)
         server_choice = random.randint(0, 2)
         if req.choice == server_choice:
             outcome = 0  # draw

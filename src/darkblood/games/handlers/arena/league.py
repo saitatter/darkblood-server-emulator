@@ -79,26 +79,24 @@ class LeagueHandlers:
         return league_ladder(char for _, char in self.store().all_characters())
 
     @packet_handler(LeagueSeasonArenaGetRankReq)
-    async def handle_league_season_arena_get_rank(self, correlation: int, body: bytes):
+    async def handle_league_season_arena_get_rank(self, correlation: int, req: bytes):
         """Opcode 2550 / 2475 -> 2551 / 2476.
 
         Client handler: 0x0049B230 -> 0x00499DC0 (nPageIdx >> m_vecSeasonRank >>
         jSeasonBeginTime); the page index is echoed and the whole ladder is sent,
         since the page size is not recovered.
         """
-        req = LeagueSeasonArenaGetRankReq.decode(body)
         ranks = self._league_ladder()
         ack = LeagueSeasonArenaGetRankAck(result=0, season_id=req.season_id, ranks=ranks)
         await self.reply(ack, correlation, note=f'league season arena get rank ack (page={req.season_id}, {len(ranks)} ranked)')
 
     @packet_handler(LeagueSeasonArenaGetMyRankReq)
-    async def handle_league_season_arena_get_my_rank(self, correlation: int, body: bytes):
+    async def handle_league_season_arena_get_my_rank(self, correlation: int, req: bytes):
         """Opcode 2552 / 2477 -> 2553 / 2478.
 
         Client handler: 0x0049D180 -> 0x00492A10. The player's place on the
         ladder, or -1 ("Not ranked") during placement.
         """
-        req = LeagueSeasonArenaGetMyRankReq.decode(body)
         char_uid = self._get_active_char_info()[0]
         my_rank = league_rank(self._league_ladder(), char_uid)
         ack = LeagueSeasonArenaGetMyRankAck(result=0, my_rank=my_rank)

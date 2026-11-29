@@ -41,7 +41,7 @@ class CashShopHandlers:
 
 
     @packet_handler(SteamInitBuyItemNot)
-    async def handle_steam_init_buy_item(self, correlation, body):
+    async def handle_steam_init_buy_item(self, correlation, req):
         # eEGS_BILLING_STEAM_INIT_BUY_ITEM_NOT. On Steam the overlay then
         # authorizes the order, the MicroTxnAuthorizationResponse callback
         # (0x004E6440) sends 2713 and waits for 2714. Offline there is no
@@ -50,7 +50,6 @@ class CashShopHandlers:
         # (vecCashItemOut); 2714 carries the whole list and closes the shop's
         # purchase flow (page dispatcher 0x004DCCC0 -> 0x004DB680). The player
         # moves them to the bags with 2394.
-        req = SteamInitBuyItemNot.decode(body)
         cash_items = None
         if self._shop_char() is None:
             result, reason = 1, 'no character'
@@ -83,7 +82,7 @@ class CashShopHandlers:
         return 0, f'{len(product_ids)} products to the Premium inventory'
 
 
-    @packet_handler(BillingGetItemListReq)
+    @packet_handler(BillingGetItemListReq, raw=True)
     async def handle_billing_get_item_list(self, correlation, body):
         # eEGS_BILLING_GET_ITEMLIST_REQ -> 2393 (0x00557AE0). No sender was
         # found in this build; answer with the stored list.
@@ -92,11 +91,10 @@ class CashShopHandlers:
 
 
     @packet_handler(BillingUseItemReq)
-    async def handle_billing_use_item(self, correlation, body):
+    async def handle_billing_use_item(self, correlation, req):
         # eEGS_BILLING_USE_ITEM_REQ (0x0054EA30: m_nUnlockCashID = ProductID)
         # -> 2395 (0x00558450): remaining list + the items inserted into the
         # bags (0x00835990, the 2037 path, so topped-up stacks keep their UID).
-        req = BillingUseItemReq.decode(body)
         char = self._shop_char()
         cash_items = self._cash_items()
         products = {}
@@ -160,10 +158,9 @@ class CashShopHandlers:
 
 
     @packet_handler(PlayOptionUpdateReq)
-    async def handle_play_option_update(self, correlation, body):
+    async def handle_play_option_update(self, correlation, req):
         # eEGS_PLAY_OPTION_UPDATE_REQ (0x00794ED0) - fire and forget; persist 24-byte PlayOption block (+0x84 in 2007).
-        req = PlayOptionUpdateReq.decode(body)
-        self.transport.record('play-option-update', body, char_uid=req.char_uid)
+        self.transport.record('play-option-update', req, char_uid=req.char_uid)
         char = self.current_char()
         if char is not None and len(req.raw) == 24:
             char['play_option'] = req.raw.hex()
@@ -171,19 +168,17 @@ class CashShopHandlers:
 
 
     @packet_handler(ContractUpdateReq)
-    async def handle_contract_update(self, correlation, body):
+    async def handle_contract_update(self, correlation, req):
         # eEGS_CONTRACT_UPDATE_REQ -> 2122 eEGS_CONTRACT_UPDATE_ACK (0x00752D80).
-        req = ContractUpdateReq.decode(body)
-        self.transport.record('contract-update-req', body, contract_id=req.contract_id)
+        self.transport.record('contract-update-req', req, contract_id=req.contract_id)
         ack = ContractUpdateAck(result=0, contract_id=req.contract_id)
         await self.reply(ack, correlation, note=f'contract update ack (contract={req.contract_id})')
 
 
-    @packet_handler(2721)
-    async def handle_steam_buy_package(self, correlation, body):
+    @packet_handler(SteamBuyPackageReq)
+    async def handle_steam_buy_package(self, correlation, req):
         # eEGS_STEAM_BUY_PACKAGE_REQ (0x007A8420) -> 2722 eEGS_STEAM_BUY_PACKAGE_ACK.
-        req = SteamBuyPackageReq.decode(body)
-        self.transport.record('steam-buy-package-req', body, package_id=req.package_id)
+        self.transport.record('steam-buy-package-req', req, package_id=req.package_id)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(SteamBuyPackageAck(result=results.INVALID_STATE), correlation,

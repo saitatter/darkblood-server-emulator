@@ -91,9 +91,8 @@ class ItemHandlersMixin:
         return bool(limit and limit > 1 and _amount(target) < limit)
 
     @packet_handler(DragItemReq)
-    async def handle_drag_item(self, correlation, body):
+    async def handle_drag_item(self, correlation, req):
         """Opcode 2036 (eEGS_DRAG_ITEM_REQ) -> 2037 (eEGS_DRAG_ITEM_ACK): move or swap an item between bags/depot."""
-        req = DragItemReq.decode(body)
         char = self.current_char()
         if not char:
             await self.reply(DragItemAck(result=results.NO_EXIST_CHAR), correlation, note='drag item fail (no char)')
@@ -184,9 +183,8 @@ class ItemHandlersMixin:
 
 
     @packet_handler(EquipItemReq)
-    async def handle_equip_item(self, correlation, body):
+    async def handle_equip_item(self, correlation, req):
         """Opcode 2042 (eEGS_EQUIP_ITEM_REQ) -> 2043 (eEGS_EQUIP_ITEM_ACK): equip or unequip a gear piece."""
-        req = EquipItemReq.decode(body)
         char = self.current_char()
         if not char:
             await self.reply(EquipItemAck(result=results.NO_EXIST_CHAR), correlation, note='equip item fail (no char)')
@@ -248,9 +246,8 @@ class ItemHandlersMixin:
                          note='equip item ack (uid=%d slot=%d)' % (req.item_uid, target_item.get('slot', 0)))
 
     @packet_handler(DeleteItemReq)
-    async def handle_delete_item(self, correlation, body):
+    async def handle_delete_item(self, correlation, req):
         """Opcode 2040 (eEGS_DELETE_ITEM_REQ) -> 2041 (eEGS_DELETE_ITEM_ACK): discard an item or stack portion."""
-        req = DeleteItemReq.decode(body)
         char = self.current_char()
         if not char:
             await self.reply(DeleteItemAck(result=results.NO_EXIST_CHAR, item_uid=req.item_uid, del_amount=0),
@@ -298,10 +295,9 @@ class ItemHandlersMixin:
 
 
     @packet_handler(DivideItemReq)
-    async def handle_divide_item(self, correlation, body):
+    async def handle_divide_item(self, correlation, req):
         """Opcode 2250 (eEGS_DIVIDE_ITEM_REQ) -> 2251 (eEGS_DIVIDE_ITEM_ACK): split a stacked item."""
-        req = DivideItemReq.decode(body)
-        self.transport.record('divide-item-req', body, source_uid=req.source_item_uid,
+        self.transport.record('divide-item-req', req, source_uid=req.source_item_uid,
                               container=req.dest_container, slot=req.dest_slot, count=req.count)
         char = self.current_char()
         if not char:
@@ -342,7 +338,7 @@ class ItemHandlersMixin:
                          note=f'divide item ack (uid={req.source_item_uid}: {count} -> uid={part["uid"]} '
                               f'c={dest_container} s={req.dest_slot})')
 
-    @packet_handler(CharVerifyStatReq)
+    @packet_handler(CharVerifyStatReq, raw=True)
     async def handle_char_verify_stat(self, correlation, body):
         """Opcode 2406 (eEGS_CHAR_VERIFY_STAT_REQ) -> 2407 (eEGS_CHAR_VERIFY_STAT_ACK): accept client combat stat report."""
         await self.reply(CharVerifyStatAck(result=0), correlation, note='char verify stat ack')

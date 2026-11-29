@@ -78,7 +78,7 @@ def build_ridings_map(char: dict) -> dict:
 class MountHandlersMixin:
     """Mounts / Riding (2434, 2437, 2646)."""
 
-    @packet_handler(RidingGetListReq)
+    @packet_handler(RidingGetListReq, raw=True)
     async def handle_riding_get_list(self, correlation, body):
         # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
         ridings = build_ridings_map(self.current_char())
@@ -89,9 +89,8 @@ class MountHandlersMixin:
         )
 
     @packet_handler(RidingRideObjectReq)
-    async def handle_riding_ride_object(self, correlation, body):
+    async def handle_riding_ride_object(self, correlation, req):
         # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
-        req = RidingRideObjectReq.decode(body)
         char = self.current_char()
         if not char:
             await self.reply(RidingRideObjectAck(result=results.NO_EXIST_CHAR), correlation, note='riding ride object fail (no char)')
@@ -106,10 +105,9 @@ class MountHandlersMixin:
             note=f'riding ride object ack (ride_id={new_state})',
         )
 
-    @packet_handler(2646)
-    async def handle_riding_expire_update(self, correlation, body):
+    @packet_handler(RidingExpireUpdateReq)
+    async def handle_riding_expire_update(self, correlation, req):
         # eEGS_RIDING_EXPIRE_UPDATE_REQ (0x007A6530) -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK (0x007839F0)
-        req = RidingExpireUpdateReq.decode(body)
         char = self.current_char()
         updated = []
         if char is not None and req.item_uid:

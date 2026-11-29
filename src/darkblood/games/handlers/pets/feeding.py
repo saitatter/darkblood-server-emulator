@@ -65,22 +65,19 @@ class PetFeedingHandlersMixin:
             note=f'pet eat {kind} ack ({food.get("code")} {current} -> {pet["satiety"]}/{max_energy})')
 
     @packet_handler(PetEatNormalReq)
-    async def handle_pet_eat_normal(self, correlation, body):
+    async def handle_pet_eat_normal(self, correlation, req):
         # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
-        req = PetEatNormalReq.decode(body)
         await self._feed_pet(correlation, req.item_uid, False, PetEatNormalAck)
 
-    @packet_handler(2482)
-    async def handle_pet_eat_cash(self, correlation, body):
+    @packet_handler(PetEatCashReq)
+    async def handle_pet_eat_cash(self, correlation, req):
         # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
-        req = PetEatCashReq.decode(body)
         await self._feed_pet(correlation, req.item_uid, True, PetEatCashAck)
 
-    @packet_handler(2492)
-    async def handle_pet_cash_food_equip(self, correlation, body):
+    @packet_handler(PetCashFoodEquipReq)
+    async def handle_pet_cash_food_equip(self, correlation, req):
         # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
-        req = PetCashFoodEquipReq.decode(body)
         char = self.current_char()
         food = find_by_uid(char.get('items', []), req.cash_food_item_uid) \
             if char else None

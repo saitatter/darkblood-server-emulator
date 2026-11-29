@@ -38,7 +38,7 @@ DAILY_REBIRTH_COINS = 3
 
 
 class DungeonCombatHandlers:
-    @packet_handler(ChangeDungeonLayerNot)
+    @packet_handler(ChangeDungeonLayerNot, raw=True)
     async def handle_change_dungeon_layer(self, correlation, body):
         # eERC_CHANGE_DUNGEON_LAYER_NOT (sender 0x7900B0): ffffff7f + i64 layer_net_id.
         try:
@@ -102,7 +102,7 @@ class DungeonCombatHandlers:
             self.floor_drops, self.floor_gold, self.next_drop_uid = {}, {}, 0
         return self
 
-    @packet_handler(MonsterDeadReq)
+    @packet_handler(MonsterDeadReq, raw=True)
     async def handle_monster_dead(self, correlation, body):
         # eERC_MONSTER_DEAD_REQ (sender 0x78A690): ffffff7f + u32 monster_id + u32 param.
         try:
@@ -164,12 +164,11 @@ class DungeonCombatHandlers:
                     )
 
     @packet_handler(GameplayDieCharReq)
-    async def handle_gameplay_die_char(self, correlation, body):
+    async def handle_gameplay_die_char(self, correlation, req):
         # eERC_GAMEPLAY_DIE_CHAR_REQ (writer 0x0078EDF0) -> 5094 (0x0078F090).
         # bDie = 1: echo the client's own UID so the handler opens the revive
         # window (page 0x6B). bDie = 0: revive; spend one rebirth coin and
         # report the remaining count in the trailing u16.
-        req = GameplayDieCharReq.decode(body)
         char = self._current_char()
         # Echo the client's own UID unchanged (0x00946570; live: 0, because
         # details +0x1C is 0). Substituting the character id (1) made the
@@ -214,11 +213,10 @@ class DungeonCombatHandlers:
             )
 
     @packet_handler(DailyRebirthCoinUseReq)
-    async def handle_daily_rebirth_coin_use(self, correlation, body):
+    async def handle_daily_rebirth_coin_use(self, correlation, req):
         # eEGS_DAILY_REBIRTH_COIN_USE_REQ -> 2449 (0x0079DC70) + 2286 (0x007983B0).
         # Daily claim of free rebirth coins: top the owned coins up to 3, count
         # them as received today, then announce the new total with 2286.
-        req = DailyRebirthCoinUseReq.decode(body)
         char = self._current_char()
         if char is None:
             await self.reply(DailyRebirthCoinUseAck(result=results.NO_EXIST_CHAR), correlation,
@@ -243,34 +241,30 @@ class DungeonCombatHandlers:
             note='rebirth coin change not (%d)' % coins,
         )
 
-    @packet_handler(5363)
-    async def handle_gold_goblin_attack(self, correlation, body):
+    @packet_handler(GoldGoblinAttackReq)
+    async def handle_gold_goblin_attack(self, correlation, req):
         # eERC_GOLDGOBLIEN_ATTACK_REQ -> 5364 eERC_GOLDGOBLIEN_ATTACK_ACK (0x00784A10).
-        req = GoldGoblinAttackReq.decode(body)
-        self.transport.record('gold-goblin-attack-req', body, goblin_id=req.goblin_id, damage=req.damage)
+        self.transport.record('gold-goblin-attack-req', req, goblin_id=req.goblin_id, damage=req.damage)
         await self.reply(GoldGoblinAttackAck(result=0), correlation,
                          note=f'gold goblin attack ack (goblin={req.goblin_id})')
 
-    @packet_handler(5365)
-    async def handle_gold_goblin_dead(self, correlation, body):
+    @packet_handler(GoldGoblinDeadReq)
+    async def handle_gold_goblin_dead(self, correlation, req):
         # eERC_GOLDGOBLIEN_DEAD_REQ -> 5366 eERC_GOLDGOBLIEN_DEAD_ACK (0x00784CA0).
-        req = GoldGoblinDeadReq.decode(body)
-        self.transport.record('gold-goblin-dead-req', body, goblin_id=req.goblin_id)
+        self.transport.record('gold-goblin-dead-req', req, goblin_id=req.goblin_id)
         await self.reply(GoldGoblinDeadAck(result=0, goblin_id=req.goblin_id, items=[]), correlation,
                          note=f'gold goblin dead ack (goblin={req.goblin_id})')
 
-    @packet_handler(5240)
-    async def handle_monster_regen(self, correlation, body):
+    @packet_handler(MonsterRegenReq)
+    async def handle_monster_regen(self, correlation, req):
         # eERC_MONSTER_REGEN_REQ (0x00799150) -> 5241 eERC_MONSTER_REGEN_ACK (0x0074B830).
-        req = MonsterRegenReq.decode(body)
-        self.transport.record('monster-regen-req', body, mob_id=req.regen_mob_id, slot_id=req.slot_id)
+        self.transport.record('monster-regen-req', req, mob_id=req.regen_mob_id, slot_id=req.slot_id)
         await self.reply(MonsterRegenAck(result=0), correlation,
                          note=f'monster regen ack (mob={req.regen_mob_id} slot={req.slot_id})')
 
-    @packet_handler(5342)
-    async def handle_treasure_find(self, correlation, body):
+    @packet_handler(TreasureFindReq)
+    async def handle_treasure_find(self, correlation, req):
         # eERC_TREASURE_FIND_REQ (0x007A4580) -> 5343 eERC_TREASURE_FIND_ACK (0x00782A80).
-        req = TreasureFindReq.decode(body)
-        self.transport.record('treasure-find-req', body, treasure_id=req.treasure_id)
+        self.transport.record('treasure-find-req', req, treasure_id=req.treasure_id)
         await self.reply(TreasureFindAck(result=0, items=[], success=True), correlation,
                          note=f'treasure find ack (id={req.treasure_id})')

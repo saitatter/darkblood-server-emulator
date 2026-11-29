@@ -28,7 +28,7 @@ from darkblood.games.progression import (
 
 
 class DungeonEntryHandlers:
-    @packet_handler(StartGameReq)
+    @packet_handler(StartGameReq, raw=True)
     async def handle_start_game(self, correlation, body):
         try:
             request = StartGameReq.decode(body)

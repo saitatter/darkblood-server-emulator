@@ -251,7 +251,7 @@ class FrontendHandlers(BaseDomainService):
             await self._send_character_list(correlation)
 
     @packet_handler(DeleteCharacterReq)
-    async def handle_delete_character(self, correlation: int, body: bytes):
+    async def handle_delete_character(self, correlation: int, req: bytes):
         """Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK).
 
         Client handler: 0x00758370. Sent by DeleteSelectedCharacter(true)
@@ -262,8 +262,7 @@ class FrontendHandlers(BaseDomainService):
         complete_time is the number of seconds left: the list passes +0x5E to
         the duration formatter 0x0074F1D0 (divides by 86400/3600/60).
         """
-        req = DeleteCharacterReq.decode(body)
-        self.transport.record('delete-character', body, char_uid=req.char_uid)
+        self.transport.record('delete-character', req, char_uid=req.char_uid)
         char = self.store().get(self.account, req.char_uid)
         complete_time = 0
         if char:
@@ -276,14 +275,13 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'delete character ack ({req.char_uid}, {complete_time} s left)')
 
     @packet_handler(CheatSystemDeleteCharacterReq)
-    async def handle_cheat_system_delete_character(self, correlation: int, body: bytes):
+    async def handle_cheat_system_delete_character(self, correlation: int, req: bytes):
         """Opcode 2244 (eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ) -> 2245 (0x0075A9C0).
 
         Sent by the "Instant Delete" button on character select. Immediately deletes
         the character record (bypassing the 48h delay) and replies with 2245.
         """
-        req = CheatSystemDeleteCharacterReq.decode(body)
-        self.transport.record('cheat-delete-character', body, char_uid=req.char_uid)
+        self.transport.record('cheat-delete-character', req, char_uid=req.char_uid)
         deleted = self.store().delete(self.account, req.char_uid)
         if deleted and self.char_id == req.char_uid:
             self.char_id = None
@@ -309,10 +307,9 @@ class FrontendHandlers(BaseDomainService):
         ack = UndeleteCharacterAck(result=results.OK if char else results.NO_EXIST_CHAR, char_uid=req.char_uid)
         await self.reply(ack, correlation, note=f'undelete character ack ({req.char_uid})')
 
-    @packet_handler(2323)
-    async def handle_char_nick_change_by_integrate(self, correlation: int, body: bytes):
+    @packet_handler(CharNickChangeByIntegrateReq)
+    async def handle_char_nick_change_by_integrate(self, correlation: int, req: bytes):
         """Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324 (0x0075AD10)."""
-        req = CharNickChangeByIntegrateReq.decode(body)
         new_nick = req.new_nick.strip()
         char = self.store().get(self.account, req.char_uid)
         if not char or not new_nick:
@@ -325,27 +322,24 @@ class FrontendHandlers(BaseDomainService):
         await self.reply(CharNickChangeByIntegrateAck(result=0, char_uid=req.char_uid, new_nick=new_nick),
                          correlation, note=f'char nick change by integrate ack ({new_nick})')
 
-    @packet_handler(2404)
-    async def handle_event_delete_character(self, correlation: int, body: bytes):
+    @packet_handler(EventDeleteCharacterReq)
+    async def handle_event_delete_character(self, correlation: int, req: bytes):
         """Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405 (0x0075AF00)."""
-        req = EventDeleteCharacterReq.decode(body)
         deleted = self.store().delete(self.account, req.char_uid)
         await self.reply(
             EventDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, delete_char_uid=req.char_uid),
             correlation, note=f'event delete character ack ({req.char_uid}, deleted={deleted})',
         )
 
-    @packet_handler(2441)
-    async def handle_char_slot_extend(self, correlation: int, body: bytes):
+    @packet_handler(CharSlotExtendReq)
+    async def handle_char_slot_extend(self, correlation: int, req: bytes):
         """Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442 (0x00781000)."""
-        req = CharSlotExtendReq.decode(body)
-        self.transport.record('char-slot-extend-req', body, item_uid=req.item_uid)
+        self.transport.record('char-slot-extend-req', req, item_uid=req.item_uid)
         await self.reply(CharSlotExtendAck(result=0, limit_create_char=CHAR_SLOTS, items=[]), correlation,
                          note='char slot extend ack')
 
-    @packet_handler(5128)
-    async def handle_implied_join_layer(self, correlation: int, body: bytes):
+    @packet_handler(ImpliedJoinLayerReq)
+    async def handle_implied_join_layer(self, correlation: int, req: bytes):
         """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ, 0x00797480) -> 5031 JoinLayerAck."""
-        req = ImpliedJoinLayerReq.decode(body)
         layer_body = struct.pack('<iq', 0x7FFFFFFF, req.layer_net_id)
         await self.session.square.handle_join_layer(correlation, layer_body)

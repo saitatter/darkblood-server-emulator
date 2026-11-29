@@ -276,7 +276,7 @@ class LifeSkillHandlers(BaseDomainService):
             task.cancel()
 
     @packet_handler(FishingStartReq)
-    async def handle_fishing_start(self, correlation: int, body: bytes):
+    async def handle_fishing_start(self, correlation: int, req: bytes):
         """Opcode 2523 (eEGS_FISHING_START_REQ, 0x007A1FF0) -> 2524 (0x0075B0B0), then a cast loop.
 
         Live: the fishing page (Space at a hole) sends the hole id, its hash and the
@@ -286,8 +286,7 @@ class LifeSkillHandlers(BaseDomainService):
         time reduced by N s"), uses one bait and ends with 2527. Without bait the
         loop ends with 2528 JERI_FISHING_04; 2525 stops it.
         """
-        req = FishingStartReq.decode(body)
-        self.transport.record('fishing-start-req', body, hole=req.fishing_hole_id,
+        self.transport.record('fishing-start-req', req, hole=req.fishing_hole_id,
                               bait=req.bait_item_id, boost=req.boost_item_id)
         char = self.current_char()
         kairo = fishing_kairo().get(req.fishing_hole_id)

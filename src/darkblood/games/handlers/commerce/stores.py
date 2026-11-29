@@ -128,10 +128,9 @@ class StoreHandlers:
 
 
     @packet_handler(BuyItemReq)
-    async def handle_buy_item(self, correlation, body):
+    async def handle_buy_item(self, correlation, req):
         # eEGS_BUY_ITEM_REQ (0x0078F720) -> 2068 eEGS_BUY_ITEM_ACK (0x0077E2F0).
-        req = BuyItemReq.decode(body)
-        self.transport.record('buy-item-req', body, store_id=req.store_id, item_id=req.item_id, count=req.count)
+        self.transport.record('buy-item-req', req, store_id=req.store_id, item_id=req.item_id, count=req.count)
         char = self.current_char()
         if not char:
             ack = BuyItemAck(result=results.NO_EXIST_CHAR)
@@ -196,10 +195,9 @@ class StoreHandlers:
 
 
     @packet_handler(SellItemReq)
-    async def handle_sell_item(self, correlation, body):
+    async def handle_sell_item(self, correlation, req):
         # eEGS_SELL_ITEM_REQ (0x00780000.c:10700) -> 2070 eEGS_SELL_ITEM_ACK (0x0077E8E0).
-        req = SellItemReq.decode(body)
-        self.transport.record('sell-item-req', body, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
+        self.transport.record('sell-item-req', req, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
         char = self.current_char()
         if not char:
             ack = SellItemAck(result=results.NO_EXIST_CHAR)
@@ -266,10 +264,9 @@ class StoreHandlers:
 
 
     @packet_handler(RepurchaseItemReq)
-    async def handle_repurchase_item(self, correlation, body):
+    async def handle_repurchase_item(self, correlation, req):
         # eEGS_REPURCHASE_ITEM_REQ (0x0078F8A0) -> 2072 eEGS_REPURCHASE_ITEM_ACK (0x0077EC30 -> 0x0059F7F0).
-        req = RepurchaseItemReq.decode(body)
-        self.transport.record('repurchase-item-req', body, item_uid=req.item_uid)
+        self.transport.record('repurchase-item-req', req, item_uid=req.item_uid)
         char = self.current_char()
         if not char:
             await self.reply(RepurchaseItemAck(result=results.NO_EXIST_CHAR), correlation, note='repurchase fail (no char)')
@@ -350,10 +347,9 @@ class StoreHandlers:
 
 
     @packet_handler(DurabilityChangeReq)
-    async def handle_durability_change(self, correlation, body):
+    async def handle_durability_change(self, correlation, req):
         # eEGS_DURABILITY_CHANGE_REQ (0x00792AC0) -> 2144 eEGS_DURABILITY_CHANGE_ACK (0x00774AE0).
-        req = DurabilityChangeReq.decode(body)
-        self.transport.record('durability-change-req', body, count=len(req.durabilities))
+        self.transport.record('durability-change-req', req, count=len(req.durabilities))
         char = self.current_char()
         broken_uids = []
         changed = False
@@ -377,10 +373,9 @@ class StoreHandlers:
         await self.reply(ack, correlation, note=f'durability change ack (updated={len(req.durabilities)}, broken={len(broken_uids)})')
 
 
-    @packet_handler(2416)
-    async def handle_beauty_shop_care(self, correlation, body):
+    @packet_handler(BeautyShopCareReq)
+    async def handle_beauty_shop_care(self, correlation, req):
         # eEGS_BEAUTYSHOP_CARE_REQ (0x0079B730) -> 2417 eEGS_BEAUTYSHOP_CARE_ACK (0x0079B3A0).
-        req = BeautyShopCareReq.decode(body)
         char = self.current_char()
         cur_ar = gold_of(char)
         if char is not None:
@@ -506,10 +501,9 @@ class StoreHandlers:
         await self.send_msg(RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
 
 
-    @packet_handler(2530)
-    async def handle_storage_share(self, correlation, body):
+    @packet_handler(StorageShareReq)
+    async def handle_storage_share(self, correlation, req):
         # eEGS_STORAGE_SHARE_REQ -> 2531 eEGS_STORAGE_SHARE_ACK (0x0064EFB0).
-        req = StorageShareReq.decode(body)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(StorageShareAck(result=results.INVALID_STATE, items=[]), correlation,

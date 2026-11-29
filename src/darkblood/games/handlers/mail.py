@@ -84,10 +84,9 @@ class MailHandlers(BaseDomainService):
         )
 
     @packet_handler(PostListReq)
-    async def handle_post_list(self, correlation, body):
+    async def handle_post_list(self, correlation, req):
         # eEGS_POST_REQUEST_LIST_REQ (0x007962F0) -> 2220 eEGS_POST_REQUEST_LIST_ACK (0x007AEF70).
-        req = PostListReq.decode(body)
-        self.transport.record('post-request-list-req', body, flag=req.flag)
+        self.transport.record('post-request-list-req', req, flag=req.flag)
         char = self.current_char()
         char_id = char.get('id', self.char_id) if char else self.char_id
 
@@ -107,10 +106,9 @@ class MailHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'post list ack (inbox={len(inbox)}, outbox={len(outbox)}, unread={unread_count})')
 
     @packet_handler(PostSendReq)
-    async def handle_post_send(self, correlation, body):
+    async def handle_post_send(self, correlation, req):
         # eEGS_POST_SEND_REQ (0x00795D70) -> 2222 eEGS_POST_SEND_ACK (0x00795F40).
-        req = PostSendReq.decode(body)
-        self.transport.record('post-send-req', body, recipient=req.recipient, title=req.title, gold=req.gold)
+        self.transport.record('post-send-req', req, recipient=req.recipient, title=req.title, gold=req.gold)
         char = self.current_char()
         sender_id = char.get('id', self.char_id) if char else self.char_id
         sender_name = char.get('name', 'Sender') if char else 'Sender'
@@ -179,19 +177,17 @@ class MailHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'post send ack to {req.recipient}')
 
     @packet_handler(PostReadReq)
-    async def handle_post_read(self, correlation, body):
+    async def handle_post_read(self, correlation, req):
         # eEGS_POST_READ_REQ (0x007963C0) -> 2224 eEGS_POST_READ_ACK (0x0075A660).
-        req = PostReadReq.decode(body)
-        self.transport.record('post-read-req', body, mail_uid=req.mail_uid)
+        self.transport.record('post-read-req', req, mail_uid=req.mail_uid)
         self.store().read_mail(req.mail_uid)
         ack = PostReadAck(result=0, mail_uid=req.mail_uid)
         await self.reply(ack, correlation, note=f'post read ack (uid={req.mail_uid})')
 
     @packet_handler(PostGetAppendItemReq)
-    async def handle_post_get_append_item(self, correlation, body):
+    async def handle_post_get_append_item(self, correlation, req):
         # eEGS_POST_GET_APPEND_ITEM_REQ (0x0079664C) -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK (0x0077F8E0).
-        req = PostGetAppendItemReq.decode(body)
-        self.transport.record('post-get-append-item-req', body, mail_uid=req.mail_uid)
+        self.transport.record('post-get-append-item-req', req, mail_uid=req.mail_uid)
         char = self.current_char()
         if not char:
             await self.reply(PostGetAppendItemAck(result=results.NO_EXIST_CHAR), correlation, note='post get append fail (no char)')
@@ -234,10 +230,9 @@ class MailHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'post get append item ack (uid={req.mail_uid}, gold={claimed_gold}, items={len(new_items)})')
 
     @packet_handler(PostReturnReq)
-    async def handle_post_return(self, correlation, body):
+    async def handle_post_return(self, correlation, req):
         # eEGS_POST_RETURN_REQ (0x00A33907) -> 2235 eEGS_POST_RETURN_ACK (0x00771470).
-        req = PostReturnReq.decode(body)
-        self.transport.record('post-return-req', body, mail_id=req.mail_id)
+        self.transport.record('post-return-req', req, mail_id=req.mail_id)
         if not self.store().return_mail(req.mail_id, self.char_id):
             await self.reply(PostReturnAck(result=results.INVALID_STATE), correlation,
                              note=f'post return refused (mail={req.mail_id})')
@@ -246,19 +241,17 @@ class MailHandlers(BaseDomainService):
         await self.reply(ack, correlation, note=f'post return ack (mail={req.mail_id})')
 
     @packet_handler(PostDeleteReq)
-    async def handle_post_delete(self, correlation, body):
+    async def handle_post_delete(self, correlation, req):
         # eEGS_POST_DELETE_REQ (0x007964EC) -> 2237 eEGS_POST_DELETE_ACK (0x007715F0).
-        req = PostDeleteReq.decode(body)
-        self.transport.record('post-delete-req', body, mail_uids=req.mail_uids)
+        self.transport.record('post-delete-req', req, mail_uids=req.mail_uids)
         self.store().delete_mail(req.mail_uids)
         ack = PostDeleteAck(result=0, mail_uids=req.mail_uids)
         await self.reply(ack, correlation, note=f'post delete ack (count={len(req.mail_uids)})')
 
     @packet_handler(PostGetAppendArReq)
-    async def handle_post_get_append_ar(self, correlation, body):
+    async def handle_post_get_append_ar(self, correlation, req):
         # eEGS_POST_GET_APPEND_AR_REQ (0x00796700) -> 2249 eEGS_POST_GET_APPEND_AR_ACK (0x007967E0).
-        req = PostGetAppendArReq.decode(body)
-        self.transport.record('post-get-append-ar-req', body, mail_uid=req.mail_uid)
+        self.transport.record('post-get-append-ar-req', req, mail_uid=req.mail_uid)
         char = self.current_char()
         if not char:
             await self.reply(PostGetAppendArAck(result=results.NO_EXIST_CHAR), correlation, note='post get append ar fail (no char)')
@@ -283,10 +276,9 @@ class MailHandlers(BaseDomainService):
         )
 
     @packet_handler(PostSaveReq)
-    async def handle_post_save(self, correlation, body):
+    async def handle_post_save(self, correlation, req):
         # eEGS_POST_SAVE_REQ (0x007969D0) -> 2253 eEGS_POST_SAVE_ACK (0x0075A780).
-        req = PostSaveReq.decode(body)
-        self.transport.record('post-save-req', body, mail_uid=req.mail_uid)
+        self.transport.record('post-save-req', req, mail_uid=req.mail_uid)
         self.store().save_mail(req.mail_uid)
         await self.reply(
             PostSaveAck(result=0, mail_uid=req.mail_uid),

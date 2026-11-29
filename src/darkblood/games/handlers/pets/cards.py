@@ -128,9 +128,8 @@ class MonsterCardHandlersMixin:
             note=f'monster card album ack ({len(album_ids)})',
         )
 
-    @packet_handler(2604)
-    async def handle_monster_card_insert(self, correlation, body):
-        req = MonsterCardInsertReq.decode(body)
+    @packet_handler(MonsterCardInsertReq)
+    async def handle_monster_card_insert(self, correlation, req):
         char = self.current_char()
         items = char.get('items', []) if char else []
         target = find_by_uid(items, req.item_uid)
@@ -198,17 +197,15 @@ class MonsterCardHandlersMixin:
             )
         return True
 
-    @packet_handler(2606)
-    async def handle_monster_card_merge(self, correlation, body):
-        req = MonsterCardMergeReq.decode(body)
+    @packet_handler(MonsterCardMergeReq)
+    async def handle_monster_card_merge(self, correlation, req):
         char = self.current_char()
         cur_ar = gold_of(char)
         await self.reply(MonsterCardMergeAck(result=0, new_cards=[], del_cards=req.card_uids, cur_ar=cur_ar),
                          correlation, note=f'monster card merge ack (count={len(req.card_uids)})')
 
-    @packet_handler(2610)
-    async def handle_monster_card_set_char_deck(self, correlation, body):
-        req = MonsterCardSetCharDeckReq.decode(body)
+    @packet_handler(MonsterCardSetCharDeckReq)
+    async def handle_monster_card_set_char_deck(self, correlation, req):
         char = self.current_char()
         updated_cards = []
         if char is not None:
@@ -235,9 +232,8 @@ class MonsterCardHandlersMixin:
         await self.reply(MonsterCardSetCharDeckAck(result=0, deck_uids=req.deck_uids, updated_cards=updated_cards),
                          correlation, note=f'monster card set deck ack ({len(req.deck_uids)})')
 
-    @packet_handler(2613)
-    async def handle_monster_card_release_all_char(self, correlation, body):
-        req = MonsterCardReleaseAllCharReq.decode(body)
+    @packet_handler(MonsterCardReleaseAllCharReq)
+    async def handle_monster_card_release_all_char(self, correlation, req):
         char = self.current_char()
         acct = self._account_book()
         card_rec = next((c for c in acct.get('monster_cards', []) if int(c.get('uid', 0)) == req.card_uid), None)
@@ -260,9 +256,8 @@ class MonsterCardHandlersMixin:
             correlation, note=f'monster card release all ack (card={req.card_uid})',
         )
 
-    @packet_handler(2615)
-    async def handle_monster_card_extend_slot(self, correlation, body):
-        MonsterCardExtendSlotReq.decode(body)
+    @packet_handler(MonsterCardExtendSlotReq)
+    async def handle_monster_card_extend_slot(self, correlation, req):
         char = self.current_char()
         cur_ar = gold_of(char)
         acct = self._account_book()
@@ -292,26 +287,23 @@ class MonsterCardHandlersMixin:
         await self.reply(MonsterCardExtendSlotAck(result=0, max_inven_cnt=max_cnt, cur_ar=cur_ar),
                          correlation, note=f'monster card extend slot ack (max={max_cnt} ar={cur_ar})')
 
-    @packet_handler(2633)
-    async def handle_monster_card_lotto_reg(self, correlation, body):
-        req = MonsterCardLottoRegReq.decode(body)
+    @packet_handler(MonsterCardLottoRegReq)
+    async def handle_monster_card_lotto_reg(self, correlation, req):
         char = self.current_char()
         cur_ar = gold_of(char)
         entry = MonsterCardLottoEntry(reg_uid=1, char_uid=self.char_id or 0, lotto_key=1, numbers=req.numbers)
         await self.reply(MonsterCardLottoRegAck(result=0, entry=entry, event_cards_out={}, cur_ar=cur_ar),
                          correlation, note='monster card lotto reg ack')
 
-    @packet_handler(2636)
-    async def handle_monster_card_get_reward_lotto(self, correlation, body):
-        req = MonsterCardGetRewardLottoReq.decode(body)
+    @packet_handler(MonsterCardGetRewardLottoReq)
+    async def handle_monster_card_get_reward_lotto(self, correlation, req):
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(MonsterCardGetRewardLottoAck(result=results.INVALID_STATE, lotto_reg_uid=req.lotto_reg_uid, rank=1, items=[]),
                          correlation, note=f'monster card lotto reward ack (uid={req.lotto_reg_uid})')
 
-    @packet_handler(2638)
-    async def handle_monster_card_get_reward_point_arrival(self, correlation, body):
-        req = MonsterCardGetRewardPointArrivalReq.decode(body)
+    @packet_handler(MonsterCardGetRewardPointArrivalReq)
+    async def handle_monster_card_get_reward_point_arrival(self, correlation, req):
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(MonsterCardGetRewardPointArrivalAck(result=results.INVALID_STATE, choice_point=req.choice_point, items=[]),

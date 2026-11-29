@@ -164,11 +164,10 @@ class FriendsHandlers:
                                              % (len(users), req.low_level, req.high_level, req.job))
 
 
-    @packet_handler(2139)
-    async def handle_friend_list_add(self, correlation, body):
+    @packet_handler(FriendListAddReq)
+    async def handle_friend_list_add(self, correlation, req):
         # eEGS_FRIEND_LIST_ADD_REQ (0x00790000.c:1595) -> 2140 eEGS_FRIEND_LIST_ADD_ACK (0x007591A0).
-        req = FriendListAddReq.decode(body)
-        self.transport.record('friend-add', body, name=req.char_name)
+        self.transport.record('friend-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
@@ -182,11 +181,10 @@ class FriendsHandlers:
         await self.reply(ack, correlation, note=f'friend add ack ({req.char_name})')
 
 
-    @packet_handler(2135)
-    async def handle_friend_list_delete(self, correlation, body):
+    @packet_handler(FriendListDeleteReq)
+    async def handle_friend_list_delete(self, correlation, req):
         # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
-        req = FriendListDeleteReq.decode(body)
-        self.transport.record('friend-delete', body, char_uid=req.char_uid)
+        self.transport.record('friend-delete', req, char_uid=req.char_uid)
         char = self.current_char()
         if char and req.char_uid in char.get('friends', []):
             char['friends'].remove(req.char_uid)
@@ -196,11 +194,10 @@ class FriendsHandlers:
         await self.reply(ack, correlation, note=f'friend delete ack ({req.char_uid})')
 
 
-    @packet_handler(2133)
-    async def handle_friend_list_update(self, correlation, body):
+    @packet_handler(FriendListUpdateReq)
+    async def handle_friend_list_update(self, correlation, req):
         # eEGS_FRIEND_LIST_UPDATE_REQ (0x00790000.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK (0x00752E80).
-        req = FriendListUpdateReq.decode(body)
-        self.transport.record('friend-update-req', body, char_uid=req.char_uid, comment=req.comment)
+        self.transport.record('friend-update-req', req, char_uid=req.char_uid, comment=req.comment)
         char = self.current_char()
         if char is not None:
             char.setdefault('friend_memos', {})[str(req.char_uid)] = req.comment
@@ -209,12 +206,11 @@ class FriendsHandlers:
         await self.reply(ack, correlation, note=f'friend list update ack (uid={req.char_uid})')
 
 
-    @packet_handler(2310)
-    async def handle_char_nick_change(self, correlation, body):
+    @packet_handler(CharNickChangeReq)
+    async def handle_char_nick_change(self, correlation, req):
         # eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200).
-        req = CharNickChangeReq.decode(body)
         new_name = req.new_name.strip()
-        self.transport.record('char-nick-change-req', body, new_name=new_name)
+        self.transport.record('char-nick-change-req', req, new_name=new_name)
         char = self.current_char()
         if not char or not new_name:
             result = results.NICK_INVALID if char else results.NO_EXIST_CHAR
@@ -228,11 +224,10 @@ class FriendsHandlers:
         await self.reply(ack, correlation, note=f'char nick change ack ({new_name})')
 
 
-    @packet_handler(2319)
-    async def handle_keyboard_set_custom_key(self, correlation, body):
+    @packet_handler(KeyboardSetCustomKeyReq)
+    async def handle_keyboard_set_custom_key(self, correlation, req):
         # eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960).
-        req = KeyboardSetCustomKeyReq.decode(body)
-        self.transport.record('keyboard-set-custom-key-req', body, keys=req.keys)
+        self.transport.record('keyboard-set-custom-key-req', req, keys=req.keys)
         char = self.store().get(self.account, self.char_id)
         if char is not None:
             char['custom_keys'] = req.keys
@@ -241,11 +236,10 @@ class FriendsHandlers:
         await self.reply(ack, correlation, note='keyboard set custom key ack')
 
 
-    @packet_handler(2335)
-    async def handle_title_change(self, correlation, body):
+    @packet_handler(TitleChangeReq)
+    async def handle_title_change(self, correlation, req):
         # eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0).
-        req = TitleChangeReq.decode(body)
-        self.transport.record('title-change-req', body, title_id=req.title_id)
+        self.transport.record('title-change-req', req, title_id=req.title_id)
         ack = TitleChangeAck(result=0, title_id=req.title_id)
         await self.reply(ack, correlation, note=f'title change ack (title={req.title_id})')
 
@@ -369,21 +363,19 @@ class FriendsHandlers:
         )
 
 
-    @packet_handler(6011)
-    async def handle_request_char_info(self, correlation, body):
+    @packet_handler(RequestCharInfoReq)
+    async def handle_request_char_info(self, correlation, req):
         # eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
-        req = RequestCharInfoReq.decode(body)
-        self.transport.record('request-char-info-req', body, char_uid=req.char_uid)
+        self.transport.record('request-char-info-req', req, char_uid=req.char_uid)
         target_id = self.char_id_from_uid(req.char_uid)
         _, target = self.store().get_by_id(target_id)
         ack = self._build_char_info_ack(target, is_other=req.is_other).encode()
         await self.transport.send_event(event(6012, ack, correlation), note=f'request char info ack (char={req.char_uid})')
 
 
-    @packet_handler(6028)
-    async def handle_request_item_info(self, correlation, body):
+    @packet_handler(RequestItemInfoReq)
+    async def handle_request_item_info(self, correlation, req):
         # eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20).
-        req = RequestItemInfoReq.decode(body)
         target_id = self.char_id_from_uid(req.target_char_uid)
         target = self.find_char(req.target_char_uid)
         # nItemInfoID is matched against the target's item UIDs (assumption: low 32 bits).
@@ -398,11 +390,10 @@ class FriendsHandlers:
                          note=f'request item info ack (char={target_id}, item={req.item_info_id}, result={ack.result})')
 
 
-    @packet_handler(2565)
-    async def handle_friend_block_list_add(self, correlation, body):
+    @packet_handler(FriendBlockListAddReq)
+    async def handle_friend_block_list_add(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_ADD_REQ (0x007A2930) -> 2566 eEGS_FRIEND_BLOCK_LIST_ADD_ACK (0x0075B640).
-        req = FriendBlockListAddReq.decode(body)
-        self.transport.record('friend-block-add', body, name=req.char_name)
+        self.transport.record('friend-block-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
@@ -425,11 +416,10 @@ class FriendsHandlers:
                          note=f'friend block add ack ({req.char_name})')
 
 
-    @packet_handler(2567)
-    async def handle_friend_block_list_delete(self, correlation, body):
+    @packet_handler(FriendBlockListDeleteReq)
+    async def handle_friend_block_list_delete(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
-        req = FriendBlockListDeleteReq.decode(body)
-        self.transport.record('friend-block-delete', body, char_uid=req.char_uid)
+        self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
         char = self.current_char()
         if char and str(req.char_uid) in char.get('blocked_friends', {}):
             del char['blocked_friends'][str(req.char_uid)]
@@ -438,11 +428,10 @@ class FriendsHandlers:
                          note=f'friend block delete ack ({req.char_uid})')
 
 
-    @packet_handler(2571)
-    async def handle_friend_block_list_update(self, correlation, body):
+    @packet_handler(FriendBlockListUpdateReq)
+    async def handle_friend_block_list_update(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (0x007A2F20) -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (0x00753C80).
-        req = FriendBlockListUpdateReq.decode(body)
-        self.transport.record('friend-block-update', body, char_uid=req.char_uid, memo=req.memo)
+        self.transport.record('friend-block-update', req, char_uid=req.char_uid, memo=req.memo)
         char = self.current_char()
         if char is not None:
             char.setdefault('blocked_friends', {})[str(req.char_uid)] = req.memo
@@ -458,12 +447,11 @@ class FriendsHandlers:
         await self.reply(WatchEventSeenAck(result=0), correlation, note='watch event seen ack')
 
 
-    @packet_handler(5007)
-    async def handle_banish_user(self, correlation, body):
+    @packet_handler(BanishUserReq)
+    async def handle_banish_user(self, correlation, req):
         # eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0).
-        req = BanishUserReq.decode(body)
         target_id = self.char_id_from_uid(req.target_uid)
-        self.transport.record('banish-user-req', body, target_uid=target_id)
+        self.transport.record('banish-user-req', req, target_uid=target_id)
         room = getattr(getattr(self.session, 'dungeon', None), 'room', None)
         if room is None or room.host is not self.session:
             await self.reply(BanishUserAck(result=results.INVALID_STATE), correlation, note='banish user fail (not host)')
@@ -489,11 +477,10 @@ class FriendsHandlers:
                 pass
 
 
-    @packet_handler(6018)
-    async def handle_request_char_info_by_nick(self, correlation, body):
+    @packet_handler(RequestCharInfoByNickReq)
+    async def handle_request_char_info_by_nick(self, correlation, req):
         # eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
-        req = RequestCharInfoByNickReq.decode(body)
-        self.transport.record('request-char-info-by-nick', body, target_nick=req.target_nick)
+        self.transport.record('request-char-info-by-nick', req, target_nick=req.target_nick)
         _, target = self.store().get_by_name(req.target_nick)
         ack = self._build_char_info_ack(target, is_other=True)
         await self.reply(ack, correlation,

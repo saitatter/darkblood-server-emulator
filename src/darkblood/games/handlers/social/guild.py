@@ -122,17 +122,16 @@ class GuildHandlers:
 
     # ---------------------------------------------------------------- founding
 
-    @packet_handler(5121)
-    async def handle_guild_create_proposal(self, correlation, body):
+    @packet_handler(GuildCreateProposalReq)
+    async def handle_guild_create_proposal(self, correlation, req):
         """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0,
         sent by the founding window after TryCreateGuild 0x005A5450 passes 0x00929C50).
 
         Refusals answer 5122 with a JERI code; success answers 2151 / 5123 (5122 with
         result 0 only logs "Never get here~!" in 0x00759750).
         """
-        req = GuildCreateProposalReq.decode(body)
         name = req.guild_name.strip()
-        self.transport.record('guild-proposal-req', body, name=name)
+        self.transport.record('guild-proposal-req', req, name=name)
         char = self.current_char()
         result, others = self._founding_party(char)
         if not result:
@@ -165,13 +164,12 @@ class GuildHandlers:
             others.append((account, member, player))
         return 0, others
 
-    @packet_handler(2150)
-    async def handle_guild_create(self, correlation, body):
+    @packet_handler(GuildCreateReq)
+    async def handle_guild_create(self, correlation, req):
         """2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is
         recovered (the founding window sends 5121); kept as a solo, free founding."""
-        req = GuildCreateReq.decode(body)
         name = req.guild_name.strip('\x00').strip()
-        self.transport.record('guild-create-req', body, name=name)
+        self.transport.record('guild-create-req', req, name=name)
         char = self.current_char()
         result = results.NO_EXIST_CHAR if char is None else 0
         if not result:
@@ -186,11 +184,10 @@ class GuildHandlers:
 
     # -------------------------------------------------------------- membership
 
-    @packet_handler(2155)
-    async def handle_guild_person_join(self, correlation, body):
+    @packet_handler(GuildPersonJoinReq)
+    async def handle_guild_person_join(self, correlation, req):
         # eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
-        req = GuildPersonJoinReq.decode(body)
-        self.transport.record('guild-join-req', body, guild_uid=req.guild_uid)
+        self.transport.record('guild-join-req', req, guild_uid=req.guild_uid)
         char = self.current_char()
         guild = self.store().guild(req.guild_uid) if req.guild_uid > 0 else None
         if char is None:
@@ -211,13 +208,12 @@ class GuildHandlers:
         await self.send_guild_state()
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
-    @packet_handler(2160)
-    async def handle_guild_invite(self, correlation, body):
+    @packet_handler(GuildInviteReq)
+    async def handle_guild_invite(self, correlation, req):
         # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK (0x00759870)
         # + 6015 eERT_GUILD_INVITE_REQ (0x00759AB0) delivered to online invitee.
-        req = GuildInviteReq.decode(body)
         target_name = req.char_name.strip('\x00').strip()
-        self.transport.record('guild-invite-req', body, target=target_name)
+        self.transport.record('guild-invite-req', req, target=target_name)
         char = self.current_char()
         guild = self._guild_of(char)
         target = GameWorldManager.get().find_player_by_name(target_name)
@@ -245,11 +241,10 @@ class GuildHandlers:
         await target.session.transport.send_event(event(6015, notice), note=f'guild invite not to {target_name}')
         await self.reply(GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
 
-    @packet_handler(2162)
-    async def handle_guild_person_leave(self, correlation, body):
+    @packet_handler(GuildPersonLeaveReq)
+    async def handle_guild_person_leave(self, correlation, req):
         # eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0).
-        GuildPersonLeaveReq.decode(body)
-        self.transport.record('guild-leave-req', body)
+        self.transport.record('guild-leave-req', req)
         char = self.current_char()
         guild = self._guild_of(char)
         if char is None or guild is None:
@@ -269,11 +264,10 @@ class GuildHandlers:
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
 
-    @packet_handler(2175)
-    async def handle_guild_person_expulsion(self, correlation, body):
+    @packet_handler(GuildPersonExpulsionReq)
+    async def handle_guild_person_expulsion(self, correlation, req):
         # eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830).
-        req = GuildPersonExpulsionReq.decode(body)
-        self.transport.record('guild-person-expulsion-req', body, member_uids=req.member_uids)
+        self.transport.record('guild-person-expulsion-req', req, member_uids=req.member_uids)
         char = self.current_char()
         guild = self._guild_of(char)
         if guild is None or int(guild['master_id']) != int(char['id']):
@@ -305,10 +299,9 @@ class GuildHandlers:
                          note=f'guild person expulsion ack (count={len(req.member_uids)})')
 
 
-    @packet_handler(2218)
-    async def handle_refuse_guild_invite(self, correlation, body):
+    @packet_handler(RefuseGuildInviteNot)
+    async def handle_refuse_guild_invite(self, correlation, req):
         # eEGS_REFUSE_GUILD_INVITE_NOT (0x00795000) -> forwards 6019 to online inviter.
-        req = RefuseGuildInviteNot.decode(body)
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''
         inviter = GameWorldManager.get().find_player_by_name(req.inviter_name)

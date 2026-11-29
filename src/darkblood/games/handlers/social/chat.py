@@ -14,23 +14,21 @@ from darkblood.games.world import GameWorldManager
 
 
 class ChatHandlers:
-    @packet_handler(2128)
-    async def handle_use_speaker_item(self, correlation, body):
+    @packet_handler(UseSpeakerItemReq)
+    async def handle_use_speaker_item(self, correlation, req):
         # eEGS_USE_SPEAKER_ITEM_REQ (0x00790000.c:1992) -> 2129 eEGS_USE_SPEAKER_ITEM_ACK (0x0077F320).
-        req = UseSpeakerItemReq.decode(body)
-        self.transport.record('use-speaker-req', body, speaker=req.speaker_uid, msg=req.message)
+        self.transport.record('use-speaker-req', req, speaker=req.speaker_uid, msg=req.message)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         ack = UseSpeakerItemAck(result=results.INVALID_STATE, speaker_uid=req.speaker_uid)
         await self.reply(ack, correlation, note=f'use speaker ack (speaker={req.speaker_uid} msg={req.message[:20]})')
 
 
-    @packet_handler(5040)
-    async def handle_chat(self, correlation, body):
+    @packet_handler(ChatReq)
+    async def handle_chat(self, correlation, req):
         # eERC_CHAT_REQ (0x007AC5E0) -> 5041 eERC_CHAT_ACK (0x007AC890).
-        req = ChatReq.decode(body)
         msg = req.message.strip()
-        self.transport.record('chat-req', body, message=msg)
+        self.transport.record('chat-req', req, message=msg)
 
         char = self.current_char()
         char_name = char.get('name', 'Player') if char else 'Player'
@@ -75,10 +73,9 @@ class ChatHandlers:
         return [p.session for p in world.get_players_in_square(square) if p.session is not me]
 
 
-    @packet_handler(2354)
-    async def handle_chat_notify(self, correlation, body):
+    @packet_handler(ChatNotifyReq)
+    async def handle_chat_notify(self, correlation, req):
         # eEGS_CHAT_NOTIFY_REQ (0x004E6D30) -> 2355 eEGS_CHAT_NOTIFY_ACK.
-        req = ChatNotifyReq.decode(body)
-        self.transport.record('chat-notify-req', body, target=req.target_name, category=req.category)
+        self.transport.record('chat-notify-req', req, target=req.target_name, category=req.category)
         await self.reply(ChatNotifyAck(result=0), correlation, note='chat notify ack')
 

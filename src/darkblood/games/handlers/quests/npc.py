@@ -19,10 +19,9 @@ from darkblood.player_management.characters import gold_of, find_by_uid
 
 class QuestNpcHandlers:
     @packet_handler(ActKairoReq)
-    async def handle_act_kairo(self, correlation: int, body: bytes):
+    async def handle_act_kairo(self, correlation: int, req: bytes):
         """Opcode 2177 (eEGS_ACT_KAIRO_REQ) -> 2178 (eEGS_ACT_KAIRO_ACK): execute Kairo box/action."""
-        req = ActKairoReq.decode(body)
-        self.transport.record('act-kairo-req', body, kairo_id=req.kairo_id, param=req.param)
+        self.transport.record('act-kairo-req', req, kairo_id=req.kairo_id, param=req.param)
         if req.kairo_id in gathering_kairo():
             await self.session.life.handle_gathering(correlation, req)
             return
@@ -37,10 +36,9 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(NpcMakingKairoReq)
-    async def handle_npc_making_kairo(self, correlation: int, body: bytes):
+    async def handle_npc_making_kairo(self, correlation: int, req: bytes):
         """Opcode 2496 (eEGS_NPC_MAKING_KAIRO_REQ) -> 2497 (eEGS_NPC_MAKING_KAIRO_ACK): NPC Kairo crafting."""
-        req = NpcMakingKairoReq.decode(body)
-        self.transport.record('npc-making-kairo-req', body, kairo_id=req.kairo_id)
+        self.transport.record('npc-making-kairo-req', req, kairo_id=req.kairo_id)
         if req.kairo_id in making_kairo():
             await self.session.life.handle_making(correlation, req.kairo_id, NpcMakingKairoAck)
             return
@@ -52,10 +50,9 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(NpcSealItemReq)
-    async def handle_npc_seal_item(self, correlation: int, body: bytes):
+    async def handle_npc_seal_item(self, correlation: int, req: bytes):
         """Opcode 2728 (eEGS_NPC_SEAL_ITEM_REQ) -> 2729 (eEGS_NPC_SEAL_ITEM_ACK): seal an equipment item at NPC."""
-        req = NpcSealItemReq.decode(body)
-        self.transport.record('npc-seal-item-req', body, item_uid=req.item_uid)
+        self.transport.record('npc-seal-item-req', req, item_uid=req.item_uid)
         char = self.current_char()
         items = char.get('items', []) if char else []
         target = find_by_uid(items, req.item_uid)
@@ -70,10 +67,9 @@ class QuestNpcHandlers:
         )
 
     @packet_handler(QuestItemDropReq)
-    async def handle_quest_item_drop(self, correlation: int, body: bytes):
+    async def handle_quest_item_drop(self, correlation: int, req: bytes):
         """Opcode 5382 (eERC_QUESTITEM_DROP_REQ) -> 5383 (eERC_QUESTITEM_DROP_ACK): spawn quest item floor drop."""
-        req = QuestItemDropReq.decode(body)
-        self.transport.record('quest-item-drop-req', body, mission_id=req.mission_id, layer_id=req.layer_id)
+        self.transport.record('quest-item-drop-req', req, mission_id=req.mission_id, layer_id=req.layer_id)
         await self.reply(
             QuestItemDropAck(
                 result=0,

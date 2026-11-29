@@ -32,7 +32,7 @@ from darkblood.games.network.messages import (
 
 
 class DungeonEventsHandlers:
-    @packet_handler(ActiveWarFlagReq)
+    @packet_handler(ActiveWarFlagReq, raw=True)
     async def handle_active_war_flag(self, correlation, body):
         # eEGS_ACTIVE_WARFLAG_REQ (sender 0x79C300): ffffff7f + u32 war_flag_id.
         try:
@@ -51,7 +51,7 @@ class DungeonEventsHandlers:
         self.transport.record('frame-stat', body)
 
 
-    @packet_handler(GuideBeginnerUpdateReq)
+    @packet_handler(GuideBeginnerUpdateReq, raw=True)
     async def handle_guide_beginner_update(self, correlation, body):
         # eEGS_GUIDE_BEGINNER_UPDATE_REQ (sender 0x79A3B0): ffffff7f + vector<u32> guide_ids.
         try:
@@ -61,9 +61,8 @@ class DungeonEventsHandlers:
             pass
 
 
-    @packet_handler(2289)
-    async def handle_cronos_reward(self, correlation, body):
-        req = CronosRewardReq.decode(body)
+    @packet_handler(CronosRewardReq)
+    async def handle_cronos_reward(self, correlation, req):
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(CronosRewardAck(result=results.INVALID_STATE, items=[], index=req.index, reward_select=req.reward_select),
@@ -91,34 +90,30 @@ class DungeonEventsHandlers:
         await self.reply(CronosStampAck(result=0, items=[], item_id=0), correlation, note='cronos stamp ack')
 
 
-    @packet_handler(2651)
-    async def handle_explore_start(self, correlation, body):
-        req = ExploreStartReq.decode(body)
+    @packet_handler(ExploreStartReq)
+    async def handle_explore_start(self, correlation, req):
         await self.reply(
             ExploreStartAck(result=0, explore_char_uid=req.char_uid, explore_time=req.explore_time, items=[], stress=0),
             correlation, note=f'explore start ack (char={req.char_uid})',
         )
 
 
-    @packet_handler(2653)
-    async def handle_explore_cancel(self, correlation, body):
-        req = ExploreCancelReq.decode(body)
+    @packet_handler(ExploreCancelReq)
+    async def handle_explore_cancel(self, correlation, req):
         await self.reply(ExploreCancelAck(result=0, explore_char_uid=req.explore_char_uid), correlation,
                          note=f'explore cancel ack (char={req.explore_char_uid})')
 
 
-    @packet_handler(2656)
-    async def handle_explore_get_reward(self, correlation, body):
-        req = ExploreGetRewardReq.decode(body)
+    @packet_handler(ExploreGetRewardReq)
+    async def handle_explore_get_reward(self, correlation, req):
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(ExploreGetRewardAck(result=results.INVALID_STATE, reward_uid=req.reward_uid, items=[]), correlation,
                          note=f'explore get reward ack (uid={req.reward_uid})')
 
 
-    @packet_handler(2662)
-    async def handle_explore_cancel_by_user_uid(self, correlation, body):
-        req = ExploreCancelByUserUidReq.decode(body)
+    @packet_handler(ExploreCancelByUserUidReq)
+    async def handle_explore_cancel_by_user_uid(self, correlation, req):
         await self.reply(ExploreCancelByUserUidAck(result=0, explore_char_uid=req.explore_char_uid), correlation,
                          note=f'explore cancel by uid ack (char={req.explore_char_uid})')
 
@@ -133,9 +128,8 @@ class DungeonEventsHandlers:
         await self.reply(ExploreLeaveAck(result=0), correlation, note='explore leave ack')
 
 
-    @packet_handler(2539)
-    async def handle_clear_rank_history_info(self, correlation, body):
-        req = ClearRankHistoryInfoReq.decode(body)
+    @packet_handler(ClearRankHistoryInfoReq)
+    async def handle_clear_rank_history_info(self, correlation, req):
         await self.reply(
             ClearRankHistoryInfoAck(result=0, start_time=int(time.time()), cur_page=req.page,
                                     map_id=req.map_id, rank_infos=[], my_rank_info=DungeonClearRankInfo()),
@@ -143,9 +137,8 @@ class DungeonEventsHandlers:
         )
 
 
-    @packet_handler(5228)
-    async def handle_clear_rank_info(self, correlation, body):
-        req = ClearRankInfoReq.decode(body)
+    @packet_handler(ClearRankInfoReq)
+    async def handle_clear_rank_info(self, correlation, req):
         await self.reply(
             ClearRankInfoAck(result=0, cur_page=req.page, map_id=req.map_id,
                              rank_infos=[], my_rank_info=DungeonClearRankInfo()),

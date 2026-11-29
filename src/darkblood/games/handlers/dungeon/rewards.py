@@ -150,11 +150,10 @@ class DungeonRewardsHandlers:
                         note=f'quest dungeon clear not ({q_key} map={map_code} obj={obj_idx} count={counters[obj_idx]}/{target_count})',
                     )
 
-    @packet_handler(5017)
-    async def handle_finish_game(self, correlation, body):
+    @packet_handler(FinishGameReq)
+    async def handle_finish_game(self, correlation, req):
         # eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60).
-        req = FinishGameReq.decode(body)
-        self.transport.record('finish-game-req', body, is_clear=req.is_clear)
+        self.transport.record('finish-game-req', req, is_clear=req.is_clear)
         run_char_id = self.char_id if self.in_dungeon else None
         if run_char_id and self._finish_game_reply is not None:
             finished_char_id, finished_ack = self._finish_game_reply
@@ -290,10 +289,9 @@ class DungeonRewardsHandlers:
                            'drop item not (%s: %s)' % (monster['id'], ', '.join(codes)))
 
     @packet_handler(ChoiceRewardPartyRankReq)
-    async def handle_choice_reward_party_rank(self, correlation, body):
+    async def handle_choice_reward_party_rank(self, correlation, req):
         # eERC_CHOICE_REWARD_PARTYRANK_REQ (0x0078D5C0) -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK (0x0078D660).
         # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests (0x007208D0).
-        req = ChoiceRewardPartyRankReq.decode(body)
         char = self._current_char()
         idx = int(req.card_index)
         refusal = self._reward_card_refusal(char, idx)
@@ -331,8 +329,8 @@ class DungeonRewardsHandlers:
         # 0x0078D660 accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
         # opens the chest visually, and shows UI_3329 ("Send via mail as there is not enough
         # space in the inventory."). ok_only would cut the payload, so the result is patched in.
-        body = struct.pack('<i', results.DUN_REWARD_SENT_MAIL) + ack.encode()[4:]
-        await self.transport.send_event(event(5091, body, correlation), note=note + ' -> mail')
+        mailed = struct.pack('<i', results.DUN_REWARD_SENT_MAIL) + ack.encode()[4:]
+        await self.transport.send_event(event(5091, mailed, correlation), note=note + ' -> mail')
         await self.send_msg(PostNewArrivalNot(), note='dungeon reward mail arrival')
 
     def _reward_card_refusal(self, char, idx):
@@ -363,17 +361,16 @@ class DungeonRewardsHandlers:
             post_type=1,
         )
 
-    @packet_handler(5065)
-    async def handle_pick_up_item(self, correlation, body):
+    @packet_handler(PickUpItemReq)
+    async def handle_pick_up_item(self, correlation, req):
         # eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client
         # handler; 5068 (global 0x0078AD80) removes the drop and prints the
         # message, and an unsolicited 2037 puts the item into the bag.
-        req = PickUpItemReq.decode(body)
         holder = self._loot_holder()
         drops = holder.floor_drops
         code = drops.get(req.drop_uid)
         char = self._current_char()
-        self.transport.record('pick-up-item-req', body, drop_uid=req.drop_uid, code=code or '')
+        self.transport.record('pick-up-item-req', req, drop_uid=req.drop_uid, code=code or '')
         if not code or char is None:
             return
         run = self._run_members()

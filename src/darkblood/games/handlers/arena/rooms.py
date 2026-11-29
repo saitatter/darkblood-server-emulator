@@ -26,14 +26,13 @@ class ArenaRoomHandlers:
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
     @packet_handler(ArenaSquareListReq)
-    async def handle_arena_square_list(self, correlation: int, body: bytes):
+    async def handle_arena_square_list(self, correlation: int, req: bytes):
         """Opcode 2304 -> 2305 / 2447.
 
         Client handler: 0x004B7E80 -> 0x004B67F0.
         Returns the list of arena channels / square lobbies.
         """
-        req = ArenaSquareListReq.decode(body)
-        self.transport.record('arena-squarelist-req', body, server_key=req.server_key)
+        self.transport.record('arena-squarelist-req', req, server_key=req.server_key)
         squares = [
             ArenaSquare(square_id=101, name='Colosseum Channel 1', load=45),
             ArenaSquare(square_id=102, name='Gladiator Channel 2', load=20),
@@ -44,27 +43,25 @@ class ArenaRoomHandlers:
     # Arena Room Management (Opcodes 2306 / 2307, 5145-5154)
 
     @packet_handler(ArenaGetRoomListReq)
-    async def handle_arena_get_room_list(self, correlation: int, body: bytes):
+    async def handle_arena_get_room_list(self, correlation: int, req: bytes):
         """Opcode 2306 -> 2307 / 2449.
 
         Client handler: 0x004C6080 -> 0x004B96D0.
         Returns list of open arena match rooms.
         """
-        req = ArenaGetRoomListReq.decode(body)
-        self.transport.record('arena-get-roomlist-req', body, page=req.page,
+        self.transport.record('arena-get-roomlist-req', req, page=req.page,
                               waiting_only=req.waiting_only)
         rooms = list(self.arena.rooms.values())
         ack = ArenaGetRoomListAck(result=0, flag=True, room_count=len(rooms), rooms=rooms)
         await self.reply(ack, correlation, note='arena get room list ack')
 
     @packet_handler(ArenaCreateRoomReq)
-    async def handle_arena_create_room(self, correlation: int, body: bytes):
+    async def handle_arena_create_room(self, correlation: int, req: bytes):
         """Opcode 5153 (eERC_ARENA_CREATE_ROOM_REQ) -> 5154 (eERC_ARENA_CREATE_ROOM_ACK).
 
         Client handler: 0x004C6080 -> 0x004BCCE0.
         Creates an arena PvP match room.
         """
-        req = ArenaCreateRoomReq.decode(body)
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
         room = req.room
         while room.room_id <= 0 or room.room_id in self.arena.rooms:
@@ -84,18 +81,17 @@ class ArenaRoomHandlers:
         self.arena.rooms[room.room_id] = room
         self._current_arena_room_id = room.room_id
 
-        self.transport.record('arena-create-room-req', body, room_id=room.room_id, name=room.room_name)
+        self.transport.record('arena-create-room-req', req, room_id=room.room_id, name=room.room_name)
         ack = ArenaCreateRoomAck(result=0, room=room)
         await self.reply(ack, correlation, note=f'arena create room ack (id={room.room_id}, name={room.room_name})')
 
     @packet_handler(ArenaJoinRoomReq)
-    async def handle_arena_join_room(self, correlation: int, body: bytes):
+    async def handle_arena_join_room(self, correlation: int, req: bytes):
         """Opcode 5145 (eERC_ARENA_JOIN_ROOM_REQ) -> 5146 (eERC_ARENA_JOIN_ROOM_ACK).
 
         Client handler: 0x004C6080 -> 0x004C5380.
         Joins an existing arena PvP match room.
         """
-        req = ArenaJoinRoomReq.decode(body)
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
         room = self.arena.rooms.get(req.room_id)
         if not room:
@@ -118,11 +114,11 @@ class ArenaRoomHandlers:
         member = next(member for member in members if member['uid'] == char_uid)
         member['session'] = self.session
 
-        self.transport.record('arena-join-room-req', body, room_id=req.room_id)
+        self.transport.record('arena-join-room-req', req, room_id=req.room_id)
         ack = ArenaJoinRoomAck(result=0, room=room, host_uid=room.host_uid, relay=relay_address())
         await self.reply(ack, correlation, note=f'arena join room ack (room={room.room_id})')
 
-    @packet_handler(ArenaLeaveRoomReq)
+    @packet_handler(ArenaLeaveRoomReq, raw=True)
     async def handle_arena_leave_room(self, correlation: int, body: bytes):
         """Opcode 5148 (eERC_ARENA_LEAVE_ROOM_REQ) -> 5149 (eERC_ARENA_LEAVE_ROOM_ACK).
 
@@ -153,7 +149,7 @@ class ArenaRoomHandlers:
         elif room.host_uid == leaving['uid']:
             room.host_uid = members[0]['uid']
 
-    @packet_handler(ArenaGetInviteListReq)
+    @packet_handler(ArenaGetInviteListReq, raw=True)
     async def handle_arena_get_invite_list(self, correlation: int, body: bytes):
         """Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK).
 

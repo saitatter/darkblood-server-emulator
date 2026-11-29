@@ -24,13 +24,12 @@ class ArenaTeamHandlers:
                        leader_name=team.leader_name, notice=team.notice)
 
     @packet_handler(ArenaTeamCreateReq)
-    async def handle_arena_team_create(self, correlation: int, body: bytes):
+    async def handle_arena_team_create(self, correlation: int, req: bytes):
         """Opcode 5269 / 2452 -> 5270 / 2453.
 
         Client handler: 0x0049D180 -> 0x0049BEF0.
         Creates an arena PvP team.
         """
-        req = ArenaTeamCreateReq.decode(body)
         char_uid, char_name, _, _ = self._get_active_char_info()
         team_id = next(self.arena.team_ids)
 
@@ -47,18 +46,17 @@ class ArenaTeamHandlers:
         self.arena.teams[team_id] = team
         self._current_arena_team_id = team_id
 
-        self.transport.record('arena-team-create-req', body, team_name=req.team_name)
+        self.transport.record('arena-team-create-req', req, team_name=req.team_name)
         ack = self._team_ack(ArenaTeamCreateAck, team)
         await self.reply(ack, correlation, note=f'arena team create ack (name={req.team_name})')
 
     @packet_handler(ArenaTeamJoinReq)
-    async def handle_arena_team_join(self, correlation: int, body: bytes):
+    async def handle_arena_team_join(self, correlation: int, req: bytes):
         """Opcode 5271 / 2454 -> 5272 / 2455.
 
         Client handler: 0x0049D180 -> 0x0049C4B0.
         Joins an existing arena PvP team.
         """
-        req = ArenaTeamJoinReq.decode(body)
         team = self.arena.teams.get(req.team_id)
         if not team:
             team = ArenaTeamInfo(
@@ -79,11 +77,11 @@ class ArenaTeamHandlers:
             team.member_count += 1
             self._current_arena_team_id = team.team_id
 
-        self.transport.record('arena-team-join-req', body, team_id=req.team_id)
+        self.transport.record('arena-team-join-req', req, team_id=req.team_id)
         ack = self._team_ack(ArenaTeamJoinAck, team)
         await self.reply(ack, correlation, note=f'arena team join ack (team={req.team_id})')
 
-    @packet_handler(ArenaTeamLeaveReq)
+    @packet_handler(ArenaTeamLeaveReq, raw=True)
     async def handle_arena_team_leave(self, correlation: int, body: bytes):
         """Opcode 5274 / 2456 -> 5275 / 2457.
 

@@ -69,6 +69,9 @@ class Session:
         self.app = GameSession(self) if server.role == 'game' else None
 
     def record(self, event, data=b'', **extra):
+        """Log an event; `data` is bytes or a decoded WireMessage (logged re-encoded)."""
+        if hasattr(data, 'encode') and not isinstance(data, (bytes, bytearray, str)):
+            data = data.encode()
         self.server.record(self.peer, event, data, **extra)
 
     async def send_payload(self, payload, note=None):

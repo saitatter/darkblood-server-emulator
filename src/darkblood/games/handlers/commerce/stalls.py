@@ -50,9 +50,8 @@ class StallHandlers:
 
 
     @packet_handler(PersonalShopOpenReq)
-    async def handle_personal_shop_open(self, correlation, body):
+    async def handle_personal_shop_open(self, correlation, req):
         # eEGS_PERSONALSHOP_START_REQ -> 2341 eEGS_PERSONALSHOP_START_ACK (0x00601AA0)
-        req = PersonalShopOpenReq.decode(body)
         char = self.current_char()
         if not char:
             ack = PersonalShopOpenAck(result=results.NO_EXIST_CHAR)
@@ -82,9 +81,8 @@ class StallHandlers:
 
 
     @packet_handler(PersonalShopBuyReq)
-    async def handle_personal_shop_buy(self, correlation, body):
+    async def handle_personal_shop_buy(self, correlation, req):
         # eERC_PERSONALSHOP_BUYITEM_REQ -> 5243 eERC_PERSONALSHOP_BUYITEM_ACK (0x006022AC)
-        req = PersonalShopBuyReq.decode(body)
         char = self.current_char()
         if not char:
             ack = PersonalShopBuyAck(result=results.NO_EXIST_CHAR)
@@ -119,7 +117,7 @@ class StallHandlers:
             await self.reply(ack, correlation, note=f'personal shop buy fail ({msg})')
 
 
-    @packet_handler(PersonalShopCloseReq)
+    @packet_handler(PersonalShopCloseReq, raw=True)
     async def handle_personal_shop_close(self, correlation, body):
         # eEGS_PERSONALSHOP_CLOSE_REQ -> 2343 eEGS_PERSONALSHOP_CLOSE_ACK (0x00601F09)
         char = self.current_char()
@@ -134,9 +132,8 @@ class StallHandlers:
 
 
     @packet_handler(PersonalShopGetProductsReq)
-    async def handle_personal_shop_get_products(self, correlation, body):
+    async def handle_personal_shop_get_products(self, correlation, req):
         # eERT_PERSONALSHOP_GET_PRODUCTS_REQ -> 6022 eERT_PERSONALSHOP_GET_PRODUCTS_ACK (0x006029D6)
-        req = PersonalShopGetProductsReq.decode(body)
         mgr = PersonalShopManager.get()
         stall = mgr.get_stall(req.seller_uid)
         if stall:
@@ -154,16 +151,15 @@ class StallHandlers:
 
 
     @packet_handler(BrokerListReq)
-    async def handle_broker_list(self, correlation, body):
+    async def handle_broker_list(self, correlation, req):
         # eEGS_BROKER_LIST_REQ -> 2263 eEGS_BROKER_LIST_ACK (0x005ADAC0)
-        req = BrokerListReq.decode(body)
         mgr = BrokerManager.get()
         products, total = mgr.get_listings(page=req.page, category=req.category, filter_name=req.filter_name)
         ack = BrokerListAck(result=0, products=products, page=req.page, total_count=total)
         await self.reply(ack, correlation, note=f'broker list ack (page={req.page} count={len(products)} total={total})')
 
 
-    @packet_handler(BrokerMyListReq)
+    @packet_handler(BrokerMyListReq, raw=True)
     async def handle_broker_my_list(self, correlation, body):
         # eEGS_BROKER_MYLIST_REQ -> 2265 eEGS_BROKER_MYLIST_ACK (0x005ADFF0)
         char = self.current_char()
@@ -175,9 +171,8 @@ class StallHandlers:
 
 
     @packet_handler(BrokerRegistItemReq)
-    async def handle_broker_regist_item(self, correlation, body):
+    async def handle_broker_regist_item(self, correlation, req):
         # eEGS_BROKER_REGIST_ITEM_REQ -> 2267 eEGS_BROKER_REGIST_ITEM_ACK (0x005B06A0 -> 0x00A40460)
-        req = BrokerRegistItemReq.decode(body)
         char = self.current_char()
         if not char:
             ack = BrokerRegistItemAck(result=results.NO_EXIST_CHAR)
@@ -203,9 +198,8 @@ class StallHandlers:
 
 
     @packet_handler(BrokerBuyItemReq)
-    async def handle_broker_buy_item(self, correlation, body):
+    async def handle_broker_buy_item(self, correlation, req):
         # eEGS_BROKER_BUY_ITEM_REQ -> 2269 eEGS_BROKER_BUY_ITEM_ACK (0x005B0980 -> 0x00A1E7A0)
-        req = BrokerBuyItemReq.decode(body)
         char = self.current_char()
         if not char:
             ack = BrokerBuyItemAck(result=results.NO_EXIST_CHAR)
@@ -225,9 +219,8 @@ class StallHandlers:
 
 
     @packet_handler(BrokerCancelReq)
-    async def handle_broker_cancel(self, correlation, body):
+    async def handle_broker_cancel(self, correlation, req):
         # eEGS_BROKER_CANCEL_REQ -> 2271 eEGS_BROKER_CANCEL_ACK (0x005AC9D0)
-        req = BrokerCancelReq.decode(body)
         char = self.current_char()
         if not char:
             ack = BrokerCancelAck(result=results.NO_EXIST_CHAR)
@@ -244,19 +237,17 @@ class StallHandlers:
 
 
     @packet_handler(BrokerPriceReq)
-    async def handle_broker_price(self, correlation, body):
+    async def handle_broker_price(self, correlation, req):
         # eEGS_BROKER_PRICE_REQ -> 2273 eEGS_BROKER_PRICE_ACK
-        req = BrokerPriceReq.decode(body)
         mgr = BrokerManager.get()
         avg_price, min_price = mgr.get_price_stats(req.item_id)
         ack = BrokerPriceAck(result=0, avg_price=avg_price, min_price=min_price)
         await self.reply(ack, correlation, note=f'broker price ack (avg={avg_price} min={min_price})')
 
 
-    @packet_handler(2586)
-    async def handle_sale_by_bulk_option(self, correlation, body):
+    @packet_handler(SaleByBulkOptionReq)
+    async def handle_sale_by_bulk_option(self, correlation, req):
         # eEGS_SALEBYBULK_OPTION_REQ (0x007A4930) -> 2587 eEGS_SALEBYBULK_OPTION_ACK (0x0076CBD0).
-        req = SaleByBulkOptionReq.decode(body)
         char = self.current_char()
         opts = {}
         if char is not None:
@@ -268,10 +259,9 @@ class StallHandlers:
                          note=f'sale by bulk option ack (idx={req.equip_idx} enable={req.enable})')
 
 
-    @packet_handler(2588)
-    async def handle_sale_by_bulk_regist(self, correlation, body):
+    @packet_handler(SaleByBulkRegistReq)
+    async def handle_sale_by_bulk_regist(self, correlation, req):
         # eEGS_SALEBYBULK_REGIST_REQ (0x007A4A70) -> 2589 eEGS_SALEBYBULK_REGIST_ACK (0x007725D0).
-        req = SaleByBulkRegistReq.decode(body)
         char = self.current_char()
         custom = []
         if char is not None:
