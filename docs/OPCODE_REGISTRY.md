@@ -4,7 +4,7 @@
 > from the client (`assets/opcodes.tsv`), client handler addresses from the shim's
 > `handler_map.txt` when present, server handlers from the startup dispatcher.
 
-**Tracked opcodes**: 865  
+**Tracked opcodes**: 866  
 **Client handlers mapped**: 298  
 **Server handlers**: 384  
 
@@ -28,11 +28,11 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2006 | `eEGS_SELECT_CHAR_REQ` | — | `frontend.py` (`handle_select_character`) | — | Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK). |
 | 2007 | `eEGS_SELECT_CHAR_ACK` | 0x007AA4B0 | — | `SelectCharacterAck` |  |
 | 2008 | `eEGS_GET_CHARLIST_REQ` | — | `frontend.py` (`handle_get_char_list`) | — | Opcode 2008 (eEGS_GET_CHARLIST_REQ) -> 2009 (eEGS_GET_CHARLIST_ACK). |
-| 2009 | `eEGS_GET_CHARLIST_ACK` | 0x0077CFA0 | — | — |  |
+| 2009 | `eEGS_GET_CHARLIST_ACK` | 0x0077CFA0 | — | `CharListAck` |  |
 | 2010 | `eEGS_GET_ROOMINFOLIST_REQ` | — | `dungeon/rooms.py` (`handle_get_room_info_list`) | — | eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as |
 | 2011 | `eEGS_GET_ROOMINFOLIST_ACK` | 0x0077A1F0 | — | `RoomInfoListAck` |  |
 | 2012 | `eEGS_CREATE_CHARACTER_REQ` | — | `frontend.py` (`handle_create_character`) | — | Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK). |
-| 2013 | `eEGS_CREATE_CHARACTER_ACK` | 0x00758070 | — | — |  |
+| 2013 | `eEGS_CREATE_CHARACTER_ACK` | 0x00758070 | — | `CreateCharacterAck` |  |
 | 2014 | `eEGS_DELETE_CHARACTER_REQ` | — | `frontend.py` (`handle_delete_character`) | `DeleteCharacterReq` | Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK). |
 | 2015 | `eEGS_DELETE_CHARACTER_ACK` | 0x00758370 | — | `DeleteCharacterAck` |  |
 | 2016 | `eEGS_ENTER_MAPTOOL_REQ` | — | `square.py` (`handle_enter_maptool`) | — | Opcode 2016 (eEGS_ENTER_MAPTOOL_REQ) -> 2017 (eEGS_ENTER_MAPTOOL_ACK). |
@@ -40,7 +40,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2019 | `eEGS_LEAVE_MAPTOOL_ACK` | 0x00757EC0 | — | — |  |
 | 2020 | `eEGS_CLOSE_CONNECTION_NOT` | 0x007536A0 | — | `CloseConnectionNot` |  |
 | 2021 | `eEGS_SQUARELIST_REQ` | — | `frontend.py` (`handle_get_square_list`) | — | Opcode 2021 (eEGS_SQUARELIST_REQ) -> 2022 (eEGS_SQUARELIST_ACK). |
-| 2022 | `eEGS_SQUARELIST_ACK` | 0x0077A550 | — | — |  |
+| 2022 | `eEGS_SQUARELIST_ACK` | 0x0077A550 | — | `SquareListAck` |  |
 | 2023 | `eEGS_STRESS_CHANGED_NOT` | 0x00789E00 | — | `StressChangedNot` |  |
 | 2024 | `eEGS_GET_INVITELIST_REQ` | — | `social/friends.py` (`handle_get_invite_list`) | `GetInviteListReq` | eEGS_GET_INVITELIST_REQ (Find user) -> 2025 eEGS_GET_INVITELIST_ACK |
 | 2025 | `eEGS_GET_INVITELIST_ACK` | — | — | `GetInviteListAck` |  |
@@ -389,7 +389,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2400 | `eEGS_DEPOT_SHARE_EXPIRE_TIME_ADD_NOT` | 0x0076BE80 | — | `DepotShareExpireTimeAddNot` |  |
 | 2401 | `eEGS_DEPOT_SIZE_INCREASE_NOT` | 0x007535A0 | — | `DepotSizeIncreaseNot` |  |
 | 2402 | `eEGS_DB_LIST_GET_REQ` | — | `frontend.py` (`handle_get_server_list`) | — | Opcode 2402 (eEGS_DB_LIST_GET_REQ) -> 2403 (eEGS_DB_LIST_GET_ACK). |
-| 2403 | `eEGS_DB_LIST_GET_ACK` | 0x00775340 | — | — |  |
+| 2403 | `eEGS_DB_LIST_GET_ACK` | 0x00775340 | — | `DbListAck` |  |
 | 2404 | `eEGS_EVENT_DELETE_CHARACTER_REQ` | — | `frontend.py` (`handle_event_delete_character`) | `EventDeleteCharacterReq` | Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405 (0x0075AF00). |
 | 2405 | `eEGS_EVENT_DELETE_CHARACTER_ACK` | 0x0075AF00 | — | `EventDeleteCharacterAck` |  |
 | 2406 | `eEGS_CHAR_VERIFY_STAT_REQ` | — | `inventory/items.py` (`handle_char_verify_stat`) | `CharVerifyStatReq` | Opcode 2406 (eEGS_CHAR_VERIFY_STAT_REQ) -> 2407 (eEGS_CHAR_VERIFY_STAT_ACK): accept client combat stat report. |
@@ -688,6 +688,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5016 | `eERC_CHANGE_TEAM_ACK` | — | — | `ChangeTeamAck` |  |
 | 5017 | `eERC_FINISH_GAME_REQ` | — | `dungeon/rewards.py` (`handle_finish_game`) | `FinishGameReq` | eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60). |
 | 5018 | `eERC_FINISH_GAME_ACK` | 0x007ADB60 | — | `FinishGameAck` |  |
+| 5020 | `eERC_AUTHENTICATE_GAMEUSER_ACK` | — | — | `AuthenticateGameUserAck` |  |
 | 5021 | `eERC_CHANGE_ROOMHOST_REQ` | — | `dungeon/rooms.py` (`handle_change_room_host`) | `ChangeRoomHostReq` | eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022 |
 | 5022 | `eERC_CHANGE_ROOMHOST_ACK` | — | — | `ChangeRoomHostAck` |  |
 | 5027 | `eERC_JOIN_LAYER_NOT` | 0x00787790 | — | `JoinLayerNot` |  |

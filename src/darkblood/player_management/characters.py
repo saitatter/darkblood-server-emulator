@@ -36,13 +36,6 @@ def parse_create_request(body):
     return dict(char_class=char_class, name=name, face=face, hair=hair, body=sliders, extra=trailing)
 
 
-def encode_character(char):
-    """Serialize for reader 0xA4AB30 using Character model."""
-    if isinstance(char, Character):
-        return char.encode_lobby_entry()
-    return Character.from_dict(char).encode_lobby_entry()
-
-
 EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)
 # Container value 2 is reserved: 0x008354D0 drops every item whose container
 # is 2 without storing it, so bag ids must avoid it.

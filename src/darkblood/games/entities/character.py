@@ -386,3 +386,8 @@ class Character:
         b += struct.pack('<?BH??', False, 0, 0, False, False)
         b += wide_string('')
         return bytes(b)
+
+
+# Wire alias: the same Character, encoded as the lobby entry (reader 0x00A4AB30)
+# in 2009 / 2013 instead of the world details used by 2007.
+LobbyCharacter = Character

@@ -5,11 +5,11 @@ import time
 
 from darkblood.games.network import results
 from darkblood.core.network.proudnet import RELAY_PORT
-from darkblood.core.serialization.jser import event, varuint, wide_string
-from darkblood.games.entities.character import delete_seconds_left
+from darkblood.core.serialization.jser import event
+from darkblood.games.entities.character import Character, delete_seconds_left
 from darkblood.games.entities.items import EQUIPPED, Item
 from darkblood.games.handlers.skills import ensure_base_life_skills
-from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES, db_entry, square_entry
+from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES
 from darkblood.games.handlers.character_select import build_select_char_ack, normalize_pet_slots
 from darkblood.games.network import messages as proto
 
@@ -47,17 +47,14 @@ def account_from_auth(body: bytes):
 def welcome(account=DEFAULT_ACCOUNT, account_uid=1):
     """5020 eERC_AUTHENTICATE_GAMEUSER_ACK greeting (0x96AF60 / 0xA519A0)."""
     now = datetime.datetime.now()
-    body = struct.pack('<IQ', 0, account_uid) + wide_string(account)
-    # Flag tuple: (nAccountID, nAuthLevel, bFlag1, m_bAdultUser, bFlag3, nReserved)
-    # m_bAdultUser=True unlocks the Blood Effect in client options (JNetUserMgr+0x4C / 0x00577860).
-    # nAuthLevel=1 unlocks the native GM console (JAppPageCheat / 0x004EF790).
-    auth_level = 1 if options.get('gm_mode') else 0
-    body += struct.pack('<II???Q', 0, auth_level, False, options.get('adult_content'), False, 0)
-    body += b'\x17' + varuint(0)
-    body += struct.pack('<IIB', 0, 0, 0) + wide_string('')
-    body += struct.pack('<6H', now.year, now.month, now.day, now.hour, now.minute, now.second)
-    body += struct.pack('<QQH', 0, 0, 0)
-    return event(5020, body)
+    return event(5020, proto.AuthenticateGameUserAck(
+        result=0, account_uid=account_uid, account=account,
+        # nAuthLevel=1 unlocks the native GM console (JAppPageCheat / 0x004EF790).
+        auth_level=1 if options.get('gm_mode') else 0,
+        # m_bAdultUser=True unlocks the Blood Effect in client options.
+        adult_user=bool(options.get('adult_content')),
+        year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute, second=now.second,
+    ).encode())
 
 
 from darkblood.games.dispatcher import packet_handler
@@ -65,7 +62,7 @@ from darkblood.games.handlers.base import BaseDomainService
 
 from darkblood.core import options
 from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import encode_character, parse_create_request, roll_missing_random_attributes
+from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
 from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 class FrontendHandlers(BaseDomainService):
@@ -83,10 +80,8 @@ class FrontendHandlers(BaseDomainService):
         # server: the row filler 0x0062E760 prints it, or UI_191 ("None")
         # when it is below 1. Single offline server, so all characters count.
         char_count = len(self.store().characters(self.account))
-        ack = struct.pack('<I', 0) + b'\x17' + varuint(len(SERVERS))
-        for key, entry in SERVERS:
-            ack += b'\x0f' + struct.pack('<I', key) + db_entry(**dict(entry, u16=char_count))
-        await self.transport.send_event(event(2403, ack, correlation), note='DB list ack')
+        servers = {key: proto.GameServer(**dict(entry, u16=char_count)) for key, entry in SERVERS}
+        await self.reply(proto.DbListAck(result=0, servers=servers), correlation, note='DB list ack')
 
     @packet_handler(2001)
     async def handle_knock_square_list(self, correlation: int, body: bytes):
@@ -105,10 +100,8 @@ class FrontendHandlers(BaseDomainService):
         Client handler: 0x0077A550.
         Returns available channels (squares) and current player density loads.
         """
-        ack = struct.pack('<I', 0) + b'\x10' + varuint(len(SQUARES))
-        for square in SQUARES:
-            ack += square_entry(**square)
-        await self.transport.send_event(event(2022, ack, correlation), note='square list ack')
+        squares = [proto.ChannelSquare(**square) for square in SQUARES]
+        await self.reply(proto.SquareListAck(result=0, squares=squares), correlation, note='square list ack')
 
     @packet_handler(5028)
     async def handle_join_square(self, correlation: int, body: bytes):
@@ -145,20 +138,15 @@ class FrontendHandlers(BaseDomainService):
 
     async def _send_character_list(self, correlation: int):
         chars = self.store().characters(self.account)
-        ack = struct.pack('<I', 0) + b'\x10' + varuint(len(chars))
-        for char in chars:
-            ack += encode_character(char)
         # Second vector: Item records (0x004B94C0) copied by 0x00538DF0 into
         # the character-select item list. Sent empty, every model showed the
         # bare class default (only the class weapon/shield). Worn items carry
         # their character's id as owner so each model gets its own gear.
         worn = [Item(owner=char['id'], **item) for char in chars
                 for item in char.get('items', []) if item.get('container') == EQUIPPED]
-        ack += b'\x10' + varuint(len(worn)) + b''.join(item.encode() for item in worn)
-        ack += (struct.pack('<BB?', CHAR_SLOTS, 0, False)
-                + b'\x17' + varuint(0) + b'\x13' + varuint(0))
-        await self.transport.send_event(event(2009, ack, correlation),
-                                        note='char list ack (%d)' % len(chars))
+        ack = proto.CharListAck(result=0, characters=[Character.from_dict(c) for c in chars],
+                                worn_items=worn, slots=CHAR_SLOTS)
+        await self.reply(ack, correlation, note='char list ack (%d)' % len(chars))
 
     @packet_handler(2006)
     async def handle_select_character(self, correlation: int, body: bytes):
@@ -224,10 +212,10 @@ class FrontendHandlers(BaseDomainService):
         self.transport.record('create-character', body, **{k: str(v) for k, v in request.items()})
         char = self.store().create(self.account, request)
         if char is None:
-            ack = struct.pack('<I', 1)  # Name already taken
+            ack = proto.CreateCharacterAck(result=results.NO_EXIST_CHAR)  # code 1: name already taken
         else:
-            ack = struct.pack('<I', 0) + encode_character(char) + struct.pack('<B', 0)
-        await self.transport.send_event(event(2013, ack, correlation), note='create character ack')
+            ack = proto.CreateCharacterAck(result=0, character=Character.from_dict(char))
+        await self.reply(ack, correlation, note='create character ack')
         if char is not None:
             # 2013 adds the new model. Only 2009 applies its worn-item previews.
             await self._send_character_list(correlation)

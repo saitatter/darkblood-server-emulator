@@ -3,6 +3,7 @@
 domain lobby Dark Blood protocol wire messages - Lobby domain.
 
 extern Character from darkblood.games.entities.character encode=encode_world_details
+extern LobbyCharacter from darkblood.games.entities.character encode=encode_lobby_entry
 extern Bag from darkblood.games.entities.items
 extern Item from darkblood.games.entities.items
 extern ActiveQuest from darkblood.games.missions.quests encode=encode_entry
@@ -35,6 +36,66 @@ struct ChannelSquare
   u32 a                      # meaning unknown
   u32 load = 100             # 100 = "Normal · [Good]" in the UI
   u32 c                      # meaning unknown
+end
+
+message 5020 AuthenticateGameUserAck
+  ## Welcome: handler 0x0096AF60, body reader 0x00A519A0; result 0 -> success (0x00640750).
+  u32 result
+  u64 account_uid
+  wstr account
+  u32 account_id             # nAccountID (sent 0)
+  u32 auth_level             # nAuthLevel: 1 unlocks the GM console (JAppPageCheat 0x004EF790)
+  bool _                     # bFlag1, meaning unknown
+  bool adult_user            # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C, 0x00577860)
+  bool _                     # bFlag3, meaning unknown
+  u64 _                      # nReserved
+  map<?> _                   # layout unknown, sent empty
+  u32 _                      # meaning unknown
+  u32 _                      # meaning unknown
+  u8 _                       # meaning unknown
+  wstr _                     # meaning unknown, sent empty
+  u16 year                   # server local time
+  u16 month
+  u16 day
+  u16 hour
+  u16 minute
+  u16 second
+  u64 _                      # meaning unknown
+  u64 _                      # meaning unknown
+  u16 _                      # meaning unknown
+end
+
+message 2403 DbListAck
+  ## On_eEGS_DB_LIST_GET_ACK 0x00775340: server list keyed by server id.
+  u32 result
+  map<u32,GameServer> servers
+end
+
+message 2022 SquareListAck
+  ## On_eEGS_SQUARELIST_ACK 0x0077A550: channel list.
+  u32 result
+  vector<ChannelSquare> squares
+end
+
+message 2009 CharListAck
+  ## On_eEGS_GET_CHARLIST_ACK 0x0077CFA0. Characters (reader 0x00A4AB30), then the
+  ## worn Item records (0x004B94C0) copied by 0x00538DF0 into the character-select
+  ## models (owner = that character's id).
+  u32 result
+  vector<LobbyCharacter> characters
+  vector<Item> worn_items
+  u8 slots                   # character slots (CHAR_SLOTS)
+  u8 _                       # meaning unknown
+  bool _                     # meaning unknown
+  map<?> _                   # layout unknown, sent empty
+  set<?> _                   # layout unknown, sent empty
+end
+
+message 2013 CreateCharacterAck ok_only
+  ## On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
+  u32 result
+  LobbyCharacter character
+  u8 _                       # meaning unknown
 end
 
 struct DepotSlotInfo

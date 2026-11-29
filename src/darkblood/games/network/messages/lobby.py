@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.entities.character import Character, layer_net_id
+from darkblood.games.entities.character import Character, LobbyCharacter, layer_net_id
 from darkblood.games.entities.items import Bag, Item
 from darkblood.games.missions.quests import ActiveQuest
 from darkblood.games.network.messages.dungeon import DungeonHistory
@@ -19,6 +19,11 @@ from darkblood.games.network.messages.system import AchieveEntry, TargetState
 __all__ = [
     'GameServer',
     'ChannelSquare',
+    'AuthenticateGameUserAck',
+    'DbListAck',
+    'SquareListAck',
+    'CharListAck',
+    'CreateCharacterAck',
     'DepotSlotInfo',
     'PetDepotSlotInfo',
     'DepotInfo',
@@ -70,6 +75,116 @@ class ChannelSquare(WireMessage):
     a: u32 = 0  # meaning unknown
     load: u32 = 100  # 100 = "Normal · [Good]" in the UI
     c: u32 = 0  # meaning unknown
+
+
+@dataclass
+class AuthenticateGameUserAck(WireMessage):
+    """Opcode 5020: eERC_AUTHENTICATE_GAMEUSER_ACK (reply).
+
+    Welcome: handler 0x0096AF60, body reader 0x00A519A0; result 0 -> success (0x00640750).
+    """
+    OPCODE: ClassVar[int] = 5020
+    result: u32 = 0
+    account_uid: u64 = 0
+    account: wstr = ''
+    account_id: u32 = 0  # nAccountID (sent 0)
+    auth_level: u32 = 0  # nAuthLevel: 1 unlocks the GM console (JAppPageCheat 0x004EF790)
+    adult_user: bool = False  # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C, 0x00577860)
+    year: u16 = 0  # server local time
+    month: u16 = 0
+    day: u16 = 0
+    hour: u16 = 0
+    minute: u16 = 0
+    second: u16 = 0
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        'account_uid',
+        'account',
+        'account_id',
+        'auth_level',
+        Const(bool, False),
+        'adult_user',
+        Const(bool, False),
+        Const(u64, 0),
+        Const(EmptyMap),
+        Const(u32, 0),
+        Const(u32, 0),
+        Const(u8, 0),
+        Const(wstr, ''),
+        'year',
+        'month',
+        'day',
+        'hour',
+        'minute',
+        'second',
+        Const(u64, 0),
+        Const(u64, 0),
+        Const(u16, 0),
+    )
+
+
+@dataclass
+class DbListAck(WireMessage):
+    """Opcode 2403: eEGS_DB_LIST_GET_ACK (reply).
+
+    On_eEGS_DB_LIST_GET_ACK 0x00775340: server list keyed by server id.
+    """
+    OPCODE: ClassVar[int] = 2403
+    result: u32 = 0
+    servers: Map[u32, GameServer] = field(default_factory=dict)
+
+
+@dataclass
+class SquareListAck(WireMessage):
+    """Opcode 2022: eEGS_SQUARELIST_ACK (reply).
+
+    On_eEGS_SQUARELIST_ACK 0x0077A550: channel list.
+    """
+    OPCODE: ClassVar[int] = 2022
+    result: u32 = 0
+    squares: Vector[ChannelSquare] = field(default_factory=list)
+
+
+@dataclass
+class CharListAck(WireMessage):
+    """Opcode 2009: eEGS_GET_CHARLIST_ACK (reply).
+
+    On_eEGS_GET_CHARLIST_ACK 0x0077CFA0. Characters (reader 0x00A4AB30), then the
+    worn Item records (0x004B94C0) copied by 0x00538DF0 into the character-select
+    models (owner = that character's id).
+    """
+    OPCODE: ClassVar[int] = 2009
+    result: u32 = 0
+    characters: Vector[Extern[LobbyCharacter, 'encode_lobby_entry', False]] = field(default_factory=list)
+    worn_items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
+    slots: u8 = 0  # character slots (CHAR_SLOTS)
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        'characters',
+        'worn_items',
+        'slots',
+        Const(u8, 0),
+        Const(bool, False),
+        Const(EmptyMap),
+        Const(EmptySet),
+    )
+
+
+@dataclass
+class CreateCharacterAck(WireMessage):
+    """Opcode 2013: eEGS_CREATE_CHARACTER_ACK (reply).
+
+    On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
+    """
+    OPCODE: ClassVar[int] = 2013
+    _WIRE_OK_INDEX: ClassVar[int] = 1
+    result: u32 = 0
+    character: Extern[LobbyCharacter, 'encode_lobby_entry', False] = field(default_factory=LobbyCharacter)
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        'character',
+        Const(u8, 0),
+    )
 
 
 @dataclass
