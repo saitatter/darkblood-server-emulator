@@ -1,6 +1,7 @@
 """Town/party/whisper chat and speaker item handlers."""
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     ChatAck,
     ChatNotifyAck,
@@ -18,7 +19,9 @@ class ChatHandlers:
         # eEGS_USE_SPEAKER_ITEM_REQ (0x00790000.c:1992) -> 2129 eEGS_USE_SPEAKER_ITEM_ACK (0x0077F320).
         req = UseSpeakerItemReq.decode(body)
         self.transport.record('use-speaker-req', body, speaker=req.speaker_uid, msg=req.message)
-        ack = UseSpeakerItemAck(result=0, speaker_uid=req.speaker_uid)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = UseSpeakerItemAck(result=results.INVALID_STATE, speaker_uid=req.speaker_uid)
         await self.reply(ack, correlation, note=f'use speaker ack (speaker={req.speaker_uid} msg={req.message[:20]})')
 
 

@@ -1,5 +1,6 @@
 """Guild broker, supply rewards, arena grades, siege and citadel handlers."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     CitadelRoundClearAck,
     CitadelRoundClearReq,
@@ -83,7 +84,9 @@ class GuildSiegeHandlers:
     async def handle_citadel_round_clear(self, correlation, body):
         # eEGS_CITADEL_ROUND_CLEAR_REQ (0x007A4D80) -> 2600 eEGS_CITADEL_ROUND_CLEAR_ACK (0x0075BF20).
         req = CitadelRoundClearReq.decode(body)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
         await self.reply(
-            CitadelRoundClearAck(result=0, next_round=req.cur_round + 1),
+            CitadelRoundClearAck(result=results.INVALID_STATE, next_round=req.cur_round + 1),
             correlation, note=f'citadel round clear ack (next={req.cur_round + 1})',
         )

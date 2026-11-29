@@ -510,6 +510,8 @@ class StoreHandlers:
     async def handle_storage_share(self, correlation, body):
         # eEGS_STORAGE_SHARE_REQ -> 2531 eEGS_STORAGE_SHARE_ACK (0x0064EFB0).
         req = StorageShareReq.decode(body)
-        await self.reply(StorageShareAck(result=0, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(StorageShareAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'storage share ack (item={req.item_uid})')
 

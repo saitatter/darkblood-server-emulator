@@ -417,7 +417,7 @@ class PetsFlowTest(ServerTestCase):
 
             client.send_event(2721, SteamBuyPackageReq(package_id=42).encode())
             _, r = await client.expect_event(2722)
-            self.assertEqual(SteamBuyPackageAck.decode(r).result, 0)
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             # Pets (2482, 2492, 2494, 2498, 2500, 2646)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
@@ -607,11 +607,11 @@ class PetsFlowTest(ServerTestCase):
 
             client.send_event(2636, MonsterCardGetRewardLottoReq(lotto_reg_uid=1).encode())
             _, r = await client.expect_event(2637)
-            self.assertEqual(struct.unpack_from('<Iq', r), (0, 1))
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             client.send_event(2638, MonsterCardGetRewardPointArrivalReq(choice_point=100).encode())
             _, r = await client.expect_event(2639)
-            self.assertEqual(struct.unpack_from('<Ii', r), (0, 100))
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             # Roulette & StorageShare
             from darkblood.core.hashing import jhash
@@ -638,12 +638,12 @@ class PetsFlowTest(ServerTestCase):
 
             client.send_event(2530, StorageShareReq(item_uid=5).encode())
             _, r = await client.expect_event(2531)
-            self.assertEqual(struct.unpack_from('<I', r)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             # Cronos (Attendance)
             client.send_event(2289, CronosRewardReq(index=1, reward_select=0).encode())
             _, r = await client.expect_event(2290)
-            self.assertEqual(struct.unpack_from('<I', r)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             client.send_event(2292, CronosInfoReq().encode())
             _, r = await client.expect_event(2293)
@@ -672,7 +672,7 @@ class PetsFlowTest(ServerTestCase):
 
             client.send_event(2656, ExploreGetRewardReq(reward_uid=9).encode())
             _, r = await client.expect_event(2657)
-            self.assertEqual(struct.unpack_from('<Iq', r), (0, 9))
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             client.send_event(2662, ExploreCancelByUserUidReq(explore_char_uid=char_id).encode())
             _, r = await client.expect_event(2663)

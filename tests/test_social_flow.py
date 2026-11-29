@@ -64,7 +64,7 @@ class SocialFlowTest(ServerTestCase):
             # 10. Use speaker megaphone (2128 -> 2129)
             client.send_event(2128, UseSpeakerItemReq(speaker_uid=888, message='Party at town!').encode())
             _, ack2129 = await client.expect_event(2129)
-            self.assertEqual(struct.unpack_from('<iq', ack2129), (0, 888))
+            self.assertEqual(struct.unpack_from('<i', ack2129)[0], 12)  # not implemented: refused
 
             # 11. Guild create proposal (5121 -> 5122): founding needs a party of four
             # (test_guild_flow covers it); alone the request is refused (INVALID_STATE).
@@ -418,11 +418,11 @@ class SocialFlowTest(ServerTestCase):
 
             client.send_event(2648, TeachingStressRewardReq(reward_idx=1).encode())
             _, r = await client.expect_event(2649)
-            self.assertEqual(TeachingStressRewardAck.decode(r).result, 0)
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             client.send_event(2658, TeachingGraduationRewardReq(reward_idx=1, mentor_name='GuildHero', student_name='BlockTarget').encode())
             _, r = await client.expect_event(2659)
-            self.assertEqual(TeachingGraduationRewardAck.decode(r).result, 0)
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
             client.send_event(5130, SummonAcknowledgeReq(accept=True).encode())
             _, r = await client.expect_event(5131)
@@ -519,8 +519,7 @@ class SocialFlowTest(ServerTestCase):
 
             client.send_event(2599, CitadelRoundClearReq(cur_round=3).encode())
             _, r = await client.expect_event(2600)
-            ack = CitadelRoundClearAck.decode(r)
-            self.assertEqual((ack.result, ack.next_round), (0, 4))
+            self.assertEqual(struct.unpack_from('<i', r)[0], 12)  # not implemented: refused
 
         self.run_async(self.with_server(scenario))
 

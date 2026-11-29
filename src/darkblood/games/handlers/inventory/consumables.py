@@ -404,5 +404,7 @@ class ConsumableHandlersMixin:
         """Opcode 2709 (eEGS_USE_ARENA_SP_ITEM_REQ) -> 2710 (eEGS_USE_ARENA_SP_ITEM_ACK): consume an arena SP item."""
         req = UseArenaSpItemReq.decode(body)
         self.transport.record('use-arena-sp-item-req', body, item_uid=req.item_uid)
-        await self.reply(UseArenaSpItemAck(result=0, consumed_items=[], arena_sp=100), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(UseArenaSpItemAck(result=results.INVALID_STATE, consumed_items=[], arena_sp=100), correlation,
                          note=f'use arena sp item ack (item={req.item_uid})')

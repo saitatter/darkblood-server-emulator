@@ -3,6 +3,7 @@ import struct
 import time
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     ActiveWarFlagReq,
     ClearRankHistoryInfoAck,
@@ -63,7 +64,9 @@ class DungeonEventsHandlers:
     @packet_handler(2289)
     async def handle_cronos_reward(self, correlation, body):
         req = CronosRewardReq.decode(body)
-        await self.reply(CronosRewardAck(result=0, items=[], index=req.index, reward_select=req.reward_select),
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(CronosRewardAck(result=results.INVALID_STATE, items=[], index=req.index, reward_select=req.reward_select),
                          correlation, note=f'cronos reward ack (idx={req.index})')
 
 
@@ -107,7 +110,9 @@ class DungeonEventsHandlers:
     @packet_handler(2656)
     async def handle_explore_get_reward(self, correlation, body):
         req = ExploreGetRewardReq.decode(body)
-        await self.reply(ExploreGetRewardAck(result=0, reward_uid=req.reward_uid, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(ExploreGetRewardAck(result=results.INVALID_STATE, reward_uid=req.reward_uid, items=[]), correlation,
                          note=f'explore get reward ack (uid={req.reward_uid})')
 
 

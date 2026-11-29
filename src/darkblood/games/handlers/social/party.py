@@ -301,7 +301,9 @@ class PartyHandlers:
         # eEGS_TEACHING_STRESS_REWARD_REQ (0x007A60E0) -> 2649 eEGS_TEACHING_STRESS_REWARD_ACK (0x0075C7B0).
         req = TeachingStressRewardReq.decode(body)
         self.transport.record('teaching-stress-reward-req', body, reward_idx=req.reward_idx)
-        await self.reply(TeachingStressRewardAck(result=0), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(TeachingStressRewardAck(result=results.INVALID_STATE), correlation,
                          note=f'teaching stress reward ack (idx={req.reward_idx})')
 
 
@@ -310,7 +312,9 @@ class PartyHandlers:
         # eEGS_TEACHING_GRADUATION_REWARD_REQ (0x007A6180) -> 2659 eEGS_TEACHING_GRADUATION_REWARD_ACK (0x0075C8E0).
         req = TeachingGraduationRewardReq.decode(body)
         self.transport.record('teaching-graduation-reward-req', body, reward_idx=req.reward_idx)
-        await self.reply(TeachingGraduationRewardAck(result=0), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(TeachingGraduationRewardAck(result=results.INVALID_STATE), correlation,
                          note=f'teaching graduation reward ack (idx={req.reward_idx})')
 
 

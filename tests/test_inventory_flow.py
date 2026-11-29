@@ -378,32 +378,32 @@ class InventoryFlowTest(ServerTestCase):
             # 24. Accept request trade (5071 -> 5072)
             client.send_event(5071, struct.pack('<q', 777))
             _, ack5072 = await client.expect_event(5072)
-            self.assertEqual(struct.unpack_from('<iq', ack5072[:12]), (0, 777))
+            self.assertEqual(struct.unpack_from('<i', ack5072)[0], 12)  # not implemented: refused
 
             # 25. Insert trade item (5075 -> 5076)
             client.send_event(5075, InsertTradeItemReq(item_uid=1, slot=0).encode())
             _, ack5076 = await client.expect_event(5076)
-            self.assertEqual(struct.unpack_from('<i', ack5076)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5076)[0], 12)  # not implemented: refused
 
             # 26. Delete trade item (5077 -> 5078)
             client.send_event(5077, DeleteTradeItemReq(item_uid=1).encode())
             _, ack5078 = await client.expect_event(5078)
-            self.assertEqual(struct.unpack_from('<i', ack5078)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5078)[0], 12)  # not implemented: refused
 
             # 27. Update trade gold (5079 -> 5080)
             client.send_event(5079, struct.pack('<q', 2500))
             _, ack5080 = await client.expect_event(5080)
-            self.assertEqual(struct.unpack_from('<i', ack5080)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5080)[0], 12)  # not implemented: refused
 
             # 28. Accept trade (5081 -> 5082)
             client.send_event(5081, b'')
             _, ack5082 = await client.expect_event(5082)
-            self.assertEqual(struct.unpack_from('<i', ack5082)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5082)[0], 12)  # not implemented: refused
 
             # 29. Finally accept trade (5083 -> 5084)
             client.send_event(5083, b'')
             _, ack5084 = await client.expect_event(5084)
-            self.assertEqual(struct.unpack_from('<i', ack5084)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5084)[0], 12)  # not implemented: refused
 
             # 30. Cancel trade (5073 -> 5074)
             client.send_event(5073, b'')
@@ -423,37 +423,37 @@ class InventoryFlowTest(ServerTestCase):
             # 33. Magic enchant expend slot (2258 -> 2259)
             client.send_event(2258, struct.pack('<qq', 1, 2))
             _, ack2259 = await client.expect_event(2259)
-            self.assertEqual(struct.unpack_from('<i', ack2259)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2259)[0], 12)  # not implemented: refused
 
             # 34. Random item upgrade (2284 -> 2285)
             client.send_event(2284, struct.pack('<qq', 1, 2))
             _, ack2285 = await client.expect_event(2285)
-            self.assertEqual(struct.unpack_from('<i', ack2285)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2285)[0], 12)  # not implemented: refused
 
             # 35. Fix item upgrade (2672 -> 2673)
             client.send_event(2672, struct.pack('<qq', 1, 2))
             _, ack2673 = await client.expect_event(2673)
-            self.assertEqual(struct.unpack_from('<i', ack2673)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2673)[0], 12)  # not implemented: refused
 
             # 36. Item spirit change (2338 -> 2339)
             client.send_event(2338, struct.pack('<qq', 1, 2))
             _, ack2339 = await client.expect_event(2339)
-            self.assertEqual(struct.unpack_from('<i', ack2339)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2339)[0], 12)  # not implemented: refused
 
             # 37. Avatar zam insert (2362 -> 2363)
             client.send_event(2362, struct.pack('<qq', 10, 20))
             _, ack2363 = await client.expect_event(2363)
-            self.assertEqual(struct.unpack_from('<i', ack2363[:4])[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2363)[0], 12)  # not implemented: refused
 
             # 38. Avatar zam erase (2364 -> 2365)
             client.send_event(2364, struct.pack('<qi', 10, 0))
             _, ack2365 = await client.expect_event(2365)
-            self.assertEqual(struct.unpack_from('<i', ack2365[:4])[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2365)[0], 12)  # not implemented: refused
 
             # 39. Use arena sp item (2709 -> 2710)
             client.send_event(2709, struct.pack('<q', 30))
             _, ack2710 = await client.expect_event(2710)
-            self.assertEqual(struct.unpack_from('<i', ack2710[:4])[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2710)[0], 12)  # not implemented: refused
 
             # 40. Divide item (2250 -> 2251): container 0 is not a bag, so it is refused
             # (the split itself is covered by test_divide_item_splits_a_stack_into_the_free_cell).
@@ -932,7 +932,7 @@ class SkillCostTest(ServerTestCase):
             # 2408 -> 2409 AvatarZamMerge
             client.send_event(2408, AvatarZamMergeReq(zam1_uid=10, zam2_uid=11, catalyst_uid=12).encode())
             _, ack2409 = await client.expect_event(2409)
-            self.assertEqual(struct.unpack_from('<i', ack2409)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2409)[0], 12)  # not implemented: refused
 
             # 2428 -> 2429 UseSelectedSkillChangeItem
             client.send_event(2428, UseSelectedSkillChangeItemReq(item_uid=10, skill_index=5, skill_level=1).encode())
@@ -942,7 +942,7 @@ class SkillCostTest(ServerTestCase):
             # 2432 -> 2433 AvatarMerge
             client.send_event(2432, AvatarMergeReq(merge_item_uid=12, avatar1_uid=10, avatar2_uid=11, merge_option=0).encode())
             _, ack2433 = await client.expect_event(2433)
-            self.assertEqual(struct.unpack_from('<i', ack2433)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2433)[0], 12)  # not implemented: refused
 
             # 2543 -> 2544 AvatarChanger
             client.send_event(2543, AvatarChangerReq(changer_item_uid=12, target_avatar_uid=10, material_uid=11).encode())
@@ -969,12 +969,12 @@ class SkillCostTest(ServerTestCase):
             # 2583 -> 2584 RareAvatarChangeLook
             client.send_event(2583, RareAvatarChangeLookReq(target_avatar_uid=10, look_item_uid=12).encode())
             _, ack2584 = await client.expect_event(2584)
-            self.assertEqual(struct.unpack_from('<iq', ack2584), (0, 10))
+            self.assertEqual(struct.unpack_from('<i', ack2584)[0], 12)  # not implemented: refused
 
             # 2597 -> 2598 AvatarZamSeparate
             client.send_event(2597, AvatarZamSeparateReq(target_item_uid=10, zam_id=1, use_item_id=2).encode())
             _, ack2598 = await client.expect_event(2598)
-            self.assertEqual(struct.unpack_from('<i', ack2598)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2598)[0], 12)  # not implemented: refused
 
             # 2629 -> 2630 ItemClassSmelting
             client.send_event(2629, ItemClassSmeltingReq(use_item_uid=10, get_item_id=0x1234).encode())

@@ -173,7 +173,9 @@ class CraftingHandlersMixin:
         """Opcode 2258 (eEGS_MAGICENCHANT_EXPEND_SLOT_REQ) -> 2259: unlock an extra magic enchant slot."""
         req = MagicEnchantExpendSlotReq.decode(body)
         self.transport.record('magicenchant-expend-slot-req', body, item_uid=req.item_uid)
-        await self.reply(MagicEnchantExpendSlotAck(result=0, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(MagicEnchantExpendSlotAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'magicenchant expend slot ack (item={req.item_uid})')
 
     @packet_handler(RandomItemUpgradeReq)
@@ -181,7 +183,9 @@ class CraftingHandlersMixin:
         """Opcode 2284 (eEGS_RANDOM_ITEM_UPGRADE_REQ) -> 2285: perform a random upgrade roll."""
         req = RandomItemUpgradeReq.decode(body)
         self.transport.record('random-item-upgrade-req', body, item_uid=req.item_uid)
-        await self.reply(RandomItemUpgradeAck(result=0, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(RandomItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'random item upgrade ack (item={req.item_uid})')
 
     @packet_handler(ItemSpiritChangeReq)
@@ -189,7 +193,9 @@ class CraftingHandlersMixin:
         """Opcode 2338 (eEGS_ITEM_SPIRIT_CHANGE_REQ) -> 2339: imbue or swap weapon spirit."""
         req = ItemSpiritChangeReq.decode(body)
         self.transport.record('item-spirit-change-req', body, item_uid=req.item_uid)
-        await self.reply(ItemSpiritChangeAck(result=0, spirit_uid=req.spirit_item_uid, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(ItemSpiritChangeAck(result=results.INVALID_STATE, spirit_uid=req.spirit_item_uid, items=[]), correlation,
                          note=f'item spirit change ack (spirit={req.spirit_item_uid})')
 
     @packet_handler(AvatarZamInsertReq)
@@ -198,7 +204,9 @@ class CraftingHandlersMixin:
         req = AvatarZamInsertReq.decode(body)
         self.transport.record('avatar-zam-insert-req', body,
                               avatar_uid=req.avatar_item_uid, zam_uid=req.zam_item_uid)
-        await self.reply(AvatarZamInsertAck(result=0, updated_items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(AvatarZamInsertAck(result=results.INVALID_STATE, updated_items=[]), correlation,
                          note=f'avatar zam insert ack (avatar={req.avatar_item_uid})')
 
     @packet_handler(AvatarZamEraseReq)
@@ -206,7 +214,9 @@ class CraftingHandlersMixin:
         """Opcode 2364 (eEGS_AVATAR_ZAM_ERASE_REQ) -> 2365: destroy a socketed Avatar Zam gem."""
         req = AvatarZamEraseReq.decode(body)
         self.transport.record('avatar-zam-erase-req', body, avatar_uid=req.avatar_item_uid)
-        await self.reply(AvatarZamEraseAck(result=0, updated_items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(AvatarZamEraseAck(result=results.INVALID_STATE, updated_items=[]), correlation,
                          note=f'avatar zam erase ack (avatar={req.avatar_item_uid})')
 
     @packet_handler(AvatarZamMergeReq)
@@ -214,7 +224,9 @@ class CraftingHandlersMixin:
         """Opcode 2408 (eEGS_AVATAR_ZAM_MERGE_REQ) -> 2409: merge two Avatar Zam gems."""
         req = AvatarZamMergeReq.decode(body)
         self.transport.record('avatar-zam-merge-req', body, zam1=req.zam1_uid, zam2=req.zam2_uid)
-        await self.reply(AvatarZamMergeAck(result=0, items=[], result_zam_id=0), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(AvatarZamMergeAck(result=results.INVALID_STATE, items=[], result_zam_id=0), correlation,
                          note=f'avatar zam merge ack (zam1={req.zam1_uid})')
 
     @packet_handler(AvatarMergeReq)
@@ -222,7 +234,9 @@ class CraftingHandlersMixin:
         """Opcode 2432 (eEGS_AVATAR_MERGE_REQ) -> 2433: combine two avatar pieces."""
         req = AvatarMergeReq.decode(body)
         self.transport.record('avatar-merge-req', body, avatar1=req.avatar1_uid, avatar2=req.avatar2_uid)
-        await self.reply(AvatarMergeAck(result=0, items=[], result_avatar_uid=req.avatar1_uid, zam_uids=[]),
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(AvatarMergeAck(result=results.INVALID_STATE, items=[], result_avatar_uid=req.avatar1_uid, zam_uids=[]),
                          correlation, note=f'avatar merge ack (avatar1={req.avatar1_uid})')
 
     @packet_handler(AvatarChangerReq)
@@ -254,14 +268,18 @@ class CraftingHandlersMixin:
     async def handle_rare_avatar_change_look(self, correlation, body):
         """Opcode 2583 (eEGS_RAREAVATAR_CHANGE_LOOK_REQ) -> 2584: transmog a rare avatar appearance."""
         req = RareAvatarChangeLookReq.decode(body)
-        await self.reply(RareAvatarChangeLookAck(result=0, target_item_uid=req.target_avatar_uid, items=[]),
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(RareAvatarChangeLookAck(result=results.INVALID_STATE, target_item_uid=req.target_avatar_uid, items=[]),
                          correlation, note=f'rare avatar change look ack (target={req.target_avatar_uid})')
 
     @packet_handler(AvatarZamSeparateReq)
     async def handle_avatar_zam_separate(self, correlation, body):
         """Opcode 2597 (eEGS_AVATAR_ZAM_SEPARATE_REQ) -> 2598: safely extract a socketed Avatar Zam gem."""
         req = AvatarZamSeparateReq.decode(body)
-        await self.reply(AvatarZamSeparateAck(result=0, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(AvatarZamSeparateAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'avatar zam separate ack (target={req.target_item_uid} zam={req.zam_id:08x})')
 
     @packet_handler(ItemClassSmeltingReq)
@@ -278,7 +296,9 @@ class CraftingHandlersMixin:
         """Opcode 2672 (eEGS_FIX_ITEM_UPGRADE_REQ) -> 2673: perform a guaranteed fixed-tier upgrade."""
         req = FixItemUpgradeReq.decode(body)
         self.transport.record('fix-item-upgrade-req', body, item_uid=req.item_uid)
-        await self.reply(FixItemUpgradeAck(result=0, items=[]), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(FixItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'fix item upgrade ack (item={req.item_uid})')
 
     @packet_handler(MarkOptionChangeReq)

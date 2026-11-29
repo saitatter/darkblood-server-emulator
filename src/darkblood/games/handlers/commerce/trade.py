@@ -1,5 +1,6 @@
 """Player-to-player trade request, item/gold staking and completion."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     AcceptRequestTradeAck,
     AcceptRequestTradeReq,
@@ -35,7 +36,9 @@ class TradeHandlers:
         req = AcceptRequestTradeReq.decode(body)
         self.transport.record('trade-accept-request-req', body, source=req.source_uid)
         my_uid = self.char_id
-        ack = AcceptRequestTradeAck(result=0, source_uid=req.source_uid, target_uid=my_uid)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = AcceptRequestTradeAck(result=results.INVALID_STATE, source_uid=req.source_uid, target_uid=my_uid)
         await self.reply(ack, correlation, note='trade accept request ack')
 
 
@@ -52,7 +55,9 @@ class TradeHandlers:
         # eERC_INSERT_TRADE_ITEM_REQ -> 5076 eERC_INSERT_TRADE_ITEM_ACK (0x0077D980).
         req = InsertTradeItemReq.decode(body)
         self.transport.record('trade-insert-item-req', body, item_uid=req.item_uid, slot=req.slot)
-        ack = InsertTradeItemAck(result=0, items=[])
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = InsertTradeItemAck(result=results.INVALID_STATE, items=[])
         await self.reply(ack, correlation, note=f'trade insert item ack (item={req.item_uid})')
 
 
@@ -62,7 +67,9 @@ class TradeHandlers:
         req = DeleteTradeItemReq.decode(body)
         self.transport.record('trade-delete-item-req', body, item_uid=req.item_uid,
                               destination_bag_id=req.destination_bag_id)
-        ack = DeleteTradeItemAck(result=0, items=[])
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = DeleteTradeItemAck(result=results.INVALID_STATE, items=[])
         await self.reply(ack, correlation, note=f'trade delete item ack (item={req.item_uid})')
 
 
@@ -72,7 +79,9 @@ class TradeHandlers:
         req = UpdateTradeArReq.decode(body)
         self.transport.record('trade-update-ar-req', body, gold=req.gold)
         my_uid = self.char_id
-        ack = UpdateTradeArAck(result=0, char_uid=my_uid, gold=req.gold)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = UpdateTradeArAck(result=results.INVALID_STATE, char_uid=my_uid, gold=req.gold)
         await self.reply(ack, correlation, note=f'trade update ar ack (gold={req.gold})')
 
 
@@ -81,7 +90,9 @@ class TradeHandlers:
         # eERC_ACCEPT_TRADE_REQ -> 5082 eERC_ACCEPT_TRADE_ACK (0x0078EB40).
         self.transport.record('trade-accept-req', body)
         my_uid = self.char_id
-        ack = AcceptTradeAck(result=0, char_uid=my_uid, accepted=True)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = AcceptTradeAck(result=results.INVALID_STATE, char_uid=my_uid, accepted=True)
         await self.reply(ack, correlation, note='trade accept ack')
 
 
@@ -89,6 +100,8 @@ class TradeHandlers:
     async def handle_finally_accept_trade(self, correlation, body):
         # eERC_FINALLY_ACCEPT_TRADE_REQ -> 5084 eERC_FINALLY_ACCEPT_TRADE_ACK.
         self.transport.record('trade-finally-accept-req', body)
-        ack = FinallyAcceptTradeAck(result=0)
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        ack = FinallyAcceptTradeAck(result=results.INVALID_STATE)
         await self.reply(ack, correlation, note='trade finally accept ack')
 

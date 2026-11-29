@@ -304,11 +304,15 @@ class MonsterCardHandlersMixin:
     @packet_handler(2636)
     async def handle_monster_card_get_reward_lotto(self, correlation, body):
         req = MonsterCardGetRewardLottoReq.decode(body)
-        await self.reply(MonsterCardGetRewardLottoAck(result=0, lotto_reg_uid=req.lotto_reg_uid, rank=1, items=[]),
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(MonsterCardGetRewardLottoAck(result=results.INVALID_STATE, lotto_reg_uid=req.lotto_reg_uid, rank=1, items=[]),
                          correlation, note=f'monster card lotto reward ack (uid={req.lotto_reg_uid})')
 
     @packet_handler(2638)
     async def handle_monster_card_get_reward_point_arrival(self, correlation, body):
         req = MonsterCardGetRewardPointArrivalReq.decode(body)
-        await self.reply(MonsterCardGetRewardPointArrivalAck(result=0, choice_point=req.choice_point, items=[]),
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(MonsterCardGetRewardPointArrivalAck(result=results.INVALID_STATE, choice_point=req.choice_point, items=[]),
                          correlation, note=f'monster card point reward ack (pt={req.choice_point})')

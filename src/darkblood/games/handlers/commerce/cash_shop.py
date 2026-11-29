@@ -3,6 +3,7 @@ import importlib
 import sqlite3
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data import cash_shop
 from darkblood.games.network.messages import (
@@ -183,6 +184,8 @@ class CashShopHandlers:
         # eEGS_STEAM_BUY_PACKAGE_REQ (0x007A8420) -> 2722 eEGS_STEAM_BUY_PACKAGE_ACK.
         req = SteamBuyPackageReq.decode(body)
         self.transport.record('steam-buy-package-req', body, package_id=req.package_id)
-        await self.reply(SteamBuyPackageAck(result=0), correlation,
+        # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
+        # success that changes nothing (the client would show a result it never got).
+        await self.reply(SteamBuyPackageAck(result=results.INVALID_STATE), correlation,
                          note=f'steam buy package ack (pkg={req.package_id})')
 
