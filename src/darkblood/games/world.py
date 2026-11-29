@@ -208,7 +208,7 @@ class GameWorldManager:
 
     async def player_ready(self, session):
         """5124 after a town load: the client can now show its peers."""
-        player = self.players.get(getattr(session, 'active_char_id', None))
+        player = self.players.get(getattr(session, 'active_char_id', None) or 0)
         if player is None or player.session is not session or not player.loading:
             return
         player.loading = False

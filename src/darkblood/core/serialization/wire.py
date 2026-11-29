@@ -11,7 +11,7 @@ from __future__ import annotations
 import struct
 import sys
 from dataclasses import dataclass, fields as dc_fields
-from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Type, TypeVar
+from typing import Any, Callable, ClassVar, Dict, List, Optional, TYPE_CHECKING, Type, TypeVar
 
 from darkblood.core.serialization.jser import (
     JSerBufferReader,
@@ -405,7 +405,7 @@ def _compile_plan(cls):
     hints = _resolve_annotations(cls)
     raw_layout = cls.__dict__.get('_WIRE_LAYOUT')
     header_mode = cls.__dict__.get('_WIRE_HEADER', '')
-    steps = []
+    steps: List[Any] = []
 
     if raw_layout is not None:
         # Explicit layout tuple containing field names, (name, cond), Const(...), Lit(...), Computed(...)

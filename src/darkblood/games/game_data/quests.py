@@ -1,4 +1,5 @@
 """Quest rewards, item groups and monster/item/dungeon mission objective tables."""
+from typing import Any, Dict, List, Optional, Tuple
 import re
 from functools import lru_cache
 from darkblood.core.hashing import jhash
@@ -36,7 +37,8 @@ def quests():
 
     out = {}
     for path in _quest_files():
-        section, entry = None, {}
+        section = None
+        entry: Dict[Any, Any] = {}
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             if line.startswith('assert(DictQuest:'):
                 section = line[len('assert(DictQuest:'):].split('(')[0]
@@ -66,7 +68,7 @@ def item_groups():
     """GroupID -> [(item id, second field, count)]."""
     tsv = bundled_asset('quest_item_groups.tsv', _quest_override_files())
     if tsv:
-        out = {}
+        out: Dict[Any, Any] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 4:
                 gid, item, f2, cnt = parts[:4]
@@ -75,7 +77,9 @@ def item_groups():
 
     out = {}
     for path in _quest_files():
-        section, group, unit = None, None, []
+        section: Optional[str] = None
+        group: Any = None
+        unit: List[Any] = []
         for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
             if line.startswith('assert(DictQuest:'):
                 section = line[len('assert(DictQuest:'):].split('(')[0]
@@ -120,7 +124,8 @@ def _mission_table():
     Read from assets/quest_missions.tsv + quest_chains.tsv, or from the DictQuest
     LoadMission/LoadQuest blocks when quest Lua files override them.
     """
-    missions, chains = {}, []
+    missions: Dict[str, Tuple[str, str, Optional[int]]] = {}
+    chains: List[Any] = []
     if not _quest_override_files() and (ASSETS_DIR / 'quest_missions.tsv').is_file() \
             and (ASSETS_DIR / 'quest_chains.tsv').is_file():
         for parts in tsv_rows(ASSETS_DIR / 'quest_missions.tsv'):
@@ -160,7 +165,7 @@ def _mission_table():
 def _objectives_by_target(types, hash_keys=False):
     """target_id -> [(quest_id_hash, objective_index, target_value)] for missions of `types`."""
     missions, chains = _mission_table()
-    out = {}
+    out: Dict[Any, Any] = {}
     for q_hash, idx, mid in chains:
         mission = missions.get(mid)
         if not mission or mission[0] not in types or not mission[1] or mission[2] is None:
@@ -176,7 +181,7 @@ def _objectives_by_target(types, hash_keys=False):
 def quest_mission_objectives():
     """Mapping: mission id ("QM807") -> [(quest_id_hash, objective_index, target_value)]."""
     missions, chains = _mission_table()
-    out = {}
+    out: Dict[Any, Any] = {}
     for q_hash, idx, mid in chains:
         value = (missions.get(mid) or ('', '', None))[2]
         out.setdefault(mid, []).append((q_hash, idx, value if value is not None else 1))
@@ -186,7 +191,7 @@ def quest_mission_objectives():
 @lru_cache(maxsize=None)
 def quest_mission_counts():
     """Mapping: quest_id_hash (int) -> count of missions."""
-    counts = {}
+    counts: Dict[Any, Any] = {}
     for q_hash, _, _ in _mission_table()[1]:
         counts[q_hash] = counts.get(q_hash, 0) + 1
     return counts
@@ -240,21 +245,21 @@ def quest_promotion_classes():
                 out[jhash(parts[0]) & 0xFFFFFFFF] = int(parts[1], 0)
         return out
 
-    all_quests = {}
+    all_quests: Dict[str, Dict[str, Any]] = {}
     for p in _quest_files():
         txt = p.read_text(encoding='utf-8', errors='replace')
         for block in re.split(r'assert\(DictQuest:', txt):
             if not block.startswith('LoadQuest'):
                 continue
             for q_block in re.split(r'\n  \{', block)[1:]:
-                qid = re.search(r'\bID\s*=\s*"([^"]+)"', q_block)
-                if not qid:
+                qid_match = re.search(r'\bID\s*=\s*"([^"]+)"', q_block)
+                if not qid_match:
                     continue
                 plv = re.search(r'PromotionLv\s*=\s*(\d+)', q_block)
                 ptype = re.search(r'PromotionType\s*=\s*(\d+)', q_block)
                 bcls = re.search(r'DemandBClass\s*=\s*"([^"]+)"', q_block)
                 lim = re.search(r'LimitQuest\s*=\s*\{([^}]*)\}', q_block)
-                all_quests[qid.group(1)] = {
+                all_quests[qid_match.group(1)] = {
                     'plv': int(plv.group(1)) if plv else None,
                     'ptype': int(ptype.group(1)) if ptype else None,
                     'bcls': bcls.group(1) if bcls else '',

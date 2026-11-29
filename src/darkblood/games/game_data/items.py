@@ -1,6 +1,7 @@
 """Item prices, durabilities, starter gear, stacking, dyes, Rune Slate items and life water.
 
 Cash items and random boxes are in cash_items.py, pet data in pets.py."""
+from typing import Any, Dict, List
 import json
 import re
 from functools import lru_cache
@@ -16,7 +17,7 @@ def default_equipment():
     override = _env_override('defaultequipitem.lua')
     tsv = bundled_asset('starter_equipment.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[Any, Any] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 2:
                 out.setdefault(int(parts[0]), []).append(parts[1])
@@ -96,7 +97,7 @@ def item_int_fields():
         if not path.is_file():
             continue
         item_id = None
-        fields = {}
+        fields: Dict[Any, Any] = {}
         lines = path.read_text(encoding='utf-8', errors='replace').splitlines()
         if path.name in EXTRA_ITEM_FILES:
             lines = _load_item_section_lines(lines)
@@ -211,7 +212,7 @@ def tutorial_rewards():
     override = _env_override('tutorialreward.lua')
     tsv = bundled_asset('tutorial_rewards.tsv', override)
     if tsv:
-        out = {'complete': [], 'skip': []}
+        out: Dict[str, List[Any]] = {'complete': [], 'skip': []}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
@@ -359,7 +360,8 @@ def random_attributes():
     if json_path:
         return json.loads(json_path.read_text(encoding='utf-8'))
     from darkblood.games.game_data.loader import lua_tables
-    items, groups = {}, {}
+    items: Dict[Any, Any] = {}
+    groups: Dict[Any, Any] = {}
     for name in ITEM_EQUIP_FILES:
         path = data_root() / name
         if not path.exists():

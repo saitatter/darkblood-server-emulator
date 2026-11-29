@@ -1,4 +1,5 @@
 """Quest objective counters: item collection (MissionType 1) and NPC missions (2113), reported with 2075."""
+from typing import Any, Dict
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER
@@ -46,7 +47,7 @@ class QuestObjectiveHandlers(QuestServiceBase):
         active = char['quests_active']
         if not active:
             return
-        item_counts = {}
+        item_counts: Dict[Any, Any] = {}
         for it in char['items']:
             if it.get('container') == DEPOT_CONTAINER:
                 continue

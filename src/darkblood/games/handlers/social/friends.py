@@ -43,7 +43,7 @@ class FriendsHandlers(SocialServiceBase):
                 name=char.get('name', ''),
                 level=int(char['level']),
                 char_class=int(char['char_class']),
-                location=player.square_id if online else -1,
+                location=player.square_id if player is not None else -1,
                 memo=memo,
                 is_online=online,
             )

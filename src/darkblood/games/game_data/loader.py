@@ -1,4 +1,5 @@
 """Shared asset path resolution, test override lookup and Lua dict section helpers."""
+from typing import Any, Dict, List, Optional
 import os
 import re
 from pathlib import Path
@@ -60,7 +61,9 @@ def _entries(path, item_re):
     """Yield (ID, [StoreList values]) for top-level entries of a dict file."""
     if not path.exists():
         return
-    current, values, inside = None, [], False
+    current: Optional[str] = None
+    values: List[Any] = []
+    inside = False
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         m = ID_RE.match(line)
         if m:
@@ -110,7 +113,8 @@ def lua_tables(text, loader):
     Dict files such as making.lua split one loader over several sections
     (9 x DictKairo:LoadMaking); lua_table reads only the first.
     """
-    out, start = [], 0
+    out: List[Any] = []
+    start = 0
     while True:
         start = text.find(loader + '({', start)
         if start == -1:
@@ -152,7 +156,8 @@ def lua_table(text, loader, start=None):
 
     def table():
         nonlocal pos
-        keyed, items = {}, []
+        keyed: Dict[Any, Any] = {}
+        items: List[Any] = []
         while True:
             m = token()
             if m.group(1) == '}':

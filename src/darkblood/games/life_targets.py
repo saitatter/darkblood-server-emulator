@@ -14,6 +14,7 @@ the server-side algorithm of the original service is not known.
 The launcher option gather_respawn_time (options.NUMERIC_OPTIONS) multiplies
 RegenSecond, read live on every check.
 """
+from typing import Any, Dict
 import math
 import random
 import time
@@ -63,7 +64,7 @@ class LifeTargetState:
 
     @staticmethod
     def _groups(targets):
-        groups = {}
+        groups: Dict[Any, Any] = {}
         for uid, kind in sorted(targets.items()):
             if kind['kind'] == GATHERING:
                 groups.setdefault(kind['id'], []).append(uid)
@@ -100,7 +101,7 @@ class LifeTargetState:
     def regenerate(self, now=None):
         """Return depleted/inactive nodes whose check is due: {square: [TargetState]} of the changes."""
         now = time.time() if now is None else now
-        changes = {}
+        changes: Dict[Any, Any] = {}
         for square, active in self._active.items():
             targets = self._targets[square]
             for target_id, uids in self._groups(targets).items():

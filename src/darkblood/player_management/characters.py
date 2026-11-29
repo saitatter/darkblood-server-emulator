@@ -4,6 +4,7 @@ Struct reader 0xA4AB30 (constructor 0x737BD0); offsets are in the client
 object. Field names are only given where the value was observed in a request
 or on screen; the rest are named by offset and sent as zero.
 """
+from typing import Any, Dict, List, Set
 import copy
 import random
 import struct
@@ -133,7 +134,7 @@ def ensure_inventory(char):
     if 'items' not in char:
         gear = [code for code in default_equipment().get(job, []) if not code.startswith('C')]
         char['items'] = []
-        equipped = set()
+        equipped: Set[Any] = set()
         for code in gear:
             slot = equip_slot_for(code, equipped)
             record = dict(code=code, uid=next_item_uid(char))
@@ -287,7 +288,7 @@ def _stack_sizes(code, count):
 def _stack_plan(char, items):
     """[(existing record or None, code, amount)]: top up stacks in the bags, then new cells."""
     bag_ids = {b['bag_id'] for b in _inventory_bags(char)} if char else set()
-    room = {}  # id(record) -> amount still free in that stack (shared across entries)
+    room: Dict[Any, Any] = {}  # id(record) -> amount still free in that stack (shared across entries)
     plan = []
     for code, count in items:
         count = max(1, int(count))
@@ -418,7 +419,7 @@ def add_reward_items(char, items):
     cells = free_cells(char)
     last = bags[-1]['bag_id'] if bags else -1
     used = {i['slot'] for i in char.get('items', []) if i.get('container') == last}
-    stored = []
+    stored: List[Any] = []
     for existing, code, amount in _stack_plan(char, items):
         if existing is not None:
             existing['count'] = int(existing.get('count', 1)) + amount

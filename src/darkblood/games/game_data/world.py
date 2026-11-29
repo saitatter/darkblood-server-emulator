@@ -1,4 +1,5 @@
 """Monster stats, loot tables, money drops, dungeon maps and gate listings."""
+from typing import Any, Dict
 import json
 import re
 from functools import lru_cache
@@ -86,7 +87,7 @@ def looting():
         glist = re.search(r'ItemGroup = \{([^}]*)\}', entry)
         items[lid.group(1)] = (one.group(1) if one else '',
                                re.findall(r'"([^"]+)"', glist.group(1)) if glist else [])
-    mon = {}
+    mon: Dict[Any, Any] = {}
     pos = 0
     while True:
         section = _section(text[pos:], 'DictItemDrop:LoadMonLooting')
@@ -268,7 +269,7 @@ def dungeon_rewards():
             'level': int(lvl.group(1)) if lvl else 1,
             'grade': int(grd.group(1)) if grd else 0,
         }
-    dungeons = {}
+    dungeons: Dict[Any, Any] = {}
     for entry in _top_entries(_section(text, 'DictMap:LoadRewardItemGroup')):
         did = re.search(r'DungeonID = "([^"]+)"', entry)
         pcode = re.search(r'ItemPrizeCode = "([^"]+)"', entry)

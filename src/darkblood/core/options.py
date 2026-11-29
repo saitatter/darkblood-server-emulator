@@ -6,6 +6,7 @@ Sections:
   [client]   - Per-file client patches/hooks loaded by steam_api.dll on SteamAPI_Init.
   [server]   - Server-side toggles read by the Python server when used.
 """
+from typing import Any, Dict, Optional, Tuple
 import configparser
 import os
 from pathlib import Path
@@ -21,13 +22,13 @@ NETWORK_DEFAULTS = {
     'relay_port': 9401,
 }
 
-LAUNCHER_DEFAULTS = {
+LAUNCHER_DEFAULTS: Dict[str, Any] = {
     'account': 'OfflinePlayer',
     'clients': 1,
 }
 
 # key -> (section, default, label, description). Order is the GUI order.
-OPTIONS = {
+OPTIONS: Dict[str, Tuple[Any, ...]] = {
     'borderless_fullscreen': (
         'client', True, 'Borderless fullscreen',
         'Converts exclusive fullscreen into a monitor-pinned borderless popup window.',
@@ -88,7 +89,7 @@ PATCH_META = {
 
 # Numeric server settings: key -> (section, default, label, description, minimum, maximum).
 # Read live by the server (no restart needed after the launcher saves them).
-NUMERIC_OPTIONS = {
+NUMERIC_OPTIONS: Dict[str, Tuple[Any, ...]] = {
     'life_proficiency_rate': (
         'server', 1.0, 'Life skill proficiency rate (x)',
         'Multiplies the proficiency gained per successful gather/mining (SuccessProficiencyUp in '
@@ -210,14 +211,14 @@ def read_numbers():
             for key, (section, default, _, _, _, _) in NUMERIC_OPTIONS.items()}
 
 
-_number_cache = {'stamp': None, 'values': None}
+_number_cache: Dict[str, Any] = {'stamp': None, 'values': None}
 
 
 def number(key):
     """A NUMERIC_OPTIONS value, re-read only when the options file changes (cheap for hot paths)."""
     try:
         st = OPTIONS_PATH.stat()
-        stamp = (str(OPTIONS_PATH), st.st_mtime_ns, st.st_size)
+        stamp: Tuple[str, Optional[int], Optional[int]] = (str(OPTIONS_PATH), st.st_mtime_ns, st.st_size)
     except OSError:
         stamp = (str(OPTIONS_PATH), None, None)
     if _number_cache['stamp'] != stamp or _number_cache['values'] is None:
@@ -282,7 +283,7 @@ def write_all(values=None, network=None, launcher=None, numbers=None):
             parser.add_section(section)
         parser.set(section, key, '1' if opts.get(key, default) else '0')
 
-    nums = dict(current['numbers'])
+    nums: Dict[str, Any] = dict(current['numbers'])
     if numbers is not None:
         for key in NUMERIC_OPTIONS:
             if key in numbers:

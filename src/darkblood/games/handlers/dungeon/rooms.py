@@ -202,6 +202,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
             await self.reply(proto.JoinRoomAck(result=result), correlation, note='join room refused (%d)' % result)
             return
 
+        assert char is not None and room is not None  # refused above otherwise
         is_new = self.room is not room
         peers = [member for member in room.members if member is not self.session]
         room.members[self.session] = char

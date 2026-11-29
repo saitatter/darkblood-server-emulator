@@ -1,5 +1,5 @@
 """Mount / Riding handlers and riding catalog helpers."""
-from typing import Optional, TYPE_CHECKING
+from typing import Any, Mapping, Optional, TYPE_CHECKING
 import json
 import time
 
@@ -12,7 +12,7 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 
 if TYPE_CHECKING:
-    from darkblood.player_management.character_record import StoredCharacter
+    pass
 
 _MOUNT_ITEMS_CACHE = None
 
@@ -41,7 +41,7 @@ def mount_item_info(code: str):
     return None
 
 
-def build_ridings_map(char: Optional['StoredCharacter']) -> dict:
+def build_ridings_map(char: Optional[Mapping[str, Any]]) -> dict:
     """Build {jhash(ride_code): RidingInfo} for 2007, 2435, 2436, 2647."""
     if not char:
         return {}

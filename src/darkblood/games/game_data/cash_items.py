@@ -1,4 +1,5 @@
 """Cash item table, cash packages and random boxes (item_cash.lua, item groups)."""
+from typing import Any, Dict
 import json
 import re
 from functools import lru_cache
@@ -63,7 +64,7 @@ def cash_packages():
     override = _env_override('item_cash.lua')
     tsv = bundled_asset('cash_packages.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[Any, Any] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
@@ -165,7 +166,7 @@ def random_box_criteria():
         if 'criteria' in data:
             return {rid: dict(c, grades=[(float(p), int(g)) for p, g in c['grades']])
                     for rid, c in data['criteria'].items()}
-    out = {}
+    out: Dict[Any, Any] = {}
     path = data_root() / 'item_randombox.lua'
     if not path.exists():
         return out

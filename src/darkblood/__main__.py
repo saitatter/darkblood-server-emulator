@@ -24,7 +24,7 @@ async def serve():
     except OSError:
         gm_bridge = None
     try:
-        servers = [game.server, relay.server]
+        servers = [s for s in (game.server, relay.server) if s is not None]
         if gm_bridge is not None:
             servers.append(gm_bridge)
         try:

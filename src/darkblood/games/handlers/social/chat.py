@@ -57,10 +57,10 @@ class ChatHandlers(SocialServiceBase):
             player = world.find_player_by_name(target)
             return [player.session] if player is not None and player.session is not me else []
         room = me.dungeon.room
-        in_party = room is not None and room.info.name != '_singleplay'
-        if channel != 1 or (in_party and room.started):
+        party_room = room if room is not None and room.info.name != '_singleplay' else None
+        if channel != 1 or (party_room is not None and party_room.started):
             # Party channel, or normal chat inside a shared dungeon run.
-            return [m for m in room.members if m is not me] if in_party else []
+            return [m for m in party_room.members if m is not me] if party_room is not None else []
         player = world.get_player(me.active_char_id) if me.active_char_id else None
         square = player.square_id if player else me.square_id
         return [p.session for p in world.get_players_in_square(square) if p.session is not me]

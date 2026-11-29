@@ -125,7 +125,7 @@ class GameSession:
                     )
         if refresh_depot_timers(char, now=now):
             dirty = True
-        if dirty:
+        if dirty and self.active_char_id is not None:
             self.store().save_char(self.account, self.active_char_id)
         # Server-wide gathering node regeneration (5126); any ticking session advances it.
         await self.life.tick_regeneration(now)

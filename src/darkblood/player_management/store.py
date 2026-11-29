@@ -63,7 +63,7 @@ class SqliteCharacterStore(ICharacterStore):
         self._guild_cache = {}  # guild uid -> dict
         self._timer_refresher = timer_refresher
         self._conn = self._open_connection()
-        self._finalizer = weakref.finalize(self, _close_conn, self._conn)
+        self._finalizer: Optional[weakref.finalize] = weakref.finalize(self, _close_conn, self._conn)
         self._init_db()
         if self._timer_refresher is not None:
             self.refresh_all_timers()

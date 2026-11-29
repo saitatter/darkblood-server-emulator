@@ -50,6 +50,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
             return
         pet['satiety'] = min(max_energy, current + int(feed['energy']))
         pet['is_cash_food'] = bool(special)
+        assert char is not None  # no character -> no food -> refused above
         update = take_one_feed(char, food)
         self.save_char()
         await self.reply(ack_cls(result=0, items=[update], satiety=pet['satiety'], **{

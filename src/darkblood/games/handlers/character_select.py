@@ -1,5 +1,5 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
-from typing import Any, Dict, List, TYPE_CHECKING
+from typing import Any, Dict, List, Mapping, TYPE_CHECKING
 import time
 
 from darkblood.games.entities.character import Character
@@ -14,7 +14,7 @@ from darkblood.games.handlers.pets import build_ridings_map
 from darkblood.games.handlers.square import waypoint_data
 
 if TYPE_CHECKING:
-    from darkblood.player_management.character_record import StoredCharacter
+    pass
 
 
 def build_char_details(char):
@@ -228,7 +228,7 @@ def _build_pets_map(char: dict) -> dict:
     return out
 
 
-def _build_ridings_map(char: 'StoredCharacter') -> dict:
+def _build_ridings_map(char: Mapping[str, Any]) -> dict:
     """Build {jhash(ride_code): RidingInfo} for 2007 SelectCharacterAck (0x0076ABA0)."""
     return build_ridings_map(char)
 

@@ -107,7 +107,7 @@ class Session:
             self.record('disconnect')
             if self.server.role == 'relay':
                 await self.server.relay_groups.disconnect(self)
-            else:
+            elif self.app is not None:
                 try:
                     await self.app.on_disconnect()
                 except Exception:

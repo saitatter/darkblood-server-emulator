@@ -303,7 +303,7 @@ class PetCoreHandlersMixin(PetServiceBase):
         await self.reply(proto.PetDeleteAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet delete ack (uid={req.pet_uid})')
 
-    async def tick_dungeon_energy(self, char: dict, now: Optional[float] = None) -> bool:
+    async def tick_dungeon_energy(self, char: 'StoredCharacter', now: Optional[float] = None) -> bool:
         """Consume 1 Energy every 30 seconds while a pet is summoned in a dungeon."""
         if not char or not char.get('summoned_pet'):
             self.pet_energy_last_tick = None

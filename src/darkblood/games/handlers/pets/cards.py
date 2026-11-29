@@ -1,4 +1,5 @@
 """Monster Card & Card Lotto domain handlers (2601 - 2639)."""
+from typing import Any, Set
 import re
 from functools import lru_cache
 
@@ -21,7 +22,7 @@ MONSTER_CARD_EXTEND_PRICE = 500_000
 @lru_cache(maxsize=1)
 def _monster_card_codes():
     """Card codes ('Card001') of every MCard* item the drop and random box tables name."""
-    codes = set()
+    codes: Set[Any] = set()
     for name in ('looting.json', 'random_boxes.json'):
         path = bundled_asset(name)
         if path is not None:

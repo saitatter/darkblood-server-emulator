@@ -1,4 +1,5 @@
 """Town GTargets and life skills: target list (5124/5125/5126), gathering and crafting (2177/2496) and fishing (2523-2529)."""
+from typing import Any
 import asyncio
 
 from darkblood.core import options
@@ -217,7 +218,8 @@ class LifeSkillHandlers(BaseDomainService):
         success = self.rng.random() < recipe['success_rate']
         product = self._pick(recipe['items'] if success else recipe['fail_items'])
         produced = [product] if product else []
-        inventory = dict(char, items=[dict(item) for item in char['items']])
+        assert char is not None  # making_refusal refuses a missing character
+        inventory: Any = dict(char, items=[dict(item) for item in char['items']])
         updates = []
         for code, count in recipe['req_items']:
             updates.extend(take_bag_items(inventory, code, count))
@@ -336,11 +338,12 @@ class LifeSkillHandlers(BaseDomainService):
         bait = self._bait(char, bait_item_id) if char is not None else None
         if bait is None:
             return True  # the loop reports the missing bait
+        assert char is not None  # no character -> no bait above
         caught = self._roll_catch(kairo)
         remaining = bait.get('count', 1) - 1
         if caught:
             # The last bait frees a cell before the catch is placed in the bag.
-            inventory = char if remaining else dict(char, items=[i for i in char['items'] if i is not bait])
+            inventory: Any = char if remaining else dict(char, items=[i for i in char['items'] if i is not bait])
             if len(free_cells(inventory)) < slots_needed([caught], inventory):
                 await self.send_to([self.session], proto.FishingFailedNot(result=results.INVEN_FULL),
                                    note='fishing failed (bags full)')

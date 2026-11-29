@@ -1,4 +1,5 @@
 """NPC store catalog tables (npcs.tsv, stores.tsv)."""
+from typing import Any, Dict
 from functools import lru_cache
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.loader import (
@@ -30,7 +31,7 @@ def store_items():
     override = _env_override('storelist.lua')
     tsv = bundled_asset('stores.tsv', override)
     if tsv:
-        out = {}
+        out: Dict[Any, Any] = {}
         for parts in tsv_rows(tsv):
             if len(parts) >= 3:
                 out.setdefault(parts[0], []).append((parts[1], int(parts[2])))
