@@ -6,9 +6,10 @@ from darkblood.games.network import messages as proto
 from darkblood.games.world import PartyManager, GameWorldManager, square_uid
 from darkblood.games.entities.character import layer_net_id
 from darkblood.games.handlers.dungeon import DungeonRoom, relay_address
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class PartyHandlers:
+class PartyHandlers(BaseDomainService):
     @packet_handler(proto.RequestTeachingReq)
     async def handle_request_teaching(self, correlation: int, req: proto.RequestTeachingReq) -> None:
         # eERC_REQUEST_TEACHING_REQ -> 5352 eERC_REQUEST_TEACHING_ACK (0x0075C200).

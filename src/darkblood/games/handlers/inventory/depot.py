@@ -1,12 +1,13 @@
 """Depot / warehouse gold and slot handlers (2228, 2230, 2242, 2461)."""
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
 
 
-class DepotHandlersMixin:
+class DepotHandlersMixin(BaseDomainService):
     """Character and shared depot storage operations."""
 
     def _depot_target_char(self, depot_uid: int):

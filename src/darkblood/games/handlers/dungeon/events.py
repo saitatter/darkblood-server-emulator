@@ -3,11 +3,12 @@ import struct
 import time
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 
 
-class DungeonEventsHandlers:
+class DungeonEventsHandlers(BaseDomainService):
     @packet_handler(proto.ActiveWarFlagReq, raw=True)
     async def handle_active_war_flag(self, correlation: int, body: bytes) -> None:
         # eEGS_ACTIVE_WARFLAG_REQ (sender 0x79C300): ffffff7f + u32 war_flag_id.

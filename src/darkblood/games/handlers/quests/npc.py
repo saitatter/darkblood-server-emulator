@@ -3,11 +3,12 @@ from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.game_data.life_skills import gathering_kairo, making_kairo
 from darkblood.player_management.characters import gold_of, find_by_uid
 
 
-class QuestNpcHandlers:
+class QuestNpcHandlers(BaseDomainService):
     @packet_handler(proto.ActKairoReq)
     async def handle_act_kairo(self, correlation: int, req: proto.ActKairoReq) -> None:
         """Opcode 2177 (eEGS_ACT_KAIRO_REQ) -> 2178 (eEGS_ACT_KAIRO_ACK): execute Kairo box/action."""

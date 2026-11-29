@@ -5,6 +5,7 @@ import time
 from darkblood import REPO_ROOT
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
@@ -66,7 +67,7 @@ def build_ridings_map(char: dict) -> dict:
     return out
 
 
-class MountHandlersMixin:
+class MountHandlersMixin(BaseDomainService):
     """Mounts / Riding (2434, 2437, 2646)."""
 
     @packet_handler(proto.RidingGetListReq, raw=True)

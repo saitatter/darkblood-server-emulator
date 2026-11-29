@@ -2,12 +2,13 @@
 import time
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 
 
-class PetStorageHandlersMixin:
+class PetStorageHandlersMixin(BaseDomainService):
     @packet_handler(proto.PetExtendDepotReq)
     async def handle_pet_extend_depot(self, correlation: int, req: proto.PetExtendDepotReq) -> None:
         # eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990)

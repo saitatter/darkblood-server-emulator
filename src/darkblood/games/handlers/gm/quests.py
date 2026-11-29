@@ -4,10 +4,11 @@ from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
 from darkblood.player_management.characters import gold_of
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
 
 
-class GmQuestHandlers:
+class GmQuestHandlers(BaseDomainService):
     @packet_handler(proto.CheatQuestCompleteReq)
     async def handle_cheat_quest_complete(self, correlation: int, req: proto.CheatQuestCompleteReq) -> None:
         # questclear <quest_id> (2093 -> 2077): the quest leaves the active set and

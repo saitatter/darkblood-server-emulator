@@ -1,5 +1,6 @@
 """Bag management and quickslot handlers (2026, 2028, 2030, 2032, 2044, 2046, 2048)."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Bag, Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -7,7 +8,7 @@ from darkblood.player_management.characters import UI_BAG_SLOTS, add_reward_item
 from darkblood.games.game_data.client_dict import item_field
 
 
-class BagHandlersMixin:
+class BagHandlersMixin(BaseDomainService):
     """Bag equip/close/switch/rename/property and hotbar quickslot operations."""
 
     @packet_handler(proto.OpenBagReq)

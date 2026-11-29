@@ -6,6 +6,7 @@ from darkblood.games.game_data import client_dict
 from darkblood.player_management.characters import find_by_uid
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.character import Character
 from darkblood.games.gm_commands import (
     apply_ap_delta,
@@ -23,7 +24,7 @@ from darkblood.games.handlers.pets.pets import consume_pet_energy, pet_max_energ
 from darkblood.games.handlers.skills import learned_skill_map, reset_proficiency
 
 
-class GmCharacterHandlers:
+class GmCharacterHandlers(BaseDomainService):
     """GM cheats on the character: level, AP/AR, skills, stress, proficiency and pets."""
 
     @packet_handler(proto.CheatLevelUpReq)

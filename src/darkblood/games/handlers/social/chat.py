@@ -3,9 +3,10 @@ from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.world import GameWorldManager
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class ChatHandlers:
+class ChatHandlers(BaseDomainService):
     @packet_handler(proto.UseSpeakerItemReq)
     async def handle_use_speaker_item(self, correlation: int, req: proto.UseSpeakerItemReq) -> None:
         # eEGS_USE_SPEAKER_ITEM_REQ (0x00790000.c:1992) -> 2129 eEGS_USE_SPEAKER_ITEM_ACK (0x0077F320).

@@ -3,6 +3,7 @@ import time
 
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
@@ -10,7 +11,7 @@ from darkblood.games.game_data import client_dict
 from darkblood.games.handlers.pets.pets import auto_feed_item, auto_feed_pet, pet_max_energy, take_one_feed
 
 
-class PetFeedingHandlersMixin:
+class PetFeedingHandlersMixin(BaseDomainService):
     @staticmethod
     def _pet_for_feeding(char):
         pets = char['pets']

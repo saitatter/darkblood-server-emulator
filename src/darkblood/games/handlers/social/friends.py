@@ -11,9 +11,10 @@ from darkblood.games import achievements
 from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import EQUIPPED, Item
 from darkblood.games.handlers.skills import learned_skill_map
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class FriendsHandlers:
+class FriendsHandlers(BaseDomainService):
     @packet_handler(2131)
     async def handle_friend_list(self, correlation: int, body: bytes) -> None:
         # eEGS_FRIEND_LIST_REQUEST_REQ -> eEGS_FRIEND_LIST_REQUEST_ACK (2132), handler 0x7712E0:

@@ -2,9 +2,10 @@
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class GuildSiegeHandlers:
+class GuildSiegeHandlers(BaseDomainService):
     @packet_handler(2678)
     async def handle_guild_broker_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GUILD_BROKER_LIST_REQ (0x007A6880) -> 2679 eEGS_GUILD_BROKER_LIST_ACK (0x00776950).

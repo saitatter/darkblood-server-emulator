@@ -3,13 +3,14 @@ import math
 from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
 
 
-class CraftingHandlersMixin:
+class CraftingHandlersMixin(BaseDomainService):
     """Item enhancement, durability repair, enchanting, avatar/zam, smelting and marks."""
 
     @packet_handler(proto.ItemUpgradeReq)

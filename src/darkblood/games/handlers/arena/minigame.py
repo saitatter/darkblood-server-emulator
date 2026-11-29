@@ -4,9 +4,10 @@ from __future__ import annotations
 import random
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class GbbHandlers:
+class GbbHandlers(BaseDomainService):
     # Rock-Paper-Scissors Minigame (GBB: Opcodes 2715 - 2720)
 
     @packet_handler(2715)

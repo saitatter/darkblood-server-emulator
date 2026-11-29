@@ -3,6 +3,7 @@ import struct
 
 from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -25,7 +26,7 @@ def _set_amount(record: dict, amount: int) -> None:
         record.pop('count', None)
 
 
-class ItemHandlersMixin:
+class ItemHandlersMixin(BaseDomainService):
     """Item drag/equip/use/dye/delete/divide/decompose/seal and misc consumables."""
 
     @staticmethod

@@ -3,6 +3,7 @@ import importlib
 import sqlite3
 
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import results
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data import cash_shop
@@ -17,7 +18,7 @@ def _commerce_package():
     return importlib.import_module('darkblood.games.handlers.commerce')
 
 
-class CashShopHandlers:
+class CashShopHandlers(BaseDomainService):
     @packet_handler(2369)
     async def handle_get_current_cash(self, correlation: int, body: bytes) -> None:
         # eEGS_BILLING_GET_CURRENT_CASH_REQ -> 2370: result, u64 cash, u32 mileage.

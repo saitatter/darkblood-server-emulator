@@ -3,6 +3,7 @@ import struct
 
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import results
 from darkblood.games.game_data.client_dict import monsters, quest_monster_objectives
 from darkblood.games.network import messages as proto
@@ -16,7 +17,7 @@ from darkblood.games.progression import refresh_daily_rebirth
 DAILY_REBIRTH_COINS = 3
 
 
-class DungeonCombatHandlers:
+class DungeonCombatHandlers(BaseDomainService):
     @packet_handler(proto.ChangeDungeonLayerNot, raw=True)
     async def handle_change_dungeon_layer(self, correlation: int, body: bytes) -> None:
         # eERC_CHANGE_DUNGEON_LAYER_NOT (sender 0x7900B0): ffffff7f + i64 layer_net_id.

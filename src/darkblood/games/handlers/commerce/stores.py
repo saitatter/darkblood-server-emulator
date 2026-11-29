@@ -7,6 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import strip_prefix
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import (
@@ -82,7 +83,7 @@ def store_record(item: str, stock: int = -1, price: int = None) -> proto.StoreRe
                        stock=max(-0x8000, min(0x7FFF, stock)))
 
 
-class StoreHandlers:
+class StoreHandlers(BaseDomainService):
     def _shop_char(self):
         return self.current_char()
 

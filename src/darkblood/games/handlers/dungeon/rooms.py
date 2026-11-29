@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from darkblood.core.network.proudnet import relay_address
 from darkblood.core.serialization.jser import WireError, event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.character import Character
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -29,7 +30,7 @@ class DungeonRoom:
     loot_mode: int = 1  # 5088 mode: 1 = free for all (fresh page default), 0 = random looting (0x00584460)
 
 
-class DungeonRoomHandlers:
+class DungeonRoomHandlers(BaseDomainService):
     @packet_handler(2010)
     async def handle_get_room_info_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as

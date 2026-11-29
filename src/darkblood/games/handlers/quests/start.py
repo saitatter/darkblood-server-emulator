@@ -7,9 +7,10 @@ from darkblood.games.missions.quests import ActiveQuest
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import add_reward_items, free_cells, slots_needed
+from darkblood.games.handlers.base import BaseDomainService
 
 
-class QuestStartHandlers:
+class QuestStartHandlers(BaseDomainService):
     @packet_handler(2073)
     async def handle_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2073 (eEGS_QUEST_START_REQ) -> 2074 (eEGS_QUEST_START_ACK).

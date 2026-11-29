@@ -6,6 +6,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack, vacated_slot
 from darkblood.games.handlers.pets.cards import free_monster_card_slots
 from darkblood.games.network import results
@@ -47,7 +48,7 @@ def _dye_block(dye) -> list:
     return [dye.part, dye.color & 0xFFFFFFFF, dye.effect & 0xFFFFFFFF]
 
 
-class ConsumableHandlersMixin:
+class ConsumableHandlersMixin(BaseDomainService):
     async def _apply_special_consumable(self, char: dict, item_str_code: str, item_code: int, use_count: int):
         """Apply side effects of special consumable items (Book of AP, Dual Skill, Agreement of Rune, Pets/Mounts)."""
         if item_str_code == 'Ispaa0001':

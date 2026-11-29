@@ -5,6 +5,7 @@ from functools import lru_cache
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.loader import bundled_asset
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -48,7 +49,7 @@ def _card_info_from_record(rec: dict) -> proto.MonsterCardInfo:
     )
 
 
-class MonsterCardHandlersMixin:
+class MonsterCardHandlersMixin(BaseDomainService):
     """Monster Card deck, account-shared collection/book, merge, slot extension and Card Lotto."""
 
     def _account_book(self) -> dict:

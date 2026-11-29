@@ -11,6 +11,7 @@ from __future__ import annotations
 import struct
 import sys
 from dataclasses import dataclass, fields as dc_fields
+from typing import TYPE_CHECKING, Type, TypeVar
 
 from darkblood.core.serialization.jser import (
     JSerBufferReader,
@@ -257,25 +258,46 @@ class _ExternFactory:
         return _StructCodec(args, readable=hasattr(args, 'read'))
 
 
-# Public wire types (usable directly as dataclass field annotations)
-i8 = _ScalarCodec('i8', 'b', JSerBufferWriter.write_i8, JSerBufferReader.read_i8)
-u8 = _ScalarCodec('u8', 'B', JSerBufferWriter.write_u8, JSerBufferReader.read_u8)
-i16 = _ScalarCodec('i16', 'h', JSerBufferWriter.write_i16, JSerBufferReader.read_i16)
-u16 = _ScalarCodec('u16', 'H', JSerBufferWriter.write_u16, JSerBufferReader.read_u16)
-i32 = _ScalarCodec('i32', 'i', JSerBufferWriter.write_i32, JSerBufferReader.read_i32)
-u32 = _ScalarCodec('u32', 'I', JSerBufferWriter.write_u32, JSerBufferReader.read_u32)
-h32 = _ScalarCodec('h32', 'I', JSerBufferWriter.write_h32, JSerBufferReader.read_u32)
-i64 = _ScalarCodec('i64', 'q', JSerBufferWriter.write_i64, JSerBufferReader.read_i64)
-u64 = _ScalarCodec('u64', 'Q', JSerBufferWriter.write_u64, JSerBufferReader.read_u64)
-f32 = _ScalarCodec('f32', 'f', JSerBufferWriter.write_f32, JSerBufferReader.read_f32)
-f64 = _ScalarCodec('f64', 'd', JSerBufferWriter.write_f64, JSerBufferReader.read_f64)
-boolean = _ScalarCodec('bool', '?', JSerBufferWriter.write_bool, JSerBufferReader.read_bool)
+# Public wire types (usable directly as dataclass field annotations). Type checkers
+# see the Python value types; at runtime they are the codecs.
+if TYPE_CHECKING:
+    i8 = int
+    u8 = int
+    i16 = int
+    u16 = int
+    i32 = int
+    u32 = int
+    h32 = int
+    i64 = int
+    u64 = int
+    f32 = float
+    f64 = float
+    boolean = bool
+    wstr = str
+    wstrz = str
+    astr = str
+    wrest = str
+    ipv4 = str
+    rest = bytes
+else:
+    i8 = _ScalarCodec('i8', 'b', JSerBufferWriter.write_i8, JSerBufferReader.read_i8)
+    u8 = _ScalarCodec('u8', 'B', JSerBufferWriter.write_u8, JSerBufferReader.read_u8)
+    i16 = _ScalarCodec('i16', 'h', JSerBufferWriter.write_i16, JSerBufferReader.read_i16)
+    u16 = _ScalarCodec('u16', 'H', JSerBufferWriter.write_u16, JSerBufferReader.read_u16)
+    i32 = _ScalarCodec('i32', 'i', JSerBufferWriter.write_i32, JSerBufferReader.read_i32)
+    u32 = _ScalarCodec('u32', 'I', JSerBufferWriter.write_u32, JSerBufferReader.read_u32)
+    h32 = _ScalarCodec('h32', 'I', JSerBufferWriter.write_h32, JSerBufferReader.read_u32)
+    i64 = _ScalarCodec('i64', 'q', JSerBufferWriter.write_i64, JSerBufferReader.read_i64)
+    u64 = _ScalarCodec('u64', 'Q', JSerBufferWriter.write_u64, JSerBufferReader.read_u64)
+    f32 = _ScalarCodec('f32', 'f', JSerBufferWriter.write_f32, JSerBufferReader.read_f32)
+    f64 = _ScalarCodec('f64', 'd', JSerBufferWriter.write_f64, JSerBufferReader.read_f64)
+    boolean = _ScalarCodec('bool', '?', JSerBufferWriter.write_bool, JSerBufferReader.read_bool)
 
-wstr = _SimpleCodec('wstr', JSerBufferWriter.write_wstring, JSerBufferReader.read_wstring)
-wstrz = _SimpleCodec('wstrz', JSerBufferWriter.write_wstring_z, JSerBufferReader.read_wstring_z)
-astr = _SimpleCodec('astr', JSerBufferWriter.write_astring,
-                    lambda r: r.read_bytes(r.read_varuint()).decode('utf-8', errors='replace'))
-wrest = _SimpleCodec(
+    wstr = _SimpleCodec('wstr', JSerBufferWriter.write_wstring, JSerBufferReader.read_wstring)
+    wstrz = _SimpleCodec('wstrz', JSerBufferWriter.write_wstring_z, JSerBufferReader.read_wstring_z)
+    astr = _SimpleCodec('astr', JSerBufferWriter.write_astring,
+                        lambda r: r.read_bytes(r.read_varuint()).decode('utf-8', errors='replace'))
+    wrest = _SimpleCodec(
     'wrest',
     JSerBufferWriter.write_wrest,
     lambda r: r.read_rest().decode('utf-16le', errors='replace').rstrip('\x00'),
@@ -410,6 +432,9 @@ def _compile_plan(cls):
     return plan
 
 
+_W = TypeVar('_W', bound='WireMessage')
+
+
 class WireMessage:
     """Base class for typed JSerBuffer messages and structs.
 
@@ -449,7 +474,7 @@ class WireMessage:
         return w.to_bytes()
 
     @classmethod
-    def read(cls, r: JSerBufferReader):
+    def read(cls: Type[_W], r: JSerBufferReader) -> _W:
         plan = cls.__dict__.get('_WIRE_PLAN')
         if plan is None:
             plan = _compile_plan(cls)
@@ -474,7 +499,7 @@ class WireMessage:
         return cls(**kw)
 
     @classmethod
-    def decode(cls, data: bytes):
+    def decode(cls: Type[_W], data: bytes) -> _W:
         return cls.read(JSerBufferReader(data))
 
 

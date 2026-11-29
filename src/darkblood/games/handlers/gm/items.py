@@ -4,6 +4,7 @@ import time
 from darkblood.player_management.characters import find_by_uid
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.gm_commands import (
     apply_clear_bag,
@@ -15,7 +16,7 @@ from darkblood.games.network import messages as proto
 from darkblood.games.handlers.pets.cards import monster_card_code
 
 
-class GmItemHandlers:
+class GmItemHandlers(BaseDomainService):
     @packet_handler(proto.CheatItemDropReq)
     async def handle_cheat_item_drop(self, correlation: int, req: proto.CheatItemDropReq) -> None:
         # 2059 -> 2060 (0x004EC5D0): itemdrop <item_id>
