@@ -24,6 +24,7 @@ __all__ = [
     'ArenaSquareListReq',
     'ArenaSquare',
     'ArenaSquareListAck',
+    'ArenaJoinSquareReq',
     'ArenaJoinSquareAck',
     'ArenaRoomInfo',
     'ArenaGetRoomListReq',
@@ -195,6 +196,13 @@ class ArenaSquareListAck(WireMessage):
     OPCODE: ClassVar[int]
     result: int = ...
     squares: List[ArenaSquare] = ...
+
+
+@dataclass
+class ArenaJoinSquareReq(WireMessage):
+    OPCODE: ClassVar[int]
+    header: int = ...
+    channel_uid: int = ...
 
 
 @dataclass

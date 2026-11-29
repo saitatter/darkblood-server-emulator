@@ -509,6 +509,24 @@ class ArenaFlowTest(ServerTestCase):
         self.run_async(self.with_server(scenario))
 
 
+    def test_arena_channel_selection_uses_requested_channel(self):
+        async def scenario(client):
+            await lobby_flow(client)
+            await create_and_select(client, 'ArenaChannelPlayer')
+
+            client.send_event(5137, bytes.fromhex('ffffff7f6600000000000000'),
+                              correlation=78, compressed=True)
+            correlation, selected = await client.expect_event(5138)
+            ack = messages.ArenaJoinSquareAck.decode(selected)
+            self.assertEqual((correlation, ack.result, ack.square_id), (78, 0, 102))
+
+            client.send_event(5137, messages.ArenaJoinSquareReq(channel_uid=999).encode())
+            _, refused = await client.expect_event(5138)
+            self.assertEqual(refused, struct.pack('<I', results.INVALID_STATE))
+
+        from darkblood.games.network import results
+        self.run_async(self.with_server(scenario))
+
     def test_arena_room_creation_with_occupied_ids(self):
         from headless_client import HeadlessClient
 
