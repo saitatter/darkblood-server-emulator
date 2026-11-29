@@ -202,9 +202,9 @@ class GmFlowTest(ServerTestCase):
     def test_rune_slate_unlock_and_itemcall_issue26(self):
         from darkblood.games.entities.character import Character
 
-        # Lv 60 character encodes bActiveMark=True, sBaseCnt=5, sBonusCnt=0 in world details.
+        # Lv 60 character encodes bActiveMark=True, sBaseCnt=3 (5 open slots), sBonusCnt=0 in world details.
         details60 = Character.from_dict({'level': 60}).encode_world_details()
-        self.assertEqual(struct.unpack_from('<?HH', details60, len(details60) - 16), (True, 5, 0))
+        self.assertEqual(struct.unpack_from('<?HH', details60, len(details60) - 16), (True, 3, 0))  # 5 open slots: sBaseCnt + 2 (0x00723E20)
 
         async def scenario(client):
             await lobby_flow(client)
@@ -223,7 +223,7 @@ class GmFlowTest(ServerTestCase):
             self.assertTrue(messages.MarkTabActiveNot.decode(not2621).active_mark)
             _, not2620 = await client.expect_event(2620)
             parsed2620 = messages.MarkItemActiveNot.decode(not2620)
-            self.assertEqual((parsed2620.base_count, parsed2620.bonus_count), (3, 0))
+            self.assertEqual((parsed2620.base_count, parsed2620.bonus_count), (1, 0))  # 3 open slots = sBaseCnt 1 + 2
 
             # %itemcall resolves Agreement of Rune (IAMk1R190) and rune items (MMrk103)
             client.send_event(2137, messages.CheatItemCallReq(item_id=jhash('IAMk1R190'), count=1).encode())
@@ -247,12 +247,12 @@ class GmFlowTest(ServerTestCase):
             self.assertTrue(messages.MarkTabActiveNot.decode(not2621_2).active_mark)
             _, not2620_2 = await client.expect_event(2620)
             parsed2620_2 = messages.MarkItemActiveNot.decode(not2620_2)
-            self.assertEqual((parsed2620_2.base_count, parsed2620_2.bonus_count), (3, 1))
+            self.assertEqual((parsed2620_2.base_count, parsed2620_2.bonus_count), (1, 1))
 
             # Re-selecting character encodes persisted mark_active=True, base=3, bonus=1
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)
-            self.assertIn(struct.pack('<?HH', True, 3, 1), ack2007)
+            self.assertIn(struct.pack('<?HH', True, 1, 1), ack2007)
 
             from darkblood.games.network import results
             from darkblood.games.session import GameSession
@@ -288,7 +288,7 @@ class GmFlowTest(ServerTestCase):
             self.assertTrue(messages.MarkTabActiveNot.decode(not2621).active_mark)
             _, not2620 = await client.expect_event(2620)
             parsed2620 = messages.MarkItemActiveNot.decode(not2620)
-            self.assertEqual((parsed2620.base_count, parsed2620.bonus_count), (3, 0))
+            self.assertEqual((parsed2620.base_count, parsed2620.bonus_count), (1, 0))
 
         self.run_async(self.with_server(scenario))
 

@@ -16,7 +16,7 @@ from typing import Awaitable, Callable, Dict, List
 
 from darkblood.core import options
 from darkblood.core.serialization.jser import event
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import Character, mark_base_wire
 from darkblood.games.entities.items import EQUIPPED, UPDATE_OWNER
 from darkblood.games.gm_commands import (
     apply_ap_delta,
@@ -168,7 +168,7 @@ async def _cmd_lv(ctx: _BridgeCtx, args: List[str]) -> dict:
     if mark_base is not None:
         await ctx.send(MarkTabActiveNot(active_mark=True), f'gm bridge mark tab active lv={target}')
         await ctx.send(
-            MarkItemActiveNot(base_count=mark_base, bonus_count=int(ctx.char.get('mark_bonus_cnt', 0))),
+            MarkItemActiveNot(base_count=mark_base_wire(mark_base), bonus_count=int(ctx.char.get('mark_bonus_cnt', 0))),
             f'gm bridge mark item active base={mark_base}',
         )
     return {'ok': True, 'message': f'{ctx.cname}: level set to {target}.'}

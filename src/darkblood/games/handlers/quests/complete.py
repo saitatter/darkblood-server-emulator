@@ -1,6 +1,6 @@
 """Quest completion (2076): rewards, EXP and level-ups, roulette points and the class promotion."""
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.character import mark_base_count
+from darkblood.games.entities.character import mark_base_count, mark_base_wire
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import char_level_stat, quest_rewards
 from darkblood.games.handlers.commerce.stores import add_roulette_points, contribute_roulette_jackpot
@@ -50,7 +50,7 @@ class QuestCompleteHandlers:
                 char['mark_base_cnt'] = new_base
                 await self.send_msg(MarkTabActiveNot(active_mark=True), note=f'mark tab active not (lv={level})')
                 await self.send_msg(
-                    MarkItemActiveNot(base_count=new_base, bonus_count=int(char.get('mark_bonus_cnt', 0))),
+                    MarkItemActiveNot(base_count=mark_base_wire(new_base), bonus_count=int(char.get('mark_bonus_cnt', 0))),
                     note=f'mark item active not (base={new_base})',
                 )
         # The client displays the gained XP from jGainExp +0x08.

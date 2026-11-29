@@ -45,7 +45,7 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.progression import clear_dungeon_penalty, life_water_cost, add_ap
-from darkblood.games.entities.character import mark_base_count
+from darkblood.games.entities.character import mark_base_count, mark_base_wire
 
 # Dual Skill Activation Order items (Type=54 in item_cash.lua / item_disposable.lua): ItemID -> AdjValue (days).
 DUAL_SKILL_ITEM_DAYS = {
@@ -97,7 +97,7 @@ class ConsumableHandlersMixin:
             self.save_char()
             await self.send_msg(MarkTabActiveNot(active_mark=True), note='mark tab active not (IAMk1R190)')
             await self.send_msg(
-                MarkItemActiveNot(base_count=base_cnt, bonus_count=bonus_cnt),
+                MarkItemActiveNot(base_count=mark_base_wire(base_cnt), bonus_count=bonus_cnt),
                 note=f'mark item active not (base={base_cnt}, bonus={bonus_cnt})',
             )
         await self.session.pets.apply_pet_or_mount_item(char, item_str_code)

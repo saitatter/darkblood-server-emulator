@@ -88,6 +88,15 @@ class CharacterVisuals:
     extra: int = 0
 
 
+def mark_base_wire(open_count: int) -> int:
+    """sBaseCnt to send (2007 +0x1C1, 2620) for `open_count` open Type 1 Rune Slate slots.
+
+    The slate (0x00723E20: player+0x384 + 2) opens sBaseCnt + 2 slots, so
+    Lv 30/40/50 (3/4/5 slots, DictMark:LoadSlot ActiveValue) send 1/2/3.
+    """
+    return max(0, int(open_count) - 2)
+
+
 @dataclass
 class Character:
     """High-level representation of a player character."""
@@ -363,7 +372,7 @@ class Character:
         active_mark = bool(self.mark_active or self.level >= 30)
         if active_mark and base_cnt == 0:
             base_cnt = 3
-        b += struct.pack('<?HH', active_mark, base_cnt & 0xFFFF, int(self.mark_bonus_cnt) & 0xFFFF)
+        b += struct.pack('<?HH', active_mark, mark_base_wire(base_cnt) & 0xFFFF, int(self.mark_bonus_cnt) & 0xFFFF)
         b += struct.pack('<f', 0.0)
         # Reader 0xA52630: bool +1C9, u8 +1CA, u16 +1CB, bool +1CD/+1CE.
         b += struct.pack('<?BH??', False, 0, 0, False, False)

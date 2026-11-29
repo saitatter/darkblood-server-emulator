@@ -18,7 +18,7 @@ from darkblood.player_management.characters import gold_of
 
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import Character, mark_base_wire
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.gm_commands import (
     apply_ap_delta,
@@ -175,7 +175,7 @@ class GmHandlers(BaseDomainService):
         if mark_base is not None:
             await self.send_msg(MarkTabActiveNot(active_mark=True), note=f'mark tab active not (lv={target})')
             await self.send_msg(
-                MarkItemActiveNot(base_count=mark_base, bonus_count=int(char.get('mark_bonus_cnt', 0))),
+                MarkItemActiveNot(base_count=mark_base_wire(mark_base), bonus_count=int(char.get('mark_bonus_cnt', 0))),
                 note=f'mark item active not (base={mark_base})',
             )
 
