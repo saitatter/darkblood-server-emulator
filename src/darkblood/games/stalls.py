@@ -169,75 +169,68 @@ class PersonalShopManager:
                     _persist_chars(store, [owner_uid])
             return True, returned_items
 
+    @staticmethod
+    def _stall_purchase_refusal(stall: Optional['PersonalStall'], item_uid: int, count: int,
+                                buyer_char: 'StoredCharacter', seller_char: Optional['StoredCharacter']) -> Optional[str]:
+        """Why a stall purchase cannot happen, or None."""
+        stall_item = stall.items.get(item_uid) if stall else None
+        if not stall:
+            return "Stall not found"
+        if not stall_item:
+            return "Item not found in stall"
+        buy_count = min(count, stall_item.count)
+        if buy_count <= 0:
+            return "Invalid purchase count"
+        if gold_of(buyer_char) < stall_item.price * buy_count:
+            return "Insufficient gold"
+        if len(free_cells(buyer_char)) < slots_needed([(stall_item.code, buy_count)], buyer_char):
+            return "Inventory full"
+        if not seller_char:
+            return "Seller record not found"
+        seller_item = find_by_uid(seller_char.get('items', []), item_uid)
+        if seller_item is None or seller_item.get('code') != stall_item.code or seller_item.get('count', 1) < buy_count:
+            return "Insufficient seller stock"
+        return None
+
+    @staticmethod
+    def _transfer_stall_item(stall: 'PersonalStall', stall_item: StallItemData, buy_count: int,
+                             buyer_char: 'StoredCharacter', seller_char: 'StoredCharacter') -> Tuple[int, list]:
+        """Move gold and the item between buyer and seller and update the listing."""
+        total_cost = stall_item.price * buy_count
+        buyer_char['gold'] = gold_of(buyer_char) - total_cost
+        seller_char['gold'] = gold_of(seller_char) + total_cost
+        new_buyer_items = add_reward_items(buyer_char, [(stall_item.code, buy_count)])
+        if item_stack_limit(stall_item.code) in (None, 1):
+            attributes = {key: stall_item.raw_dict[key] for key in ('durability', 'upgrade', 'quality')
+                          if key in stall_item.raw_dict}
+            for item in new_buyer_items:
+                item.update(attributes)
+        seller_items = seller_char['items']
+        seller_item = find_by_uid(seller_items, stall_item.item_uid)
+        if seller_item.get('count', 1) == buy_count:
+            seller_items.remove(seller_item)
+        else:
+            seller_item['count'] = seller_item.get('count', 1) - buy_count
+        if stall_item.count <= buy_count:
+            del stall.items[stall_item.item_uid]
+        else:
+            stall_item.count -= buy_count
+        return total_cost, new_buyer_items
+
     def buy_stall_item(self, buyer_char: 'StoredCharacter', seller_uid: int, item_uid: int,
                        count: int, store: 'SqliteCharacterStore') -> Tuple[bool, str, int, list]:
-        """Atomically purchase an item from another player's stall.
-
-        Deducts gold from buyer, credits seller, transfers item.
-        Returns: (success, error_message, total_price, buyer_new_items)
-        """
+        """Atomically purchase an item from another player's stall: the buyer pays,
+        the seller is credited and the item moves. Returns (success, error, price, new items)."""
         with self.lock:
             stall = self.stalls.get(seller_uid)
-            if not stall:
-                return False, "Stall not found", 0, []
-
-            stall_item = stall.items.get(item_uid)
-            if not stall_item:
-                return False, "Item not found in stall", 0, []
-
-            buy_count = min(count, stall_item.count)
-            if buy_count <= 0:
-                return False, "Invalid purchase count", 0, []
-
-            total_cost = stall_item.price * buy_count
-            buyer_gold = gold_of(buyer_char)
-            if buyer_gold < total_cost:
-                return False, "Insufficient gold", 0, []
-
-            reward = [(stall_item.code, buy_count)]
-            if len(free_cells(buyer_char)) < slots_needed(reward, buyer_char):
-                return False, "Inventory full", 0, []
-
-            # Locate seller character in store to credit gold and remove item
-            seller_char = _find_char_by_id(store, seller_uid)
-
-            if not seller_char:
-                return False, "Seller record not found", 0, []
-
-            seller_items = seller_char.get('items', [])
-            seller_inv_item = find_by_uid(seller_items, item_uid)
-            if (seller_inv_item is None or seller_inv_item.get('code') != stall_item.code
-                    or seller_inv_item.get('count', 1) < buy_count):
-                return False, "Insufficient seller stock", 0, []
-
-            # 1. Deduct gold from buyer
-            buyer_char['gold'] = buyer_gold - total_cost
-
-            # 2. Credit gold to seller
-            seller_gold = gold_of(seller_char) + total_cost
-            seller_char['gold'] = seller_gold
-
-            # 3. Transfer item to buyer
-            new_buyer_items = add_reward_items(buyer_char, reward)
-            if item_stack_limit(stall_item.code) in (None, 1):
-                attributes = {key: stall_item.raw_dict[key] for key in ('durability', 'upgrade', 'quality')
-                              if key in stall_item.raw_dict}
-                for item in new_buyer_items:
-                    item.update(attributes)
-
-            # 4. Remove/decrement item from seller's inventory
-            curr_cnt = seller_inv_item.get('count', 1)
-            if curr_cnt == buy_count:
-                seller_items.remove(seller_inv_item)
-            else:
-                seller_inv_item['count'] = curr_cnt - buy_count
-
-            # 5. Update stall listing
-            if stall_item.count <= buy_count:
-                del stall.items[item_uid]
-            else:
-                stall_item.count -= buy_count
-
+            seller_char = _find_char_by_id(store, seller_uid) if stall else None
+            refusal = self._stall_purchase_refusal(stall, item_uid, count, buyer_char, seller_char)
+            if refusal:
+                return False, refusal, 0, []
+            assert stall is not None and seller_char is not None
+            stall_item = stall.items[item_uid]
+            total_cost, new_buyer_items = self._transfer_stall_item(
+                stall, stall_item, min(count, stall_item.count), buyer_char, seller_char)
             _persist_chars(store, [buyer_char['id'], seller_uid])
             return True, "Success", total_cost, new_buyer_items
 

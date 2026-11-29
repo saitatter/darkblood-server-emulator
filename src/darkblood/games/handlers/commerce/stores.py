@@ -22,7 +22,10 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
-from typing import Optional
+from typing import List, Optional, TYPE_CHECKING, Tuple
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 # Exact reward table from roulette.lua (DictRoulette:LoadReward).
 # Tuple: (id, reward_type, value, rate, notify)
@@ -106,140 +109,112 @@ class StoreHandlers(CommerceServiceBase):
         await self.reply(ack, correlation, note='store info ack (%s, %d items)' % (npc or '%08x' % npc_id, len(items)))
 
 
+    @staticmethod
+    def _store_item(store_id: int, item_hash: int) -> Tuple[Optional[str], int]:
+        """(item code, stock) of a hashed item id: the NPC's own list first, then any store."""
+        _, npc_items = client_dict.items_for_npc(store_id & 0xFFFFFFFF)
+        lists = [npc_items, *client_dict.store_items().values()]
+        for items in lists:
+            for code, stock in items:
+                if jhash(code) == item_hash:
+                    return code, stock
+        return None, -1
+
     @packet_handler(proto.BuyItemReq)
     async def handle_buy_item(self, correlation: int, req: proto.BuyItemReq) -> None:
         # eEGS_BUY_ITEM_REQ (0x0078F720) -> 2068 eEGS_BUY_ITEM_ACK (0x0077E2F0).
         self.transport.record('buy-item-req', req, store_id=req.store_id, item_id=req.item_id, count=req.count)
-        char = self.current_char()
-        if not char:
-            ack = proto.BuyItemAck(result=results.NO_EXIST_CHAR)
-            await self.reply(ack, correlation, note='buy item fail (no char)')
+        char = await self.require_char(correlation, proto.BuyItemAck)
+        if char is None:
             return
-
-        item_code = None
-        item_stock = -1
         req_hash = req.item_id & 0xFFFFFFFF
-        _, npc_items = client_dict.items_for_npc(req.store_id & 0xFFFFFFFF)
-        for code, stock in npc_items:
-            if jhash(code) == req_hash:
-                item_code = code
-                item_stock = stock
-                break
-        if not item_code:
-            for s_items in client_dict.store_items().values():
-                for code, stock in s_items:
-                    if jhash(code) == req_hash:
-                        item_code = code
-                        item_stock = stock
-                        break
-                if item_code:
-                    break
+        item_code, item_stock = self._store_item(req.store_id, req_hash)
         if not item_code:
             await self.reply(proto.BuyItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'buy item fail (unknown item {req_hash:#010x})')
             return
-
         count = max(1, req.count)
         free = free_bag_slots(char)
         if free is not None and slots_needed([(item_code, count)], char) > free:
-            ack = proto.BuyItemAck(result=results.INVEN_FULL)
-            await self.reply(ack, correlation, note='buy item fail (inventory full)')
+            await self.reply(proto.BuyItemAck(result=results.INVEN_FULL), correlation, note='buy item fail (inventory full)')
             return
-
         unit_price = client_dict.item_field(item_code, 'BuyPrice', 0)
         cost = unit_price * count
-        if spend_gold(char, cost):
-            char_gold = gold_of(char)
-            if cost > 0:
-                contribute_roulette_jackpot(cost)
-            new_items = add_reward_items(char, [(item_code, count)])
-            self.save_char()
-            wire_items = [Item(owner=UPDATE_OWNER, **i) for i in new_items]
-            rec = store_record(item_code, stock=item_stock, price=unit_price)
-            ack = proto.BuyItemAck(
-                result=0,
-                store_record=rec.encode(),
-                npc_id=req.store_id & 0xFFFFFFFF,
-                gold=char_gold,
-                items=wire_items,
-                item_id=jhash(item_code),
-                item_num=count,
-                pvp_point=char['pvp_points'],
-                league_point=char['league_points'],
-            )
-            await self.reply(ack, correlation, note=f'buy item ack (code={item_code} count={count} gold={char_gold})')
-        else:
-            ack = proto.BuyItemAck(result=results.NOT_ENOUGH_AR)
-            await self.reply(ack, correlation, note='buy item fail (insufficient gold)')
-
-
-    @packet_handler(proto.SellItemReq)
-    async def handle_sell_item(self, correlation: int, req: proto.SellItemReq) -> None:
-        # eEGS_SELL_ITEM_REQ (0x00780000.c:10700) -> 2070 eEGS_SELL_ITEM_ACK (0x0077E8E0).
-        self.transport.record('sell-item-req', req, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
-        char = self.current_char()
-        if not char:
-            ack = proto.SellItemAck(result=results.NO_EXIST_CHAR)
-            await self.reply(ack, correlation, note='sell item fail (no char)')
+        if not spend_gold(char, cost):
+            await self.reply(proto.BuyItemAck(result=results.NOT_ENOUGH_AR), correlation,
+                             note='buy item fail (insufficient gold)')
             return
-
-        items = char['items']
-        target = find_by_uid(items, req.item_uid)
-        if not target:
-            ack = proto.SellItemAck(result=results.INVEN_ITEM_NOT_FOUND)
-            await self.reply(ack, correlation, note='sell item fail (not found)')
-            return
-
-        cnt = max(1, req.count)
-        curr = target.get('count', 1)
-        del_cnt = min(cnt, curr)
-        sold_record = dict(target, count=del_cnt)
-        cleared_slots = []
-        if curr <= del_cnt:
-            items.remove(target)
-            cleared_slots = clear_item_quickslots(char, req.item_uid)
-            # 0x008354D0 overwrites bag->slots[slot]; an empty cell (code='', uid=-1)
-            # clears the slot so the sold item disappears from the bag immediately.
-            updated_item = Item(
-                code='',
-                uid=-1,
-                owner=UPDATE_OWNER,
-                container=target.get('container', 3),
-                slot=target.get('slot', 0),
-                count=0,
-            )
-        else:
-            target['count'] = curr - del_cnt
-            updated_item = Item(owner=UPDATE_OWNER, **target)
-
-        earned = item_field(target.get('code', ''), 'SellPrice', 0) * del_cnt
-        char_gold = gold_of(char) + earned
-        char['gold'] = char_gold
+        if cost > 0:
+            contribute_roulette_jackpot(cost)
+        new_items = add_reward_items(char, [(item_code, count)])
         self.save_char()
-
-        repurchase_uid = sold_record['uid'] if curr <= del_cnt else next_item_uid(char)
-        sold_record['uid'] = repurchase_uid
-        repurchase_map = self._repurchase_items_by_character.setdefault(char['id'], {})
-        sold_at = int(time.time())
-        repurchase_map[repurchase_uid] = (sold_record, earned, sold_at)
-
-        # On_eEGS_SELL_ITEM_ACK (0x0077E8E0 -> 0x0059F370) looks up repurchase_item's
-        # item_id via 0x009E5440 and dereferences it unconditionally (0x0059F3B8).
-        repurchase_wire = Item(owner=0, **sold_record)
-        ack = proto.SellItemAck(
+        ack = proto.BuyItemAck(
             result=0,
-            items=[updated_item],
-            gold=char_gold,
-            repurchase_item=repurchase_wire,
-            repurchase_price=earned,
-            sell_time=sold_at,
+            store_record=store_record(item_code, stock=item_stock, price=unit_price).encode(),
+            npc_id=req.store_id & 0xFFFFFFFF,
+            gold=gold_of(char),
+            items=[Item(owner=UPDATE_OWNER, **i) for i in new_items],
+            item_id=jhash(item_code),
+            item_num=count,
+            pvp_point=char['pvp_points'],
+            league_point=char['league_points'],
         )
-        await self.reply(ack, correlation, note=f'sell item ack (uid={req.item_uid} code={target.get("code")} del={del_cnt} price={earned} gold={char_gold})')
+        await self.reply(ack, correlation, note=f'buy item ack (code={item_code} count={count} gold={gold_of(char)})')
+
+
+    @staticmethod
+    def _take_sold(char: 'StoredCharacter', target: dict, del_cnt: int) -> Tuple[Item, List[int]]:
+        """Remove `del_cnt` of the sold stack: (bag cell update, quickslots cleared)."""
+        curr = target.get('count', 1)
+        if curr > del_cnt:
+            target['count'] = curr - del_cnt
+            return Item(owner=UPDATE_OWNER, **target), []
+        char['items'].remove(target)
+        # 0x008354D0 overwrites bag->slots[slot]; an empty cell (code='', uid=-1)
+        # clears the slot so the sold item disappears from the bag immediately.
+        empty = Item(code='', uid=-1, owner=UPDATE_OWNER, container=target.get('container', 3),
+                     slot=target.get('slot', 0), count=0)
+        return empty, clear_item_quickslots(char, target['uid'])
+
+    async def _clear_sold_quickslots(self, cleared_slots: List[int]) -> None:
         for slot in cleared_slots:
             await self.send_msg(proto.AssignQuickslotAck(slot_type=0, slot_num=slot, ref_id=-1, ref_uid=-1),
                                 note=f'clear sold item quickslot (slot={slot})')
         if cleared_slots:
             await self.send_msg(proto.DragItemAck(), note='refresh quickslot ui after sale')
+
+    @packet_handler(proto.SellItemReq)
+    async def handle_sell_item(self, correlation: int, req: proto.SellItemReq) -> None:
+        # eEGS_SELL_ITEM_REQ (0x00780000.c:10700) -> 2070 eEGS_SELL_ITEM_ACK (0x0077E8E0).
+        self.transport.record('sell-item-req', req, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
+        char = await self.require_char(correlation, proto.SellItemAck)
+        if char is None:
+            return
+        target = find_by_uid(char['items'], req.item_uid)
+        if not target:
+            await self.reply(proto.SellItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+                             note='sell item fail (not found)')
+            return
+        del_cnt = min(max(1, req.count), target.get('count', 1))
+        whole_stack = target.get('count', 1) <= del_cnt
+        sold_record = dict(target, count=del_cnt)
+        updated_item, cleared_slots = self._take_sold(char, target, del_cnt)
+        earned = item_field(target.get('code', ''), 'SellPrice', 0) * del_cnt
+        char['gold'] = char_gold = gold_of(char) + earned
+        self.save_char()
+
+        # The repurchase list keeps the sold stack; a partial sale needs its own uid.
+        sold_record['uid'] = sold_record['uid'] if whole_stack else next_item_uid(char)
+        sold_at = int(time.time())
+        self._repurchase_items_by_character.setdefault(char['id'], {})[sold_record['uid']] = (sold_record, earned, sold_at)
+        # On_eEGS_SELL_ITEM_ACK (0x0077E8E0 -> 0x0059F370) looks up repurchase_item's
+        # item_id via 0x009E5440 and dereferences it unconditionally (0x0059F3B8).
+        ack = proto.SellItemAck(result=0, items=[updated_item], gold=char_gold,
+                                repurchase_item=Item(owner=0, **sold_record), repurchase_price=earned,
+                                sell_time=sold_at)
+        await self.reply(ack, correlation, note=f'sell item ack (uid={req.item_uid} code={target.get("code")} '
+                                                f'del={del_cnt} price={earned} gold={char_gold})')
+        await self._clear_sold_quickslots(cleared_slots)
 
 
     @packet_handler(proto.RepurchaseItemReq)
