@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 from darkblood.games.gm_bridge import GM_BRIDGE_HOST, GM_BRIDGE_PORT, SERVER_LIVE_COMMANDS
-import gamectl
 
 from launcher_app import gm_channel
 
@@ -100,6 +99,8 @@ def stage_client_folder(exe_path: Path, target_dir: Path = CLIENT_DIR,
     if not exe_path.is_file():
         raise FileNotFoundError(f'DarkBlood.exe not found: {exe_path}')
     if verify_hash:
+        import gamectl
+
         digest = hashlib.sha256(exe_path.read_bytes()).hexdigest()
         if digest != gamectl.CLIENT_SHA256:
             raise ValueError(
