@@ -1,7 +1,6 @@
 """Item movement: drag, equip, delete, split and stat verification (item use is in consumables.py)."""
 import struct
 
-from darkblood.core.serialization.jser import event
 from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot

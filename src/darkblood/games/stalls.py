@@ -24,7 +24,7 @@ class StallItemData:
     price: int
     raw_dict: dict
 
-    def to_wire(self) -> 'StallItem':
+    def to_wire(self) -> 'proto.StallItem':
         wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
                          **_equipment_fields(self.raw_dict))
         return proto.StallItem(item=wire_item, price=self.price)
@@ -262,7 +262,7 @@ class BrokerListing:
     def expires_at(self) -> float:
         return self.registered_at + self.period_hours * 3600
 
-    def to_wire(self) -> 'BrokerProduct':
+    def to_wire(self) -> 'proto.BrokerProduct':
         wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
                          **_equipment_fields(self.raw_dict))
         return proto.BrokerProduct(

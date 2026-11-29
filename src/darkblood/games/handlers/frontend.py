@@ -12,6 +12,12 @@ from darkblood.games.handlers.skills import ensure_base_life_skills
 from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES
 from darkblood.games.handlers.character_select import build_select_char_ack, normalize_pet_slots
 from darkblood.games.network import messages as proto
+from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
+from darkblood.core import options
+from darkblood.games.world import GameWorldManager
+from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
+from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 # Pending deletion delay: the client's own text says characters are held for
 # 2 days (UI_PUB_006). The client receives the seconds left, not a date.
@@ -56,14 +62,6 @@ def welcome(account=DEFAULT_ACCOUNT, account_uid=1):
         year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute, second=now.second,
     ).encode())
 
-
-from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
-
-from darkblood.core import options
-from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
-from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 class FrontendHandlers(BaseDomainService):
     """Server/channel lists, character list, creation and selection."""

@@ -1,5 +1,4 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
-import struct
 import time
 
 from darkblood.games.entities.character import Character

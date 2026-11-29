@@ -5,7 +5,7 @@ import struct
 
 from darkblood.games.network import results
 from darkblood.core.hashing import jhash
-from darkblood.core.serialization.jser import event, strip_prefix
+from darkblood.core.serialization.jser import strip_prefix
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto

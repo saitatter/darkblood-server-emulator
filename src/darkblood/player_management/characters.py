@@ -9,7 +9,6 @@ import random
 import struct
 
 from darkblood.core.serialization.jser import WireError, read_varuint
-from darkblood.games.entities.character import Character
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit, mark_item_types
 

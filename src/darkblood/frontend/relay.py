@@ -8,11 +8,9 @@ from itertools import count
 from darkblood.core.network.proudnet import (
     FAST_KEY_BITS,
     ProtocolError,
-    RELAY_PORT,
     SQUARE_UID_MASK,
     frame,
     read_scalar,
-    relay_address,
     scalar,
     blob,
 )

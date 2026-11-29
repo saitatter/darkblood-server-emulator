@@ -1,5 +1,4 @@
 """GM cheats on guilds, arena, other players, teleports, teaching and billing."""
-import time
 
 from darkblood.core.network.proudnet import square_uid
 from darkblood.games.world import GameWorldManager

@@ -6,6 +6,14 @@ from darkblood.games.entities.character import layer_net_id, SQUARE_IDS
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
+from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
+from darkblood.player_management.characters import add_reward_items, gold_of, spend_gold
+from darkblood.core.hashing import jhash
+from darkblood.games.game_data.world import waypoint_info, portal_cost
+from darkblood.games.world import square_uid, GameWorldManager
+from darkblood.games.progression import refresh_stress, stress_changed_not
+from darkblood.games.game_data.client_dict import tutorial_rewards
 
 # Tutorial quest Q0882S01 (0x34c58e7c) objective mappings:
 # Objective 0: QM788 (Wild Hog / ResourceNum 71, TargetValue = 2)
@@ -19,14 +27,6 @@ TUTORIAL_HOG_OBJECTIVES = {
 }
 TUTORIAL_QUEST_ID = 0x34c58e7c
 
-from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
-from darkblood.player_management.characters import add_reward_items, gold_of, spend_gold
-from darkblood.core.hashing import jhash
-from darkblood.games.game_data.world import waypoint_info, portal_cost
-from darkblood.games.world import square_uid, GameWorldManager
-from darkblood.games.progression import refresh_stress, stress_changed_not
-from darkblood.games.game_data.client_dict import tutorial_rewards
 
 class SquareHandlers(BaseDomainService):
     """Town (square) play: tutorial, layers, NPCs, waypoints."""

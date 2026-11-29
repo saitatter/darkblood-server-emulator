@@ -22,7 +22,6 @@ from darkblood.games.game_data.loader import (
     _env_override,
     bundled_asset,
     data_root,
-    lua_table,
     lua_tables,
     tsv_rows,
 )

@@ -3,7 +3,6 @@ import json
 import time
 
 from darkblood import REPO_ROOT
-from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
