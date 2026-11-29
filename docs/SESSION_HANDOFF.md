@@ -17,6 +17,23 @@
   level, notice, join, leave and expulsion on the guild record. Headless:
   `tests/test_guild_flow.py`. Not yet verified with the real client.
 
+## Cleanup pass (2026-11-29)
+
+- Party: `town_party(session)` (`games/party.py`) is the one answer to "who is in
+  the client's party": the town party room (5003 and the 5054 accept path join
+  it) merged with legacy 2100/2102 PartyManager members. Guild founding uses it.
+- Unimplemented state-changing requests (27: crafting, trade steps, Steam package,
+  storage share, megaphone, Monster Card/Cronos/Explore/Teaching/Citadel rewards,
+  Arena SP item) answer JERI_INVALID_STATE instead of a success that changes
+  nothing. Which client text each ACK shows for code 12 is not verified per handler.
+- Shared helpers: `find_by_uid`, `take_from_stack`, `vacated_slot`,
+  `rune_slate_notices`, `GameWorldManager.find_player_by_name`, named result codes
+  in `results.py`; tests use `create_and_select` from `tests/common.py`.
+- Split modules: `handlers/gm/` (character, items, quests, world), guild handlers
+  (`guild.py`, `guild_admin.py`, `guild_siege.py`), pets (`pets.py`, `feeding.py`,
+  `storage.py`), game data (`items.py`, `cash_items.py`, `pets.py`).
+- Fixed a NameError in the 2448 daily rebirth coin refusal (missing import).
+
 ## Full field audit (2026-11-29)
 
 - First pass reduced previously anonymous schema fields from 159 to 126. Confirmed
@@ -267,7 +284,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **345/345** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **350/350** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 
