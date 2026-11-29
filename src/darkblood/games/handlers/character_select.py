@@ -1,5 +1,5 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
-from typing import Any, Dict, List, Mapping, TYPE_CHECKING
+from typing import Any, Dict, List, Mapping
 import time
 
 from darkblood.games.entities.character import Character
@@ -13,8 +13,6 @@ from darkblood.games.game_data.client_dict import pet_max_level
 from darkblood.games.handlers.pets import build_ridings_map
 from darkblood.games.handlers.square import waypoint_data
 
-if TYPE_CHECKING:
-    pass
 
 
 def build_char_details(char):

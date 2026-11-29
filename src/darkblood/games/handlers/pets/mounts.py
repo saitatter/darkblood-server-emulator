@@ -1,5 +1,5 @@
 """Mount / Riding handlers and riding catalog helpers."""
-from typing import Any, Mapping, Optional, TYPE_CHECKING
+from typing import Any, Mapping, Optional
 import json
 import time
 
@@ -11,8 +11,6 @@ from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 
-if TYPE_CHECKING:
-    pass
 
 _MOUNT_ITEMS_CACHE = None
 
