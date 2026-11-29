@@ -197,12 +197,14 @@ class DuelStartNot(WireMessage):
 
 @dataclass
 class DuelResultReq(WireMessage):
-    """Opcode 5105: eERC_DUEL_RESULT_REQ (request)."""
+    """Opcode 5105: eERC_DUEL_RESULT_REQ (request).
+
+    Live 2026-11-29: 21-byte DuelResultInfo (winner_uid, loser_uid=-1, end_type, duel_uid=-1).
+    """
     OPCODE: ClassVar[int] = 5105
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
-    winner_uid: i64 = 0
-    loser_uid: i64 = 0
+    duel_result: DuelResultInfo = field(default_factory=DuelResultInfo)
 
 
 @dataclass

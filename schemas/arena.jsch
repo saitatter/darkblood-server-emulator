@@ -78,8 +78,8 @@ message 5099 DuelStartNot
 end
 
 message 5105 DuelResultReq header?
-  i64 winner_uid
-  i64 loser_uid
+  ## Live 2026-11-29: 21-byte DuelResultInfo (winner_uid, loser_uid=-1, end_type, duel_uid=-1).
+  DuelResultInfo duel_result = DuelResultInfo()
 end
 
 message 5106 DuelResultAck

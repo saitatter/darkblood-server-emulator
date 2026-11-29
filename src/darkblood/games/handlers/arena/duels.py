@@ -110,6 +110,11 @@ class DuelHandlers(ArenaServiceBase):
             await self.send_to(spectators, proto.DuelStartNot(duel=duel),
                                note=f'duel start not (duel={duel_uid})')
 
+    @packet_handler(5102)
+    async def handle_duel_p2p_direct_result(self, correlation: int, body: bytes) -> None:
+        # eERC_DUEL_P2P_DIRECT_CONNECT_RESULT_NOT: client reports relay/P2P connect success.
+        pass
+
     @packet_handler(proto.DuelResultReq)
     async def handle_duel_result(self, correlation: int, req: proto.DuelResultReq) -> None:
         """Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK).
@@ -117,22 +122,31 @@ class DuelHandlers(ArenaServiceBase):
         Client table case: 0x006D2610 -> 0x006CC6B0.
         Records duel winner/loser and broadcasts the 21-byte result to participants and spectators.
         """
-        winner_id = self.char_id_from_uid(req.winner_uid)
-        loser_id = self.char_id_from_uid(req.loser_uid)
-        self.transport.record('duel-result-req', req, winner=winner_id, loser=loser_id)
+        incoming = req.duel_result
+        winner_id = self.char_id_from_uid(incoming.winner_uid) if incoming.winner_uid >= 0 else -1
+        loser_id = self.char_id_from_uid(incoming.loser_uid) if incoming.loser_uid >= 0 else -1
+        self.transport.record('duel-result-req', req, winner=winner_id, loser=loser_id,
+                              end_type=incoming.end_type)
         arena = self.arena
-        pair = {winner_id, loser_id}
-        active = next((d for d in arena.active_duels.values()
-                       if {d.challenger_id, d.champion_id} == pair), None)
-        duel_uid = active.duel_uid if active is not None else -1
+        active = arena.active_duels.get(incoming.duel_uid)
+        if active is None:
+            active = next(
+                (d for d in arena.active_duels.values()
+                 if self.char_id in (d.challenger_id, d.champion_id)
+                 or winner_id in (d.challenger_id, d.champion_id)),
+                None,
+            )
+        duel_uid = active.duel_uid if active is not None else incoming.duel_uid
         if active is not None:
             arena.active_duels.pop(active.duel_uid, None)
+            if loser_id < 0 and winner_id in (active.challenger_id, active.champion_id):
+                loser_id = active.champion_id if winner_id == active.challenger_id else active.challenger_id
         ack = proto.DuelResultAck(
             result=0,
             duel_result=proto.DuelResultInfo(
                 winner_uid=winner_id,
                 loser_uid=loser_id,
-                end_type=1,
+                end_type=incoming.end_type,
                 duel_uid=duel_uid,
             ),
         )

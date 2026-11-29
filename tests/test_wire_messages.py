@@ -887,9 +887,10 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(len(not_start), 36)
 
     def test_duel_result_and_giveup(self):
-        req = messages.DuelResultReq.decode(struct.pack('<qq', 101, 202))
-        self.assertEqual(req.winner_uid, 101)
-        self.assertEqual(req.loser_uid, 202)
+        req = messages.DuelResultReq.decode(struct.pack('<qqBi', 101, -1, 1, -1))
+        self.assertEqual((req.duel_result.winner_uid, req.duel_result.loser_uid,
+                          req.duel_result.end_type, req.duel_result.duel_uid),
+                         (101, -1, 1, -1))
         ack = messages.DuelResultAck(result=0).encode()
         self.assertEqual(struct.unpack_from('<i', ack[:4]), (0,))
         not_giveup = messages.DuelGiveupNot(surrender_char_uid=202).encode()

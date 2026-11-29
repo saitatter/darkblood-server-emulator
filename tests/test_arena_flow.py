@@ -87,9 +87,13 @@ class ArenaFlowTest(ServerTestCase):
                     self.assertAlmostEqual(start_champ.duel.center_x, 1600.5)
                     self.assertAlmostEqual(start_champ.duel.center_y, -2495.25)
 
-                    # 4. 1v1 Duel Result (5105 -> 5106 to participants and spectators)
+                    # 4. 1v1 Duel Result (5105 -> 5106 to participants and spectators).
+                    # The native client sends loser_uid=-1 and duel_uid=-1; the server fills both.
                     client.send_event(5105, messages.DuelResultReq(
-                        winner_uid=char_id, loser_uid=target_uid).encode())
+                        duel_result=messages.DuelResultInfo(
+                            winner_uid=char_id, loser_uid=-1, end_type=1, duel_uid=-1,
+                        ),
+                    ).encode())
                     for peer in (client, guest, spectator):
                         _, ack5106 = await peer.expect_event(5106)
                         res = messages.DuelResultAck.decode(ack5106)

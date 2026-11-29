@@ -17,6 +17,13 @@
   `social/friends.py` into `social/profile.py`; extracted the 845-line GM
   Commands tab and pinned macro editor from `tools/launcher/launcher.py` into
   `tools/launcher/launcher_app/gm_tab.py` (`GmTabMixin`).
+- **Duel end (`5105` → `5106`)**: Live wire capture showed `5105` sends the full
+  21-byte `DuelResultInfo` with `loser_uid=-1` and `duel_uid=-1`. Because the
+  handler matched active duels by `{winner_id, loser_id}`, it returned
+  `duel_uid=-1` only to the reporter and both clients stayed stuck. Updated
+  `5105` in `schemas/arena.jsch` to `DuelResultInfo`, matched active duels by
+  caller/winner, filled `loser_uid` and `duel_uid`, broadcast `5106` to both
+  participants and spectators, and added a no-op handler for `5102`.
 - Restarted the live server (`run_server.py`) on `127.0.0.1:9400`/`9401` for
   owner testing. Verified 367/367 tests, `ruff`, `mypy`, and all three codegen
   checks.
