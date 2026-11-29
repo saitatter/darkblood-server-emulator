@@ -4,15 +4,13 @@ from __future__ import annotations
 from darkblood.games.game_data.client_dict import quest_promotion_class, quest_temp_skill_index
 from darkblood.games.handlers.quests.wire import to_i32
 from darkblood.games.handlers.skills import LIFE_SKILL_TO_PROFICIENCY, learned_skill_map
-from darkblood.games.network.messages import (
-    AssignQuickslotAck, DragItemAck, LearnSkillAck, PromotionNot, QuestSpecialInfo,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import total_ap
 from darkblood.player_management.characters import gold_of
 
 
 class QuestPromotionHandlers:
-    async def _grant_temp_skills(self, char, quest_id: int, target_class: int, skill_hashes) -> QuestSpecialInfo:
+    async def _grant_temp_skills(self, char, quest_id: int, target_class: int, skill_hashes) -> proto.QuestSpecialInfo:
         """Grant the two tempSkills chosen for a promotion trial (PromotionLv=1) at level 1.
 
         Resolves the client's skill jhashes to skill indices, sends 2009 per skill,
@@ -25,7 +23,7 @@ class QuestPromotionHandlers:
             if idx is not None
         ]
         if not char or not temp_indices:
-            return QuestSpecialInfo()
+            return proto.QuestSpecialInfo()
         skills_map = char.setdefault('skills', {})
         previous = char.get('temp_skills') or {}
         granted = list(previous.get('granted', [])) if previous.get('quest_id') == quest_id else []
@@ -46,7 +44,7 @@ class QuestPromotionHandlers:
         gold = gold_of(char)
         for idx in temp_indices[:2]:
             await self.send_msg(
-                LearnSkillAck(
+                proto.LearnSkillAck(
                     result=0,
                     skill_index=idx,
                     level=int(skills_map.get(str(idx), 1)),
@@ -55,7 +53,7 @@ class QuestPromotionHandlers:
                 ),
                 note=f'promotion trial temp skill ({idx})',
             )
-        return QuestSpecialInfo(
+        return proto.QuestSpecialInfo(
             action_type=1,
             skill_1_index=target_class & 0xFFFF,
             skill_1_value=temp_indices[0],
@@ -63,20 +61,20 @@ class QuestPromotionHandlers:
             skill_2_value=to_i32(quest_id),
         )
 
-    def _clear_temp_skills_for_quest(self, char, quest_id: int) -> tuple[QuestSpecialInfo, list]:
+    def _clear_temp_skills_for_quest(self, char, quest_id: int) -> tuple[proto.QuestSpecialInfo, list]:
         """Remove promotion trial temporary skills if `quest_id` owns them."""
         if not char:
-            return QuestSpecialInfo(), []
+            return proto.QuestSpecialInfo(), []
         ts = char.get('temp_skills')
         if not isinstance(ts, dict) or ts.get('quest_id') != quest_id:
-            return QuestSpecialInfo(), []
+            return proto.QuestSpecialInfo(), []
         skills_map = char.get('skills') or {}
         removed = {str(idx) for idx in ts.get('granted', ts.get('skills', []))}
         for idx in removed:
             skills_map.pop(idx, None)
         cleared = self._drop_skill_quickslots(char, lambda ref_id: ref_id in removed)
         t_skills = ts.get('skills') or []
-        info = QuestSpecialInfo(
+        info = proto.QuestSpecialInfo(
             action_type=3,
             skill_1_index=int(ts.get('target_class', 0xFFFF)) & 0xFFFF,
             skill_1_value=t_skills[0] if len(t_skills) > 0 else -1,
@@ -104,7 +102,7 @@ class QuestPromotionHandlers:
         char.pop('temp_skills', None)
         cleared = self._drop_skill_quickslots(char, lambda ref_id: ref_id not in life_skills)
         self.save_char()
-        await self.send_msg(PromotionNot(result=0, new_class=promo_class, sp=new_sp,
+        await self.send_msg(proto.PromotionNot(result=0, new_class=promo_class, sp=new_sp,
                                          skills=learned_skill_map(life_skills)),
                             note=f'promotion not (class {cur_class:#x} -> {promo_class:#x}, sp={new_sp})')
         await self._send_cleared_skill_quickslots(cleared)
@@ -112,13 +110,13 @@ class QuestPromotionHandlers:
     async def _send_cleared_skill_quickslots(self, cleared):
         for slot_type, slot_num in cleared:
             await self.send_msg(
-                AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),
+                proto.AssignQuickslotAck(result=0, slot_type=slot_type, slot_num=slot_num, ref_id=-1, ref_uid=-1),
                 note=f'clear removed skill quickslot (slot={slot_num})',
             )
         if cleared:
             # 2045 alone does not redraw the bar; an empty 2037 refreshes UI 7 (Quickslot),
             # as after 2041 item deletion (0x0077F570).
-            await self.send_msg(DragItemAck(result=0, items=[]), note='refresh quickslot ui after skill removal')
+            await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after skill removal')
 
     @staticmethod
     def _drop_skill_quickslots(char, should_remove):

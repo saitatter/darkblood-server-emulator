@@ -34,21 +34,7 @@ from darkblood.games.gm_commands import (
     apply_skill_reset,
     apply_stress,
 )
-from darkblood.games.network.messages.gm import (
-    CheatDeleteAllInvenItemAck,
-    CheatDepotSizeIncreaseAck,
-    CheatLevelUpAck,
-    CheatQuestResetAck,
-)
-from darkblood.games.network.messages.inventory import (
-    DragItemAck,
-)
-from darkblood.games.network.messages.skills import (
-    InitSkillNot,
-    InsertApNot,
-    LearnSkillListAck,
-)
-from darkblood.games.network.messages.system import RebirthCoinChangeNot
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import level_up_not, rune_slate_notices
 from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import gold_of
@@ -161,7 +147,7 @@ async def _cmd_lv(ctx: _BridgeCtx, args: List[str]) -> dict:
         return {'ok': False, 'message': 'Usage: lv <1..60>'}
     target, mark_base = apply_level_up(ctx.char, int(args[0]))
     ctx.save()
-    await ctx.send(CheatLevelUpAck(result=0, character=Character.from_dict(ctx.char)), f'gm bridge lv={target}')
+    await ctx.send(proto.CheatLevelUpAck(result=0, character=Character.from_dict(ctx.char)), f'gm bridge lv={target}')
     await ctx.send(level_up_not(ctx.char), f'gm bridge levelup not lv={target}')
     if mark_base is not None:
         for notice in rune_slate_notices(ctx.char, mark_base):
@@ -184,7 +170,7 @@ async def _cmd_ap(ctx: _BridgeCtx, args: List[str]) -> dict:
     delta = int(args[0])
     cur_sp, tot_ap = apply_ap_delta(ctx.char, delta)
     ctx.save()
-    await ctx.send(InsertApNot(current_ap=cur_sp, total_ap=tot_ap), f'gm bridge ap +{delta}')
+    await ctx.send(proto.InsertApNot(current_ap=cur_sp, total_ap=tot_ap), f'gm bridge ap +{delta}')
     return {'ok': True, 'message': f'{ctx.cname}: +{delta} AP (SP={cur_sp}, total={tot_ap}).'}
 
 
@@ -195,7 +181,7 @@ async def _cmd_coin(ctx: _BridgeCtx, args: List[str]) -> dict:
     ctx.save()
     clamped = min(total, 32767)
     await ctx.send_raw(2102, struct.pack('<Ih', 0, clamped), 'gm bridge coin')
-    await ctx.send(RebirthCoinChangeNot(result=0, coins=clamped), 'gm bridge coin not')
+    await ctx.send(proto.RebirthCoinChangeNot(result=0, coins=clamped), 'gm bridge coin not')
     return {'ok': True, 'message': f'{ctx.cname}: rebirth coins = {total}.'}
 
 
@@ -227,14 +213,14 @@ async def _cmd_itemcall(ctx: _BridgeCtx, args: List[str]) -> dict:
     count = max(1, int(args[1])) if len(args) > 1 else 1
     wire_items = apply_item_call(ctx.char, code, count, owner=UPDATE_OWNER)
     ctx.save()
-    await ctx.send(DragItemAck(result=0, items=wire_items), f'gm bridge itemcall {code} x{count}')
+    await ctx.send(proto.DragItemAck(result=0, items=wire_items), f'gm bridge itemcall {code} x{count}')
     return {'ok': True, 'message': f'{ctx.cname}: spawned {code} x{count}.'}
 
 
 async def _cmd_clearbag(ctx: _BridgeCtx, _args: List[str]) -> dict:
     deleted = apply_clear_bag(ctx.char)
     ctx.save()
-    await ctx.send(CheatDeleteAllInvenItemAck(result=0, items=deleted), f'gm bridge clearbag ({len(deleted)})')
+    await ctx.send(proto.CheatDeleteAllInvenItemAck(result=0, items=deleted), f'gm bridge clearbag ({len(deleted)})')
     return {'ok': True, 'message': f'{ctx.cname}: cleared {len(deleted)} bag item(s).'}
 
 
@@ -248,7 +234,7 @@ async def _cmd_upgrade(ctx: _BridgeCtx, args: List[str]) -> dict:
     if not changed:
         return {'ok': False, 'message': f'{ctx.cname}: no matching equipped item found.'}
     ctx.save()
-    await ctx.send(DragItemAck(result=0, items=changed), f'gm bridge upgrade +{target_lv}')
+    await ctx.send(proto.DragItemAck(result=0, items=changed), f'gm bridge upgrade +{target_lv}')
     return {'ok': True, 'message': f'{ctx.cname}: set {len(changed)} equipped item(s) to +{target_lv}.'}
 
 
@@ -266,7 +252,7 @@ async def _cmd_forceupgrade(ctx: _BridgeCtx, args: List[str]) -> dict:
     if not changed:
         return {'ok': False, 'message': f'{ctx.cname}: no matching equipped item found.'}
     ctx.save()
-    await ctx.send(DragItemAck(result=0, items=changed), f'gm bridge forceupgrade +{target_lv}')
+    await ctx.send(proto.DragItemAck(result=0, items=changed), f'gm bridge forceupgrade +{target_lv}')
     return {'ok': True, 'message': f'{ctx.cname}: set {len(changed)} equipped item(s) to +{target_lv}.'}
 
 
@@ -277,14 +263,14 @@ async def _cmd_durability(ctx: _BridgeCtx, args: List[str]) -> dict:
     changed = apply_equip_durability(ctx.char, val)
     ctx.save()
     if changed:
-        await ctx.send(DragItemAck(result=0, items=changed), f'gm bridge durability={val}')
+        await ctx.send(proto.DragItemAck(result=0, items=changed), f'gm bridge durability={val}')
     return {'ok': True, 'message': f'{ctx.cname}: durability set to {val} on {len(changed)} equipped item(s).'}
 
 
 async def _cmd_incdepot(ctx: _BridgeCtx, _args: List[str]) -> dict:
     apply_depot_expand(ctx.char, days=30)
     ctx.save()
-    await ctx.send(CheatDepotSizeIncreaseAck(result=0), 'gm bridge incdepot')
+    await ctx.send(proto.CheatDepotSizeIncreaseAck(result=0), 'gm bridge incdepot')
     return {'ok': True, 'message': f'{ctx.cname}: depot expanded.'}
 
 
@@ -293,7 +279,7 @@ async def _cmd_skill(ctx: _BridgeCtx, args: List[str]) -> dict:
         return {'ok': False, 'message': 'Usage: skill <skill_index> <level>'}
     sidx, slv = apply_learn_skill(ctx.char, int(args[0]), int(args[1]))
     ctx.save()
-    ack = LearnSkillListAck(
+    ack = proto.LearnSkillListAck(
         result=0,
         skills=learned_skill_map({sidx: slv}),
         remain_sp=int(ctx.char.get('sp', 0)),
@@ -306,14 +292,14 @@ async def _cmd_skill(ctx: _BridgeCtx, args: List[str]) -> dict:
 async def _cmd_skillinit(ctx: _BridgeCtx, _args: List[str]) -> dict:
     sp = apply_skill_reset(ctx.char)
     ctx.save()
-    await ctx.send(InitSkillNot(result=0, sp=sp, skills={}), 'gm bridge skillinit')
+    await ctx.send(proto.InitSkillNot(result=0, sp=sp, skills={}), 'gm bridge skillinit')
     return {'ok': True, 'message': f'{ctx.cname}: skills reset, refunded {sp} AP.'}
 
 
 async def _cmd_questcancel(ctx: _BridgeCtx, _args: List[str]) -> dict:
     apply_quest_reset(ctx.char)
     ctx.save()
-    await ctx.send(CheatQuestResetAck(result=0), 'gm bridge questcancel')
+    await ctx.send(proto.CheatQuestResetAck(result=0), 'gm bridge questcancel')
     return {'ok': True, 'message': f'{ctx.cname}: active quests cleared.'}
 
 

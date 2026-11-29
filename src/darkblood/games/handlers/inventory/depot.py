@@ -1,15 +1,7 @@
 """Depot / warehouse gold and slot handlers (2228, 2230, 2242, 2461)."""
 
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    DepotShareExpireTimeGetAck,
-    DepotLoadArAck,
-    DepotLoadArReq,
-    DepotSaveArAck,
-    DepotSaveArReq,
-    DepotSlotExtendAck,
-    DepotSlotExtendReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
 
@@ -38,7 +30,7 @@ class DepotHandlersMixin:
             target['depot_gold'] = previous_depot_gold
             raise
 
-    @packet_handler(DepotSaveArReq)
+    @packet_handler(proto.DepotSaveArReq)
     async def handle_depot_save_ar(self, correlation, req):
         """Opcode 2228 (eEGS_DEPOT_SAVE_AR_REQ) -> 2229 (eEGS_DEPOT_SAVE_AR_ACK): deposit AR into depot."""
         self.transport.record('depot-save-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
@@ -56,10 +48,10 @@ class DepotHandlersMixin:
             self._save_depot_ar(char, target, gold, stored_gold)
         else:
             current_gold = 0
-        await self.reply(DepotSaveArAck(result=0, depot_ar=depot_ar, new_gold=current_gold), correlation,
+        await self.reply(proto.DepotSaveArAck(result=0, depot_ar=depot_ar, new_gold=current_gold), correlation,
                          note=f'depot save ar ack (depot={req.depot_uid} deposit={req.gold} remain_player_gold={current_gold})')
 
-    @packet_handler(DepotLoadArReq)
+    @packet_handler(proto.DepotLoadArReq)
     async def handle_depot_load_ar(self, correlation, req):
         """Opcode 2230 (eEGS_DEPOT_LOAD_AR_REQ) -> 2231 (eEGS_DEPOT_LOAD_AR_ACK): withdraw AR from depot."""
         self.transport.record('depot-load-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
@@ -77,15 +69,15 @@ class DepotHandlersMixin:
             self._save_depot_ar(char, target, gold, stored_gold)
         else:
             current_gold = 0
-        await self.reply(DepotLoadArAck(result=0, depot_ar=depot_ar, new_gold=current_gold), correlation,
+        await self.reply(proto.DepotLoadArAck(result=0, depot_ar=depot_ar, new_gold=current_gold), correlation,
                          note=f'depot load ar ack (depot={req.depot_uid} withdraw={req.gold} new_player_gold={current_gold})')
 
     @packet_handler(2242)
     async def handle_depot_share_expire_time(self, correlation, body):
         """Opcode 2242 (eEGS_DEPOT_SHARE_EXPIRE_TIME_GET_REQ) -> 2243: return shared depot expiration map."""
-        await self.reply(DepotShareExpireTimeGetAck(), correlation, note='depot share expire time ack (none)')
+        await self.reply(proto.DepotShareExpireTimeGetAck(), correlation, note='depot share expire time ack (none)')
 
-    @packet_handler(DepotSlotExtendReq)
+    @packet_handler(proto.DepotSlotExtendReq)
     async def handle_depot_slot_extend(self, correlation, req):
         """Opcode 2461 (eEGS_DEPOT_SLOT_EXTEND_REQ) -> 2462 (eEGS_DEPOT_SLOT_EXTEND_ACK): expand depot storage slots."""
         self.transport.record('depot-slot-extend-req', req, item_uid=req.item_uid, slot_index=req.slot_index)
@@ -96,5 +88,5 @@ class DepotHandlersMixin:
                 remain_sec = extend_depot_rental(char, req.slot_index, remain_sec)
             char['depot_slots'] = char.get('depot_slots', 20) + 20
             self.save_char()
-        await self.reply(DepotSlotExtendAck(result=0, slot_index=req.slot_index, expire_time=remain_sec, items=[]),
+        await self.reply(proto.DepotSlotExtendAck(result=0, slot_index=req.slot_index, expire_time=remain_sec, items=[]),
                          correlation, note=f'depot slot extend ack (slot={req.slot_index} remain={remain_sec})')

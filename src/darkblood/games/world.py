@@ -11,8 +11,7 @@ from typing import Dict, List, Optional, Set
 from darkblood.core.network.proudnet import SQUARE_UID_MASK, square_uid
 from darkblood.core.serialization.jser import event
 from darkblood.games.entities.character import Character, layer_net_id
-from darkblood.games.network.messages.lobby import JoinLayerNot, LeaveLayerNot, PageCharTemp
-from darkblood.games.network.messages.system import UpdateCharInfoNot
+from darkblood.games.network import messages as proto
 from darkblood.games.party import Party, PartyManager, PartyMember
 
 logger = logging.getLogger(__name__)
@@ -181,7 +180,7 @@ class GameWorldManager:
             return  # announced both ways once ready (player_ready)
 
         # 1. Notify others in square of newcomer
-        layer_not_ev = event(5027, JoinLayerNot(players=[PageCharTemp(**new_p_data)]).encode())
+        layer_not_ev = event(5027, proto.JoinLayerNot(players=[proto.PageCharTemp(**new_p_data)]).encode())
         await self.broadcast_to_square(
             new_player.square_id,
             layer_not_ev,
@@ -190,7 +189,7 @@ class GameWorldManager:
             note=f"join layer not 5027 for {new_char.name} ({new_player.char_id})"
         )
 
-        new_details = UpdateCharInfoNot(character=new_char,
+        new_details = proto.UpdateCharInfoNot(character=new_char,
                                         guild_name=new_char.guild_name).encode()
         spawn_ev = event(5096, new_details)
         await self.broadcast_to_square(
@@ -239,14 +238,14 @@ class GameWorldManager:
             ]
             try:
                 await new_player.session.transport.send_event(
-                    event(5027, JoinLayerNot(players=[PageCharTemp(**p) for p in ex_data_list]).encode()),
+                    event(5027, proto.JoinLayerNot(players=[proto.PageCharTemp(**p) for p in ex_data_list]).encode()),
                     note=f"join layer not 5027 with {len(ex_data_list)} players for newcomer"
                 )
             except (ConnectionError, OSError) as e:
                 logger.debug("Failed sending 5027 to newcomer: %s", e)
 
             for ep, ec in existing_players:
-                details = UpdateCharInfoNot(character=ec, guild_name=ec.guild_name).encode()
+                details = proto.UpdateCharInfoNot(character=ec, guild_name=ec.guild_name).encode()
                 try:
                     await new_player.session.transport.send_event(
                         event(5096, details),
@@ -259,7 +258,7 @@ class GameWorldManager:
         """5039 removes the departed character from the old layer on the client."""
         await self.broadcast_to_square(
             player.square_id,
-            event(5039, LeaveLayerNot(result=0, char_uid=player.char_id).encode()),
+            event(5039, proto.LeaveLayerNot(result=0, char_uid=player.char_id).encode()),
             exclude_char_id=player.char_id,
             layer_id=layer_id,
             note=f"leave layer not ({player.char_id})",

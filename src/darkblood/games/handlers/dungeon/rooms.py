@@ -7,41 +7,14 @@ from darkblood.core.serialization.jser import WireError, event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.character import Character
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    BackToSquareAck,
-    ChangeItemObtainAck,
-    ChangeItemObtainReq,
-    ChangeRoomHostAck,
-    ChangeRoomHostReq,
-    ChangeRoomInfoAck,
-    ChangeRoomInfoReq,
-    ChangeTeamAck,
-    ChangeTeamReq,
-    CreateRoomAck,
-    CreateRoomReq,
-    JoinRoomAck,
-    JoinRoomReq,
-    LeaveRoomAck,
-    RequestJoinRoomAck,
-    RequestJoinRoomReq,
-    RoomInfo,
-    RoomInfoListAck,
-    RoomMemInfoAck,
-    RoomMemInfoReq,
-    RoomMember,
-    RoomMemberInfo,
-    RoomMemberJoinedNot,
-    RoomMemberLeftNot,
-    TrainingJoinRoomAck,
-    TrainingLeaveRoomAck,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.world import square_uid
 from darkblood.games.progression import apply_dungeon_penalty
 
 
 @dataclass
 class DungeonRoom:
-    info: RoomInfo
+    info: proto.RoomInfo
     host: object
     members: dict = field(default_factory=dict)
     started: bool = False
@@ -82,7 +55,7 @@ class DungeonRoomHandlers:
         # Page size of the client list is not recovered: everything on one page.
         # The last field is shown plus one (live: 1 displayed "1 / 2"), so it is
         # the last page index.
-        ack = RoomInfoListAck(show_only_wait=wait_only, page=0, rooms=rooms, pages=0)
+        ack = proto.RoomInfoListAck(show_only_wait=wait_only, page=0, rooms=rooms, pages=0)
         await self.reply(ack, correlation, note='room info list ack (%d rooms)' % len(rooms))
 
 
@@ -91,7 +64,7 @@ class DungeonRoomHandlers:
         # eERC_ROOM_MEM_INFO_REQ (Find party row click) -> 5061. The client
         # waits for it before offering the join; member vectors not recovered.
         try:
-            room_uid = RoomMemInfoReq.decode(body).room_uid
+            room_uid = proto.RoomMemInfoReq.decode(body).room_uid
         except (WireError, struct.error):
             room_uid = -1
         room = self.transport.server.dungeon_rooms.get(room_uid)
@@ -100,12 +73,12 @@ class DungeonRoomHandlers:
         if result == results.OK:
             for member, record in room.members.items():
                 members.append(self._member_info(member, record))
-        ack = RoomMemInfoAck(result=result, room_uid=room_uid, members=members)
+        ack = proto.RoomMemInfoAck(result=result, room_uid=room_uid, members=members)
         await self.reply(ack, correlation, note='room member info ack (%d, result %d)' % (room_uid, result))
 
 
     def _member_info(self, session, record):
-        return RoomMemberInfo(
+        return proto.RoomMemberInfo(
             square_uid=square_uid(getattr(session, 'square_id', 1) or 1),
             char_uid=int(record.get('id', 0)),
             name=record.get('name', ''),
@@ -114,18 +87,18 @@ class DungeonRoomHandlers:
             level=min(int(record.get('level', 1)), 0xFF))
 
 
-    @packet_handler(ChangeRoomInfoReq, raw=True)
+    @packet_handler(proto.ChangeRoomInfoReq, raw=True)
     async def handle_change_room_info(self, correlation, body):
         # eERC_CHANGE_ROOMINFO_REQ (Party info OK) -> 5012. The request is a whole
         # jRoomInfo; the client locks input until the ack arrives (froze without it).
         try:
-            req = ChangeRoomInfoReq.decode(body).room
+            req = proto.ChangeRoomInfoReq.decode(body).room
         except (WireError, struct.error):
-            await self.reply(ChangeRoomInfoAck(result=results.INVALID_STATE), correlation, note='change room info refused (bad request)')
+            await self.reply(proto.ChangeRoomInfoAck(result=results.INVALID_STATE), correlation, note='change room info refused (bad request)')
             return
         room = self.room
         if room is None or room.host is not self.session:
-            await self.reply(ChangeRoomInfoAck(result=results.INVALID_STATE), correlation, note='change room info refused (not host)')
+            await self.reply(proto.ChangeRoomInfoAck(result=results.INVALID_STATE), correlation, note='change room info refused (not host)')
             return
         info = room.info
         info.name = req.name
@@ -136,17 +109,17 @@ class DungeonRoomHandlers:
         info.gate_id, info.map_id, info.diff = req.gate_id, req.map_id, req.diff
         # 5012 on a member updates only the title and max users (0x0058432D);
         # no recovered message pushes gate/map/diff to members already in the room.
-        await self._reply_and_sync(ChangeRoomInfoAck(result=0, room=self._room_info(room)), correlation,
+        await self._reply_and_sync(proto.ChangeRoomInfoAck(result=0, room=self._room_info(room)), correlation,
                                    'change room info ack (%s, max %d)' % (info.name, info.max_users),
                                    'change room info (member sync)')
 
 
-    @packet_handler(ChangeItemObtainReq, raw=True)
+    @packet_handler(proto.ChangeItemObtainReq, raw=True)
     async def handle_change_item_obtain(self, correlation, body):
         # eERC_CHANGE_ITEM_OBTAIN_REQ (looting mode button) -> 5089 (i32 result, bool).
         # Echoing the mode alternates the two modes (see the 5089 schema notes).
         try:
-            mode = ChangeItemObtainReq.decode(body).mode
+            mode = proto.ChangeItemObtainReq.decode(body).mode
         except (WireError, struct.error):
             return
         room = self.room
@@ -154,7 +127,7 @@ class DungeonRoomHandlers:
             if room.host is not self.session:
                 return
             room.loot_mode = int(mode)
-        await self._reply_and_sync(ChangeItemObtainAck(mode=mode), correlation,
+        await self._reply_and_sync(proto.ChangeItemObtainAck(mode=mode), correlation,
                                    'change item obtain ack (mode=%d)' % mode, 'change item obtain (member sync)')
 
 
@@ -165,7 +138,7 @@ class DungeonRoomHandlers:
         # confirmation popup continues the flow: its Accept sends 5049 for the
         # requester (AcceptJoinRoomREQ, 0x0063A6CD), which joins it directly.
         try:
-            room_uid = RequestJoinRoomReq.decode(body).room_uid
+            room_uid = proto.RequestJoinRoomReq.decode(body).room_uid
         except (WireError, struct.error):
             return
         room = self.transport.server.dungeon_rooms.get(room_uid)
@@ -175,37 +148,37 @@ class DungeonRoomHandlers:
             return
         host = room.host
         room.join_requests[int(char['id'])] = (self.session, correlation)
-        ack = RequestJoinRoomAck(room_uid=room_uid, requester=self._member_info(self.session, char))
+        ack = proto.RequestJoinRoomAck(room_uid=room_uid, requester=self._member_info(self.session, char))
         await self.send_to([host], ack, 'request join room (%s -> room %d)' % (char.get('name'), room_uid))
 
 
-    @packet_handler(CreateRoomReq, raw=True)
+    @packet_handler(proto.CreateRoomReq, raw=True)
     async def handle_create_room(self, correlation, body):
         # eERC_CREATE_ROOM_REQ (sender 0x0058B060) -> 5002 CREATE_ROOM_ACK.
         char = self.current_char()
         if char is None:
-            await self.reply(CreateRoomAck(result=results.NO_EXIST_CHAR), correlation, note='create room refused (no character)')
+            await self.reply(proto.CreateRoomAck(result=results.NO_EXIST_CHAR), correlation, note='create room refused (no character)')
             return
         try:
-            req = CreateRoomReq.decode(body)
+            req = proto.CreateRoomReq.decode(body)
         except WireError:
-            await self.reply(CreateRoomAck(result=results.INVALID_STATE), correlation, note='create room refused (invalid request)')
+            await self.reply(proto.CreateRoomAck(result=results.INVALID_STATE), correlation, note='create room refused (invalid request)')
             return
         await self.leave_room()
         server = self.transport.server
-        info = RoomInfo(room_id=next(server.room_ids), name=req.name, gate_id=req.gate_id, map_id=req.map_id,
+        info = proto.RoomInfo(room_id=next(server.room_ids), name=req.name, gate_id=req.gate_id, map_id=req.map_id,
                         diff=req.diff, max_users=req.max_users if 0 < req.max_users <= 4 else 4, cur_users=1,
                         host_uid=char['id'])
         self.room = DungeonRoom(info, self.session, {self.session: char})
         server.dungeon_rooms[info.room_id] = self.room
-        ack = CreateRoomAck(room=info, relay=relay_address())
+        ack = proto.CreateRoomAck(room=info, relay=relay_address())
         await self.reply(ack, correlation, note='create room ack (%s)' % req.name)
 
 
-    @packet_handler(JoinRoomReq, raw=True)
+    @packet_handler(proto.JoinRoomReq, raw=True)
     async def handle_join_room(self, correlation, body):
         try:
-            req = JoinRoomReq.decode(body)
+            req = proto.JoinRoomReq.decode(body)
         except WireError:
             room = None
         else:
@@ -229,19 +202,19 @@ class DungeonRoomHandlers:
             elif len(room.members) >= room.info.max_users:
                 result = results.JOIN_FAIL_ROOM_FULL
         if result:
-            await self.reply(JoinRoomAck(result=result), correlation, note='join room refused (%d)' % result)
+            await self.reply(proto.JoinRoomAck(result=result), correlation, note='join room refused (%d)' % result)
             return
 
         is_new = self.room is not room
         peers = [member for member in room.members if member is not self.session]
         room.members[self.session] = char
         self.room = room
-        roster = [RoomMember(Character.from_dict(record)) for record in room.members.values()]
-        ack = JoinRoomAck(room=self._room_info(room), host_uid=room.info.host_uid, members=roster, relay=relay_address(),
+        roster = [proto.RoomMember(Character.from_dict(record)) for record in room.members.values()]
+        ack = proto.JoinRoomAck(room=self._room_info(room), host_uid=room.info.host_uid, members=roster, relay=relay_address(),
                          free_item_obtain=room.loot_mode == 1)
         await self.reply(ack, correlation, note='join room ack')
         if is_new and self.room is room:
-            joined = RoomMemberJoinedNot(RoomMember(Character.from_dict(char)))
+            joined = proto.RoomMemberJoinedNot(proto.RoomMember(Character.from_dict(char)))
             await self._notify_room(room, peers, event(5035, joined.encode()), 'room member joined')
 
 
@@ -263,7 +236,7 @@ class DungeonRoomHandlers:
             return
         self.room = None
         char = room.members.pop(self.session)
-        notice = event(5036, RoomMemberLeftNot(char_uid=char['id']).encode())
+        notice = event(5036, proto.RoomMemberLeftNot(char_uid=char['id']).encode())
         peers = list(room.members)
         if not peers:
             self.transport.server.dungeon_rooms.pop(room.info.room_id, None)
@@ -277,18 +250,18 @@ class DungeonRoomHandlers:
         await self._notify_room(room, peers, notice, 'room member left')
         if promoted_host_uid is not None:
             # 5022 promotes the remaining member so they can edit party settings / start runs.
-            host_notice = event(5022, ChangeRoomHostAck(new_host_uid=promoted_host_uid).encode())
+            host_notice = event(5022, proto.ChangeRoomHostAck(new_host_uid=promoted_host_uid).encode())
             await self._notify_room(room, peers, host_notice, f'change room host ({promoted_host_uid})')
 
 
-    @packet_handler(ChangeRoomHostReq, raw=True)
+    @packet_handler(proto.ChangeRoomHostReq, raw=True)
     async def handle_change_room_host(self, correlation, body):
         # eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022
         # to every member. Only the host of a room that has not started may hand over.
         try:
-            new_host_uid = ChangeRoomHostReq.decode(body).new_host_uid
+            new_host_uid = proto.ChangeRoomHostReq.decode(body).new_host_uid
         except (WireError, struct.error):
-            await self.reply(ChangeRoomHostAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.ChangeRoomHostAck(result=results.INVALID_STATE), correlation,
                              note='change room host refused (bad request)')
             return
         room = self.room
@@ -301,12 +274,12 @@ class DungeonRoomHandlers:
                            if int(record['id']) == new_host_uid), None)
             result = results.NO_EXIST_CHAR if target is None else results.OK
         if result:
-            await self.reply(ChangeRoomHostAck(result=result), correlation,
+            await self.reply(proto.ChangeRoomHostAck(result=result), correlation,
                              note='change room host refused (%d)' % result)
             return
         room.host = target
         room.info.host_uid = new_host_uid
-        await self._reply_and_sync(ChangeRoomHostAck(new_host_uid=new_host_uid), correlation,
+        await self._reply_and_sync(proto.ChangeRoomHostAck(new_host_uid=new_host_uid), correlation,
                                    'change room host ack (%d)' % new_host_uid, 'change room host (%d)' % new_host_uid)
 
 
@@ -339,10 +312,10 @@ class DungeonRoomHandlers:
         self.in_dungeon = False
         self.dungeon_cleared = False
         await self.leave_room()
-        ack = LeaveRoomAck(result=0)
+        ack = proto.LeaveRoomAck(result=0)
         await self.reply(ack, correlation, note='leave room ack')
         if was_in_dungeon:
-            back_ack = BackToSquareAck(
+            back_ack = proto.BackToSquareAck(
                 square_uid=square_uid(self.session.square_id),
                 layer_net_id=self.session.square._town_layer(),
                 cur_ar=self.session.square._current_gold(),
@@ -360,18 +333,18 @@ class DungeonRoomHandlers:
                     )
 
 
-    @packet_handler(ChangeTeamReq)
+    @packet_handler(proto.ChangeTeamReq)
     async def handle_change_team(self, correlation, req):
         # eERC_CHANGE_TEAM_REQ -> 5016 eERC_CHANGE_TEAM_ACK.
         self.transport.record('change-team-req', req, team_id=req.team_id)
-        ack = ChangeTeamAck(result=0, team_id=req.team_id)
+        ack = proto.ChangeTeamAck(result=0, team_id=req.team_id)
         await self.reply(ack, correlation, note=f'change team ack (team={req.team_id})')
 
 
     @packet_handler(5236)
     async def handle_training_join_room(self, correlation, body):
         # eERC_TRAINING_JOIN_ROOM_REQ (0x00798F80) -> 5237 eERC_TRAINING_JOIN_ROOM_ACK (0x0075AEC0).
-        await self.reply(TrainingJoinRoomAck(result=0), correlation, note='training join room ack')
+        await self.reply(proto.TrainingJoinRoomAck(result=0), correlation, note='training join room ack')
 
 
     @packet_handler(5238)
@@ -379,8 +352,8 @@ class DungeonRoomHandlers:
         # eERC_TRAINING_LEAVE_ROOM_REQ (0x007990D0) -> 5239 eERC_TRAINING_LEAVE_ROOM_ACK (0x0074B830).
         # 0x0074B830 only reads result and returns 1 without transitioning back to town;
         # follow with 5046 BackToSquareAck (like 5005 dungeon exit) to return to town.
-        await self.reply(TrainingLeaveRoomAck(result=0), correlation, note='training leave room ack')
-        back_ack = BackToSquareAck(
+        await self.reply(proto.TrainingLeaveRoomAck(result=0), correlation, note='training leave room ack')
+        back_ack = proto.BackToSquareAck(
             square_uid=square_uid(self.session.square_id),
             layer_net_id=self.session.square._town_layer(),
             cur_ar=self.session.square._current_gold(),

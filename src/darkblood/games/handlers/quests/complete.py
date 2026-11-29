@@ -7,11 +7,7 @@ from darkblood.games.handlers.commerce.stores import add_roulette_points, contri
 from darkblood.games.handlers.quests.objectives import take_quest_items
 from darkblood.games.handlers.quests.wire import parse_quest_complete_body
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    ChangeExpNot,
-    QuestCompleteAck,
-    RoulettePointInsertNot,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not, rune_slate_notices
 from darkblood.player_management.characters import add_reward_items, free_cells, gold_of, slots_needed
 
@@ -49,7 +45,7 @@ class QuestCompleteHandlers:
                 for notice in rune_slate_notices(char, new_base):
                     await self.send_msg(notice, note=f'rune slate {notice.OPCODE} (lv={level}, base={new_base})')
         # The client displays the gained XP from jGainExp +0x08.
-        exp_ack = ChangeExpNot(exp_total=char_exp, total_gain_exp=exp)
+        exp_ack = proto.ChangeExpNot(exp_total=char_exp, total_gain_exp=exp)
         await self.send_msg(exp_ack, note=f'change exp not (+{exp}, total={char_exp})')
 
     @packet_handler(2076)
@@ -72,7 +68,7 @@ class QuestCompleteHandlers:
             inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
             take_quest_items(inventory, quest_id)
             if slots_needed(items, inventory) > len(free_cells(inventory)):
-                await self.reply(QuestCompleteAck(result=results.INVEN_FULL, quest_id=quest_id,
+                await self.reply(proto.QuestCompleteAck(result=results.INVEN_FULL, quest_id=quest_id,
                                                   total=gold_of(char)), correlation,
                                  note=f'quest complete refused ({quest_id:08x}, bags full)')
                 return
@@ -93,7 +89,7 @@ class QuestCompleteHandlers:
             reward_items = []
         self.transport.record('quest-rewards', b'', quest='%08x' % quest_id, exp=str(exp),
                               gold=str(gold), gp=str(gp), items=repr(items))
-        ack = QuestCompleteAck(quest_id=quest_id, total=total, exp=exp, gp=gp,
+        ack = proto.QuestCompleteAck(quest_id=quest_id, total=total, exp=exp, gp=gp,
                                items=[Item(owner=UPDATE_OWNER, **i) for i in reward_items])
         await self.reply(ack, correlation, note='quest complete ack (%08x)' % quest_id)
         if char and not already:
@@ -106,5 +102,5 @@ class QuestCompleteHandlers:
         if gold > 0:
             contribute_roulette_jackpot(gold)
         self.save_char()
-        await self.send_msg(RoulettePointInsertNot(roulette_points=new_pts),
+        await self.send_msg(proto.RoulettePointInsertNot(roulette_points=new_pts),
                             note=f'roulette point not (quest, pts={new_pts:.1f})')

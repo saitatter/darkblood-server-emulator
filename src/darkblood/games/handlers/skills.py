@@ -1,29 +1,7 @@
 """Skill learning, quickslots, locked skills, cooltime display, dual skill, proficiency and speech handlers."""
 from darkblood.games.entities.items import Item, UPDATE_OWNER, take_from_stack
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    DeleteSkillSpeechAck,
-    DeleteSkillSpeechReq,
-    DualSkillChangeIndexAck,
-    DualSkillChangeIndexReq,
-    InitProficiencyAck,
-    InitProficiencyReq,
-    LearnSkillAck,
-    LearnedSkill,
-    LearnSkillListAck,
-    LearnSkillListReq,
-    LearnSkillReq,
-    ModifySkillSpeechAck,
-    ModifySkillSpeechReq,
-    QuickSlot,
-    ReadjustQualityAck,
-    ReadjustQualityReq,
-    SkillUpdateShowCoolTimeReq,
-    UpdateSkillLockedAck,
-    UpdateSkillLockedReq,
-    UseLearnSkillItemAck,
-    UseLearnSkillItemReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.player_management.characters import gold_of, find_by_uid
@@ -107,7 +85,7 @@ def learned_skill_map(skills, speeches=None, locked=(), show_cooltime=()):
     show_cooltime = {int(x) for x in show_cooltime}
     result = {}
     for sidx, lvl in ((int(k), int(v)) for k, v in skills.items()):
-        result[sidx] = LearnedSkill(
+        result[sidx] = proto.LearnedSkill(
             sidx, lvl, speeches.get(str(sidx), ''), sidx in locked, sidx in show_cooltime
         )
     return result
@@ -200,7 +178,7 @@ class SkillHandlers(BaseDomainService):
                         return f'needs profession {need[0]} level {need[1]} ({skill_id})'
         return None
 
-    @packet_handler(LearnSkillReq)
+    @packet_handler(proto.LearnSkillReq)
     async def handle_learn_skill(self, correlation, req):
         # eEGS_LEARN_SKILL_REQ (0x00780000.c:9504) -> 2051 eEGS_LEARN_SKILL_ACK (0x0078DBE0).
         char = self.current_char()
@@ -208,7 +186,7 @@ class SkillHandlers(BaseDomainService):
         if char:
             refusal = self.life_skill_refusal(char, req.skill_index, req.level)
             if refusal:
-                await self.reply(LearnSkillAck(result=results.INVALID_STATE), correlation,
+                await self.reply(proto.LearnSkillAck(result=results.INVALID_STATE), correlation,
                                  note=f'learn skill fail ({req.skill_index} lv{req.level}: {refusal})')
                 return
             learned_profs = None
@@ -216,13 +194,13 @@ class SkillHandlers(BaseDomainService):
             if pf is not None and pf not in BASE_SUPPLY_PROFICIENCIES:
                 learned_profs = learned_proficiencies_for_char(char)
                 if pf not in learned_profs and len(learned_profs) >= MAX_CHOSEN_PROFICIENCIES:
-                    await self.reply(LearnSkillAck(result=results.INVALID_STATE), correlation,
+                    await self.reply(proto.LearnSkillAck(result=results.INVALID_STATE), correlation,
                                      note=f'learn life skill fail (already has {len(learned_profs)} proficiencies)')
                     return
                 if pf not in learned_profs:
                     learned_profs.append(pf)
             if not self._charge_skills(char, [(req.skill_index, req.level)]):
-                await self.reply(LearnSkillAck(result=results.INVALID_STATE), correlation, note='learn skill fail (not enough SP/AR)')
+                await self.reply(proto.LearnSkillAck(result=results.INVALID_STATE), correlation, note='learn skill fail (not enough SP/AR)')
                 return
             if learned_profs is not None:
                 char['learned_proficiencies'] = learned_profs
@@ -230,11 +208,11 @@ class SkillHandlers(BaseDomainService):
             self.save_char()
             remain_gold = gold_of(char)
             remain_sp = char.get('sp', 0)
-        ack = LearnSkillAck(result=0, skill_index=req.skill_index, level=req.level,
+        ack = proto.LearnSkillAck(result=0, skill_index=req.skill_index, level=req.level,
                             remain_sp=remain_sp, remain_gold=remain_gold)
         await self.reply(ack, correlation, note=f'learn skill ack (skill={req.skill_index} lvl={req.level})')
 
-    @packet_handler(LearnSkillListReq)
+    @packet_handler(proto.LearnSkillListReq)
     async def handle_learn_skill_list(self, correlation, req):
         # eEGS_LEARN_SKILL_LIST_REQ (0x007A73D0) -> 2698 eEGS_LEARN_SKILL_LIST_ACK (0x007A74A0).
         char = self.current_char()
@@ -244,11 +222,11 @@ class SkillHandlers(BaseDomainService):
             refusal = next((f'{s.skill_index} lv{s.level}: {why}' for s in req.skills
                             for why in [self.life_skill_refusal(char, s.skill_index, s.level)] if why), None)
             if refusal:
-                await self.reply(LearnSkillListAck(result=results.INVALID_STATE), correlation,
+                await self.reply(proto.LearnSkillListAck(result=results.INVALID_STATE), correlation,
                                  note=f'learn skill list fail ({refusal})')
                 return
             if not self._charge_skills(char, [(s.skill_index, s.level) for s in req.skills]):
-                await self.reply(LearnSkillListAck(result=results.INVALID_STATE), correlation, note='learn skill list fail (not enough SP/AR)')
+                await self.reply(proto.LearnSkillListAck(result=results.INVALID_STATE), correlation, note='learn skill list fail (not enough SP/AR)')
                 return
             skills = char.setdefault('skills', {})
             for s in req.skills:
@@ -260,11 +238,11 @@ class SkillHandlers(BaseDomainService):
             remain_sp = char.get('sp', 0)
         else:
             learned_skills = {s.skill_index: s.level for s in req.skills}
-        ack = LearnSkillListAck(result=0, skills=learned_skill_map(learned_skills),
+        ack = proto.LearnSkillListAck(result=0, skills=learned_skill_map(learned_skills),
                                 remain_sp=remain_sp, remain_gold=remain_gold)
         await self.reply(ack, correlation, note=f'learn skill list ack ({len(learned_skills)} skills)')
 
-    @packet_handler(ModifySkillSpeechReq)
+    @packet_handler(proto.ModifySkillSpeechReq)
     async def handle_modify_skill_speech(self, correlation, req):
         # eEGS_MODIFY_SKILL_SPEECH_REQ (0x00780000.c:9674) -> 2054 eEGS_MODIFY_SKILL_SPEECH_ACK (0x0078E090).
         char = self.current_char()
@@ -272,10 +250,10 @@ class SkillHandlers(BaseDomainService):
             speeches = char.setdefault('skill_speeches', {})
             speeches[str(req.skill_index)] = req.speech
             self.save_char()
-        ack = ModifySkillSpeechAck(result=0, skill_index=req.skill_index, speech=req.speech)
+        ack = proto.ModifySkillSpeechAck(result=0, skill_index=req.skill_index, speech=req.speech)
         await self.reply(ack, correlation, note=f'modify skill speech ack (skill={req.skill_index})')
 
-    @packet_handler(DeleteSkillSpeechReq)
+    @packet_handler(proto.DeleteSkillSpeechReq)
     async def handle_delete_skill_speech(self, correlation, req):
         # eEGS_DELETE_SKILL_SPEECH_REQ (0x00780000.c:9708) -> 2056 eEGS_DELETE_SKILL_SPEECH_ACK (0x0078E270).
         char = self.current_char()
@@ -283,10 +261,10 @@ class SkillHandlers(BaseDomainService):
             speeches = char.setdefault('skill_speeches', {})
             speeches.pop(str(req.skill_index), None)
             self.save_char()
-        ack = DeleteSkillSpeechAck(result=0, skill_index=req.skill_index)
+        ack = proto.DeleteSkillSpeechAck(result=0, skill_index=req.skill_index)
         await self.reply(ack, correlation, note=f'delete skill speech ack (skill={req.skill_index})')
 
-    @packet_handler(UpdateSkillLockedReq)
+    @packet_handler(proto.UpdateSkillLockedReq)
     async def handle_update_skill_locked(self, correlation, req):
         # eEGS_UPDATE_SKILL_LOCKED_REQ (0x00790000.c:1390) -> 2118 eEGS_UPDATE_SKILL_LOCKED_ACK (0x00752C70).
         self.transport.record('update-skill-locked-req', req, skill=req.skill_index, locked=req.locked)
@@ -299,16 +277,16 @@ class SkillHandlers(BaseDomainService):
                 locked.discard(req.skill_index)
             char['locked_skills'] = sorted(list(locked))
             self.save_char()
-        ack = UpdateSkillLockedAck(result=0, skill_index=req.skill_index, locked=req.locked)
+        ack = proto.UpdateSkillLockedAck(result=0, skill_index=req.skill_index, locked=req.locked)
         await self.reply(ack, correlation, note=f'update skill locked ack (skill={req.skill_index} locked={req.locked})')
 
-    @packet_handler(UseLearnSkillItemReq)
+    @packet_handler(proto.UseLearnSkillItemReq)
     async def handle_use_learn_skill_item(self, correlation, req):
         # eEGS_USE_LEARN_SKILL_ITEM_REQ -> 2112 eEGS_USE_LEARN_SKILL_ITEM_ACK (0x0078BCD0).
         self.transport.record('use-learn-skill-item-req', req, item_uid=req.item_uid, skill_id=req.skill_id)
         char = self.current_char()
         if not char:
-            await self.reply(UseLearnSkillItemAck(result=results.NO_EXIST_CHAR), correlation, note='use learn skill item fail (no char)')
+            await self.reply(proto.UseLearnSkillItemAck(result=results.NO_EXIST_CHAR), correlation, note='use learn skill item fail (no char)')
             return
         skills = char.setdefault('skills', {})
         new_lv = int(skills.get(str(req.skill_id), 0)) + 1
@@ -336,7 +314,7 @@ class SkillHandlers(BaseDomainService):
                 used['count'] = rem
                 wire_items.append(Item(owner=UPDATE_OWNER, **used))
         self.save_char()
-        ack = UseLearnSkillItemAck(
+        ack = proto.UseLearnSkillItemAck(
             result=0,
             skill_id=req.skill_id,
             skill_level=new_lv,
@@ -347,7 +325,7 @@ class SkillHandlers(BaseDomainService):
         )
         await self.reply(ack, correlation, note=f'use learn skill item ack (skill={req.skill_id} lv={new_lv} sp={char.get("sp", 0)})')
 
-    @packet_handler(SkillUpdateShowCoolTimeReq)
+    @packet_handler(proto.SkillUpdateShowCoolTimeReq)
     async def handle_skill_update_show_cooltime(self, correlation, req):
         """Opcode 2152 (eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ): persist skill cooldown display toggle (no ACK)."""
         self.transport.record('skill-show-cooltime', req, skill=req.skill_index, show=req.show_cooltime)
@@ -361,7 +339,7 @@ class SkillHandlers(BaseDomainService):
             char['skill_show_cooltime'] = sorted(shown)
             self.save_char()
 
-    @packet_handler(ReadjustQualityReq)
+    @packet_handler(proto.ReadjustQualityReq)
     async def handle_readjust_quality(self, correlation, req):
         """Opcode 2302 (eEGS_READJUST_QUALITY_REQ) -> 2303 (eEGS_READJUST_QUALITY_ACK): re-roll equipment quality."""
         self.transport.record('readjust-quality-req', req,
@@ -370,7 +348,7 @@ class SkillHandlers(BaseDomainService):
         items = char.get('items', []) if char else []
         target = find_by_uid(items, req.target_item_uid)
         if not target:
-            await self.reply(ReadjustQualityAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.ReadjustQualityAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'readjust quality fail (target={req.target_item_uid} not found)')
             return
         updated = [Item(owner=UPDATE_OWNER, **target)]
@@ -378,16 +356,16 @@ class SkillHandlers(BaseDomainService):
         if mat is not None and mat is not target:
             updated.append(take_from_stack(items, mat))
             self.save_char()
-        await self.reply(ReadjustQualityAck(result=0, items=updated), correlation,
+        await self.reply(proto.ReadjustQualityAck(result=0, items=updated), correlation,
                          note=f'readjust quality ack (target={req.target_item_uid})')
 
-    @packet_handler(InitProficiencyReq)
+    @packet_handler(proto.InitProficiencyReq)
     async def handle_init_proficiency(self, correlation, req):
         """Opcode 2384 (eEGS_INIT_PROFICIENCY_REQ) -> 2385 (eEGS_INIT_PROFICIENCY_ACK): reset a proficiency."""
         self.transport.record('init-proficiency-req', req, item_uid=req.item_uid, pf_index=req.pf_index)
         char = self.current_char()
         if not char:
-            await self.reply(InitProficiencyAck(result=results.NO_EXIST_CHAR), correlation,
+            await self.reply(proto.InitProficiencyAck(result=results.NO_EXIST_CHAR), correlation,
                              note='init proficiency fail (no char)')
             return
         items = char.get('items', [])
@@ -398,19 +376,19 @@ class SkillHandlers(BaseDomainService):
         skills_map = reset_proficiency(char, int(req.pf_index))
         self.save_char()
         await self.reply(
-            InitProficiencyAck(result=0, item_uid=req.item_uid, items=updated,
+            proto.InitProficiencyAck(result=0, item_uid=req.item_uid, items=updated,
                                pf_index=req.pf_index, skills=skills_map),
             correlation,
             note=f'init proficiency ack (pf={req.pf_index} item={req.item_uid})',
         )
 
-    @packet_handler(DualSkillChangeIndexReq)
+    @packet_handler(proto.DualSkillChangeIndexReq)
     async def handle_dual_skill_change_index(self, correlation, req):
         """Opcode 2579 (eEGS_DUALSKILL_CHANGE_INDEX_REQ) -> 2580 (eEGS_DUALSKILL_CHANGE_INDEX_ACK): switch active skill set."""
         self.transport.record('dual-skill-change-index-req', req, index=req.dual_skill_index)
         char = self.current_char()
         if not char:
-            await self.reply(DualSkillChangeIndexAck(result=results.NO_EXIST_CHAR), correlation,
+            await self.reply(proto.DualSkillChangeIndexAck(result=results.NO_EXIST_CHAR), correlation,
                              note='dual skill change index fail (no char)')
             return
         old_idx = str(char.get('dual_skill_index', 0))
@@ -449,14 +427,14 @@ class SkillHandlers(BaseDomainService):
             char.get('skill_show_cooltime', []),
         )
         quickslots = [
-            QuickSlot(*q) for q in sorted(
+            proto.QuickSlot(*q) for q in sorted(
                 (q['type'], q['slot'], q['ref_id'], q['ref_uid'])
                 for q in char.get('quickslots', {}).values()
                 if 'slot' in q
             )
         ]
         await self.reply(
-            DualSkillChangeIndexAck(
+            proto.DualSkillChangeIndexAck(
                 result=0,
                 skills=skills_map,
                 quickslots=quickslots,

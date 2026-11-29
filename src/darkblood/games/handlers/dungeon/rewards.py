@@ -13,24 +13,7 @@ from darkblood.games.game_data.client_dict import (
     quest_dungeon_objectives,
 )
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    ChoiceRewardPartyRankAck,
-    ChoiceRewardPartyRankReq,
-    DailyDunClearCountUpdateNot,
-    DragItemAck,
-    DropItemNot,
-    FinishGameAck,
-    FinishGameReq,
-    GetDropArNot,
-    ItemDropEntry,
-    PickUpItemReq,
-    PickUpItemResultAck,
-    PostNewArrivalNot,
-    QuestObjective,
-    QuestUpdateNot,
-    RoulettePointInsertNot,
-    SingleReward,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import (
     add_gold,
     add_reward_items,
@@ -146,11 +129,11 @@ class DungeonRewardsHandlers:
                 if counters[obj_idx] < target_count:
                     counters[obj_idx] += 1
                     await self.send_msg(
-                        QuestUpdateNot(updates=[QuestObjective(q_hash, obj_idx, counters[obj_idx])]),
+                        proto.QuestUpdateNot(updates=[proto.QuestObjective(q_hash, obj_idx, counters[obj_idx])]),
                         note=f'quest dungeon clear not ({q_key} map={map_code} obj={obj_idx} count={counters[obj_idx]}/{target_count})',
                     )
 
-    @packet_handler(FinishGameReq)
+    @packet_handler(proto.FinishGameReq)
     async def handle_finish_game(self, correlation, req):
         # eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60).
         self.transport.record('finish-game-req', req, is_clear=req.is_clear)
@@ -183,7 +166,7 @@ class DungeonRewardsHandlers:
 
         rule = dungeon_entry_rule(map_code)
         include_rewards = bool(req.is_clear or (rule and rule.get('is_citadel')))
-        ack = FinishGameAck(
+        ack = proto.FinishGameAck(
             result=0,
             is_clear=req.is_clear,
             map_code=map_code,
@@ -237,9 +220,9 @@ class DungeonRewardsHandlers:
             await member.quests.grant_exp(char, bonus_exp)
         if is_clear:
             new_pts = add_roulette_points(char, 1)
-            await self.send_to([member], RoulettePointInsertNot(roulette_points=new_pts),
+            await self.send_to([member], proto.RoulettePointInsertNot(roulette_points=new_pts),
                                f'roulette point not (clear, pts={new_pts:.1f})')
-        reward = SingleReward(total=gained, exp=gained, bonus_exp=bonus_exp, final_total_exp=gained + bonus_exp,
+        reward = proto.SingleReward(total=gained, exp=gained, bonus_exp=bonus_exp, final_total_exp=gained + bonus_exp,
                               extra_box_count=extra_boxes, rank=rank)
         return reward, extra_cost
 
@@ -254,7 +237,7 @@ class DungeonRewardsHandlers:
         refresh_dungeon_entry_limits(char)
         counts = char.setdefault('daily_dun_clear_counts', {})
         counts[map_code] = int(counts.get(map_code, 0)) + 1
-        notice = DailyDunClearCountUpdateNot(clear_counts={jhash(k): int(v) for k, v in counts.items()})
+        notice = proto.DailyDunClearCountUpdateNot(clear_counts={jhash(k): int(v) for k, v in counts.items()})
         await self.send_to([member], notice, f'daily dun clear count ({map_code}={counts[map_code]})')
 
     async def _drop_loot(self, source_id, monster, char):
@@ -283,12 +266,12 @@ class DungeonRewardsHandlers:
                 low = int(money[0])
                 count = min(0xFFFF, random.randint(low, max(low, int(money[1]))))
                 holder.floor_gold[uid] = count
-            entries.append(ItemDropEntry(drop_uid=uid, item_id=jhash(code), count=count))
-        packet = event(5064, DropItemNot(source_id=source_id, drops=entries).encode())
+            entries.append(proto.ItemDropEntry(drop_uid=uid, item_id=jhash(code), count=count))
+        packet = event(5064, proto.DropItemNot(source_id=source_id, drops=entries).encode())
         await self.send_to([member for member, _ in self._run_members()], packet,
                            'drop item not (%s: %s)' % (monster['id'], ', '.join(codes)))
 
-    @packet_handler(ChoiceRewardPartyRankReq)
+    @packet_handler(proto.ChoiceRewardPartyRankReq)
     async def handle_choice_reward_party_rank(self, correlation, req):
         # eERC_CHOICE_REWARD_PARTYRANK_REQ (0x0078D5C0) -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK (0x0078D660).
         # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests (0x007208D0).
@@ -297,7 +280,7 @@ class DungeonRewardsHandlers:
         refusal = self._reward_card_refusal(char, idx)
         if refusal:
             result, note = refusal
-            await self.reply(ChoiceRewardPartyRankAck(result=result), correlation, note=note)
+            await self.reply(proto.ChoiceRewardPartyRankAck(result=result), correlation, note=note)
             return
 
         char_id, map_code, extra_boxes, extra_box_cost = self.reward_card
@@ -313,7 +296,7 @@ class DungeonRewardsHandlers:
         self.save_char()
         self.reward_cards_claimed.add(idx)
 
-        ack = ChoiceRewardPartyRankAck(
+        ack = proto.ChoiceRewardPartyRankAck(
             char_uid=char_id,
             item_id=jhash(reward_code) & 0xFFFFFFFF,
             count=reward_count,
@@ -331,7 +314,7 @@ class DungeonRewardsHandlers:
         # space in the inventory."). ok_only would cut the payload, so the result is patched in.
         mailed = struct.pack('<i', results.DUN_REWARD_SENT_MAIL) + ack.encode()[4:]
         await self.transport.send_event(event(5091, mailed, correlation), note=note + ' -> mail')
-        await self.send_msg(PostNewArrivalNot(), note='dungeon reward mail arrival')
+        await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
 
     def _reward_card_refusal(self, char, idx):
         """(result, note) when card `idx` cannot be claimed now, else None.
@@ -361,7 +344,7 @@ class DungeonRewardsHandlers:
             post_type=1,
         )
 
-    @packet_handler(PickUpItemReq)
+    @packet_handler(proto.PickUpItemReq)
     async def handle_pick_up_item(self, correlation, req):
         # eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client
         # handler; 5068 (global 0x0078AD80) removes the drop and prints the
@@ -398,12 +381,12 @@ class DungeonRewardsHandlers:
             amount = random.randint(int(money[0]), max(int(money[0]), int(money[1])))
         add_gold(char, amount)
         self.store().save_char(winner.account, winner.char_id)
-        ack = GetDropArNot(result=0, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
+        ack = proto.GetDropArNot(result=0, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
         await winner.transport.send_event(
             event(5114, ack),
             note='picked AR (%s: +%d, total %d)' % (code, amount, char['gold']),
         )
-        seen = GetDropArNot(result=1, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
+        seen = proto.GetDropArNot(result=1, gold=amount, drop_id=drop_uid, picker_uid=char['id']).encode()
         await self.send_to(others, event(5114, seen), 'AR picked by %s' % char.get('name'))
 
     async def _pickup_item_drop(self, drop_uid, code, drops, run, is_random, char):
@@ -414,7 +397,7 @@ class DungeonRewardsHandlers:
                         if free_bag_slots(c) is None or slots_needed(reward, c) <= free_bag_slots(c)]
             if not eligible:
                 await self.send_msg(
-                    PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
+                    proto.PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
                     note='pick up item refused (all party bags full, drop %d)' % drop_uid,
                 )
                 return
@@ -424,7 +407,7 @@ class DungeonRewardsHandlers:
             free = free_bag_slots(char)
             if free is not None and slots_needed(reward, char) > free:
                 await self.send_msg(
-                    PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
+                    proto.PickUpItemResultAck(result=results.INVEN_FULL, picker_uid=char['id']),
                     note='pick up item refused (bag full, drop %d)' % drop_uid,
                 )
                 return
@@ -432,13 +415,13 @@ class DungeonRewardsHandlers:
         del drops[drop_uid]
         stored = add_reward_items(char, reward)
         self.store().save_char(winner.account, winner.char_id)
-        entry = ItemDropEntry(drop_uid=drop_uid, item_id=jhash(code))
-        result = event(5068, PickUpItemResultAck(result=0, picker_uid=char['id'], drop=entry).encode())
+        entry = proto.ItemDropEntry(drop_uid=drop_uid, item_id=jhash(code))
+        result = event(5068, proto.PickUpItemResultAck(result=0, picker_uid=char['id'], drop=entry).encode())
         await winner.transport.send_event(result, note='pick up item result (drop %d: %s)' % (drop_uid, code))
         # The bag update (2037) goes to the winner only; 5068 removes the drop for all.
         await self.send_to(others, result, 'item picked by %s' % char.get('name'))
         await winner.transport.send_event(
-            event(2037, DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **i) for i in stored]).encode()),
+            event(2037, proto.DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **i) for i in stored]).encode()),
             note='picked item into bag (%s)' % code,
         )
         await winner.quests.check_quest_item_objectives(char)

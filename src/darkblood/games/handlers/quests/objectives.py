@@ -7,7 +7,7 @@ from darkblood.games.game_data.client_dict import (
     quest_mission_objectives,
 )
 from darkblood.games.handlers.quests.wire import parse_mission_id
-from darkblood.games.network.messages import QuestObjective, QuestUpdateMissionAck, QuestUpdateNot
+from darkblood.games.network import messages as proto
 
 
 def take_quest_items(char, quest_id):
@@ -74,11 +74,11 @@ class QuestObjectiveHandlers:
                         new_val = min(target_val, cur_count)
                         if counters[obj_idx] != new_val:
                             counters[obj_idx] = new_val
-                            updates.append(QuestObjective(qid, obj_idx, new_val))
+                            updates.append(proto.QuestObjective(qid, obj_idx, new_val))
 
         if updates:
             self.save_char()
-            await self.send_msg(QuestUpdateNot(updates=updates), note=f'quest update not (item objectives: {updates})')
+            await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'quest update not (item objectives: {updates})')
 
     @packet_handler(2113)
     async def handle_quest_update_mission(self, correlation: int, body: bytes):
@@ -101,9 +101,9 @@ class QuestObjectiveHandlers:
             while len(counters) <= idx:
                 counters.append(0)
             counters[idx] = target
-            updates.append(QuestObjective(q_hash, idx, target))
+            updates.append(proto.QuestObjective(q_hash, idx, target))
         if updates:
             self.save_char()
-            await self.send_msg(QuestUpdateNot(updates=updates), note='quest update not (mission %s: %s)' % (mission, updates))
-        await self.reply(QuestUpdateMissionAck(), correlation,
+            await self.send_msg(proto.QuestUpdateNot(updates=updates), note='quest update not (mission %s: %s)' % (mission, updates))
+        await self.reply(proto.QuestUpdateMissionAck(), correlation,
                          note='quest update mission ack (%s, %d quests)' % (mission, len(updates)))

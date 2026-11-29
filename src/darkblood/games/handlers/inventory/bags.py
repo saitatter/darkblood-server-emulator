@@ -2,23 +2,7 @@
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Bag, Item, UPDATE_OWNER
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    AssignQuickslotAck,
-    AssignQuickslotReq,
-    ChangeBagNameAck,
-    ChangeBagNameReq,
-    ChangeBagPropertyAck,
-    ChangeBagPropertyReq,
-    CloseBagAck,
-    CloseBagReq,
-    DragItemAck,
-    OpenBagAck,
-    OpenBagReq,
-    SwitchBagAck,
-    SwitchBagReq,
-    SwitchQuickslotAck,
-    SwitchQuickslotReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import UI_BAG_SLOTS, add_reward_items, free_cells, next_item_uid, find_by_uid
 from darkblood.games.game_data.client_dict import item_field
 
@@ -26,7 +10,7 @@ from darkblood.games.game_data.client_dict import item_field
 class BagHandlersMixin:
     """Bag equip/close/switch/rename/property and hotbar quickslot operations."""
 
-    @packet_handler(OpenBagReq)
+    @packet_handler(proto.OpenBagReq)
     async def handle_open_bag(self, correlation, req):
         """Opcode 2026 (eEGS_OPEN_BAG_REQ) -> 2027 (eEGS_OPEN_BAG_ACK): equip a bag item into a free UI slot."""
         char = self.current_char()
@@ -40,7 +24,7 @@ class BagHandlersMixin:
             reason = 'no item' if not item else 'not a bag' if not size else 'no free slot'
             result = (results.INVEN_ITEM_NOT_FOUND if not item else results.INVALID_STATE if not size
                       else results.INVEN_NO_BAG_SPACE)
-            await self.reply(OpenBagAck(result=result), correlation,
+            await self.reply(proto.OpenBagAck(result=result), correlation,
                              note=f'open bag fail ({reason}, uid={req.item_uid})')
             return
         record = dict(bag_id=req.item_uid, code=item['code'], b28=0, b29=size, w2a=free[0])
@@ -52,13 +36,13 @@ class BagHandlersMixin:
             items.remove(item)
         bags.append(record)
         self.save_char()
-        await self.reply(OpenBagAck(result=0, bag=Bag(**record)), correlation,
+        await self.reply(proto.OpenBagAck(result=0, bag=Bag(**record)), correlation,
                          note=f'open bag ack ({item["code"]} uid={req.item_uid} size={size} slot={free[0]})')
         if count > 1:
-            await self.send_msg(DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **item)]),
+            await self.send_msg(proto.DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **item)]),
                                 note='refresh remaining bag stack')
 
-    @packet_handler(CloseBagReq)
+    @packet_handler(proto.CloseBagReq)
     async def handle_close_bag(self, correlation, req):
         """Opcode 2028 (eEGS_CLOSE_BAG_REQ) -> 2029 (eEGS_CLOSE_BAG_ACK): unequip an empty bag back to inventory."""
         self.transport.record('close-bag', req, bag_id=req.bag_id)
@@ -67,10 +51,10 @@ class BagHandlersMixin:
         bag = next((b for b in bags if b.get('bag_id') == req.bag_id), None)
         items = char.get('items', []) if char else []
         if not bag or any(i.get('container') == req.bag_id for i in items):
-            await self.reply(CloseBagAck(result=results.INVALID_STATE), correlation, note=f'close bag fail (bag_id={req.bag_id})')
+            await self.reply(proto.CloseBagAck(result=results.INVALID_STATE), correlation, note=f'close bag fail (bag_id={req.bag_id})')
             return
         if not any(container != req.bag_id for container, _ in free_cells(char)):
-            await self.reply(CloseBagAck(result=results.INVEN_FULL), correlation,
+            await self.reply(proto.CloseBagAck(result=results.INVEN_FULL), correlation,
                              note=f'close bag fail (no slot for bag_id={req.bag_id})')
             return
 
@@ -79,10 +63,10 @@ class BagHandlersMixin:
         stored['uid'] = req.bag_id
         bag_item = Item(owner=UPDATE_OWNER, **stored)
         self.save_char()
-        await self.reply(CloseBagAck(result=0, bag_item=bag_item, bags=[Bag(**b) for b in bags]),
+        await self.reply(proto.CloseBagAck(result=0, bag_item=bag_item, bags=[Bag(**b) for b in bags]),
                          correlation, note=f'close bag ack (bag_id={req.bag_id})')
 
-    @packet_handler(SwitchBagReq)
+    @packet_handler(proto.SwitchBagReq)
     async def handle_switch_bag(self, correlation, req):
         """Opcode 2030 (eEGS_SWITCH_BAG_REQ) -> 2031 (eEGS_SWITCH_BAG_ACK): swap two equipped bag slots."""
 
@@ -98,10 +82,10 @@ class BagHandlersMixin:
                 target['w2a'] = source_slot
             if source is not None or target is not None:
                 self.save_char()
-        await self.reply(SwitchBagAck(result=0, from_index=req.from_index, to_index=req.to_index),
+        await self.reply(proto.SwitchBagAck(result=0, from_index=req.from_index, to_index=req.to_index),
                          correlation, note=f'switch bag ack ({req.from_index} <-> {req.to_index})')
 
-    @packet_handler(ChangeBagNameReq)
+    @packet_handler(proto.ChangeBagNameReq)
     async def handle_change_bag_name(self, correlation, req):
         """Opcode 2032 (eEGS_CHANGE_BAG_NAME_REQ) -> 2033 (eEGS_CHANGE_BAG_NAME_ACK): rename an equipped bag."""
         self.transport.record('change-bag-name-req', req, bag_uid=req.bag_uid, name=req.name)
@@ -112,10 +96,10 @@ class BagHandlersMixin:
                     b['name'] = req.name
                     break
             self.save_char()
-        await self.reply(ChangeBagNameAck(result=0, bag_uid=req.bag_uid, name=req.name),
+        await self.reply(proto.ChangeBagNameAck(result=0, bag_uid=req.bag_uid, name=req.name),
                          correlation, note=f'change bag name ack (bag={req.bag_uid} name={req.name})')
 
-    @packet_handler(AssignQuickslotReq)
+    @packet_handler(proto.AssignQuickslotReq)
     async def handle_assign_quickslot(self, correlation, req):
         """Opcode 2044 (eEGS_ASSIGN_QUICKSLOT_REQ) -> 2045 (eEGS_ASSIGN_QUICKSLOT_ACK): bind an item or skill to a hotbar slot."""
         char = self.current_char()
@@ -128,11 +112,11 @@ class BagHandlersMixin:
                 qs[key] = dict(type=req.slot_type, slot=req.slot_num, ref_id=req.ref_id, ref_uid=req.ref_uid)
             self.save_char()
         await self.reply(
-            AssignQuickslotAck(result=0, slot_type=req.slot_type, slot_num=req.slot_num,
+            proto.AssignQuickslotAck(result=0, slot_type=req.slot_type, slot_num=req.slot_num,
                                ref_id=req.ref_id, ref_uid=req.ref_uid),
             correlation, note='assign quickslot ack (slot=%d ref=%08x)' % (req.slot_num, req.ref_id))
 
-    @packet_handler(SwitchQuickslotReq)
+    @packet_handler(proto.SwitchQuickslotReq)
     async def handle_switch_quickslot(self, correlation, req):
         """Opcode 2046 (eEGS_SWITCH_QUCIKSLOT_REQ) -> 2047 (eEGS_SWITCH_QUCIKSLOT_ACK): swap two hotbar quickslots."""
         char = self.current_char()
@@ -146,11 +130,11 @@ class BagHandlersMixin:
                 qs['%d:%d' % (req.slot_type, req.from_slot)] = dict(b, slot=req.from_slot)
             self.save_char()
         await self.reply(
-            SwitchQuickslotAck(result=0, slot_type=req.slot_type,
+            proto.SwitchQuickslotAck(result=0, slot_type=req.slot_type,
                                from_slot=req.from_slot, to_slot=req.to_slot),
             correlation, note=f'switch quickslot ack ({req.from_slot} -> {req.to_slot})')
 
-    @packet_handler(ChangeBagPropertyReq)
+    @packet_handler(proto.ChangeBagPropertyReq)
     async def handle_change_bag_property(self, correlation, req):
         """Opcode 2048 (eEGS_CHANGE_BAG_PROPERTY_REQ) -> 2049 (eEGS_CHANGE_BAG_PROPERTY_ACK): update bag filter property."""
         char = self.current_char()
@@ -160,5 +144,5 @@ class BagHandlersMixin:
                     bag['b28'] = req.property
                     break
             self.save_char()
-        await self.reply(ChangeBagPropertyAck(result=0, bag_uid=req.bag_uid, property=req.property),
+        await self.reply(proto.ChangeBagPropertyAck(result=0, bag_uid=req.bag_uid, property=req.property),
                          correlation, note=f'change bag property ack (bag={req.bag_uid} prop={req.property})')

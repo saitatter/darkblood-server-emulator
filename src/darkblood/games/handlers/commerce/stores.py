@@ -8,29 +8,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER
-from darkblood.games.network.messages import (
-    BagChangeSellEnableAck,
-    BeautyShopCareAck,
-    BeautyShopCareReq,
-    BuyItemAck,
-    BuyItemReq,
-    DragItemAck,
-    DurabilityChangeAck,
-    DurabilityChangeReq,
-    RepurchaseItem,
-    RepurchaseItemAck,
-    RepurchaseItemReq,
-    RouletteManagerInfoAck,
-    RoulettePointInsertNot,
-    RouletteRollDiceAck,
-    SellItemAck,
-    SellItemAllAck,
-    SellItemReq,
-    StorageShareAck,
-    StorageShareReq,
-    StoreInfoAck,
-    StoreRecord,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import (
     find_by_uid,
     add_gold,
@@ -44,7 +22,6 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
-from darkblood.games.network.messages.inventory import AssignQuickslotAck
 
 # Exact reward table from roulette.lua (DictRoulette:LoadReward).
 # Tuple: (id, reward_type, value, rate, notify)
@@ -95,13 +72,13 @@ def contribute_roulette_jackpot(ar_amount: int) -> int:
     return _ROULETTE_JACKPOT_AR
 
 
-def store_record(item: str, stock: int = -1, price: int = None) -> StoreRecord:
+def store_record(item: str, stock: int = -1, price: int = None) -> proto.StoreRecord:
     """Store record for an item id; price defaults to the item's BuyPrice.
 
     The stock is clamped to i16 (storelist.lua -1 = unlimited)."""
     if price is None:
         price = item_field(item, 'BuyPrice', 0)
-    return StoreRecord(item_hash=jhash(item), price=price & 0xFFFFFFFF,
+    return proto.StoreRecord(item_hash=jhash(item), price=price & 0xFFFFFFFF,
                        stock=max(-0x8000, min(0x7FFF, stock)))
 
 
@@ -113,7 +90,7 @@ class StoreHandlers:
     def _repurchase_list(self):
         """Items sold by the selected character as RepurchaseItem entries (2066 vecRePur)."""
         sold = self._repurchase_items_by_character.get(self.char_id, {})
-        return [RepurchaseItem(item=Item(owner=0, **record), price=price, sell_time=sold_at)
+        return [proto.RepurchaseItem(item=Item(owner=0, **record), price=price, sell_time=sold_at)
                 for record, price, sold_at in sold.values()]
 
     @packet_handler(2065)
@@ -122,18 +99,18 @@ class StoreHandlers:
         # shop NPC) -> eEGS_GET_STORE_INFO_ACK 2066: empty store.
         npc_id = struct.unpack_from('<I', body, 4)[0] if len(body) >= 8 else 0
         npc, items = client_dict.items_for_npc(npc_id)
-        ack = StoreInfoAck(npc_id=npc_id, records=[store_record(i, c) for i, c in items],
+        ack = proto.StoreInfoAck(npc_id=npc_id, records=[store_record(i, c) for i, c in items],
                            repurchase=self._repurchase_list())
         await self.reply(ack, correlation, note='store info ack (%s, %d items)' % (npc or '%08x' % npc_id, len(items)))
 
 
-    @packet_handler(BuyItemReq)
+    @packet_handler(proto.BuyItemReq)
     async def handle_buy_item(self, correlation, req):
         # eEGS_BUY_ITEM_REQ (0x0078F720) -> 2068 eEGS_BUY_ITEM_ACK (0x0077E2F0).
         self.transport.record('buy-item-req', req, store_id=req.store_id, item_id=req.item_id, count=req.count)
         char = self.current_char()
         if not char:
-            ack = BuyItemAck(result=results.NO_EXIST_CHAR)
+            ack = proto.BuyItemAck(result=results.NO_EXIST_CHAR)
             await self.reply(ack, correlation, note='buy item fail (no char)')
             return
 
@@ -156,14 +133,14 @@ class StoreHandlers:
                 if item_code:
                     break
         if not item_code:
-            await self.reply(BuyItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.BuyItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'buy item fail (unknown item {req_hash:#010x})')
             return
 
         count = max(1, req.count)
         free = free_bag_slots(char)
         if free is not None and slots_needed([(item_code, count)], char) > free:
-            ack = BuyItemAck(result=results.INVEN_FULL)
+            ack = proto.BuyItemAck(result=results.INVEN_FULL)
             await self.reply(ack, correlation, note='buy item fail (inventory full)')
             return
 
@@ -177,7 +154,7 @@ class StoreHandlers:
             self.save_char()
             wire_items = [Item(owner=UPDATE_OWNER, **i) for i in new_items]
             rec = store_record(item_code, stock=item_stock, price=unit_price)
-            ack = BuyItemAck(
+            ack = proto.BuyItemAck(
                 result=0,
                 store_record=rec.encode(),
                 npc_id=req.store_id & 0xFFFFFFFF,
@@ -190,24 +167,24 @@ class StoreHandlers:
             )
             await self.reply(ack, correlation, note=f'buy item ack (code={item_code} count={count} gold={char_gold})')
         else:
-            ack = BuyItemAck(result=results.NOT_ENOUGH_AR)
+            ack = proto.BuyItemAck(result=results.NOT_ENOUGH_AR)
             await self.reply(ack, correlation, note='buy item fail (insufficient gold)')
 
 
-    @packet_handler(SellItemReq)
+    @packet_handler(proto.SellItemReq)
     async def handle_sell_item(self, correlation, req):
         # eEGS_SELL_ITEM_REQ (0x00780000.c:10700) -> 2070 eEGS_SELL_ITEM_ACK (0x0077E8E0).
         self.transport.record('sell-item-req', req, npc_id=req.npc_id, item_uid=req.item_uid, count=req.count)
         char = self.current_char()
         if not char:
-            ack = SellItemAck(result=results.NO_EXIST_CHAR)
+            ack = proto.SellItemAck(result=results.NO_EXIST_CHAR)
             await self.reply(ack, correlation, note='sell item fail (no char)')
             return
 
         items = char.get('items', [])
         target = find_by_uid(items, req.item_uid)
         if not target:
-            ack = SellItemAck(result=results.INVEN_ITEM_NOT_FOUND)
+            ack = proto.SellItemAck(result=results.INVEN_ITEM_NOT_FOUND)
             await self.reply(ack, correlation, note='sell item fail (not found)')
             return
 
@@ -247,7 +224,7 @@ class StoreHandlers:
         # On_eEGS_SELL_ITEM_ACK (0x0077E8E0 -> 0x0059F370) looks up repurchase_item's
         # item_id via 0x009E5440 and dereferences it unconditionally (0x0059F3B8).
         repurchase_wire = Item(owner=0, **sold_record)
-        ack = SellItemAck(
+        ack = proto.SellItemAck(
             result=0,
             items=[updated_item],
             gold=char_gold,
@@ -257,40 +234,40 @@ class StoreHandlers:
         )
         await self.reply(ack, correlation, note=f'sell item ack (uid={req.item_uid} code={target.get("code")} del={del_cnt} price={earned} gold={char_gold})')
         for slot in cleared_slots:
-            await self.send_msg(AssignQuickslotAck(slot_type=0, slot_num=slot, ref_id=-1, ref_uid=-1),
+            await self.send_msg(proto.AssignQuickslotAck(slot_type=0, slot_num=slot, ref_id=-1, ref_uid=-1),
                                 note=f'clear sold item quickslot (slot={slot})')
         if cleared_slots:
-            await self.send_msg(DragItemAck(), note='refresh quickslot ui after sale')
+            await self.send_msg(proto.DragItemAck(), note='refresh quickslot ui after sale')
 
 
-    @packet_handler(RepurchaseItemReq)
+    @packet_handler(proto.RepurchaseItemReq)
     async def handle_repurchase_item(self, correlation, req):
         # eEGS_REPURCHASE_ITEM_REQ (0x0078F8A0) -> 2072 eEGS_REPURCHASE_ITEM_ACK (0x0077EC30 -> 0x0059F7F0).
         self.transport.record('repurchase-item-req', req, item_uid=req.item_uid)
         char = self.current_char()
         if not char:
-            await self.reply(RepurchaseItemAck(result=results.NO_EXIST_CHAR), correlation, note='repurchase fail (no char)')
+            await self.reply(proto.RepurchaseItemAck(result=results.NO_EXIST_CHAR), correlation, note='repurchase fail (no char)')
             return
         repurchase_map = self._repurchase_items_by_character.get(char['id'], {})
         entry = repurchase_map.get(req.item_uid)
         if not entry:
-            await self.reply(RepurchaseItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation, note=f'repurchase fail (unknown {req.item_uid})')
+            await self.reply(proto.RepurchaseItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation, note=f'repurchase fail (unknown {req.item_uid})')
             return
         sold_record, price, _sold_at = entry
         char_gold = gold_of(char)
         if char_gold < price:
-            await self.reply(RepurchaseItemAck(result=results.NOT_ENOUGH_AR), correlation,
+            await self.reply(proto.RepurchaseItemAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'repurchase fail (need {price} AR, have {char_gold})')
             return
         rewards = [(sold_record['code'], sold_record.get('count', 1))]
         if free_bag_slots(char) == 0 and slots_needed(rewards, char):
-            await self.reply(RepurchaseItemAck(result=results.INVEN_FULL), correlation,
+            await self.reply(proto.RepurchaseItemAck(result=results.INVEN_FULL), correlation,
                              note='repurchase fail (inventory full)')
             return
 
         added = add_reward_items(char, rewards)
         if not added:
-            await self.reply(RepurchaseItemAck(result=results.INVEN_FULL), correlation,
+            await self.reply(proto.RepurchaseItemAck(result=results.INVEN_FULL), correlation,
                              note='repurchase fail (placement failed)')
             return
         attributes = {key: sold_record[key] for key in ('durability', 'upgrade', 'quality') if key in sold_record}
@@ -303,7 +280,7 @@ class StoreHandlers:
 
         wire_items = [Item(owner=UPDATE_OWNER, **r) for r in added]
         await self.reply(
-            RepurchaseItemAck(result=0, item_uid=req.item_uid, items=wire_items, gold=char_gold),
+            proto.RepurchaseItemAck(result=0, item_uid=req.item_uid, items=wire_items, gold=char_gold),
             correlation,
             note=f'repurchase item ack (item={req.item_uid} price={price} gold={char_gold})',
         )
@@ -314,7 +291,7 @@ class StoreHandlers:
         # eEGS_BAG_CHANGE_SELL_ENABLE_REQ.
         body = strip_prefix(body)
         if len(body) < 9:
-            await self.reply(BagChangeSellEnableAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.BagChangeSellEnableAck(result=results.INVALID_STATE), correlation,
                              note='bag sell enable refused (incomplete request)')
             return
 
@@ -328,7 +305,7 @@ class StoreHandlers:
             char.setdefault('bag_sell_enabled', {})[str(bag_id)] = enabled
             self.save_char()
             result = results.OK
-        await self.reply(BagChangeSellEnableAck(result=result, bag_uid=bag_id, enabled=enabled),
+        await self.reply(proto.BagChangeSellEnableAck(result=result, bag_uid=bag_id, enabled=enabled),
                          correlation, note=f'bag sell enable ({bag_id}, {enabled}, result={result})')
 
 
@@ -337,16 +314,16 @@ class StoreHandlers:
         # eEGS_ROULETTE_MANAGER_INFO_REQ -> eEGS_ROULETTE_MANAGER_INFO_ACK (2391), handler 0x0062CBC0.
         # Also sync current roulette_points via 2389 now that Page_RoulettePoint (0x0E) is loaded
         # (sending 2389 during 2006/2007 character select crashes at 0x00B01946 with NULL widget).
-        ack = RouletteManagerInfoAck(manager_id=1, active=True, jackpot_ar=_ROULETTE_JACKPOT_AR)
+        ack = proto.RouletteManagerInfoAck(manager_id=1, active=True, jackpot_ar=_ROULETTE_JACKPOT_AR)
         await self.reply(ack, correlation, note=f'roulette manager info ack (jackpot={_ROULETTE_JACKPOT_AR})')
         char = self.current_char()
         if char is not None:
             pts = float(char.get('roulette_points', _ROULETTE_SPIN_COST))
-            await self.send_msg(RoulettePointInsertNot(roulette_points=pts),
+            await self.send_msg(proto.RoulettePointInsertNot(roulette_points=pts),
                                 note=f'roulette point not (pts={pts:.1f})')
 
 
-    @packet_handler(DurabilityChangeReq)
+    @packet_handler(proto.DurabilityChangeReq)
     async def handle_durability_change(self, correlation, req):
         # eEGS_DURABILITY_CHANGE_REQ (0x00792AC0) -> 2144 eEGS_DURABILITY_CHANGE_ACK (0x00774AE0).
         self.transport.record('durability-change-req', req, count=len(req.durabilities))
@@ -369,11 +346,11 @@ class StoreHandlers:
                     broken_uids.append(int(item_uid))
             if changed:
                 self.save_char()
-        ack = DurabilityChangeAck(result=0, changed_item_uids=broken_uids)
+        ack = proto.DurabilityChangeAck(result=0, changed_item_uids=broken_uids)
         await self.reply(ack, correlation, note=f'durability change ack (updated={len(req.durabilities)}, broken={len(broken_uids)})')
 
 
-    @packet_handler(BeautyShopCareReq)
+    @packet_handler(proto.BeautyShopCareReq)
     async def handle_beauty_shop_care(self, correlation, req):
         # eEGS_BEAUTYSHOP_CARE_REQ (0x0079B730) -> 2417 eEGS_BEAUTYSHOP_CARE_ACK (0x0079B3A0).
         char = self.current_char()
@@ -381,7 +358,7 @@ class StoreHandlers:
         if char is not None:
             char['beauty_style_slots'] = list(req.info.style_slots)
             self.save_char()
-        await self.reply(BeautyShopCareAck(result=0, info=req.info, cur_ar=cur_ar, items=[]),
+        await self.reply(proto.BeautyShopCareAck(result=0, info=req.info, cur_ar=cur_ar, items=[]),
                          correlation, note='beauty shop care ack')
 
 
@@ -390,7 +367,7 @@ class StoreHandlers:
         # eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0).
         char = self.current_char()
         if char is None:
-            await self.reply(SellItemAllAck(result=results.NO_EXIST_CHAR), correlation,
+            await self.reply(proto.SellItemAllAck(result=results.NO_EXIST_CHAR), correlation,
                              note='sell item all refused (no character)')
             return
 
@@ -414,7 +391,7 @@ class StoreHandlers:
             items.remove(item)
             uid = item['uid']
             self._repurchase_items_by_character.setdefault(char['id'], {})[uid] = (dict(item), price, sold_at)
-            repurchase.append(RepurchaseItem(item=Item(owner=0, **item), price=price, sell_time=sold_at))
+            repurchase.append(proto.RepurchaseItem(item=Item(owner=0, **item), price=price, sell_time=sold_at))
             updates.append(Item(owner=UPDATE_OWNER, code='', uid=-1, count=0,
                                 container=item['container'], slot=item['slot']))
             deleted.append(uid)
@@ -429,7 +406,7 @@ class StoreHandlers:
                 if entry.get('type') == 0 and entry.get('ref_uid') in sold_uids:
                     del quickslots[key]
             self.save_char()
-        await self.reply(SellItemAllAck(result=0, items=updates, cur_ar=cur_ar,
+        await self.reply(proto.SellItemAllAck(result=0, items=updates, cur_ar=cur_ar,
                                        repurchase=repurchase, deleted_item_uids=deleted),
                          correlation, note=f'sell item all ack (sold={len(deleted)}, ar={cur_ar})')
 
@@ -473,7 +450,7 @@ class StoreHandlers:
             self.save_char()
 
         await self.reply(
-            RouletteRollDiceAck(
+            proto.RouletteRollDiceAck(
                 result=0,
                 reward_id=reward_hash,
                 reward_type=reward_type,
@@ -489,8 +466,8 @@ class StoreHandlers:
             note=f'roulette roll dice ack ({entry_id}, ar={reward_ar}, items={reward_items})',
         )
         if wire_items:
-            await self.send_msg(DragItemAck(result=0, items=wire_items), note=f'roulette item grant ({reward_items[0]})')
-        await self.send_msg(RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
+            await self.send_msg(proto.DragItemAck(result=0, items=wire_items), note=f'roulette item grant ({reward_items[0]})')
+        await self.send_msg(proto.RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
 
 
     @packet_handler(2388)
@@ -498,14 +475,14 @@ class StoreHandlers:
         # eEGS_ROULETTE_NOTICE_REQ -> 2389 eEGS_ROULETTE_POINT_INSERT_NOT (0x0063C390).
         char = self.current_char()
         pts = float((char or {}).get('roulette_points', _ROULETTE_SPIN_COST))
-        await self.send_msg(RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
+        await self.send_msg(proto.RoulettePointInsertNot(roulette_points=pts), note=f'roulette point not (pts={pts:.1f})')
 
 
-    @packet_handler(StorageShareReq)
+    @packet_handler(proto.StorageShareReq)
     async def handle_storage_share(self, correlation, req):
         # eEGS_STORAGE_SHARE_REQ -> 2531 eEGS_STORAGE_SHARE_ACK (0x0064EFB0).
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(StorageShareAck(result=results.INVALID_STATE, items=[]), correlation,
+        await self.reply(proto.StorageShareAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'storage share ack (item={req.item_uid})')
 

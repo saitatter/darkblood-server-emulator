@@ -11,25 +11,7 @@ from darkblood.games.entities.items import EQUIPPED, Item
 from darkblood.games.handlers.skills import ensure_base_life_skills
 from darkblood.games.config import CHAR_SLOTS, SERVERS, SQUARES, db_entry, square_entry
 from darkblood.games.handlers.character_select import build_select_char_ack, normalize_pet_slots
-from darkblood.games.network.messages import (
-    CharNickChangeByIntegrateAck,
-    CharNickChangeByIntegrateReq,
-    CharSlotExtendAck,
-    CharSlotExtendReq,
-    CheatSystemDeleteCharacterAck,
-    CheatSystemDeleteCharacterReq,
-    DeleteCharacterAck,
-    DeleteCharacterReq,
-    EventDeleteCharacterAck,
-    EventDeleteCharacterReq,
-    ImpliedJoinLayerReq,
-    JoinSquareAck,
-    KnockSquareListAck,
-    QuestHistoryNot,
-    RelayAddressNot,
-    SelectCharacterAck,
-    UndeleteCharacterAck,
-)
+from darkblood.games.network import messages as proto
 
 # Pending deletion delay: the client's own text says characters are held for
 # 2 days (UI_PUB_006). The client receives the seconds left, not a date.
@@ -113,7 +95,7 @@ class FrontendHandlers(BaseDomainService):
         Client handler: 0x00757810.
         Pings square cluster before requesting the channel list. Result 0 proceeds.
         """
-        await self.reply(KnockSquareListAck(), correlation,
+        await self.reply(proto.KnockSquareListAck(), correlation,
                          note='knock square list ack')
 
     @packet_handler(2021)
@@ -137,9 +119,9 @@ class FrontendHandlers(BaseDomainService):
         """
         square_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else 1
         self.session.square_id = square_id
-        await self.reply(JoinSquareAck(result=0, square_id=square_id), correlation, note='join square ack')
+        await self.reply(proto.JoinSquareAck(result=0, square_id=square_id), correlation, note='join square ack')
         # eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT (5134)
-        await self.send_msg(RelayAddressNot(port=RELAY_PORT), note='relay address not')
+        await self.send_msg(proto.RelayAddressNot(port=RELAY_PORT), note='relay address not')
         world = GameWorldManager.get()
         previous = world.get_player(self.session.active_char_id)
         if previous and previous.session is self.session and previous.square_id != square_id:
@@ -189,7 +171,7 @@ class FrontendHandlers(BaseDomainService):
         char_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else 0
         char = self.store().get(self.account, char_id)
         if char is None:
-            await self.reply(SelectCharacterAck(result=results.NO_EXIST_CHAR), correlation,
+            await self.reply(proto.SelectCharacterAck(result=results.NO_EXIST_CHAR), correlation,
                              note='select char fail (no character)')
             return
         world = GameWorldManager.get()
@@ -215,7 +197,7 @@ class FrontendHandlers(BaseDomainService):
         await self.transport.send_event(event(2007, ack, correlation),
                                         note='select char ack (%d)' % char_id)
         done = [int(q) for q in char.get('quests_done', [])]
-        await self.send_msg(QuestHistoryNot(quest_ids=done), note='quest history not (%d)' % len(done))
+        await self.send_msg(proto.QuestHistoryNot(quest_ids=done), note='quest history not (%d)' % len(done))
         for ptype in (0, 1):
             pen_not = active_penalty_notice(char, penalty_type=ptype)
             if pen_not is not None:
@@ -250,7 +232,7 @@ class FrontendHandlers(BaseDomainService):
             # 2013 adds the new model. Only 2009 applies its worn-item previews.
             await self._send_character_list(correlation)
 
-    @packet_handler(DeleteCharacterReq)
+    @packet_handler(proto.DeleteCharacterReq)
     async def handle_delete_character(self, correlation: int, req: bytes):
         """Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK).
 
@@ -270,11 +252,11 @@ class FrontendHandlers(BaseDomainService):
                 char['delete_time'] = int(time.time()) + CHAR_DELETE_DELAY
                 self.save_char()
             complete_time = delete_seconds_left(char['delete_time'])
-        ack = DeleteCharacterAck(result=results.OK if char else results.NO_EXIST_CHAR, char_uid=req.char_uid,
+        ack = proto.DeleteCharacterAck(result=results.OK if char else results.NO_EXIST_CHAR, char_uid=req.char_uid,
                                  complete_time=complete_time)
         await self.reply(ack, correlation, note=f'delete character ack ({req.char_uid}, {complete_time} s left)')
 
-    @packet_handler(CheatSystemDeleteCharacterReq)
+    @packet_handler(proto.CheatSystemDeleteCharacterReq)
     async def handle_cheat_system_delete_character(self, correlation: int, req: bytes):
         """Opcode 2244 (eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ) -> 2245 (0x0075A9C0).
 
@@ -286,7 +268,7 @@ class FrontendHandlers(BaseDomainService):
         if deleted and self.char_id == req.char_uid:
             self.char_id = None
         await self.reply(
-            CheatSystemDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, char_uid=req.char_uid),
+            proto.CheatSystemDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, char_uid=req.char_uid),
             correlation,
             note=f'cheat system delete character ack ({req.char_uid}, deleted={deleted})',
         )
@@ -299,46 +281,46 @@ class FrontendHandlers(BaseDomainService):
         2014 (live: ffffff7f + i64 uid). Handler 0x0075A8A0 clears the slot's
         pending deletion on result 0.
         """
-        req = DeleteCharacterReq.decode(body)
+        req = proto.DeleteCharacterReq.decode(body)
         char = self.store().get(self.account, req.char_uid)
         if char:
             char.pop('delete_time', None)
             self.save_char()
-        ack = UndeleteCharacterAck(result=results.OK if char else results.NO_EXIST_CHAR, char_uid=req.char_uid)
+        ack = proto.UndeleteCharacterAck(result=results.OK if char else results.NO_EXIST_CHAR, char_uid=req.char_uid)
         await self.reply(ack, correlation, note=f'undelete character ack ({req.char_uid})')
 
-    @packet_handler(CharNickChangeByIntegrateReq)
+    @packet_handler(proto.CharNickChangeByIntegrateReq)
     async def handle_char_nick_change_by_integrate(self, correlation: int, req: bytes):
         """Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324 (0x0075AD10)."""
         new_nick = req.new_nick.strip()
         char = self.store().get(self.account, req.char_uid)
         if not char or not new_nick:
             result = results.NO_EXIST_CHAR if not char else results.NICK_INVALID
-            await self.reply(CharNickChangeByIntegrateAck(result=result), correlation,
+            await self.reply(proto.CharNickChangeByIntegrateAck(result=result), correlation,
                              note='char nick change by integrate fail')
             return
         char['name'] = new_nick
         self.store().save_char(self.account, req.char_uid)
-        await self.reply(CharNickChangeByIntegrateAck(result=0, char_uid=req.char_uid, new_nick=new_nick),
+        await self.reply(proto.CharNickChangeByIntegrateAck(result=0, char_uid=req.char_uid, new_nick=new_nick),
                          correlation, note=f'char nick change by integrate ack ({new_nick})')
 
-    @packet_handler(EventDeleteCharacterReq)
+    @packet_handler(proto.EventDeleteCharacterReq)
     async def handle_event_delete_character(self, correlation: int, req: bytes):
         """Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405 (0x0075AF00)."""
         deleted = self.store().delete(self.account, req.char_uid)
         await self.reply(
-            EventDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, delete_char_uid=req.char_uid),
+            proto.EventDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, delete_char_uid=req.char_uid),
             correlation, note=f'event delete character ack ({req.char_uid}, deleted={deleted})',
         )
 
-    @packet_handler(CharSlotExtendReq)
+    @packet_handler(proto.CharSlotExtendReq)
     async def handle_char_slot_extend(self, correlation: int, req: bytes):
         """Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442 (0x00781000)."""
         self.transport.record('char-slot-extend-req', req, item_uid=req.item_uid)
-        await self.reply(CharSlotExtendAck(result=0, limit_create_char=CHAR_SLOTS, items=[]), correlation,
+        await self.reply(proto.CharSlotExtendAck(result=0, limit_create_char=CHAR_SLOTS, items=[]), correlation,
                          note='char slot extend ack')
 
-    @packet_handler(ImpliedJoinLayerReq)
+    @packet_handler(proto.ImpliedJoinLayerReq)
     async def handle_implied_join_layer(self, correlation: int, req: bytes):
         """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ, 0x00797480) -> 5031 JoinLayerAck."""
         layer_body = struct.pack('<iq', 0x7FFFFFFF, req.layer_net_id)

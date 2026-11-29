@@ -21,7 +21,7 @@ import time
 from darkblood.core import options
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.life_skills import FISHING, GATHERING, MAKING, town_gtargets
-from darkblood.games.network.messages import TargetState
+from darkblood.games.network import messages as proto
 
 
 def regen_seconds(kind) -> float:
@@ -76,7 +76,7 @@ class LifeTargetState:
     def states(self, square, now=None):
         """TargetState list for 5125: every target of the square with its active flag."""
         active = self._square(square, time.time() if now is None else now)
-        return [TargetState(target_uid=uid, is_active=flag, is_jackpot=False) for uid, flag in active.items()]
+        return [proto.TargetState(target_uid=uid, is_active=flag, is_jackpot=False) for uid, flag in active.items()]
 
     def target(self, square, uid):
         """DictTarget entry of a map object, or None."""
@@ -95,7 +95,7 @@ class LifeTargetState:
             return None
         active[uid] = False
         self._depleted[(square, uid)] = now
-        return TargetState(target_uid=uid, is_active=False, is_jackpot=False)
+        return proto.TargetState(target_uid=uid, is_active=False, is_jackpot=False)
 
     def regenerate(self, now=None):
         """Return depleted/inactive nodes whose check is due: {square: [TargetState]} of the changes."""
@@ -123,5 +123,5 @@ class LifeTargetState:
                         self._depleted.pop((square, uid), None)
                         missing -= 1
                         changes.setdefault(square, []).append(
-                            TargetState(target_uid=uid, is_active=True, is_jackpot=False))
+                            proto.TargetState(target_uid=uid, is_active=True, is_jackpot=False))
         return changes

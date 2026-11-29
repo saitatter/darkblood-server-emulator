@@ -5,7 +5,7 @@ from darkblood.games.game_data.client_dict import item_groups, quest_mission_cou
 from darkblood.games.handlers.quests.wire import parse_quest_start_body, quest_id_after_tag
 from darkblood.games.missions.quests import ActiveQuest
 from darkblood.games.network import results
-from darkblood.games.network.messages import DragItemAck, QuestStartAck, TutorialQuestStartAck
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import add_reward_items, free_cells, slots_needed
 
 
@@ -29,13 +29,13 @@ class QuestStartHandlers:
             group = (quests().get(quest_id) or {}).get('offer')
             offered = [(code, count) for code, _, count in item_groups().get(group or '', [])]
             if offered and len(free_cells(char)) < slots_needed(offered, char):
-                await self.reply(QuestStartAck(result=results.INVEN_FULL, quest_id=quest_id), correlation,
+                await self.reply(proto.QuestStartAck(result=results.INVEN_FULL, quest_id=quest_id), correlation,
                                  note=f'quest start refused ({quest_id:08x}, bags full)')
                 return
         uid = self._activate_quest(quest_id)
         special_info = await self._grant_temp_skills(char, quest_id, target_class, skill_hashes)
 
-        ack = QuestStartAck(quest_id=quest_id, quest_uid=uid, info=special_info)
+        ack = proto.QuestStartAck(quest_id=quest_id, quest_uid=uid, info=special_info)
         await self.reply(ack, correlation, note='quest start ack (%08x)' % quest_id)
         if offered:
             await self._give_offer_items(char, offered)
@@ -49,7 +49,7 @@ class QuestStartHandlers:
         """
         stored = add_reward_items(char, offered)
         self.save_char()
-        await self.send_msg(DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **i) for i in stored]),
+        await self.send_msg(proto.DragItemAck(result=0, items=[Item(owner=UPDATE_OWNER, **i) for i in stored]),
                             note='quest offer items (%s)' % ', '.join(i['code'] for i in stored))
 
     def _activate_quest(self, quest_id: int) -> int:
@@ -91,7 +91,7 @@ class QuestStartHandlers:
         if record and record.get('counters'):
             record['counters'] = [0] * len(record['counters'])
             self.save_char()
-        ack = TutorialQuestStartAck()
+        ack = proto.TutorialQuestStartAck()
         await self.reply(ack, correlation, note='tutorial quest start ack')
-        start = QuestStartAck(quest_id=quest_id, quest_uid=uid)
+        start = proto.QuestStartAck(quest_id=quest_id, quest_uid=uid)
         await self.send_msg(start, note='tutorial quest start -> quest start ack (%08x)' % quest_id)

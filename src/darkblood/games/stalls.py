@@ -7,10 +7,7 @@ from typing import Dict, List, Optional, Tuple
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.core.hashing import jhash
 from darkblood.player_management.characters import add_gold, add_reward_items, free_cells, gold_of, slots_needed, find_by_uid
-from darkblood.games.network.messages import (
-    BrokerProduct,
-    StallItem,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import item_stack_limit
 
 
@@ -30,7 +27,7 @@ class StallItemData:
     def to_wire(self) -> 'StallItem':
         wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
                          **_equipment_fields(self.raw_dict))
-        return StallItem(item=wire_item, price=self.price)
+        return proto.StallItem(item=wire_item, price=self.price)
 
 
 @dataclass
@@ -268,7 +265,7 @@ class BrokerListing:
     def to_wire(self) -> 'BrokerProduct':
         wire_item = Item(owner=UPDATE_OWNER, uid=self.item_uid, code=self.code, count=self.count,
                          **_equipment_fields(self.raw_dict))
-        return BrokerProduct(
+        return proto.BrokerProduct(
             item=wire_item,
             price=self.price,
             seller_name=self.seller_name,

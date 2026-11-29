@@ -3,17 +3,12 @@ import time
 
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
-from darkblood.games.network.messages.pets import (
-    PetExtendDepotAck,
-    PetExtendDepotReq,
-    PetSwitchStorageAck,
-    PetSwitchStorageReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 
 
 class PetStorageHandlersMixin:
-    @packet_handler(PetExtendDepotReq)
+    @packet_handler(proto.PetExtendDepotReq)
     async def handle_pet_extend_depot(self, correlation, req):
         # eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990)
         extend_time = 30 * 86400
@@ -50,12 +45,12 @@ class PetStorageHandlersMixin:
                     wire_items.append(Item(owner=UPDATE_OWNER, **used))
             self.save_char()
         await self.reply(
-            PetExtendDepotAck(result=0, depot_slot_index=req.depot_slot_index,
+            proto.PetExtendDepotAck(result=0, depot_slot_index=req.depot_slot_index,
                               extend_time=extend_time, items=wire_items),
             correlation, note=f'pet extend depot ack (slot={req.depot_slot_index}, time={extend_time})',
         )
 
-    @packet_handler(PetSwitchStorageReq)
+    @packet_handler(proto.PetSwitchStorageReq)
     async def handle_pet_switch_storage(self, correlation, req):
         # eEGS_PET_SWITCH_STORAGE_REQ (0x007A0D00) -> 2501 eEGS_PET_SWITCH_STORAGE_ACK (0x007A0E30)
         char = self.current_char()
@@ -72,7 +67,7 @@ class PetStorageHandlersMixin:
                 self.save_char()
 
         await self.reply(
-            PetSwitchStorageAck(result=0, move_slot_index=req.move_slot_index,
+            proto.PetSwitchStorageAck(result=0, move_slot_index=req.move_slot_index,
                                 target_slot_index=req.target_slot_index),
             correlation, note=f'pet switch storage ack ({req.move_slot_index}->{req.target_slot_index})',
         )

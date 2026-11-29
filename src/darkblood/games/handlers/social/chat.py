@@ -2,29 +2,22 @@
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    ChatAck,
-    ChatNotifyAck,
-    ChatNotifyReq,
-    ChatReq,
-    UseSpeakerItemAck,
-    UseSpeakerItemReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.world import GameWorldManager
 
 
 class ChatHandlers:
-    @packet_handler(UseSpeakerItemReq)
+    @packet_handler(proto.UseSpeakerItemReq)
     async def handle_use_speaker_item(self, correlation, req):
         # eEGS_USE_SPEAKER_ITEM_REQ (0x00790000.c:1992) -> 2129 eEGS_USE_SPEAKER_ITEM_ACK (0x0077F320).
         self.transport.record('use-speaker-req', req, speaker=req.speaker_uid, msg=req.message)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        ack = UseSpeakerItemAck(result=results.INVALID_STATE, speaker_uid=req.speaker_uid)
+        ack = proto.UseSpeakerItemAck(result=results.INVALID_STATE, speaker_uid=req.speaker_uid)
         await self.reply(ack, correlation, note=f'use speaker ack (speaker={req.speaker_uid} msg={req.message[:20]})')
 
 
-    @packet_handler(ChatReq)
+    @packet_handler(proto.ChatReq)
     async def handle_chat(self, correlation, req):
         # eERC_CHAT_REQ (0x007AC5E0) -> 5041 eERC_CHAT_ACK (0x007AC890).
         msg = req.message.strip()
@@ -42,7 +35,7 @@ class ChatHandlers:
                 int(i.get('uid', 0)) == req.linked_item_uid for i in char.get('items', [])):
             link = dict(link_char_uid=int(char['id']), linked_item_uid=req.linked_item_uid,
                         item_info_id=req.linked_item_uid & 0x7FFFFFFF)
-        ack = ChatAck(result=0, channel=req.channel, target=target, sender=char_name, message=msg,
+        ack = proto.ChatAck(result=0, channel=req.channel, target=target, sender=char_name, message=msg,
                       paint=req.paint, **link).encode()
         await self.transport.send_event(event(5041, ack, correlation), note=f'chat ack ({msg})')
         if not msg:
@@ -73,9 +66,9 @@ class ChatHandlers:
         return [p.session for p in world.get_players_in_square(square) if p.session is not me]
 
 
-    @packet_handler(ChatNotifyReq)
+    @packet_handler(proto.ChatNotifyReq)
     async def handle_chat_notify(self, correlation, req):
         # eEGS_CHAT_NOTIFY_REQ (0x004E6D30) -> 2355 eEGS_CHAT_NOTIFY_ACK.
         self.transport.record('chat-notify-req', req, target=req.target_name, category=req.category)
-        await self.reply(ChatNotifyAck(result=0), correlation, note='chat notify ack')
+        await self.reply(proto.ChatNotifyAck(result=0), correlation, note='chat notify ack')
 

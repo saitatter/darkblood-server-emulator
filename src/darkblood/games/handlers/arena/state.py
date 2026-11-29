@@ -4,7 +4,7 @@ from __future__ import annotations
 from itertools import count
 from typing import Dict
 
-from darkblood.games.network.messages import ArenaRoomInfo, ArenaTeamInfo
+from darkblood.games.network import messages as proto
 
 
 class ArenaState:
@@ -15,8 +15,8 @@ class ArenaState:
     """
 
     def __init__(self):
-        self.rooms: Dict[int, ArenaRoomInfo] = {}
+        self.rooms: Dict[int, proto.ArenaRoomInfo] = {}
         self.room_members: Dict[int, list] = {}   # room id -> member dicts (server state, not on the wire)
-        self.teams: Dict[int, ArenaTeamInfo] = {}
+        self.teams: Dict[int, proto.ArenaTeamInfo] = {}
         self.room_ids = count(1)
         self.team_ids = count(1)

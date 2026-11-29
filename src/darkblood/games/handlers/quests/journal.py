@@ -2,35 +2,24 @@
 from __future__ import annotations
 
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    GetQuestTagAck,
-    GetQuestTagReq,
-    QuestAlimiChangeNot,
-    QuestDiscardAck,
-    QuestDiscardReq,
-    QuestFailAck,
-    QuestFailReq,
-    QuestGiveupAck,
-    QuestGiveupReq,
-    QuestSpecialInfo,
-)
+from darkblood.games.network import messages as proto
 
 
 class QuestJournalHandlers:
-    def _drop_active_quest(self, quest_id: int) -> tuple[QuestSpecialInfo, list]:
+    def _drop_active_quest(self, quest_id: int) -> tuple[proto.QuestSpecialInfo, list]:
         """Remove `quest_id` from the active quests, undo its promotion-trial skills and save.
 
         Returns the special info and quickslots cleared when trial skills were removed.
         """
         char = self.current_char()
-        info, cleared = QuestSpecialInfo(), []
+        info, cleared = proto.QuestSpecialInfo(), []
         if char and str(quest_id) in char.get('quests_active', {}):
             del char['quests_active'][str(quest_id)]
             info, cleared = self._clear_temp_skills_for_quest(char, quest_id)
             self.save_char()
         return info, cleared
 
-    @packet_handler(QuestGiveupReq)
+    @packet_handler(proto.QuestGiveupReq)
     async def handle_quest_giveup(self, correlation: int, req: bytes):
         """Opcode 2078 (eEGS_QUEST_GIVEUP_REQ) -> 2079 (eEGS_QUEST_GIVEUP_ACK).
 
@@ -39,7 +28,7 @@ class QuestJournalHandlers:
         """
         special_info, cleared = self._drop_active_quest(req.quest_id)
         self.transport.record('quest-giveup', req, quest_id=req.quest_id)
-        ack = QuestGiveupAck(
+        ack = proto.QuestGiveupAck(
             result=0,
             quest_ids=[req.quest_id] if req.quest_id else [],
             info=special_info,
@@ -47,7 +36,7 @@ class QuestJournalHandlers:
         await self.reply(ack, correlation, note=f'quest giveup ack ({req.quest_id:#010x})')
         await self._send_cleared_skill_quickslots(cleared)
 
-    @packet_handler(QuestFailReq)
+    @packet_handler(proto.QuestFailReq)
     async def handle_quest_fail(self, correlation: int, req: bytes):
         """Opcode 2080 (eEGS_QUEST_FAIL_REQ) -> 2081 (eEGS_QUEST_FAIL_ACK).
 
@@ -56,22 +45,22 @@ class QuestJournalHandlers:
         """
         special_info, cleared = self._drop_active_quest(req.quest_id)
         self.transport.record('quest-fail', req, quest_id=req.quest_id)
-        ack = QuestFailAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info)
+        ack = proto.QuestFailAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info)
         await self.reply(ack, correlation, note=f'quest fail ack ({req.quest_id:#010x})')
         await self._send_cleared_skill_quickslots(cleared)
 
-    @packet_handler(QuestDiscardReq)
+    @packet_handler(proto.QuestDiscardReq)
     async def handle_quest_discard(self, correlation: int, req: bytes):
         """Opcode 2090 (eEGS_QUEST_DISCARD_REQ) -> 2091 (eEGS_QUEST_DISCARD_ACK): discard an active quest."""
         special_info, cleared = self._drop_active_quest(req.quest_id)
         self.transport.record('quest-discard', req, quest_id=req.quest_id)
         await self.reply(
-            QuestDiscardAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info),
+            proto.QuestDiscardAck(result=0, quest_ids=[req.quest_id] if req.quest_id else [], info=special_info),
             correlation, note=f'quest discard ack ({req.quest_id:#010x})',
         )
         await self._send_cleared_skill_quickslots(cleared)
 
-    @packet_handler(QuestAlimiChangeNot)
+    @packet_handler(proto.QuestAlimiChangeNot)
     async def handle_quest_alimi_change(self, correlation: int, req: bytes):
         """Opcode 2098 (eEGS_QUEST_ALIMI_CHANGE_NOT): persist quest tracker (Alimi) checkbox state."""
         self.transport.record('quest-alimi-change', req, quest_id=req.quest_id, tracked=req.tracked)
@@ -82,7 +71,7 @@ class QuestJournalHandlers:
                 record['tracked'] = bool(req.tracked)
                 self.save_char()
 
-    @packet_handler(GetQuestTagReq, raw=True)
+    @packet_handler(proto.GetQuestTagReq, raw=True)
     async def handle_get_quest_tag(self, correlation: int, body: bytes):
         """Opcode 2126 (eEGS_GET_QUEST_TAG_REQ) -> 2127 (eEGS_GET_QUEST_TAG_ACK): return quest tag string."""
-        await self.reply(GetQuestTagAck(result=0, tag=''), correlation, note='get quest tag ack')
+        await self.reply(proto.GetQuestTagAck(result=0, tag=''), correlation, note='get quest tag ack')

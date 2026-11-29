@@ -41,7 +41,8 @@ src/darkblood/
       social/ (friends, chat, party, guild)
       dungeon/ (rooms, combat, events)
       commerce/ (stores, cash_shop, trade, stalls)
-    network/messages/            generated from schemas/*.jsch, one class per message (encode/decode)
+    network/messages/            generated from schemas/*.jsch, one class per message (encode/decode);
+                                 handlers use `from darkblood.games.network import messages as proto`
     network/results.py           client result codes
     entities/character.py        Character + lobby/world-detail encodings
     entities/items.py            Item (0x00A53F50), Bag (0x00A1EC30)
@@ -64,7 +65,7 @@ tools/                           gamectl, MCP server, headless client, asset exp
   `__init__.py` is generated; never edit them by hand. Logic that builds
   message values from game state (store records, learned-skill maps, level-up
   notices) lives next to the handler or domain module that owns it. Then add a
-  `@packet_handler(XReq)` `handle_<name>(self, correlation, req)` method in the
+  `@packet_handler(proto.XReq)` `handle_<name>(self, correlation, req)` method in the
   matching `games/handlers/` service: the dispatcher decodes the body with
   `XReq.decode` and passes the typed request (a body the schema rejects is
   logged and dropped). Use `@packet_handler(opcode)` or

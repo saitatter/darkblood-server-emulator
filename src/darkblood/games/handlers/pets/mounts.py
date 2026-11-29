@@ -7,15 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
-from darkblood.games.network.messages.pets import (
-    RidingExpireUpdateAck,
-    RidingExpireUpdateReq,
-    RidingGetListAck,
-    RidingGetListReq,
-    RidingInfo,
-    RidingRideObjectAck,
-    RidingRideObjectReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 
 _MOUNT_ITEMS_CACHE = None
@@ -66,7 +58,7 @@ def build_ridings_map(char: dict) -> dict:
                     continue
             rid = jhash(str(ride_code))
             dyes = [bytes.fromhex(h) for h in info.get('dye_colors', []) if isinstance(h, str)]
-            out[rid] = RidingInfo(
+            out[rid] = proto.RidingInfo(
                 dye_colors=dyes[:2],
                 riding_id=rid,
                 remain_sec=remain_sec,
@@ -78,34 +70,34 @@ def build_ridings_map(char: dict) -> dict:
 class MountHandlersMixin:
     """Mounts / Riding (2434, 2437, 2646)."""
 
-    @packet_handler(RidingGetListReq, raw=True)
+    @packet_handler(proto.RidingGetListReq, raw=True)
     async def handle_riding_get_list(self, correlation, body):
         # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
         ridings = build_ridings_map(self.current_char())
         await self.reply(
-            RidingGetListAck(result=0, ridings=ridings),
+            proto.RidingGetListAck(result=0, ridings=ridings),
             correlation,
             note=f'riding get list ack (count={len(ridings)})',
         )
 
-    @packet_handler(RidingRideObjectReq)
+    @packet_handler(proto.RidingRideObjectReq)
     async def handle_riding_ride_object(self, correlation, req):
         # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
         char = self.current_char()
         if not char:
-            await self.reply(RidingRideObjectAck(result=results.NO_EXIST_CHAR), correlation, note='riding ride object fail (no char)')
+            await self.reply(proto.RidingRideObjectAck(result=results.NO_EXIST_CHAR), correlation, note='riding ride object fail (no char)')
             return
         current_mount = char.get('mounted_ride_id', 0)
         new_state = 0 if current_mount == req.ride_object_id else req.ride_object_id
         char['mounted_ride_id'] = new_state
         self.save_char()
         await self.reply(
-            RidingRideObjectAck(result=0, ride_object_id=new_state),
+            proto.RidingRideObjectAck(result=0, ride_object_id=new_state),
             correlation,
             note=f'riding ride object ack (ride_id={new_state})',
         )
 
-    @packet_handler(RidingExpireUpdateReq)
+    @packet_handler(proto.RidingExpireUpdateReq)
     async def handle_riding_expire_update(self, correlation, req):
         # eEGS_RIDING_EXPIRE_UPDATE_REQ (0x007A6530) -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK (0x007839F0)
         char = self.current_char()
@@ -142,7 +134,7 @@ class MountHandlersMixin:
                     self.save_char()
         ridings_map = build_ridings_map(char)
         await self.reply(
-            RidingExpireUpdateAck(result=0, ridings=ridings_map, items=updated),
+            proto.RidingExpireUpdateAck(result=0, ridings=ridings_map, items=updated),
             correlation,
             note=f'riding expire update ack (ride={req.riding_id}, count={len(ridings_map)})',
         )

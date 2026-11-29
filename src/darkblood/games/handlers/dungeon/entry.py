@@ -10,15 +10,7 @@ from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDA
 from darkblood.games.game_data.world import dungeon_entry_rule
 from darkblood.games.handlers.pets.pets import consume_pet_energy
 from darkblood.games.handlers.skills import learned_skill_map
-from darkblood.games.network.messages.dungeon import (
-    DailyDunEnterCountUpdateNot,
-    FailDungeonEnterItemNot,
-    FailDungeonEnterLimitNot,
-    StartGameAck,
-    StartGameReq,
-)
-from darkblood.games.network.messages.guild import CitadelPlayCountUpdateNot
-from darkblood.games.network.messages.inventory import DragItemAck
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import (
     STRESS_PER_DUNGEON_ROOM,
     consume_stress,
@@ -28,15 +20,15 @@ from darkblood.games.progression import (
 
 
 class DungeonEntryHandlers:
-    @packet_handler(StartGameReq, raw=True)
+    @packet_handler(proto.StartGameReq, raw=True)
     async def handle_start_game(self, correlation, body):
         try:
-            request = StartGameReq.decode(body)
+            request = proto.StartGameReq.decode(body)
             if not request.map_code or '\x00' in request.map_code:
                 raise WireError('Missing or invalid dungeon map code')
         except (WireError, UnicodeDecodeError):
             # The success path assumes the map code resolves to a client property.
-            ack = StartGameAck(result=results.INVALID_STATE)
+            ack = proto.StartGameAck(result=results.INVALID_STATE)
         else:
             room = self.room
             participants = [self.session]
@@ -44,11 +36,11 @@ class DungeonEntryHandlers:
                 # Guests enter via the host's 5014. An unfinished start must keep
                 # its seed, admission costs, and accumulated combat state.
                 if room.host is not self.session:
-                    await self.reply(StartGameAck(result=results.INVALID_STATE), correlation,
+                    await self.reply(proto.StartGameAck(result=results.INVALID_STATE), correlation,
                                      note='party start requires host')
                     return
                 if room.started and self._finish_game_reply is None:
-                    await self.reply(StartGameAck(result=results.ALREADY_PLAY_GAME), correlation,
+                    await self.reply(proto.StartGameAck(result=results.ALREADY_PLAY_GAME), correlation,
                                      note='party run already started')
                     return
                 participants = [m for m in room.members if m.dungeon.room is room]
@@ -58,7 +50,7 @@ class DungeonEntryHandlers:
                 await self._notify_dungeon_entry_failure(participants, fail_opcode, fail_uid)
                 # 0x007880A0 skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
                 # because 5136/5222 already displayed the error and re-enabled the gate UI.
-                ack = StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
+                ack = proto.StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
                                    else results.ROOM_ENTRY_LIMIT)
             else:
                 await self._consume_dungeon_entry(request.map_code, participants)
@@ -114,7 +106,7 @@ class DungeonEntryHandlers:
         A solo run keeps the live-verified reply (zero count and seed, empty maps).
         """
         if len(participants) < 2:
-            return StartGameAck(map_code=map_code)
+            return proto.StartGameAck(map_code=map_code)
         peer_skills = {}
         for member in participants:
             char = member.dungeon.current_char()
@@ -122,7 +114,7 @@ class DungeonEntryHandlers:
                 peer_skills[int(char['id'])] = learned_skill_map(
                     char.get('skills', {}), char.get('skill_speeches', {}),
                     char.get('locked_skills', []), char.get('skill_show_cooltime', []))
-        return StartGameAck(map_code=map_code, player_count=len(participants),
+        return proto.StartGameAck(map_code=map_code, player_count=len(participants),
                             rand_seed=random.getrandbits(31), peer_skills=peer_skills)
 
     async def _validate_dungeon_entry(self, map_code: str, participants):
@@ -166,9 +158,9 @@ class DungeonEntryHandlers:
 
     async def _notify_dungeon_entry_failure(self, participants, fail_opcode: int, fail_char_uid: int):
         msg = (
-            FailDungeonEnterItemNot(fail_char_uid=fail_char_uid)
+            proto.FailDungeonEnterItemNot(fail_char_uid=fail_char_uid)
             if fail_opcode == 5136
-            else FailDungeonEnterLimitNot(fail_char_uid=fail_char_uid)
+            else proto.FailDungeonEnterLimitNot(fail_char_uid=fail_char_uid)
         )
         await self.send_to(participants, msg, f'dungeon entry fail {fail_opcode} (char={fail_char_uid})')
 
@@ -188,14 +180,14 @@ class DungeonEntryHandlers:
                 remain = max(0, int(char.get('citadel_play_count', 0)) - 1)
                 char['citadel_play_count'] = remain
                 changed = True
-                await self.send_to([member], CitadelPlayCountUpdateNot(remain_play_count=remain),
+                await self.send_to([member], proto.CitadelPlayCountUpdateNot(remain_play_count=remain),
                                    f'citadel play count update ({remain})')
 
             if int(rule.get('enter_limit', 0)) > 0:
                 counts = char.setdefault('daily_dun_enter_counts', {})
                 counts[map_code] = int(counts.get(map_code, 0)) + 1
                 changed = True
-                await self.send_to([member], DailyDunEnterCountUpdateNot(
+                await self.send_to([member], proto.DailyDunEnterCountUpdateNot(
                     enter_counts={jhash(k): int(v) for k, v in counts.items()}),
                     f'daily dun enter count ({map_code}={counts[map_code]})')
 
@@ -221,7 +213,7 @@ class DungeonEntryHandlers:
                         wire_updates.append(Item(owner=UPDATE_OWNER, **it))
                 if wire_updates:
                     changed = True
-                    await self.send_to([member], DragItemAck(result=0, items=wire_updates),
+                    await self.send_to([member], proto.DragItemAck(result=0, items=wire_updates),
                                        f'consume dungeon entry item ({req_item} x{req_amt})')
 
             if changed:

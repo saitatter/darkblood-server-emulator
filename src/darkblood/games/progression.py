@@ -7,13 +7,7 @@ from darkblood.games.game_data.client_dict import (
     skill_learn_cost,
     life_water_prices,
 )
-from darkblood.games.network.messages import (
-    MarkItemActiveNot,
-    MarkTabActiveNot,
-    ChangeDungeonPenaltyNot,
-    LevelUpNot,
-    StressChangedNot,
-)
+from darkblood.games.network import messages as proto
 
 
 MAX_LEVEL = 60
@@ -64,14 +58,14 @@ def rune_slate_notices(char, base_count):
     Rune Slate slots and the character's bonus slots."""
     from darkblood.games.entities.character import mark_base_wire
     return [
-        MarkTabActiveNot(active_mark=True),
-        MarkItemActiveNot(base_count=mark_base_wire(base_count), bonus_count=int(char.get('mark_bonus_cnt', 0))),
+        proto.MarkTabActiveNot(active_mark=True),
+        proto.MarkItemActiveNot(base_count=mark_base_wire(base_count), bonus_count=int(char.get('mark_bonus_cnt', 0))),
     ]
 
 
 def level_up_not(char):
     """5087 for a character dict; both AP array entries hold the remaining AP, as in 2007."""
-    return LevelUpNot(ap_slots=[char['sp'], char['sp']], char_uid=char['id'], new_level=char['level'],
+    return proto.LevelUpNot(ap_slots=[char['sp'], char['sp']], char_uid=char['id'], new_level=char['level'],
                       exp=char['exp'], total_ap=char['total_ap'])
 
 
@@ -150,7 +144,7 @@ def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None):
 
 def stress_changed_not(char):
     """Build 2023 StressChangedNot (0x00789E00) for a character dict."""
-    return StressChangedNot(
+    return proto.StressChangedNot(
         stress=max(0, min(MAX_STRESS, int(char.get('stress', 0)))),
         stress_pcb=max(0, min(MAX_STRESS, int(char.get('stress_pcb', 0)))),
         stress_week=max(0, min(MAX_STRESS, int(char.get('stress_week', 0)))),
@@ -191,7 +185,7 @@ def apply_dungeon_penalty(char, penalty_type: int = 0, now=None):
     char[k_cnt] = cnt
     char[k_start] = now
     char[k_step] = 0
-    return ChangeDungeonPenaltyNot(
+    return proto.ChangeDungeonPenaltyNot(
         in_dungeon=True,
         is_penalty=bool(penalty_type),
         penalty_level=cnt,
@@ -220,7 +214,7 @@ def refresh_dungeon_penalty(char, penalty_type: int = 0, now=None):
         char[k_cnt] = 0
         char[k_start] = 0
         char[k_step] = -1
-        return True, ChangeDungeonPenaltyNot(
+        return True, proto.ChangeDungeonPenaltyNot(
             in_dungeon=False,
             is_penalty=bool(penalty_type),
             penalty_level=0,
@@ -230,7 +224,7 @@ def refresh_dungeon_penalty(char, penalty_type: int = 0, now=None):
 
     if new_step != old_step:
         char[k_step] = new_step
-        return True, ChangeDungeonPenaltyNot(
+        return True, proto.ChangeDungeonPenaltyNot(
             in_dungeon=False,
             is_penalty=bool(penalty_type),
             penalty_level=cnt,
@@ -254,7 +248,7 @@ def active_penalty_notice(char, penalty_type: int = 0, now=None):
     if step < 0:
         return None
     char[k_step] = step
-    return ChangeDungeonPenaltyNot(
+    return proto.ChangeDungeonPenaltyNot(
         in_dungeon=False,
         is_penalty=bool(penalty_type),
         penalty_level=cnt,
@@ -269,7 +263,7 @@ def clear_dungeon_penalty(char, penalty_type: int = 0):
     char[k_cnt] = 0
     char[k_start] = 0
     char[k_step] = -1
-    return ChangeDungeonPenaltyNot(
+    return proto.ChangeDungeonPenaltyNot(
         in_dungeon=False,
         is_penalty=bool(penalty_type),
         penalty_level=0,

@@ -4,54 +4,7 @@ import struct
 from darkblood.games.network import results
 from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    AchieveCompleteNot,
-    AchieveCompletion,
-    AchieveDivUpdateAck,
-    AchieveDivUpdateReq,
-    AchieveEntry,
-    AchieveGetListAck,
-    AchieveUpdateAck,
-    AchieveUpdateReq,
-    ArenaBackToSquareAck,
-    BanishUserAck,
-    BanishUserReq,
-    CharNickChangeAck,
-    CharNickChangeReq,
-    FriendBlockEntry,
-    FriendBlockListAddAck,
-    FriendBlockListAddReq,
-    FriendBlockListDeleteAck,
-    FriendBlockListDeleteReq,
-    FriendBlockListRequestAck,
-    FriendBlockListUpdateAck,
-    FriendBlockListUpdateReq,
-    FriendEntry,
-    FriendListAck,
-    FriendListAddAck,
-    FriendListAddReq,
-    FriendListDeleteAck,
-    FriendListDeleteReq,
-    FriendListUpdateAck,
-    FriendListUpdateReq,
-    GetInviteListAck,
-    GetInviteListReq,
-    GuildSkillEntry,
-    KeyboardSetCustomKeyAck,
-    KeyboardSetCustomKeyReq,
-    RequestCharInfoAck,
-    RequestCharInfoByNickReq,
-    RequestCharInfoReq,
-    RequestItemInfoAck,
-    RequestItemInfoReq,
-    RoomMemberInfo,
-    SecondPassAuthAck,
-    SecondPassCreateAck,
-    SecondPassModifyAck,
-    TitleChangeAck,
-    TitleChangeReq,
-    WatchEventSeenAck,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.handlers.arena.league import league_arena_info, league_ladder, league_rank
 from darkblood.games.world import GameWorldManager, SQUARE_UID_MASK, square_uid
 from darkblood.games import achievements
@@ -68,7 +21,7 @@ class FriendsHandlers:
         char = self.current_char()
         friends = [self._friend_entry(uid) for uid in (char or {}).get('friends', [])]
         friends = [f for f in friends if f]
-        ack = FriendListAck(friends={f.uid: f for f in friends})
+        ack = proto.FriendListAck(friends={f.uid: f for f in friends})
         await self.reply(ack, correlation, note='friend list ack (%d)' % len(friends))
         # Live, 2131 follows 2006 by ~2 s, right before the relay JoinGroup:
         # the earliest point where a town peer sent by 5027 is displayed.
@@ -84,7 +37,7 @@ class FriendsHandlers:
         if char is not None:
             player = world.players.get(uid)
             online = player is not None
-            return FriendEntry(
+            return proto.FriendEntry(
                 uid=uid,
                 name=char.get('name', ''),
                 level=int(char.get('level', 1)),
@@ -104,11 +57,11 @@ class FriendsHandlers:
         for uid_key, memo in char.get('blocked_friends', {}).items():
             uid = int(uid_key)
             other = self.find_char(uid) or {}
-            block_list[uid] = FriendEntry(uid=uid, name=other.get('name', ''),
+            block_list[uid] = proto.FriendEntry(uid=uid, name=other.get('name', ''),
                                           char_class=int(other.get('char_class', 0)) & 0xFF,
                                           level=min(int(other.get('level', 1)), 0xFF), memo=memo or '',
                                           is_online=False)
-        await self.reply(FriendBlockListRequestAck(block_list=block_list), correlation,
+        await self.reply(proto.FriendBlockListRequestAck(block_list=block_list), correlation,
                          note=f'friend block list ack ({len(block_list)})')
 
 
@@ -135,9 +88,9 @@ class FriendsHandlers:
         # eEGS_GET_INVITELIST_REQ (Find user) -> 2025 eEGS_GET_INVITELIST_ACK
         # (0x006A2E10): the other online players that match the search.
         try:
-            req = GetInviteListReq.decode(body)
+            req = proto.GetInviteListReq.decode(body)
         except (WireError, struct.error):
-            await self.reply(GetInviteListAck(), correlation, note='invite list ack (bad request)')
+            await self.reply(proto.GetInviteListAck(), correlation, note='invite list ack (bad request)')
             return
         square = req.square_uid & SQUARE_UID_MASK if req.square_uid >= 0 else None
         users = []
@@ -155,33 +108,33 @@ class FriendsHandlers:
                 continue
             if req.layer_net_id != -1 and player.layer_id != req.layer_net_id:
                 continue
-            users.append(RoomMemberInfo(square_uid=square_uid(player.square_id), char_uid=player.char_id,
+            users.append(proto.RoomMemberInfo(square_uid=square_uid(player.square_id), char_uid=player.char_id,
                                         name=record.get('name', ''), char_class=char_class,
                                         stress=int(record.get('stress', 0)), level=min(level, 0xFF)))
         # Page size not recovered: everything is sent as page 0.
-        ack = GetInviteListAck(users=users)
+        ack = proto.GetInviteListAck(users=users)
         await self.reply(ack, correlation, note='invite list ack (%d users, lv %d-%d, job %d)'
                                              % (len(users), req.low_level, req.high_level, req.job))
 
 
-    @packet_handler(FriendListAddReq)
+    @packet_handler(proto.FriendListAddReq)
     async def handle_friend_list_add(self, correlation, req):
         # eEGS_FRIEND_LIST_ADD_REQ (0x00790000.c:1595) -> 2140 eEGS_FRIEND_LIST_ADD_ACK (0x007591A0).
         self.transport.record('friend-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
-            await self.reply(FriendListAddAck(result=results.ROUTER_NO_CHAR), correlation, note=f'friend add fail ({req.char_name} not found)')
+            await self.reply(proto.FriendListAddAck(result=results.ROUTER_NO_CHAR), correlation, note=f'friend add fail ({req.char_name} not found)')
             return
         friends = char.setdefault('friends', [])
         if target['id'] not in friends:
             friends.append(target['id'])
             self.save_char()
-        ack = FriendListAddAck(result=0, friend=self._friend_entry(target['id']))
+        ack = proto.FriendListAddAck(result=0, friend=self._friend_entry(target['id']))
         await self.reply(ack, correlation, note=f'friend add ack ({req.char_name})')
 
 
-    @packet_handler(FriendListDeleteReq)
+    @packet_handler(proto.FriendListDeleteReq)
     async def handle_friend_list_delete(self, correlation, req):
         # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
         self.transport.record('friend-delete', req, char_uid=req.char_uid)
@@ -190,11 +143,11 @@ class FriendsHandlers:
             char['friends'].remove(req.char_uid)
             char.get('friend_memos', {}).pop(str(req.char_uid), None)
             self.save_char()
-        ack = FriendListDeleteAck(result=0, char_uid=req.char_uid)
+        ack = proto.FriendListDeleteAck(result=0, char_uid=req.char_uid)
         await self.reply(ack, correlation, note=f'friend delete ack ({req.char_uid})')
 
 
-    @packet_handler(FriendListUpdateReq)
+    @packet_handler(proto.FriendListUpdateReq)
     async def handle_friend_list_update(self, correlation, req):
         # eEGS_FRIEND_LIST_UPDATE_REQ (0x00790000.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK (0x00752E80).
         self.transport.record('friend-update-req', req, char_uid=req.char_uid, comment=req.comment)
@@ -202,11 +155,11 @@ class FriendsHandlers:
         if char is not None:
             char.setdefault('friend_memos', {})[str(req.char_uid)] = req.comment
             self.save_char()
-        ack = FriendListUpdateAck(result=0, char_uid=req.char_uid, comment=req.comment)
+        ack = proto.FriendListUpdateAck(result=0, char_uid=req.char_uid, comment=req.comment)
         await self.reply(ack, correlation, note=f'friend list update ack (uid={req.char_uid})')
 
 
-    @packet_handler(CharNickChangeReq)
+    @packet_handler(proto.CharNickChangeReq)
     async def handle_char_nick_change(self, correlation, req):
         # eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200).
         new_name = req.new_name.strip()
@@ -214,17 +167,17 @@ class FriendsHandlers:
         char = self.current_char()
         if not char or not new_name:
             result = results.NICK_INVALID if char else results.NO_EXIST_CHAR
-            await self.reply(CharNickChangeAck(result=result), correlation, note='char nick change refused')
+            await self.reply(proto.CharNickChangeAck(result=result), correlation, note='char nick change refused')
             return
         if not self.store().rename_character(self.account, char, new_name):
-            await self.reply(CharNickChangeAck(result=results.NICK_ALREADY_EXISTS), correlation,
+            await self.reply(proto.CharNickChangeAck(result=results.NICK_ALREADY_EXISTS), correlation,
                              note='char nick change refused (name already taken)')
             return
-        ack = CharNickChangeAck(result=0, items=[], new_name=new_name)
+        ack = proto.CharNickChangeAck(result=0, items=[], new_name=new_name)
         await self.reply(ack, correlation, note=f'char nick change ack ({new_name})')
 
 
-    @packet_handler(KeyboardSetCustomKeyReq)
+    @packet_handler(proto.KeyboardSetCustomKeyReq)
     async def handle_keyboard_set_custom_key(self, correlation, req):
         # eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960).
         self.transport.record('keyboard-set-custom-key-req', req, keys=req.keys)
@@ -232,15 +185,15 @@ class FriendsHandlers:
         if char is not None:
             char['custom_keys'] = req.keys
             self.save_char()
-        ack = KeyboardSetCustomKeyAck(result=0, keys=req.keys)
+        ack = proto.KeyboardSetCustomKeyAck(result=0, keys=req.keys)
         await self.reply(ack, correlation, note='keyboard set custom key ack')
 
 
-    @packet_handler(TitleChangeReq)
+    @packet_handler(proto.TitleChangeReq)
     async def handle_title_change(self, correlation, req):
         # eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0).
         self.transport.record('title-change-req', req, title_id=req.title_id)
-        ack = TitleChangeAck(result=0, title_id=req.title_id)
+        ack = proto.TitleChangeAck(result=0, title_id=req.title_id)
         await self.reply(ack, correlation, note=f'title change ack (title={req.title_id})')
 
 
@@ -249,8 +202,8 @@ class FriendsHandlers:
         # eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK (0x0079D650).
         char = self.current_char() or {}
         divisions, completed = achievements.total_info(char)
-        ack = AchieveGetListAck(divisions=divisions, completed=completed,
-                                completions=[AchieveCompletion(h) for h in completed])
+        ack = proto.AchieveGetListAck(divisions=divisions, completed=completed,
+                                completions=[proto.AchieveCompletion(h) for h in completed])
         await self.reply(ack, correlation, note=f'achieve get list ack ({len(completed)} completed)')
 
 
@@ -262,17 +215,17 @@ class FriendsHandlers:
         char = self.current_char()
         completed = []
         try:
-            report = AchieveUpdateReq.decode(body)
+            report = proto.AchieveUpdateReq.decode(body)
         except (WireError, struct.error, IndexError):
             report = None
         if char is not None and report is not None:
             completed = achievements.apply_client_completions(char, report.hashes)
             self.save_char()
-        await self.reply(AchieveUpdateAck(), correlation,
+        await self.reply(proto.AchieveUpdateAck(), correlation,
                          note='achieve update ack')
         if completed:
-            entries = [AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
-            await self.send_msg(AchieveCompleteNot(entries, [AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
+            entries = [proto.AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
+            await self.send_msg(proto.AchieveCompleteNot(entries, [proto.AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
 
 
     @packet_handler(2446)
@@ -283,50 +236,50 @@ class FriendsHandlers:
         char = self.current_char()
         completed = []
         try:
-            report = AchieveDivUpdateReq.decode(body)
+            report = proto.AchieveDivUpdateReq.decode(body)
         except (WireError, struct.error, IndexError):
             report = None
         if char is not None and report is not None:
             completed = achievements.apply_division_report(char, report.amounts)
             self.save_char()
-        await self.reply(AchieveDivUpdateAck(), correlation,
+        await self.reply(proto.AchieveDivUpdateAck(), correlation,
                          note='achieve div update ack')
         if completed:
-            entries = [AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
-            await self.send_msg(AchieveCompleteNot(entries, [AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
+            entries = [proto.AchieveEntry(h, t) for h, t in achievements.completed_entries(char, completed)]
+            await self.send_msg(proto.AchieveCompleteNot(entries, [proto.AchieveCompletion(e.achieve_hash) for e in entries]), note='achievements completed: %s' % ', '.join(completed))
 
 
     @packet_handler(5165)
     async def handle_arena_back_to_square(self, correlation, body):
         # eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550).
-        ack = ArenaBackToSquareAck(result=0)
+        ack = proto.ArenaBackToSquareAck(result=0)
         await self.reply(ack, correlation, note='arena back to square ack')
 
 
     @packet_handler(5256)
     async def handle_second_pass_create(self, correlation, body):
         # eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020).
-        ack = SecondPassCreateAck(result=0)
+        ack = proto.SecondPassCreateAck(result=0)
         await self.reply(ack, correlation, note='second pass create ack')
 
 
     @packet_handler(5258)
     async def handle_second_pass_modify(self, correlation, body):
         # eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050).
-        ack = SecondPassModifyAck(result=0)
+        ack = proto.SecondPassModifyAck(result=0)
         await self.reply(ack, correlation, note='second pass modify ack')
 
 
     @packet_handler(5260)
     async def handle_second_pass_auth(self, correlation, body):
         # eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080).
-        ack = SecondPassAuthAck(result=0)
+        ack = proto.SecondPassAuthAck(result=0)
         await self.reply(ack, correlation, note='second pass auth ack')
 
 
     def _build_char_info_ack(self, target, is_other=True):
         if target is None:
-            return RequestCharInfoAck(result=results.ROUTER_NO_CHAR)
+            return proto.RequestCharInfoAck(result=results.ROUTER_NO_CHAR)
         equipped = [Item(owner=target['id'], **item) for item in target.get('items', [])
                     if item.get('container') == EQUIPPED]
         passive_skills = list(learned_skill_map(
@@ -336,7 +289,7 @@ class FriendsHandlers:
             target.get('skill_show_cooltime', []),
         ).values())
         guild_skills = [
-            GuildSkillEntry(
+            proto.GuildSkillEntry(
                 skill_id=int(gs.get('skill_id', 0xFFFF)),
                 skill_level=int(gs.get('skill_level', 0)),
                 is_used=bool(gs.get('is_used', False)),
@@ -351,7 +304,7 @@ class FriendsHandlers:
         league_arena.rank = league_rank(ladder, target['id'])
         raw_prof = list(target.get('proficiencies', []))
         proficiencies = [float(raw_prof[i]) if i < len(raw_prof) else 0.0 for i in range(10)]
-        return RequestCharInfoAck(
+        return proto.RequestCharInfoAck(
             result=0,
             is_other=bool(is_other),
             character=Character.from_dict(target),
@@ -363,7 +316,7 @@ class FriendsHandlers:
         )
 
 
-    @packet_handler(RequestCharInfoReq)
+    @packet_handler(proto.RequestCharInfoReq)
     async def handle_request_char_info(self, correlation, req):
         # eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
         self.transport.record('request-char-info-req', req, char_uid=req.char_uid)
@@ -373,7 +326,7 @@ class FriendsHandlers:
         await self.transport.send_event(event(6012, ack, correlation), note=f'request char info ack (char={req.char_uid})')
 
 
-    @packet_handler(RequestItemInfoReq)
+    @packet_handler(proto.RequestItemInfoReq)
     async def handle_request_item_info(self, correlation, req):
         # eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20).
         target_id = self.char_id_from_uid(req.target_char_uid)
@@ -382,22 +335,22 @@ class FriendsHandlers:
         record = next((i for i in (target or {}).get('items', [])
                        if int(i.get('uid', 0)) & 0xFFFFFFFF == req.item_info_id), None)
         if record is None:
-            ack = RequestItemInfoAck(result=results.INVEN_ITEM_NOT_FOUND)
+            ack = proto.RequestItemInfoAck(result=results.INVEN_ITEM_NOT_FOUND)
         else:
-            ack = RequestItemInfoAck(result=0, char_uid=req.target_char_uid,
+            ack = proto.RequestItemInfoAck(result=0, char_uid=req.target_char_uid,
                                      item=Item(owner=target.get('id', -1), **record))
         await self.reply(ack, correlation,
                          note=f'request item info ack (char={target_id}, item={req.item_info_id}, result={ack.result})')
 
 
-    @packet_handler(FriendBlockListAddReq)
+    @packet_handler(proto.FriendBlockListAddReq)
     async def handle_friend_block_list_add(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_ADD_REQ (0x007A2930) -> 2566 eEGS_FRIEND_BLOCK_LIST_ADD_ACK (0x0075B640).
         self.transport.record('friend-block-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
-            await self.reply(FriendBlockListAddAck(result=results.FRIEND_00), correlation,
+            await self.reply(proto.FriendBlockListAddAck(result=results.FRIEND_00), correlation,
                              note=f'friend block add fail ({req.char_name} not found)')
             return
         blocked = char.setdefault('blocked_friends', {})
@@ -405,18 +358,18 @@ class FriendsHandlers:
         if uid_key not in blocked:
             blocked[uid_key] = ''
             self.save_char()
-        entry = FriendBlockEntry(
+        entry = proto.FriendBlockEntry(
             uid=target['id'],
             name=target.get('name', ''),
             char_class=int(target.get('char_class', 0)) & 0xFF,
             level=min(int(target.get('level', 1)), 0xFF),
             memo=blocked.get(uid_key, ''),
         )
-        await self.reply(FriendBlockListAddAck(result=0, block=entry), correlation,
+        await self.reply(proto.FriendBlockListAddAck(result=0, block=entry), correlation,
                          note=f'friend block add ack ({req.char_name})')
 
 
-    @packet_handler(FriendBlockListDeleteReq)
+    @packet_handler(proto.FriendBlockListDeleteReq)
     async def handle_friend_block_list_delete(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
         self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
@@ -424,11 +377,11 @@ class FriendsHandlers:
         if char and str(req.char_uid) in char.get('blocked_friends', {}):
             del char['blocked_friends'][str(req.char_uid)]
             self.save_char()
-        await self.reply(FriendBlockListDeleteAck(result=0, char_uid=req.char_uid), correlation,
+        await self.reply(proto.FriendBlockListDeleteAck(result=0, char_uid=req.char_uid), correlation,
                          note=f'friend block delete ack ({req.char_uid})')
 
 
-    @packet_handler(FriendBlockListUpdateReq)
+    @packet_handler(proto.FriendBlockListUpdateReq)
     async def handle_friend_block_list_update(self, correlation, req):
         # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (0x007A2F20) -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (0x00753C80).
         self.transport.record('friend-block-update', req, char_uid=req.char_uid, memo=req.memo)
@@ -436,7 +389,7 @@ class FriendsHandlers:
         if char is not None:
             char.setdefault('blocked_friends', {})[str(req.char_uid)] = req.memo
             self.save_char()
-        await self.reply(FriendBlockListUpdateAck(result=0, char_uid=req.char_uid, memo=req.memo), correlation,
+        await self.reply(proto.FriendBlockListUpdateAck(result=0, char_uid=req.char_uid, memo=req.memo), correlation,
                          note=f'friend block update ack ({req.char_uid})')
 
 
@@ -444,26 +397,26 @@ class FriendsHandlers:
     async def handle_watch_event_seen(self, correlation, body):
         # eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK (0x00655800).
         self.transport.record('watch-event-seen-req', body)
-        await self.reply(WatchEventSeenAck(result=0), correlation, note='watch event seen ack')
+        await self.reply(proto.WatchEventSeenAck(result=0), correlation, note='watch event seen ack')
 
 
-    @packet_handler(BanishUserReq)
+    @packet_handler(proto.BanishUserReq)
     async def handle_banish_user(self, correlation, req):
         # eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0).
         target_id = self.char_id_from_uid(req.target_uid)
         self.transport.record('banish-user-req', req, target_uid=target_id)
         room = getattr(getattr(self.session, 'dungeon', None), 'room', None)
         if room is None or room.host is not self.session:
-            await self.reply(BanishUserAck(result=results.INVALID_STATE), correlation, note='banish user fail (not host)')
+            await self.reply(proto.BanishUserAck(result=results.INVALID_STATE), correlation, note='banish user fail (not host)')
             return
         kicked = next((m for m in list(room.members) if m.active_char_id == target_id and m is not self.session), None)
         if kicked is None:
-            await self.reply(BanishUserAck(result=results.INVALID_STATE), correlation, note=f'banish user fail ({target_id} not in room)')
+            await self.reply(proto.BanishUserAck(result=results.INVALID_STATE), correlation, note=f'banish user fail ({target_id} not in room)')
             return
         recipients = list(room.members)
         room.members.remove(kicked)
         kicked.dungeon.room = None
-        ack_msg = BanishUserAck(result=0, leave_user_uid=target_id)
+        ack_msg = proto.BanishUserAck(result=0, leave_user_uid=target_id)
         ack_bytes = ack_msg.encode()
         await self.transport.send_event(event(5008, ack_bytes, correlation),
                                         note=f'banish user ack (kicked={target_id})')
@@ -477,7 +430,7 @@ class FriendsHandlers:
                 pass
 
 
-    @packet_handler(RequestCharInfoByNickReq)
+    @packet_handler(proto.RequestCharInfoByNickReq)
     async def handle_request_char_info_by_nick(self, correlation, req):
         # eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
         self.transport.record('request-char-info-by-nick', req, target_nick=req.target_nick)

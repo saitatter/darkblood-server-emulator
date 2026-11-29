@@ -5,18 +5,7 @@ from darkblood.core.serialization.jser import event, strip_prefix
 from darkblood.games.entities.character import layer_net_id, SQUARE_IDS
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    BackToSquareAck,
-    ClearTutorialAck,
-    EnterMaptoolAck,
-    LeaveLayerAck,
-    LeaveSquareAck,
-    NpcFirstMeetAck,
-    QuestObjective,
-    QuestUpdateNot,
-    WaypointData,
-    WaypointInsertAck,
-)
+from darkblood.games.network import messages as proto
 
 # Tutorial quest Q0882S01 (0x34c58e7c) objective mappings:
 # Objective 0: QM788 (Wild Hog / ResourceNum 71, TargetValue = 2)
@@ -71,7 +60,7 @@ class SquareHandlers(BaseDomainService):
             # the tutorial showed no armour until relogging, so the whole
             # inventory (worn gear included) is resent, not only the rewards.
             items = [Item(owner=UPDATE_OWNER, **i) for i in char.get('items', [])]
-        ack = ClearTutorialAck(elements=items)
+        ack = proto.ClearTutorialAck(elements=items)
         await self.reply(ack, correlation, note='clear tutorial ack (completed=%d, %d rewards, %d items)'
                                              % (completed, granted, len(items)))
 
@@ -119,7 +108,7 @@ class SquareHandlers(BaseDomainService):
             counters[obj_idx] += 1
             self.save_char()
 
-            update = QuestUpdateNot(updates=[QuestObjective(TUTORIAL_QUEST_ID, obj_idx, counters[obj_idx])])
+            update = proto.QuestUpdateNot(updates=[proto.QuestObjective(TUTORIAL_QUEST_ID, obj_idx, counters[obj_idx])])
             await self.send_msg(update, note=f'quest update not (Q0882S01 obj={obj_idx} count={counters[obj_idx]}/{target})')
 
     @packet_handler(2094)
@@ -130,7 +119,7 @@ class SquareHandlers(BaseDomainService):
         Acknowledges dialogue greeting when a player interacts with an NPC for the first time.
         """
         npc_id = struct.unpack_from('<I', body, 4)[0] if len(body) >= 8 else 0
-        ack = NpcFirstMeetAck(result=0, npc_id=npc_id)
+        ack = proto.NpcFirstMeetAck(result=0, npc_id=npc_id)
         await self.reply(ack, correlation, note='npc first meet ack (npc %d)' % npc_id)
 
     @packet_handler(5045)
@@ -163,13 +152,13 @@ class SquareHandlers(BaseDomainService):
                 member.dungeon.dungeon_cleared = False
         # Return to the layer the player left town from: after GamePlay the
         # client places the unit by that layer's waypoint (0x008EC230).
-        ack = BackToSquareAck(square_uid=square_uid(self.session.square_id), layer_net_id=self._town_layer(),
+        ack = proto.BackToSquareAck(square_uid=square_uid(self.session.square_id), layer_net_id=self._town_layer(),
                               cur_ar=self._current_gold())
         await self.reply(ack, correlation, note='back to square ack')
         await self._sync_passive_stress()
         for member in party_members:
             try:
-                m_ack = BackToSquareAck(
+                m_ack = proto.BackToSquareAck(
                     square_uid=square_uid(member.square_id),
                     layer_net_id=member.square._town_layer(),
                     cur_ar=member.square._current_gold(),
@@ -219,7 +208,7 @@ class SquareHandlers(BaseDomainService):
                 cost = portal_cost(src_wp['id'], dst_wp['id'], char.get('level', 1))
                 if cost > 0:
                     if not spend_gold(char, cost):
-                        refused = BackToSquareAck(
+                        refused = proto.BackToSquareAck(
                             result=results.NOT_ENOUGH_AR,
                             square_uid=square_uid(self.session.square_id),
                             layer_net_id=prev_layer,
@@ -234,7 +223,7 @@ class SquareHandlers(BaseDomainService):
         self._remember_layer(layer_id)
         world = GameWorldManager.get()
         player, previous_layer = world.change_layer(self.session, layer_id)
-        ack = BackToSquareAck(
+        ack = proto.BackToSquareAck(
             square_uid=square_uid(self.session.square_id),
             layer_net_id=layer_id,
             use_waypoint=use_waypoint,
@@ -255,7 +244,7 @@ class SquareHandlers(BaseDomainService):
         Client handler: 0x00757D20.
         Triggers scene transition.
         """
-        await self.reply(EnterMaptoolAck(), correlation,
+        await self.reply(proto.EnterMaptoolAck(), correlation,
                          note='enter maptool ack')
 
     @packet_handler(2344)
@@ -274,7 +263,7 @@ class SquareHandlers(BaseDomainService):
             if layer not in wps:
                 wps.append(layer)
                 self.save_char()
-        ack = WaypointInsertAck(
+        ack = proto.WaypointInsertAck(
             result=0,
             layer_net_id=layer,
             waypoint=waypoint_data(layer),
@@ -300,7 +289,7 @@ class SquareHandlers(BaseDomainService):
         await self.session.dungeon.leave_room()
         if self.session.active_char_id:
             await GameWorldManager.get().remove_session_player(self.session)
-        await self.reply(LeaveLayerAck(), correlation,
+        await self.reply(proto.LeaveLayerAck(), correlation,
                          note='leave layer ack')
 
     @packet_handler(5032)
@@ -316,7 +305,7 @@ class SquareHandlers(BaseDomainService):
         await self.session.dungeon.leave_room()
         if self.session.active_char_id:
             await GameWorldManager.get().remove_session_player(self.session)
-        await self.reply(LeaveSquareAck(), correlation,
+        await self.reply(proto.LeaveSquareAck(), correlation,
                          note='leave square ack')
 
 
@@ -329,14 +318,14 @@ def waypoint_data(layer_id: int):
     """Build WaypointData (0x00A49700) for a town layer from assets/waypoints.json."""
     info = waypoint_info(layer_id)
     if info is not None:
-        return WaypointData(
+        return proto.WaypointData(
             layer_net_id=layer_id,
             name=info['name'],
             waypoint_id=info['id_hash'],
             x=info['x'],
             y=info['y'],
         )
-    return WaypointData(
+    return proto.WaypointData(
         layer_net_id=layer_id,
         name=_waypoint_label(layer_id),
         waypoint_id=0,

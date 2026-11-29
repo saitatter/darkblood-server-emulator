@@ -6,21 +6,7 @@ from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data import cash_shop
-from darkblood.games.network.messages import (
-    BillingGetItemListAck,
-    BillingGetItemListReq,
-    BillingUseItemAck,
-    BillingUseItemReq,
-    ContractUpdateAck,
-    ContractUpdateReq,
-    CurrentCashAck,
-    HttpNoticeCheckAck,
-    PlayOptionUpdateReq,
-    SteamBuyPackageAck,
-    SteamBuyPackageReq,
-    SteamFinalizeBuyItemAck,
-    SteamInitBuyItemNot,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.network.results import INVALID_STATE, INVEN_FULL, INVEN_ITEM_NOT_FOUND, NO_EXIST_CHAR, OK
 from darkblood.player_management.characters import add_reward_items, slots_needed
 
@@ -37,10 +23,10 @@ class CashShopHandlers:
         # eEGS_BILLING_GET_CURRENT_CASH_REQ -> 2370: result, u64 cash, u32 mileage.
         # Cash is per account (store meta, set from the dashboard); mileage 0.
         cash = self.store().account_cash(self.account)
-        await self.reply(CurrentCashAck(cash=cash), correlation, note='current cash ack (%d)' % cash)
+        await self.reply(proto.CurrentCashAck(cash=cash), correlation, note='current cash ack (%d)' % cash)
 
 
-    @packet_handler(SteamInitBuyItemNot)
+    @packet_handler(proto.SteamInitBuyItemNot)
     async def handle_steam_init_buy_item(self, correlation, req):
         # eEGS_BILLING_STEAM_INIT_BUY_ITEM_NOT. On Steam the overlay then
         # authorizes the order, the MicroTxnAuthorizationResponse callback
@@ -61,7 +47,7 @@ class CashShopHandlers:
             else:
                 result, reason = self._store_cash_products(req.product_ids, products)
                 cash_items = self._cash_items()
-        ack = SteamFinalizeBuyItemAck(result=result, cash_items=list(cash_items or []), authorized=result == 0)
+        ack = proto.SteamFinalizeBuyItemAck(result=result, cash_items=list(cash_items or []), authorized=result == 0)
         await self.send_msg(ack, note=f'steam buy ack (products {req.product_ids}: {reason})')
 
 
@@ -82,15 +68,15 @@ class CashShopHandlers:
         return 0, f'{len(product_ids)} products to the Premium inventory'
 
 
-    @packet_handler(BillingGetItemListReq, raw=True)
+    @packet_handler(proto.BillingGetItemListReq, raw=True)
     async def handle_billing_get_item_list(self, correlation, body):
         # eEGS_BILLING_GET_ITEMLIST_REQ -> 2393 (0x00557AE0). No sender was
         # found in this build; answer with the stored list.
-        await self.reply(BillingGetItemListAck(result=0, cash_items=list(self._cash_items())), correlation,
+        await self.reply(proto.BillingGetItemListAck(result=0, cash_items=list(self._cash_items())), correlation,
                          note='premium inventory list')
 
 
-    @packet_handler(BillingUseItemReq)
+    @packet_handler(proto.BillingUseItemReq)
     async def handle_billing_use_item(self, correlation, req):
         # eEGS_BILLING_USE_ITEM_REQ (0x0054EA30: m_nUnlockCashID = ProductID)
         # -> 2395 (0x00558450): remaining list + the items inserted into the
@@ -110,13 +96,13 @@ class CashShopHandlers:
             else:
                 result, reason = (442, 'unknown product') if req.product_id not in products else (OK, '')
         if result != OK:
-            await self.reply(BillingUseItemAck(result=result), correlation,
+            await self.reply(proto.BillingUseItemAck(result=result), correlation,
                              note=f'premium item {req.product_id} refused ({reason})')
             return
         reward = products[req.product_id]
         free = _commerce_package().free_bag_slots(char)
         if free is not None and slots_needed([reward], char) > free:
-            await self.reply(BillingUseItemAck(result=INVEN_FULL), correlation,
+            await self.reply(proto.BillingUseItemAck(result=INVEN_FULL), correlation,
                              note=f'premium item {req.product_id} refused (inventory full)')
             return
         product_index = cash_items.index(req.product_id)
@@ -135,11 +121,11 @@ class CashShopHandlers:
             char.update(original)
             if not isinstance(exc, sqlite3.Error):
                 raise
-            await self.reply(BillingUseItemAck(result=INVALID_STATE), correlation,
+            await self.reply(proto.BillingUseItemAck(result=INVALID_STATE), correlation,
                              note=f'premium item {req.product_id} refused (storage failure)')
             return
         items = [Item(owner=UPDATE_OWNER, **i) for i in stored]
-        await self.reply(BillingUseItemAck(result=OK, cash_items=list(cash_items), items=items), correlation,
+        await self.reply(proto.BillingUseItemAck(result=OK, cash_items=list(cash_items), items=items), correlation,
                          note='premium item %d -> %s' % (req.product_id, ', '.join(i['code'] for i in stored)))
 
 
@@ -147,17 +133,17 @@ class CashShopHandlers:
     async def handle_steam_finalize_buy_item(self, correlation, body):
         # eEGS_BILLING_STEAM_FINALIZE_BUY_ITEM_REQ (0x004E6440: u64 order id,
         # bool authorized). Not reached offline; acknowledge without items.
-        await self.reply(SteamFinalizeBuyItemAck(cash_items=list(self._cash_items()), authorized=False), correlation, note='steam finalize ack (no order)')
+        await self.reply(proto.SteamFinalizeBuyItemAck(cash_items=list(self._cash_items()), authorized=False), correlation, note='steam finalize ack (no order)')
 
 
     @packet_handler(2594)
     async def handle_http_notice_check(self, correlation, body):
         # eEGS_HTTPNOTICE_CHECK_REQ -> 2595 eEGS_HTTPNOTICE_CHECK_ACK (0x005A5110).
-        ack = HttpNoticeCheckAck(result=0, watch=False)
+        ack = proto.HttpNoticeCheckAck(result=0, watch=False)
         await self.reply(ack, correlation, note='http notice check ack')
 
 
-    @packet_handler(PlayOptionUpdateReq)
+    @packet_handler(proto.PlayOptionUpdateReq)
     async def handle_play_option_update(self, correlation, req):
         # eEGS_PLAY_OPTION_UPDATE_REQ (0x00794ED0) - fire and forget; persist 24-byte PlayOption block (+0x84 in 2007).
         self.transport.record('play-option-update', req, char_uid=req.char_uid)
@@ -167,20 +153,20 @@ class CashShopHandlers:
             self.save_char()
 
 
-    @packet_handler(ContractUpdateReq)
+    @packet_handler(proto.ContractUpdateReq)
     async def handle_contract_update(self, correlation, req):
         # eEGS_CONTRACT_UPDATE_REQ -> 2122 eEGS_CONTRACT_UPDATE_ACK (0x00752D80).
         self.transport.record('contract-update-req', req, contract_id=req.contract_id)
-        ack = ContractUpdateAck(result=0, contract_id=req.contract_id)
+        ack = proto.ContractUpdateAck(result=0, contract_id=req.contract_id)
         await self.reply(ack, correlation, note=f'contract update ack (contract={req.contract_id})')
 
 
-    @packet_handler(SteamBuyPackageReq)
+    @packet_handler(proto.SteamBuyPackageReq)
     async def handle_steam_buy_package(self, correlation, req):
         # eEGS_STEAM_BUY_PACKAGE_REQ (0x007A8420) -> 2722 eEGS_STEAM_BUY_PACKAGE_ACK.
         self.transport.record('steam-buy-package-req', req, package_id=req.package_id)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(SteamBuyPackageAck(result=results.INVALID_STATE), correlation,
+        await self.reply(proto.SteamBuyPackageAck(result=results.INVALID_STATE), correlation,
                          note=f'steam buy package ack (pkg={req.package_id})')
 

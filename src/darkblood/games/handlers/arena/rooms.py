@@ -3,21 +3,7 @@ from __future__ import annotations
 
 
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    ArenaCreateRoomAck,
-    ArenaCreateRoomReq,
-    ArenaGetInviteListAck,
-    ArenaGetInviteListReq,
-    ArenaGetRoomListAck,
-    ArenaGetRoomListReq,
-    ArenaJoinRoomAck,
-    ArenaJoinRoomReq,
-    ArenaLeaveRoomAck,
-    ArenaLeaveRoomReq,
-    ArenaSquare,
-    ArenaSquareListAck,
-    ArenaSquareListReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.core.network.proudnet import relay_address
 
@@ -25,7 +11,7 @@ from darkblood.core.network.proudnet import relay_address
 class ArenaRoomHandlers:
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
-    @packet_handler(ArenaSquareListReq)
+    @packet_handler(proto.ArenaSquareListReq)
     async def handle_arena_square_list(self, correlation: int, req: bytes):
         """Opcode 2304 -> 2305 / 2447.
 
@@ -34,15 +20,15 @@ class ArenaRoomHandlers:
         """
         self.transport.record('arena-squarelist-req', req, server_key=req.server_key)
         squares = [
-            ArenaSquare(square_id=101, name='Colosseum Channel 1', load=45),
-            ArenaSquare(square_id=102, name='Gladiator Channel 2', load=20),
+            proto.ArenaSquare(square_id=101, name='Colosseum Channel 1', load=45),
+            proto.ArenaSquare(square_id=102, name='Gladiator Channel 2', load=20),
         ]
-        ack = ArenaSquareListAck(result=0, squares=squares)
+        ack = proto.ArenaSquareListAck(result=0, squares=squares)
         await self.reply(ack, correlation, note='arena square list ack')
 
     # Arena Room Management (Opcodes 2306 / 2307, 5145-5154)
 
-    @packet_handler(ArenaGetRoomListReq)
+    @packet_handler(proto.ArenaGetRoomListReq)
     async def handle_arena_get_room_list(self, correlation: int, req: bytes):
         """Opcode 2306 -> 2307 / 2449.
 
@@ -52,10 +38,10 @@ class ArenaRoomHandlers:
         self.transport.record('arena-get-roomlist-req', req, page=req.page,
                               waiting_only=req.waiting_only)
         rooms = list(self.arena.rooms.values())
-        ack = ArenaGetRoomListAck(result=0, flag=True, room_count=len(rooms), rooms=rooms)
+        ack = proto.ArenaGetRoomListAck(result=0, flag=True, room_count=len(rooms), rooms=rooms)
         await self.reply(ack, correlation, note='arena get room list ack')
 
-    @packet_handler(ArenaCreateRoomReq)
+    @packet_handler(proto.ArenaCreateRoomReq)
     async def handle_arena_create_room(self, correlation: int, req: bytes):
         """Opcode 5153 (eERC_ARENA_CREATE_ROOM_REQ) -> 5154 (eERC_ARENA_CREATE_ROOM_ACK).
 
@@ -82,10 +68,10 @@ class ArenaRoomHandlers:
         self._current_arena_room_id = room.room_id
 
         self.transport.record('arena-create-room-req', req, room_id=room.room_id, name=room.room_name)
-        ack = ArenaCreateRoomAck(result=0, room=room)
+        ack = proto.ArenaCreateRoomAck(result=0, room=room)
         await self.reply(ack, correlation, note=f'arena create room ack (id={room.room_id}, name={room.room_name})')
 
-    @packet_handler(ArenaJoinRoomReq)
+    @packet_handler(proto.ArenaJoinRoomReq)
     async def handle_arena_join_room(self, correlation: int, req: bytes):
         """Opcode 5145 (eERC_ARENA_JOIN_ROOM_REQ) -> 5146 (eERC_ARENA_JOIN_ROOM_ACK).
 
@@ -95,7 +81,7 @@ class ArenaRoomHandlers:
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
         room = self.arena.rooms.get(req.room_id)
         if not room:
-            await self.reply(ArenaJoinRoomAck(result=results.ROOM_NOT_EXISTS), correlation,
+            await self.reply(proto.ArenaJoinRoomAck(result=results.ROOM_NOT_EXISTS), correlation,
                              note=f'arena join room refused (room={req.room_id} no longer exists)')
             return
 
@@ -103,7 +89,7 @@ class ArenaRoomHandlers:
         members = self.arena.room_members.setdefault(room.room_id, [])
         existing = next((m for m in members if m['uid'] == char_uid), None)
         if existing is None and room.max_players and len(members) >= room.max_players:
-            await self.reply(ArenaJoinRoomAck(result=results.JOIN_FAIL_ROOM_FULL), correlation,
+            await self.reply(proto.ArenaJoinRoomAck(result=results.JOIN_FAIL_ROOM_FULL), correlation,
                              note=f'arena join room refused (room={req.room_id} full)')
             return
         if self._current_arena_room_id != room.room_id:
@@ -115,10 +101,10 @@ class ArenaRoomHandlers:
         member['session'] = self.session
 
         self.transport.record('arena-join-room-req', req, room_id=req.room_id)
-        ack = ArenaJoinRoomAck(result=0, room=room, host_uid=room.host_uid, relay=relay_address())
+        ack = proto.ArenaJoinRoomAck(result=0, room=room, host_uid=room.host_uid, relay=relay_address())
         await self.reply(ack, correlation, note=f'arena join room ack (room={room.room_id})')
 
-    @packet_handler(ArenaLeaveRoomReq, raw=True)
+    @packet_handler(proto.ArenaLeaveRoomReq, raw=True)
     async def handle_arena_leave_room(self, correlation: int, body: bytes):
         """Opcode 5148 (eERC_ARENA_LEAVE_ROOM_REQ) -> 5149 (eERC_ARENA_LEAVE_ROOM_ACK).
 
@@ -127,7 +113,7 @@ class ArenaRoomHandlers:
         """
         self.leave_room()
         self.transport.record('arena-leave-room-req', body)
-        ack = ArenaLeaveRoomAck(result=0)
+        ack = proto.ArenaLeaveRoomAck(result=0)
         await self.reply(ack, correlation, note='arena leave room ack')
 
     def leave_room(self):
@@ -149,12 +135,12 @@ class ArenaRoomHandlers:
         elif room.host_uid == leaving['uid']:
             room.host_uid = members[0]['uid']
 
-    @packet_handler(ArenaGetInviteListReq, raw=True)
+    @packet_handler(proto.ArenaGetInviteListReq, raw=True)
     async def handle_arena_get_invite_list(self, correlation: int, body: bytes):
         """Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK).
 
         Client handler: 0x004C5200 -> 0x004B4680.
         Returns pending arena match invitations.
         """
-        ack = ArenaGetInviteListAck(result=0)
+        ack = proto.ArenaGetInviteListAck(result=0)
         await self.reply(ack, correlation, note='arena get invite list ack')

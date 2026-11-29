@@ -5,14 +5,7 @@ from typing import List
 
 from darkblood.games.config import OFFLINE_SERVER_ID
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    LeagueArenaCharInfo,
-    LeagueRankEntry,
-    LeagueSeasonArenaGetMyRankAck,
-    LeagueSeasonArenaGetMyRankReq,
-    LeagueSeasonArenaGetRankAck,
-    LeagueSeasonArenaGetRankReq,
-)
+from darkblood.games.network import messages as proto
 
 # LeagueArenaCharInfo: win + lose + draw < 10 is the placement phase, and 2553
 # (0x00492A10) shows a rank only above 9 games.
@@ -20,10 +13,10 @@ PLACEMENT_GAMES = 10
 UNRANKED = -1  # 2553: a negative rank shows UI_2933 "Not ranked"
 
 
-def league_arena_info(char) -> LeagueArenaCharInfo:
+def league_arena_info(char) -> proto.LeagueArenaCharInfo:
     """The character's stored league record (`char['league_arena']`) with the client's defaults."""
     la = char.get('league_arena', {}) or {}
-    return LeagueArenaCharInfo(
+    return proto.LeagueArenaCharInfo(
         rating=int(la.get('rating', 1300)),
         rating_float=float(la.get('rating_float', 1300.0)),
         season_stat_exp=int(la.get('season_stat_exp', 0)),
@@ -41,7 +34,7 @@ def league_arena_info(char) -> LeagueArenaCharInfo:
     )
 
 
-def league_ladder(characters) -> List[LeagueRankEntry]:
+def league_ladder(characters) -> List[proto.LeagueRankEntry]:
     """Ranked ladder of the characters past placement, by rating, then wins, then id."""
     ranked = []
     for char in characters:
@@ -51,7 +44,7 @@ def league_ladder(characters) -> List[LeagueRankEntry]:
         ranked.append((char, info))
     ranked.sort(key=lambda ci: (-ci[1].rating, -ci[1].win_count, int(ci[0].get('id', 0))))
     return [
-        LeagueRankEntry(
+        proto.LeagueRankEntry(
             rank=place,
             char_uid=int(char.get('id', 0)),
             char_name=char.get('name', ''),
@@ -75,10 +68,10 @@ def league_rank(ladder, char_id):
 class LeagueHandlers:
     # League Season Arena Rankings (Opcodes 2550 - 2553)
 
-    def _league_ladder(self) -> List[LeagueRankEntry]:
+    def _league_ladder(self) -> List[proto.LeagueRankEntry]:
         return league_ladder(char for _, char in self.store().all_characters())
 
-    @packet_handler(LeagueSeasonArenaGetRankReq)
+    @packet_handler(proto.LeagueSeasonArenaGetRankReq)
     async def handle_league_season_arena_get_rank(self, correlation: int, req: bytes):
         """Opcode 2550 / 2475 -> 2551 / 2476.
 
@@ -87,10 +80,10 @@ class LeagueHandlers:
         since the page size is not recovered.
         """
         ranks = self._league_ladder()
-        ack = LeagueSeasonArenaGetRankAck(result=0, season_id=req.season_id, ranks=ranks)
+        ack = proto.LeagueSeasonArenaGetRankAck(result=0, season_id=req.season_id, ranks=ranks)
         await self.reply(ack, correlation, note=f'league season arena get rank ack (page={req.season_id}, {len(ranks)} ranked)')
 
-    @packet_handler(LeagueSeasonArenaGetMyRankReq)
+    @packet_handler(proto.LeagueSeasonArenaGetMyRankReq)
     async def handle_league_season_arena_get_my_rank(self, correlation: int, req: bytes):
         """Opcode 2552 / 2477 -> 2553 / 2478.
 
@@ -99,5 +92,5 @@ class LeagueHandlers:
         """
         char_uid = self._get_active_char_info()[0]
         my_rank = league_rank(self._league_ladder(), char_uid)
-        ack = LeagueSeasonArenaGetMyRankAck(result=0, my_rank=my_rank)
+        ack = proto.LeagueSeasonArenaGetMyRankAck(result=0, my_rank=my_rank)
         await self.reply(ack, correlation, note=f'league season arena get my rank ack (season={req.season_id}, rank={my_rank})')

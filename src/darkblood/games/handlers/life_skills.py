@@ -20,19 +20,7 @@ from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.handlers.skills import PROFICIENCY_TO_LIFE_SKILL, proficiency_values_for_char
 from darkblood.games.life_targets import square_of_layer
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    ActKairoAck,
-    AddedItemNotice,
-    ChangeGTargetNot,
-    FishingFailedNot,
-    FishingProficiencyNot,
-    FishingResultNot,
-    FishingStartAck,
-    FishingStartReq,
-    FishingStopAck,
-    GTargetListAck,
-    KairoResult,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import (
     add_gold,
@@ -83,7 +71,7 @@ class LifeSkillHandlers(BaseDomainService):
         """
         square = self._square()
         targets = self.targets.states(square) if square else []
-        await self.reply(GTargetListAck(result=0, targets=targets), correlation,
+        await self.reply(proto.GTargetListAck(result=0, targets=targets), correlation,
                          note=f'gtarget list ack ({square}: {sum(t.is_active for t in targets)}/{len(targets)} active)')
         # Sent once the town has loaded: show the players already there.
         await GameWorldManager.get().player_ready(self.session)
@@ -97,7 +85,7 @@ class LifeSkillHandlers(BaseDomainService):
             return
         sessions = [p.session for p in list(GameWorldManager.get().players.values())
                     if p.session is not None and square_of_layer(p.layer_id) == square]
-        await self.send_to(sessions, ChangeGTargetNot(result=0, targets=states),
+        await self.send_to(sessions, proto.ChangeGTargetNot(result=0, targets=states),
                            note=f'change gtarget not ({square}: {len(states)})')
 
     async def tick_regeneration(self, now=None):
@@ -137,41 +125,41 @@ class LifeSkillHandlers(BaseDomainService):
         kairo = gathering_kairo()[req.kairo_id]
         char = self.current_char()
         if char is None:
-            await self.reply(ActKairoAck(result=results.NO_EXIST_CHAR), correlation, note='gathering fail (no char)')
+            await self.reply(proto.ActKairoAck(result=results.NO_EXIST_CHAR), correlation, note='gathering fail (no char)')
             return
         square = self._square()
         target = self.targets.target(square, req.param) if square and req.param not in (-1, None) else None
         node = target if target is not None and target['id'] == kairo['target'] else None
         if node is not None and not self.targets.is_active(square, req.param):
-            await self.reply(ActKairoAck(result=GATHERING_COLLECTED, remain_gold=gold_of(char)), correlation,
+            await self.reply(proto.ActKairoAck(result=GATHERING_COLLECTED, remain_gold=gold_of(char)), correlation,
                              note=f'gathering refused ({req.kairo_id}: node {req.param} already collected)')
             return
         kind = node or next((t for t in target_kinds().values() if t['id'] == kairo['target']), None)
         if kind and (self._skill_level(char, kind['req_skill']) < kind['req_skill_lv']
                      or proficiency_values_for_char(char)[kairo['proficiency_type']] < kind['req_proficiency']):
-            await self.reply(ActKairoAck(result=results.INVALID_STATE, remain_gold=gold_of(char)), correlation,
+            await self.reply(proto.ActKairoAck(result=results.INVALID_STATE, remain_gold=gold_of(char)), correlation,
                              note=f'gathering refused ({req.kairo_id}: skill {kind["req_skill"]} too low)')
             return
         jackpot = self.rng.random() < kairo['jackpot_prob']
         rolled = [(code, count) for code, count, prob in (kairo['jackpot_items'] if jackpot else kairo['items'])
                   if self.rng.random() < prob]
         if len(free_cells(char)) < slots_needed(rolled, char):
-            await self.reply(ActKairoAck(result=results.INVEN_FULL, remain_gold=gold_of(char)), correlation,
+            await self.reply(proto.ActKairoAck(result=results.INVEN_FULL, remain_gold=gold_of(char)), correlation,
                              note=f'gathering refused ({req.kairo_id}: bags full)')
             return
         stored = add_reward_items(char, rolled)
         changed, proficiency = self._raise_proficiency(char, kairo['proficiency_type'], kairo['proficiency_up'])
         depleted = self.targets.deplete(square, req.param) if node is not None else None
         self.save_char()
-        result = KairoResult(
+        result = proto.KairoResult(
             kairo_id=req.kairo_id,
             proficiency_changed=changed,
             jackpot=jackpot,
             proficiency=proficiency,
-            notices=[AddedItemNotice(item_id=jhash(code), count=count) for code, count in rolled],
+            notices=[proto.AddedItemNotice(item_id=jhash(code), count=count) for code, count in rolled],
             items=[Item(owner=UPDATE_OWNER, **item) for item in stored],
         )
-        await self.reply(ActKairoAck(result=0, kairo=result, remain_gold=gold_of(char)), correlation,
+        await self.reply(proto.ActKairoAck(result=0, kairo=result, remain_gold=gold_of(char)), correlation,
                          note=f'gathering ack ({req.kairo_id} node={req.param} items={rolled} '
                               f'jackpot={jackpot} proficiency={proficiency:.2f})')
         if depleted is not None:
@@ -246,18 +234,18 @@ class LifeSkillHandlers(BaseDomainService):
         self.save_char()
         by_uid = {u['uid']: u for u in updates}
         by_uid.update({s['uid']: s for s in stored})   # a product may land in a just-emptied cell
-        result = KairoResult(
+        result = proto.KairoResult(
             kairo_id=kairo_id,
             proficiency_changed=success,
             proficiency=proficiency,
-            notices=[AddedItemNotice(item_id=jhash(code), count=count) for code, count in produced],
+            notices=[proto.AddedItemNotice(item_id=jhash(code), count=count) for code, count in produced],
             items=[Item(owner=UPDATE_OWNER, **item) for item in by_uid.values()],
         )
         await self.reply(ack_cls(result=0, kairo=result, remain_gold=gold_of(char)), correlation,
                          note=f'making ack ({kairo_id} success={success} product={product} '
                               f'proficiency={proficiency:.2f})')
         if changed and not success:
-            await self.send_msg(FishingProficiencyNot(result=0, proficiency=proficiency,
+            await self.send_msg(proto.FishingProficiencyNot(result=0, proficiency=proficiency,
                                                       proficiency_type=recipe['proficiency_type']),
                                 note=f'making fail proficiency not ({kairo_id}: {proficiency:.2f})')
 
@@ -275,7 +263,7 @@ class LifeSkillHandlers(BaseDomainService):
         if task is not None and not task.done() and task is not asyncio.current_task():
             task.cancel()
 
-    @packet_handler(FishingStartReq)
+    @packet_handler(proto.FishingStartReq)
     async def handle_fishing_start(self, correlation: int, req: bytes):
         """Opcode 2523 (eEGS_FISHING_START_REQ, 0x007A1FF0) -> 2524 (0x0075B0B0), then a cast loop.
 
@@ -292,11 +280,11 @@ class LifeSkillHandlers(BaseDomainService):
         kairo = fishing_kairo().get(req.fishing_hole_id)
         hole = next((t for t in target_kinds().values() if t['id'] == req.fishing_hole_id), None)
         if char is None or kairo is None or hole is None:
-            await self.reply(FishingStartAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused (unknown hole {req.fishing_hole_id!r})')
             return
         if int(char.get('level', 1)) < hole['demand_lv']:
-            await self.reply(FishingStartAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused (level below {hole["demand_lv"]})')
             return
         # DictTarget:LoadFishing ReqSkillIdx/ReqSkillLv/ReqProficiency (e.g. Fish_ACT1_S1:
@@ -304,15 +292,15 @@ class LifeSkillHandlers(BaseDomainService):
         # by the client page (UI_2952); the server has no license state yet.
         if (self._skill_level(char, hole['req_skill']) < hole['req_skill_lv']
                 or proficiency_values_for_char(char)[FISHING_PROFICIENCY] < hole['req_proficiency']):
-            await self.reply(FishingStartAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused ({req.fishing_hole_id}: skill/proficiency too low)')
             return
         if self._bait(char, req.bait_item_id) is None:
-            await self.reply(FishingStartAck(result=FISHING_NEED_BAIT), correlation,
+            await self.reply(proto.FishingStartAck(result=FISHING_NEED_BAIT), correlation,
                              note='fishing start refused (no bait)')
             return
         self._cancel_fishing()
-        await self.reply(FishingStartAck(result=0), correlation, note=f'fishing start ack ({req.fishing_hole_id})')
+        await self.reply(proto.FishingStartAck(result=0), correlation, note=f'fishing start ack ({req.fishing_hole_id})')
         self._fishing_task = asyncio.get_running_loop().create_task(
             self._fish(kairo, req.bait_item_id, self.char_id))
 
@@ -336,7 +324,7 @@ class LifeSkillHandlers(BaseDomainService):
             bait = self._bait(char, bait_item_id) if char is not None else None
             if bait is None:
                 if char is not None:
-                    await self.send_to([self.session], FishingFailedNot(result=FISHING_NEED_BAIT),
+                    await self.send_to([self.session], proto.FishingFailedNot(result=FISHING_NEED_BAIT),
                                        note='fishing stopped (no bait)')
                 return
             await asyncio.sleep(self.cast_seconds(kairo, bait))
@@ -355,7 +343,7 @@ class LifeSkillHandlers(BaseDomainService):
             # The last bait frees a cell before the catch is placed in the bag.
             inventory = char if remaining else dict(char, items=[i for i in char['items'] if i is not bait])
             if len(free_cells(inventory)) < slots_needed([caught], inventory):
-                await self.send_to([self.session], FishingFailedNot(result=results.INVEN_FULL),
+                await self.send_to([self.session], proto.FishingFailedNot(result=results.INVEN_FULL),
                                    note='fishing failed (bags full)')
                 return False
         bait['count'] = remaining
@@ -364,7 +352,7 @@ class LifeSkillHandlers(BaseDomainService):
         updates = [Item(owner=UPDATE_OWNER, **dict(bait, count=max(0, bait['count'])))]
         if not caught:
             self.save_char()
-            await self.send_to([self.session], FishingResultNot(result=FISHING_NOTHING, items=updates),
+            await self.send_to([self.session], proto.FishingResultNot(result=FISHING_NOTHING, items=updates),
                                note=f'fishing result (nothing, {kairo["target"]})')
             return True
         # A catch itself adds no proficiency: DictKairo:LoadFishing has no gain field
@@ -372,7 +360,7 @@ class LifeSkillHandlers(BaseDomainService):
         # the caught Type 46 items (use_fishing_proficiency_item).
         updates += [Item(owner=UPDATE_OWNER, **item) for item in add_reward_items(char, [caught])]
         self.save_char()
-        await self.send_to([self.session], FishingResultNot(result=0, items=updates),
+        await self.send_to([self.session], proto.FishingResultNot(result=0, items=updates),
                            note=f'fishing result ({kairo["target"]}: {caught})')
         return True
 
@@ -397,7 +385,7 @@ class LifeSkillHandlers(BaseDomainService):
         if not changed:
             return
         self.save_char()
-        await self.send_msg(FishingProficiencyNot(result=0, proficiency=proficiency,
+        await self.send_msg(proto.FishingProficiencyNot(result=0, proficiency=proficiency,
                                                   proficiency_type=FISHING_PROFICIENCY),
                             note=f'fishing proficiency not ({code}: {proficiency:.0f})')
 
@@ -419,4 +407,4 @@ class LifeSkillHandlers(BaseDomainService):
         """Opcode 2525 (eEGS_FISHING_STOP_REQ, 0x007A21E0) -> 2526 (0x0075B1C0): cancel the pending cast."""
         self.transport.record('fishing-stop-req', body)
         self._cancel_fishing()
-        await self.reply(FishingStopAck(result=0), correlation, note='fishing stop ack')
+        await self.reply(proto.FishingStopAck(result=0), correlation, note='fishing stop ack')

@@ -6,21 +6,7 @@ from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import results
-from darkblood.games.network.messages import (
-    AlarmUpdateAck,
-    AlarmUpdateReq,
-    AssignQuickslotAck,
-    CharVerifyStatAck,
-    CharVerifyStatReq,
-    DeleteItemAck,
-    DeleteItemReq,
-    DivideItemAck,
-    DivideItemReq,
-    DragItemAck,
-    DragItemReq,
-    EquipItemAck,
-    EquipItemReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import item_stack_limit
 from darkblood.player_management.characters import (
     find_by_uid,
@@ -90,27 +76,27 @@ class ItemHandlersMixin:
         limit = item_stack_limit(code)
         return bool(limit and limit > 1 and _amount(target) < limit)
 
-    @packet_handler(DragItemReq)
+    @packet_handler(proto.DragItemReq)
     async def handle_drag_item(self, correlation, req):
         """Opcode 2036 (eEGS_DRAG_ITEM_REQ) -> 2037 (eEGS_DRAG_ITEM_ACK): move or swap an item between bags/depot."""
         char = self.current_char()
         if not char:
-            await self.reply(DragItemAck(result=results.NO_EXIST_CHAR), correlation, note='drag item fail (no char)')
+            await self.reply(proto.DragItemAck(result=results.NO_EXIST_CHAR), correlation, note='drag item fail (no char)')
             return
         account_chars = {int(c['id']): c for c in self.store().characters(self.account) if 'id' in c}
         src_char, dragged = self._locate_dragged_item(char, account_chars, req.item_uid)
         if not dragged:
-            await self.reply(DragItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation, note='drag item fail (not found)')
+            await self.reply(proto.DragItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation, note='drag item fail (not found)')
             return
 
         old_container, old_slot = dragged.get('container'), dragged.get('slot')
         dest_char, dest_container = self._resolve_drag_destination(char, account_chars, req.to_container)
         if dest_container == EQUIPPED and not fits_equip_slot(dragged.get('code', ''), req.to_slot):
-            await self.reply(DragItemAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
                              note='drag item fail (item does not fit equip slot %d)' % req.to_slot)
             return
         if dest_container == EQUIPPED and not mark_slot_unlocked(char, req.to_slot):
-            await self.reply(DragItemAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
                              note='drag item fail (rune slot %d locked)' % req.to_slot)
             return
 
@@ -123,7 +109,7 @@ class ItemHandlersMixin:
                        if i.get('container') == dest_container and i.get('slot') == req.to_slot), None)
         if target is dragged:
             await self.reply(
-                DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **dragged)]),
+                proto.DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **dragged)]),
                 correlation, note='drag item ack (no move)',
             )
             return
@@ -140,7 +126,7 @@ class ItemHandlersMixin:
                 source_wire = vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char))
             self._save_drag_chars(src_char, dest_char)
             await self.reply(
-                DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **target),
+                proto.DragItemAck(result=0, items=[Item(owner=_wire_owner(dest_container, dest_char), **target),
                                              source_wire]),
                 correlation,
                 note='drag item ack (merge uid=%d into uid=%d: +%d, %d left)' % (
@@ -151,7 +137,7 @@ class ItemHandlersMixin:
             return
         if target:
             if old_container == EQUIPPED and not fits_equip_slot(target.get('code', ''), old_slot):
-                await self.reply(DragItemAck(result=results.INVALID_STATE), correlation,
+                await self.reply(proto.DragItemAck(result=results.INVALID_STATE), correlation,
                                  note='drag item fail (displaced item does not fit equip slot %d)' % old_slot)
                 return
             if src_char is not dest_char:
@@ -176,23 +162,23 @@ class ItemHandlersMixin:
                 Item(owner=_wire_owner(dest_container, dest_char), **dragged),
                 vacated_slot(old_container, old_slot, owner=_wire_owner(old_container, src_char)),
             ]
-        await self.reply(DragItemAck(result=0, items=wire_items), correlation,
+        await self.reply(proto.DragItemAck(result=0, items=wire_items), correlation,
                          note='drag item ack (uid=%d to c=%d s=%d)' % (req.item_uid, dest_container, req.to_slot))
         if (old_container == DEPOT_CONTAINER) != (dest_container == DEPOT_CONTAINER):
             await self.session.quests.check_quest_item_objectives(char)
 
 
-    @packet_handler(EquipItemReq)
+    @packet_handler(proto.EquipItemReq)
     async def handle_equip_item(self, correlation, req):
         """Opcode 2042 (eEGS_EQUIP_ITEM_REQ) -> 2043 (eEGS_EQUIP_ITEM_ACK): equip or unequip a gear piece."""
         char = self.current_char()
         if not char:
-            await self.reply(EquipItemAck(result=results.NO_EXIST_CHAR), correlation, note='equip item fail (no char)')
+            await self.reply(proto.EquipItemAck(result=results.NO_EXIST_CHAR), correlation, note='equip item fail (no char)')
             return
         items = char.get('items', [])
         target_item = find_by_uid(items, req.item_uid)
         if not target_item:
-            await self.reply(EquipItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.EquipItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='equip item fail (not found)')
             return
 
@@ -201,7 +187,7 @@ class ItemHandlersMixin:
         if old_container == EQUIPPED:
             free_cell = next(iter(free_cells(char)), None)
             if free_cell is None:
-                await self.reply(EquipItemAck(result=results.INVEN_FULL), correlation,
+                await self.reply(proto.EquipItemAck(result=results.INVEN_FULL), correlation,
                                  note='unequip item fail (bags full)')
                 return
             bag_id, free_slot = free_cell
@@ -221,11 +207,11 @@ class ItemHandlersMixin:
                 free = [s for s in fitting if s not in taken]
                 target_slot = (free or fitting or [None])[0]
             if target_slot is None or not fits_equip_slot(code, target_slot):
-                await self.reply(EquipItemAck(result=results.INVALID_STATE), correlation,
+                await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (%s does not fit slot %s)' % (code, target_slot))
                 return
             if not mark_slot_unlocked(char, target_slot):
-                await self.reply(EquipItemAck(result=results.INVALID_STATE), correlation,
+                await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (rune slot %d locked)' % target_slot)
                 return
             previous_equipped = next(
@@ -242,21 +228,21 @@ class ItemHandlersMixin:
                     Item(owner=UPDATE_OWNER, **target_item),
                     vacated_slot(old_container, old_slot),
                 ]
-        await self.reply(EquipItemAck(result=0, items=wire_items), correlation,
+        await self.reply(proto.EquipItemAck(result=0, items=wire_items), correlation,
                          note='equip item ack (uid=%d slot=%d)' % (req.item_uid, target_item.get('slot', 0)))
 
-    @packet_handler(DeleteItemReq)
+    @packet_handler(proto.DeleteItemReq)
     async def handle_delete_item(self, correlation, req):
         """Opcode 2040 (eEGS_DELETE_ITEM_REQ) -> 2041 (eEGS_DELETE_ITEM_ACK): discard an item or stack portion."""
         char = self.current_char()
         if not char:
-            await self.reply(DeleteItemAck(result=results.NO_EXIST_CHAR, item_uid=req.item_uid, del_amount=0),
+            await self.reply(proto.DeleteItemAck(result=results.NO_EXIST_CHAR, item_uid=req.item_uid, del_amount=0),
                              correlation, note='delete item fail (no char)')
             return
         items = char.get('items', [])
         target = find_by_uid(items, req.item_uid)
         if not target:
-            await self.reply(DeleteItemAck(result=1, item_uid=req.item_uid, del_amount=0),
+            await self.reply(proto.DeleteItemAck(result=1, item_uid=req.item_uid, del_amount=0),
                              correlation, note='delete item fail (not found)')
             return
         current_count = target.get('count', 1)
@@ -271,42 +257,42 @@ class ItemHandlersMixin:
         else:
             target['count'] = current_count - del_amount
         self.save_char()
-        await self.reply(DeleteItemAck(result=0, item_uid=req.item_uid, del_amount=del_amount),
+        await self.reply(proto.DeleteItemAck(result=0, item_uid=req.item_uid, del_amount=del_amount),
                          correlation, note=f'delete item ack (uid={req.item_uid} amount={del_amount})')
         for slot_num in cleared_slots:
             await self.send_msg(
-                AssignQuickslotAck(result=0, slot_type=0, slot_num=slot_num, ref_id=-1, ref_uid=-1),
+                proto.AssignQuickslotAck(result=0, slot_type=0, slot_num=slot_num, ref_id=-1, ref_uid=-1),
                 note=f'clear deleted item quickslot (slot={slot_num})',
             )
         # Client 0x00557420 (2041 DeleteItemAck) only refreshes UI 0 (Inventory) and omits
         # UI 7 (Quickslot); an empty 2037 DragItemAck triggers 0x0077F570 to refresh [0, 7, 2, 0xc, 0xe].
-        await self.send_msg(DragItemAck(result=0, items=[]), note='refresh quickslot ui after delete')
+        await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after delete')
 
 
     @packet_handler(2119)
     async def handle_alarm_update(self, correlation, body):
         """Opcode 2119 (eEGS_ALARM_UPDATE_REQ) -> 2120 (eEGS_ALARM_UPDATE_ACK): acknowledge alarm flags."""
         try:
-            req = AlarmUpdateReq.decode(body)
-            ack = AlarmUpdateAck(alarm_type=req.alarm_type, values=req.values)
+            req = proto.AlarmUpdateReq.decode(body)
+            ack = proto.AlarmUpdateAck(alarm_type=req.alarm_type, values=req.values)
         except (WireError, struct.error):
-            ack = AlarmUpdateAck()
+            ack = proto.AlarmUpdateAck()
         await self.reply(ack, correlation, note='alarm update ack')
 
 
-    @packet_handler(DivideItemReq)
+    @packet_handler(proto.DivideItemReq)
     async def handle_divide_item(self, correlation, req):
         """Opcode 2250 (eEGS_DIVIDE_ITEM_REQ) -> 2251 (eEGS_DIVIDE_ITEM_ACK): split a stacked item."""
         self.transport.record('divide-item-req', req, source_uid=req.source_item_uid,
                               container=req.dest_container, slot=req.dest_slot, count=req.count)
         char = self.current_char()
         if not char:
-            await self.reply(DivideItemAck(result=results.NO_EXIST_CHAR), correlation, note='divide item fail (no char)')
+            await self.reply(proto.DivideItemAck(result=results.NO_EXIST_CHAR), correlation, note='divide item fail (no char)')
             return
         account_chars = {int(c['id']): c for c in self.store().characters(self.account) if 'id' in c}
         src_char, source = self._locate_dragged_item(char, account_chars, req.source_item_uid)
         if source is None or source.get('container') == EQUIPPED:
-            await self.reply(DivideItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.DivideItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note=f'divide item fail (item {req.source_item_uid} not found)')
             return
         dest_char, dest_container = self._resolve_drag_destination(char, account_chars, req.dest_container)
@@ -318,7 +304,7 @@ class ItemHandlersMixin:
         if (not 0 < count < _amount(source) or req.dest_slot < 0 or occupied or dest_container == EQUIPPED
                 or (bag is None and dest_container != DEPOT_CONTAINER)
                 or (capacity is not None and req.dest_slot >= capacity)):
-            await self.reply(DivideItemAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.DivideItemAck(result=results.INVALID_STATE), correlation,
                              note=f'divide item fail (uid={req.source_item_uid} count={count} '
                                   f'to c={dest_container} s={req.dest_slot})')
             return
@@ -334,13 +320,13 @@ class ItemHandlersMixin:
 
         items = [Item(owner=owner(source['container'], src_char), **source),
                  Item(owner=owner(dest_container, dest_char), **part)]
-        await self.reply(DivideItemAck(result=0, items=items), correlation,
+        await self.reply(proto.DivideItemAck(result=0, items=items), correlation,
                          note=f'divide item ack (uid={req.source_item_uid}: {count} -> uid={part["uid"]} '
                               f'c={dest_container} s={req.dest_slot})')
 
-    @packet_handler(CharVerifyStatReq, raw=True)
+    @packet_handler(proto.CharVerifyStatReq, raw=True)
     async def handle_char_verify_stat(self, correlation, body):
         """Opcode 2406 (eEGS_CHAR_VERIFY_STAT_REQ) -> 2407 (eEGS_CHAR_VERIFY_STAT_ACK): accept client combat stat report."""
-        await self.reply(CharVerifyStatAck(result=0), correlation, note='char verify stat ack')
+        await self.reply(proto.CharVerifyStatAck(result=0), correlation, note='char verify stat ack')
 
 

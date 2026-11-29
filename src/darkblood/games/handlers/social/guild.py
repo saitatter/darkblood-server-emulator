@@ -2,28 +2,7 @@
 from darkblood.core.serialization.jser import event
 from darkblood.games import guilds
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    GuildCreateAck,
-    GuildCreateCompleteNot,
-    GuildCreateProposalAck,
-    GuildCreateProposalReq,
-    GuildCreateReq,
-    GuildInfoNot,
-    GuildInviteAck,
-    GuildInviteNot,
-    GuildInviteReq,
-    GuildPersonExpulsionAck,
-    GuildPersonExpulsionCompleteNot,
-    GuildPersonExpulsionReq,
-    GuildPersonJoinAck,
-    GuildPersonJoinReq,
-    GuildPersonLeaveAck,
-    GuildPersonLeaveReq,
-    GuildPersonListNot,
-    RefuseGuildInviteForwardNot,
-    RefuseGuildInviteNot,
-    UpdateCharInfoNot,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of, spend_gold
 from darkblood.games.party import town_party
@@ -66,7 +45,7 @@ class GuildHandlers:
         if player is None or player.loading:
             return
         char = town_character(player)
-        ev = event(5096, UpdateCharInfoNot(character=char, guild_name=char.guild_name).encode())
+        ev = event(5096, proto.UpdateCharInfoNot(character=char, guild_name=char.guild_name).encode())
         await GameWorldManager.get().broadcast_to_square(
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
             note=f'update char info 5096 (guild) {char.name}')
@@ -82,12 +61,12 @@ class GuildHandlers:
             guilds.remove_member(None, char)  # guild deleted or member removed while offline
             self.save_char()
             return
-        await self.send_msg(GuildInfoNot(guild=guilds.guild_info(guild)), note=f'guild info not ({guild["name"]})')
+        await self.send_msg(proto.GuildInfoNot(guild=guilds.guild_info(guild)), note=f'guild info not ({guild["name"]})')
         roster = self._roster(guild)
-        await self.send_msg(GuildPersonListNot(members=roster), note=f'guild person list not ({len(roster)})')
+        await self.send_msg(proto.GuildPersonListNot(members=roster), note=f'guild person list not ({len(roster)})')
         mine = [e for e in roster if e.char_uid == int(char['id'])]
         if mine:
-            await self._send_to_members(guild, GuildPersonListNot(members=mine),
+            await self._send_to_members(guild, proto.GuildPersonListNot(members=mine),
                                         note=f'guild member online ({char.get("name")})', exclude=int(char['id']))
 
     async def _found_guild(self, name, master, others, correlation, cost):
@@ -105,15 +84,15 @@ class GuildHandlers:
         self.save_char()
         for account, char, _ in others:
             store.save_char(account, int(char['id']))
-        await self.reply(GuildCreateAck(result=0, guild_uid=guild['uid'], guild_name=name,
+        await self.reply(proto.GuildCreateAck(result=0, guild_uid=guild['uid'], guild_name=name,
                                         remain_gold=gold_of(master)),
                          correlation, note=f'guild create ack ({name} uid={guild["uid"]})')
-        done = GuildCreateCompleteNot(new_guild_uid=guild['uid'], guild_name=name)
+        done = proto.GuildCreateCompleteNot(new_guild_uid=guild['uid'], guild_name=name)
         await self.send_to([p.session for _, _, p in others if p is not None], done,
                            note=f'guild create complete not ({name})')
-        await self._send_to_members(guild, GuildInfoNot(guild=guilds.guild_info(guild)),
+        await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)),
                                     note=f'guild info not ({name})')
-        await self._send_to_members(guild, GuildPersonListNot(members=self._roster(guild)),
+        await self._send_to_members(guild, proto.GuildPersonListNot(members=self._roster(guild)),
                                     note=f'guild person list not ({name})')
         world = GameWorldManager.get()
         for cid in guilds.member_ids(guild):
@@ -122,7 +101,7 @@ class GuildHandlers:
 
     # ---------------------------------------------------------------- founding
 
-    @packet_handler(GuildCreateProposalReq)
+    @packet_handler(proto.GuildCreateProposalReq)
     async def handle_guild_create_proposal(self, correlation, req):
         """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0,
         sent by the founding window after TryCreateGuild 0x005A5450 passes 0x00929C50).
@@ -139,7 +118,7 @@ class GuildHandlers:
         if not result:
             result = await self._found_guild(name, char, others, correlation, guilds.FOUND_COST)
         if result:
-            await self.reply(GuildCreateProposalAck(result=result), correlation,
+            await self.reply(proto.GuildCreateProposalAck(result=result), correlation,
                              note=f'guild create refused ({name}: result={result})')
 
     def _founding_party(self, char):
@@ -164,7 +143,7 @@ class GuildHandlers:
             others.append((account, member, player))
         return 0, others
 
-    @packet_handler(GuildCreateReq)
+    @packet_handler(proto.GuildCreateReq)
     async def handle_guild_create(self, correlation, req):
         """2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is
         recovered (the founding window sends 5121); kept as a solo, free founding."""
@@ -180,11 +159,11 @@ class GuildHandlers:
         if not result:
             result = await self._found_guild(name, char, [], correlation, 0)
         if result:
-            await self.reply(GuildCreateAck(result=result), correlation, note=f'guild create refused ({result})')
+            await self.reply(proto.GuildCreateAck(result=result), correlation, note=f'guild create refused ({result})')
 
     # -------------------------------------------------------------- membership
 
-    @packet_handler(GuildPersonJoinReq)
+    @packet_handler(proto.GuildPersonJoinReq)
     async def handle_guild_person_join(self, correlation, req):
         # eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
         self.transport.record('guild-join-req', req, guild_uid=req.guild_uid)
@@ -199,16 +178,16 @@ class GuildHandlers:
         else:
             result = 0
         if result:
-            await self.reply(GuildPersonJoinAck(result=result), correlation, note=f'guild join refused ({result})')
+            await self.reply(proto.GuildPersonJoinAck(result=result), correlation, note=f'guild join refused ({result})')
             return
         guilds.add_member(guild, char, guilds.GRADE_MEMBER)
         self.store().save_guild(guild)
         self.save_char()
-        await self.reply(GuildPersonJoinAck(result=0), correlation, note=f'guild person join ack ({guild["name"]})')
+        await self.reply(proto.GuildPersonJoinAck(result=0), correlation, note=f'guild person join ack ({guild["name"]})')
         await self.send_guild_state()
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
-    @packet_handler(GuildInviteReq)
+    @packet_handler(proto.GuildInviteReq)
     async def handle_guild_invite(self, correlation, req):
         # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK (0x00759870)
         # + 6015 eERT_GUILD_INVITE_REQ (0x00759AB0) delivered to online invitee.
@@ -226,10 +205,10 @@ class GuildHandlers:
         else:
             result = 0
         if result:
-            await self.reply(GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
+            await self.reply(proto.GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
             return
         _, master, _ = self._member_context(guild['master_id'])
-        notice = GuildInviteNot(
+        notice = proto.GuildInviteNot(
             recv_char_nick=target.char_data.get('name', target_name),
             guild_uid=guild['uid'],
             guild_name=guild['name'],
@@ -239,39 +218,39 @@ class GuildHandlers:
             member_count=len(guild['members']),
         ).encode()
         await target.session.transport.send_event(event(6015, notice), note=f'guild invite not to {target_name}')
-        await self.reply(GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
+        await self.reply(proto.GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
 
-    @packet_handler(GuildPersonLeaveReq)
+    @packet_handler(proto.GuildPersonLeaveReq)
     async def handle_guild_person_leave(self, correlation, req):
         # eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0).
         self.transport.record('guild-leave-req', req)
         char = self.current_char()
         guild = self._guild_of(char)
         if char is None or guild is None:
-            await self.reply(GuildPersonLeaveAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.GuildPersonLeaveAck(result=results.INVALID_STATE), correlation,
                              note='guild leave refused (no guild)')
             return
         if int(guild['master_id']) == int(char['id']):
-            await self.reply(GuildPersonLeaveAck(result=guilds.MASTER_CANNOT_LEAVE), correlation,
+            await self.reply(proto.GuildPersonLeaveAck(result=guilds.MASTER_CANNOT_LEAVE), correlation,
                              note='guild leave refused (master)')
             return
         guilds.remove_member(guild, char)
         self.store().save_guild(guild)
         self.save_char()
-        await self.reply(GuildPersonLeaveAck(result=0), correlation, note=f'guild person leave ack ({guild["name"]})')
-        await self._send_to_members(guild, GuildPersonListNot(members=[guilds.removed_entry(char['id'])]),
+        await self.reply(proto.GuildPersonLeaveAck(result=0), correlation, note=f'guild person leave ack ({guild["name"]})')
+        await self._send_to_members(guild, proto.GuildPersonListNot(members=[guilds.removed_entry(char['id'])]),
                                     note=f'guild member left ({char.get("name")})')
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
 
-    @packet_handler(GuildPersonExpulsionReq)
+    @packet_handler(proto.GuildPersonExpulsionReq)
     async def handle_guild_person_expulsion(self, correlation, req):
         # eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830).
         self.transport.record('guild-person-expulsion-req', req, member_uids=req.member_uids)
         char = self.current_char()
         guild = self._guild_of(char)
         if guild is None or int(guild['master_id']) != int(char['id']):
-            await self.reply(GuildPersonExpulsionAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.GuildPersonExpulsionAck(result=results.INVALID_STATE), correlation,
                              note='guild expulsion refused (not the master)')
             return
         removed = []
@@ -287,25 +266,25 @@ class GuildHandlers:
                 self.store().save_char(account, cid)
             if target and target.session and getattr(target.session, 'transport', None):
                 await target.session.transport.send_event(
-                    event(6017, GuildPersonExpulsionCompleteNot().encode()),
+                    event(6017, proto.GuildPersonExpulsionCompleteNot().encode()),
                     note=f'guild expulsion complete not ({uid})',
                 )
                 await self._refresh_peer_view(target)
         self.store().save_guild(guild)
         if removed:
-            await self._send_to_members(guild, GuildPersonListNot(members=removed),
+            await self._send_to_members(guild, proto.GuildPersonListNot(members=removed),
                                         note=f'guild members expelled ({len(removed)})')
-        await self.reply(GuildPersonExpulsionAck(result=0), correlation,
+        await self.reply(proto.GuildPersonExpulsionAck(result=0), correlation,
                          note=f'guild person expulsion ack (count={len(req.member_uids)})')
 
 
-    @packet_handler(RefuseGuildInviteNot)
+    @packet_handler(proto.RefuseGuildInviteNot)
     async def handle_refuse_guild_invite(self, correlation, req):
         # eEGS_REFUSE_GUILD_INVITE_NOT (0x00795000) -> forwards 6019 to online inviter.
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''
         inviter = GameWorldManager.get().find_player_by_name(req.inviter_name)
         if inviter and inviter.session and getattr(inviter.session, 'transport', None):
-            fwd = RefuseGuildInviteForwardNot(my_nick=req.inviter_name, refuser_nick=my_nick).encode()
+            fwd = proto.RefuseGuildInviteForwardNot(my_nick=req.inviter_name, refuser_nick=my_nick).encode()
             await inviter.session.transport.send_event(event(6019, fwd),
                                                        note=f'refuse guild invite forward to {req.inviter_name}')

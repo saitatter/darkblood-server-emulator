@@ -8,8 +8,7 @@ from darkblood.core.hashing import jhash
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.entities.items import EQUIPPED, Item, UPDATE_OWNER
 from darkblood.games.game_data import client_dict
-from darkblood.games.network.messages.skills import DualSkillActiveNot
-from darkblood.games.network.messages.system import StressChangedNot
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import (
     MAX_LEVEL,
     add_ap,
@@ -67,7 +66,7 @@ def apply_stress(
     daily: int,
     pcbang: Optional[int] = None,
     weekly: Optional[int] = None,
-) -> StressChangedNot:
+) -> proto.StressChangedNot:
     """Set character stress values (clamped 0..330) and return the wire notice."""
     s_daily = max(0, min(330, int(daily)))
     s_pcb = max(0, min(330, int(pcbang))) if pcbang is not None else int(char.get('stress_pcb', 0))
@@ -173,7 +172,7 @@ def apply_quest_reset(char: dict) -> None:
     char['quests'] = []
 
 
-def apply_dual_skill(char: dict, add_days: int = 30, now: Optional[int] = None) -> DualSkillActiveNot:
+def apply_dual_skill(char: dict, add_days: int = 30, now: Optional[int] = None) -> proto.DualSkillActiveNot:
     """Extend Dual Skill expiration by ``add_days`` and return the activation notice."""
     days = max(1, int(add_days))
     ts = int(time.time()) if now is None else int(now)
@@ -181,7 +180,7 @@ def apply_dual_skill(char: dict, add_days: int = 30, now: Optional[int] = None) 
     char['dual_skill_expire'] = base_exp + days * 86400
     remain_sec = char['dual_skill_expire'] - ts
     cur_idx = int(char.get('dual_skill_index', 0))
-    return DualSkillActiveNot(
+    return proto.DualSkillActiveNot(
         extend_time=remain_sec,
         add_day=days,
         cur_dual_skill_index=cur_idx,

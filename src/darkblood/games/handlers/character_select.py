@@ -7,15 +7,7 @@ from darkblood.games.entities.items import DEPOT_CONTAINER, Bag, Item
 from darkblood.games.missions.quests import ActiveQuest
 from darkblood.games.handlers.skills import learned_proficiencies_for_char, learned_skill_map, proficiency_values_for_char
 from darkblood.games import achievements
-from darkblood.games.network.messages import (
-    DepotInfo,
-    DepotSlotInfo,
-    PetDepotSlotInfo,
-    PetInfo,
-    QuestSpecialInfo,
-    QuickSlot,
-    SelectCharacterAck,
-)
+from darkblood.games.network import messages as proto
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.client_dict import pet_max_level
 from darkblood.games.handlers.pets import build_ridings_map
@@ -28,14 +20,14 @@ def build_char_details(char):
     return c.encode_world_details()
 
 
-def _build_depot_info(char_dict: dict) -> DepotInfo:
+def _build_depot_info(char_dict: dict) -> proto.DepotInfo:
     """Build a DepotInfo entry for 2007 SelectCharacterAck (0x00A40380)."""
     char_uid = int(char_dict.get('id', 1))
     extend_remain = list(char_dict.get('depot_extend_remain', [0, 0]))
     while len(extend_remain) < 2:
         extend_remain.append(0)
     slots = [
-        DepotSlotInfo(active=remain > 0, slot_index=idx if remain > 0 else 0xFFFF,
+        proto.DepotSlotInfo(active=remain > 0, slot_index=idx if remain > 0 else 0xFFFF,
                       expire_date=0, remain_sec=max(0, int(remain)))
         for idx, remain in enumerate(extend_remain[:2])
     ]
@@ -44,7 +36,7 @@ def _build_depot_info(char_dict: dict) -> DepotInfo:
         for i in char_dict.get('items', [])
         if i.get('container') == DEPOT_CONTAINER
     ]
-    return DepotInfo(
+    return proto.DepotInfo(
         char_uid=char_uid,
         gold=int(char_dict.get('depot_gold', 0)),
         char_name=char_dict.get('name', ''),
@@ -71,7 +63,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
                 depots[int(entry['id'])] = _build_depot_info(entry)
     divisions, completed = achievements.total_info(data)
     card_max_slots = int((account_data or {}).get('monster_card_max_slots', 60))
-    return SelectCharacterAck(
+    return proto.SelectCharacterAck(
         result=0,
         proficiencies=proficiency_values_for_char(char),
         character=c,
@@ -83,7 +75,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
         items=items,
         skills=learned_skill_map(data.get('skills', {}), data.get('skill_speeches', {}),
                                  data.get('locked_skills', []), data.get('skill_show_cooltime', [])),
-        quickslots=[QuickSlot(*q) for q in sorted(
+        quickslots=[proto.QuickSlot(*q) for q in sorted(
             (q['type'], q['slot'], q['ref_id'], q['ref_uid'])
             for q in data.get('quickslots', {}).values() if 'slot' in q)],
         daily_dun_enter_counts={jhash(k): int(v) for k, v in data.get('daily_dun_enter_counts', {}).items()},
@@ -107,26 +99,26 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
     ).encode()
 
 
-def _build_quest_special_info(char) -> QuestSpecialInfo:
+def _build_quest_special_info(char) -> proto.QuestSpecialInfo:
     """Build 18-byte QuestSpecialInfo for 2007 SelectCharacterAck (0x00641E00 -> JQuestMgr::Init).
 
     Restores active promotion-trial temporary skills on relog so the HUD TempSkillSet activates.
     """
     if not isinstance(char, dict):
-        return QuestSpecialInfo()
+        return proto.QuestSpecialInfo()
     ts = char.get('temp_skills')
     if not isinstance(ts, dict):
-        return QuestSpecialInfo()
+        return proto.QuestSpecialInfo()
     qid = ts.get('quest_id')
     active_quests = char.get('quests_active') or {}
     if qid is None or str(qid) not in active_quests:
-        return QuestSpecialInfo()
+        return proto.QuestSpecialInfo()
     t_skills = ts.get('skills') or []
     if not t_skills:
-        return QuestSpecialInfo()
+        return proto.QuestSpecialInfo()
     qid_int = int(qid)
     qid_i32 = qid_int - 0x100000000 if qid_int >= 0x80000000 else qid_int
-    return QuestSpecialInfo(
+    return proto.QuestSpecialInfo(
         action_type=1,
         skill_1_index=int(ts.get('target_class', 0xFFFF)) & 0xFFFF,
         skill_1_value=int(t_skills[0]),
@@ -144,7 +136,7 @@ def _build_pet_depot_slots(char: dict, *, now=None) -> list:
     for index, expires_at in char.get('pet_depot_extend_expires', {}).items():
         pet_extend[int(index)] = max(0, int(expires_at) - now)
     return [
-        PetDepotSlotInfo(
+        proto.PetDepotSlotInfo(
             active=rem > 0,
             slot_index=idx if rem > 0 else 0xFFFF,
             expire_date=0,
@@ -218,7 +210,7 @@ def _build_pets_map(char: dict) -> dict:
             continue
         uid = int(p['uid'])
         code = str(p.get('code') or 'PetCall001')
-        out[uid] = PetInfo(
+        out[uid] = proto.PetInfo(
             pet_uid=uid,
             pet_id=jhash(code),
             level=int(p.get('level', 1)),

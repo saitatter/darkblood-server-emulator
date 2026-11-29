@@ -4,30 +4,11 @@ from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
 from darkblood.player_management.characters import gold_of
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages.gm import (
-    CheatAchieveCompleteReq,
-    CheatDungeonCountClearReq,
-    CheatDungeonMasterReq,
-    CheatMissionCompleteReq,
-    CheatExploreCompleteAck,
-    CheatExploreCompleteReq,
-    CheatQuestCompleteReq,
-    CheatQuestResetAck,
-    CheatQuestResetReq,
-    CheatQuestStartReq,
-    CheatTitleChangeReq,
-    CheatTitleGetAllReq,
-)
-from darkblood.games.network.messages import (
-    QuestObjective,
-    QuestUpdateNot,
-    QuestCompleteAck,
-    QuestStartAck,
-)
+from darkblood.games.network import messages as proto
 
 
 class GmQuestHandlers:
-    @packet_handler(CheatQuestCompleteReq)
+    @packet_handler(proto.CheatQuestCompleteReq)
     async def handle_cheat_quest_complete(self, correlation: int, req: bytes):
         # questclear <quest_id> (2093 -> 2077): the quest leaves the active set and
         # counts as done, without rewards.
@@ -41,10 +22,10 @@ class GmQuestHandlers:
                 done.append(quest_id)
             total = gold_of(char)
             self.save_char()
-        await self.reply(QuestCompleteAck(result=0, quest_id=quest_id, total=total), correlation,
+        await self.reply(proto.QuestCompleteAck(result=0, quest_id=quest_id, total=total), correlation,
                          note=f'cheat quest complete ack ({req.quest_code})')
 
-    @packet_handler(CheatQuestResetReq)
+    @packet_handler(proto.CheatQuestResetReq)
     async def handle_cheat_quest_reset(self, correlation: int, req: bytes):
         # questcancel <quest_id> (2096 -> 2097): forget the quest's completion and
         # progress so it can be taken again.
@@ -54,18 +35,18 @@ class GmQuestHandlers:
             char.setdefault('quests_active', {}).pop(str(quest_id), None)
             char['quests_done'] = [q for q in char.get('quests_done', []) if q != quest_id]
             self.save_char()
-        await self.reply(CheatQuestResetAck(result=0, quest_id=quest_id), correlation,
+        await self.reply(proto.CheatQuestResetAck(result=0, quest_id=quest_id), correlation,
                          note=f'cheat quest reset ack ({req.quest_code})')
 
-    @packet_handler(CheatQuestStartReq)
+    @packet_handler(proto.CheatQuestStartReq)
     async def handle_cheat_quest_start(self, correlation: int, req: bytes):
         # queststart <quest_id> (2099 -> 2074, as a normal quest start).
         quest_id = req.quest_id & 0xFFFFFFFF
         uid = self.session.quests._activate_quest(quest_id) if self.current_char() is not None else 1
-        await self.reply(QuestStartAck(result=0, quest_id=quest_id, quest_uid=uid), correlation,
+        await self.reply(proto.QuestStartAck(result=0, quest_id=quest_id, quest_uid=uid), correlation,
                          note=f'cheat quest start ack ({quest_id:#010x})')
 
-    @packet_handler(CheatMissionCompleteReq)
+    @packet_handler(proto.CheatMissionCompleteReq)
     async def handle_cheat_mission_complete(self, correlation: int, req: bytes):
         # missionclear <quest>,<index> (2412): fill the mission's objective like 2113 does.
         # The client has no 2413 handler.
@@ -80,12 +61,12 @@ class GmQuestHandlers:
             while len(counters) <= idx:
                 counters.append(0)
             counters[idx] = target
-            updates.append(QuestObjective(q_hash, idx, target))
+            updates.append(proto.QuestObjective(q_hash, idx, target))
         if updates:
             self.save_char()
-            await self.send_msg(QuestUpdateNot(updates=updates), note=f'cheat mission clear {req.mission_code}')
+            await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'cheat mission clear {req.mission_code}')
 
-    @packet_handler(CheatDungeonCountClearReq, raw=True)
+    @packet_handler(proto.CheatDungeonCountClearReq, raw=True)
     async def handle_cheat_dungeon_count_clear(self, correlation: int, body: bytes):
         # dungeonenterinit (2375): reset the daily dungeon entry/clear counts (2007 sends them).
         char = self.current_char()
@@ -95,7 +76,7 @@ class GmQuestHandlers:
             self.save_char()
         self.transport.record('cheat-dungeon-count-clear', body)
 
-    @packet_handler(CheatDungeonMasterReq, raw=True)
+    @packet_handler(proto.CheatDungeonMasterReq, raw=True)
     async def handle_cheat_dungeon_master(self, correlation: int, body: bytes):
         # dungeonmaster (2430): record every dungeon as cleared at its highest
         # difficulty, which opens all difficulties at the gate (5052 history).
@@ -114,18 +95,18 @@ class GmQuestHandlers:
         self.save_char()
         self.transport.record('cheat-dungeon-master', body, dungeons=len(best))
 
-    @packet_handler(CheatExploreCompleteReq, raw=True)
+    @packet_handler(proto.CheatExploreCompleteReq, raw=True)
     async def handle_cheat_explore_complete(self, correlation: int, body: bytes):
-        await self.reply(CheatExploreCompleteAck(result=0), correlation, note='cheat explore complete ack')
+        await self.reply(proto.CheatExploreCompleteAck(result=0), correlation, note='cheat explore complete ack')
 
-    @packet_handler(CheatAchieveCompleteReq)
+    @packet_handler(proto.CheatAchieveCompleteReq)
     async def handle_cheat_achieve_complete(self, correlation: int, req: bytes):
         self.transport.record('cheat-achieve-complete', req, achieve_id=req.achieve_id)
 
-    @packet_handler(CheatTitleGetAllReq, raw=True)
+    @packet_handler(proto.CheatTitleGetAllReq, raw=True)
     async def handle_cheat_title_get_all(self, correlation: int, body: bytes):
         self.transport.record('cheat-title-get-all', body)
 
-    @packet_handler(CheatTitleChangeReq)
+    @packet_handler(proto.CheatTitleChangeReq)
     async def handle_cheat_title_change(self, correlation: int, req: bytes):
         self.transport.record('cheat-title-change', req, title_id=req.title_id)

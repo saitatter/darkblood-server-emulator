@@ -4,16 +4,7 @@ import time
 from darkblood.games.network import results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.pets.mounts import build_ridings_map, mount_item_info
-from darkblood.games.network.messages.pets import (
-    PetCashFoodEquipAck,
-    PetCashFoodEquipReq,
-    PetCashFoodUnequipAck,
-    PetEatCashAck,
-    PetEatCashReq,
-    PetEatNormalAck,
-    PetEatNormalReq,
-    RidingChangeListNot,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.handlers.pets.pets import auto_feed_item, auto_feed_pet, pet_max_energy, take_one_feed
@@ -64,17 +55,17 @@ class PetFeedingHandlersMixin:
             'is_cash_food' if special else 'cash_food': bool(special)}), correlation,
             note=f'pet eat {kind} ack ({food.get("code")} {current} -> {pet["satiety"]}/{max_energy})')
 
-    @packet_handler(PetEatNormalReq)
+    @packet_handler(proto.PetEatNormalReq)
     async def handle_pet_eat_normal(self, correlation, req):
         # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
-        await self._feed_pet(correlation, req.item_uid, False, PetEatNormalAck)
+        await self._feed_pet(correlation, req.item_uid, False, proto.PetEatNormalAck)
 
-    @packet_handler(PetEatCashReq)
+    @packet_handler(proto.PetEatCashReq)
     async def handle_pet_eat_cash(self, correlation, req):
         # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
-        await self._feed_pet(correlation, req.item_uid, True, PetEatCashAck)
+        await self._feed_pet(correlation, req.item_uid, True, proto.PetEatCashAck)
 
-    @packet_handler(PetCashFoodEquipReq)
+    @packet_handler(proto.PetCashFoodEquipReq)
     async def handle_pet_cash_food_equip(self, correlation, req):
         # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
@@ -83,13 +74,13 @@ class PetFeedingHandlersMixin:
             if char else None
         feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
         if feed is None or feed['kind'] != 'special':
-            await self.reply(PetCashFoodEquipAck(result=results.INVEN_ITEM_NOT_FOUND,
+            await self.reply(proto.PetCashFoodEquipAck(result=results.INVEN_ITEM_NOT_FOUND,
                                                  cash_food_item_uid=req.cash_food_item_uid),
                              correlation, note=f'pet cash food equip refused (uid={req.cash_food_item_uid})')
             return
         char['pet_cash_food_uid'] = req.cash_food_item_uid
         self.save_char()
-        await self.reply(PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),
+        await self.reply(proto.PetCashFoodEquipAck(result=0, cash_food_item_uid=req.cash_food_item_uid),
                          correlation, note=f'pet cash food equip ack (uid={req.cash_food_item_uid})')
         pet = self._pet_for_feeding(char)
         if pet is not None and char.get('summoned_pet') == pet.get('uid'):
@@ -106,7 +97,7 @@ class PetFeedingHandlersMixin:
         food = auto_feed_item(char) if char else None
         if food is None:
             return
-        await self.send_msg(PetCashFoodEquipAck(result=0, cash_food_item_uid=int(food['uid'])),
+        await self.send_msg(proto.PetCashFoodEquipAck(result=0, cash_food_item_uid=int(food['uid'])),
                             note=f'restore pet cash food (uid={food["uid"]})')
 
     @packet_handler(2494)
@@ -116,7 +107,7 @@ class PetFeedingHandlersMixin:
         if char is not None:
             char.pop('pet_cash_food_uid', None)
             self.save_char()
-        await self.reply(PetCashFoodUnequipAck(result=0), correlation, note='pet cash food unequip ack')
+        await self.reply(proto.PetCashFoodUnequipAck(result=0), correlation, note='pet cash food unequip ack')
 
     async def apply_pet_or_mount_item(self, char, code):
         """When an inventory item for a pet or mount (Type=38 / ridecall*) is consumed."""
@@ -151,6 +142,6 @@ class PetFeedingHandlersMixin:
             self.save_char()
             ridings_map = build_ridings_map(char)
             await self.send_msg(
-                RidingChangeListNot(ridings=ridings_map),
+                proto.RidingChangeListNot(ridings=ridings_map),
                 note=f'riding change list not ({ride_code}, +{valid_hours}h, count={len(ridings_map)})',
             )

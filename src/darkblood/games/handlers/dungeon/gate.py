@@ -1,12 +1,7 @@
 """Dungeon gate: gate selection (5043/5044), map code (5009/5010), reselection (5052/5053) and clear history."""
 from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.network.messages import (
-    AgainSelectDungeonAck,
-    ChangeMapCodeAck,
-    DungeonHistory,
-    SelectDungeonAck,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import gate_dungeons, dungeon_map_copies, dungeon_maps
 
 
@@ -47,7 +42,7 @@ class DungeonGateHandlers:
         Only cleared dungeons get an entry; the others default to Normal. Entries are
         written by _record_dungeon_clear as {'map': code, 'diff': difficulty}.
         """
-        return {dungeon: DungeonHistory(rec['map'], rec['diff'], 1)
+        return {dungeon: proto.DungeonHistory(rec['map'], rec['diff'], 1)
                 for dungeon, rec in char.get('dungeon_history', {}).items()
                 if isinstance(rec, dict) and 'map' in rec and (dungeons is None or dungeon in dungeons)}
 
@@ -63,7 +58,7 @@ class DungeonGateHandlers:
         return sorted(ids)
 
     def _select_dungeon_ack(self, gate, char):
-        return SelectDungeonAck(gate_id=gate,
+        return proto.SelectDungeonAck(gate_id=gate,
                                 dun_history=self._dungeon_history(char, set(gate_dungeons().get(gate, []))),
                                 quest_ids=self._active_quest_ids(char))
 
@@ -107,7 +102,7 @@ class DungeonGateHandlers:
         room = self.room
         # The members sit in the same gate (5044 above): show the host's choice.
         sync = room is not None and room.host is self.session and room.info.name != '_singleplay'
-        await self._reply_and_sync(ChangeMapCodeAck(map_code=code, flag=flag), correlation,
+        await self._reply_and_sync(proto.ChangeMapCodeAck(map_code=code, flag=flag), correlation,
                                    'change mapcode ack (%s)' % code, 'change mapcode (party gate %s)' % code, sync)
 
     @packet_handler(5052)
@@ -118,7 +113,7 @@ class DungeonGateHandlers:
         history = self._dungeon_history(char)
         active_quests = self._active_quest_ids(char)
         await self.reply(
-            AgainSelectDungeonAck(result=0, history=history, min_citadel_history=[],
+            proto.AgainSelectDungeonAck(result=0, history=history, min_citadel_history=[],
                                   gate_id=gate_id, active_quests=active_quests),
             correlation, note=f'again select dungeon ack (gate={gate_id}, history={len(history)})',
         )

@@ -4,45 +4,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import Item, UPDATE_OWNER
-from darkblood.games.network.messages import (
-    AvatarChangerAck,
-    AvatarChangerReq,
-    AvatarMergeAck,
-    AvatarMergeReq,
-    AvatarZamEraseAck,
-    AvatarZamEraseReq,
-    AvatarZamInsertAck,
-    AvatarZamInsertReq,
-    AvatarZamMergeAck,
-    AvatarZamMergeReq,
-    AvatarZamSeparateAck,
-    AvatarZamSeparateReq,
-    DurabilityRepairAck,
-    DurabilityRepairByItemReq,
-    DurabilityRepairReq,
-    FixItemUpgradeAck,
-    FixItemUpgradeReq,
-    ItemClassSmeltingAck,
-    ItemClassSmeltingReq,
-    ItemSpiritChangeAck,
-    ItemSpiritChangeReq,
-    ItemUpgradeAck,
-    ItemUpgradeReq,
-    MagicEnchantEnchantAck,
-    MagicEnchantEnchantReq,
-    MagicEnchantEraseOptionAck,
-    MagicEnchantEraseOptionReq,
-    MagicEnchantExpendSlotAck,
-    MagicEnchantExpendSlotReq,
-    MarkOptionChangeAck,
-    MarkOptionChangeReq,
-    RandomItemUpgradeAck,
-    RandomItemUpgradeReq,
-    RandomOptionChangeAck,
-    RandomOptionChangeReq,
-    RareAvatarChangeLookAck,
-    RareAvatarChangeLookReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
 
@@ -50,15 +12,15 @@ from darkblood.games.game_data.client_dict import item_field, item_max_durabilit
 class CraftingHandlersMixin:
     """Item enhancement, durability repair, enchanting, avatar/zam, smelting and marks."""
 
-    @packet_handler(ItemUpgradeReq)
+    @packet_handler(proto.ItemUpgradeReq)
     async def handle_item_upgrade(self, correlation, req):
         """Opcode 2115 (eEGS_ITEM_UPGRADE_REQ) -> 2116 (eEGS_ITEM_UPGRADE_ACK): upgrade equipment tier."""
         self.transport.record('item-upgrade-req', req, target=req.target_uid,
                               catalyst=req.catalyst_uid, protect=req.protect_uid)
         # Upgrading is not implemented yet: every request is refused.
-        await self.reply(ItemUpgradeAck(result=results.INVALID_STATE), correlation, note=f'item upgrade ack (target={req.target_uid})')
+        await self.reply(proto.ItemUpgradeAck(result=results.INVALID_STATE), correlation, note=f'item upgrade ack (target={req.target_uid})')
 
-    @packet_handler(DurabilityRepairReq)
+    @packet_handler(proto.DurabilityRepairReq)
     async def handle_durability_repair(self, correlation, req):
         """Opcode 2145 (eEGS_DURABILITY_REPAIR_REQ) -> 2146 (eEGS_DURABILITY_REPAIR_ACK): repair equipment with AR.
 
@@ -70,7 +32,7 @@ class CraftingHandlersMixin:
         self.transport.record('durability-repair-req', req, count=len(req.repair_items))
         char = self.current_char()
         if char is None:
-            await self.reply(DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
+            await self.reply(proto.DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
                              note='durability repair ack (no char)')
             return
         gold = gold_of(char)
@@ -94,7 +56,7 @@ class CraftingHandlersMixin:
                 total_cost += missing * repair_price
             repaired[int(item_uid)] = target_dur
         if total_cost > gold:
-            await self.reply(DurabilityRepairAck(result=results.NOT_ENOUGH_AR), correlation,
+            await self.reply(proto.DurabilityRepairAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'durability repair refused (need {total_cost} AR, have {gold})')
             return
         for item_uid, target_dur in repaired.items():
@@ -103,17 +65,17 @@ class CraftingHandlersMixin:
         char['gold'] = gold
         if repaired:
             self.save_char()
-        await self.reply(DurabilityRepairAck(result=0, repaired_items=repaired, remain_gold=gold), correlation,
+        await self.reply(proto.DurabilityRepairAck(result=0, repaired_items=repaired, remain_gold=gold), correlation,
                          note=f'durability repair ack ({len(repaired)} items, -{total_cost} AR)')
 
-    @packet_handler(DurabilityRepairByItemReq)
+    @packet_handler(proto.DurabilityRepairByItemReq)
     async def handle_durability_repair_by_item(self, correlation, req):
         """Opcode 2154 (eEGS_DURABILITY_REPAIR_BY_ITEM_REQ) -> 2146: repair equipment using a repair kit item."""
         self.transport.record('durability-repair-by-item-req', req,
                               count=len(req.repair_items), kit=req.repair_item_uid)
         char = self.current_char()
         if char is None:
-            await self.reply(DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
+            await self.reply(proto.DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
                              note='durability repair by item ack (no char)')
             return
         gold = gold_of(char)
@@ -121,7 +83,7 @@ class CraftingHandlersMixin:
         items_by_uid = {int(it.get('uid', -1)): it for it in items}
         kit = items_by_uid.get(int(req.repair_item_uid))
         if req.repair_items and kit is None:
-            await self.reply(DurabilityRepairAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.DurabilityRepairAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='durability repair by item refused (kit unavailable)')
             return
         repaired = {}
@@ -141,93 +103,93 @@ class CraftingHandlersMixin:
                 items.remove(kit)
         if repaired:
             self.save_char()
-        await self.reply(DurabilityRepairAck(result=0, repaired_items=repaired, remain_gold=gold), correlation,
+        await self.reply(proto.DurabilityRepairAck(result=0, repaired_items=repaired, remain_gold=gold), correlation,
                          note=f'durability repair by item ack ({len(repaired)} items)')
 
-    @packet_handler(MagicEnchantEnchantReq)
+    @packet_handler(proto.MagicEnchantEnchantReq)
     async def handle_magic_enchant(self, correlation, req):
         """Opcode 2254 (eEGS_MAGICENCHANT_ENCHANT_REQ) -> 2255 (eEGS_MAGICENCHANT_ENCHANT_ACK): apply magic enchant."""
         self.transport.record('magicenchant-enchant-req', req, item_uid=req.item_uid)
         char = self.current_char()
         gold = gold_of(char)
-        await self.reply(MagicEnchantEnchantAck(result=0, items=[], gold=gold), correlation,
+        await self.reply(proto.MagicEnchantEnchantAck(result=0, items=[], gold=gold), correlation,
                          note=f'magicenchant enchant ack (item={req.item_uid})')
 
-    @packet_handler(MagicEnchantEraseOptionReq)
+    @packet_handler(proto.MagicEnchantEraseOptionReq)
     async def handle_magic_enchant_erase_option(self, correlation, req):
         """Opcode 2256 (eEGS_MAGICENCHANT_ERASE_OPTION_REQ) -> 2257: erase an enchant option from an item."""
         self.transport.record('magicenchant-erase-option-req', req, item_uid=req.item_uid,
                               enchant_id=req.enchant_id)
         char = self.current_char()
         gold = gold_of(char)
-        await self.reply(MagicEnchantEraseOptionAck(result=0, items=[], gold=gold), correlation,
+        await self.reply(proto.MagicEnchantEraseOptionAck(result=0, items=[], gold=gold), correlation,
                          note=f'magicenchant erase option ack (item={req.item_uid})')
 
-    @packet_handler(MagicEnchantExpendSlotReq)
+    @packet_handler(proto.MagicEnchantExpendSlotReq)
     async def handle_magic_enchant_expand_slot(self, correlation, req):
         """Opcode 2258 (eEGS_MAGICENCHANT_EXPEND_SLOT_REQ) -> 2259: unlock an extra magic enchant slot."""
         self.transport.record('magicenchant-expend-slot-req', req, item_uid=req.item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(MagicEnchantExpendSlotAck(result=results.INVALID_STATE, items=[]), correlation,
+        await self.reply(proto.MagicEnchantExpendSlotAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'magicenchant expend slot ack (item={req.item_uid})')
 
-    @packet_handler(RandomItemUpgradeReq)
+    @packet_handler(proto.RandomItemUpgradeReq)
     async def handle_random_item_upgrade(self, correlation, req):
         """Opcode 2284 (eEGS_RANDOM_ITEM_UPGRADE_REQ) -> 2285: perform a random upgrade roll."""
         self.transport.record('random-item-upgrade-req', req, item_uid=req.item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(RandomItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
+        await self.reply(proto.RandomItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'random item upgrade ack (item={req.item_uid})')
 
-    @packet_handler(ItemSpiritChangeReq)
+    @packet_handler(proto.ItemSpiritChangeReq)
     async def handle_item_spirit_change(self, correlation, req):
         """Opcode 2338 (eEGS_ITEM_SPIRIT_CHANGE_REQ) -> 2339: imbue or swap weapon spirit."""
         self.transport.record('item-spirit-change-req', req, item_uid=req.item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(ItemSpiritChangeAck(result=results.INVALID_STATE, spirit_uid=req.spirit_item_uid, items=[]), correlation,
+        await self.reply(proto.ItemSpiritChangeAck(result=results.INVALID_STATE, spirit_uid=req.spirit_item_uid, items=[]), correlation,
                          note=f'item spirit change ack (spirit={req.spirit_item_uid})')
 
-    @packet_handler(AvatarZamInsertReq)
+    @packet_handler(proto.AvatarZamInsertReq)
     async def handle_avatar_zam_insert(self, correlation, req):
         """Opcode 2362 (eEGS_AVATAR_ZAM_INSERT_REQ) -> 2363: socket an Avatar Zam gem."""
         self.transport.record('avatar-zam-insert-req', req,
                               avatar_uid=req.avatar_item_uid, zam_uid=req.zam_item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(AvatarZamInsertAck(result=results.INVALID_STATE, updated_items=[]), correlation,
+        await self.reply(proto.AvatarZamInsertAck(result=results.INVALID_STATE, updated_items=[]), correlation,
                          note=f'avatar zam insert ack (avatar={req.avatar_item_uid})')
 
-    @packet_handler(AvatarZamEraseReq)
+    @packet_handler(proto.AvatarZamEraseReq)
     async def handle_avatar_zam_erase(self, correlation, req):
         """Opcode 2364 (eEGS_AVATAR_ZAM_ERASE_REQ) -> 2365: destroy a socketed Avatar Zam gem."""
         self.transport.record('avatar-zam-erase-req', req, avatar_uid=req.avatar_item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(AvatarZamEraseAck(result=results.INVALID_STATE, updated_items=[]), correlation,
+        await self.reply(proto.AvatarZamEraseAck(result=results.INVALID_STATE, updated_items=[]), correlation,
                          note=f'avatar zam erase ack (avatar={req.avatar_item_uid})')
 
-    @packet_handler(AvatarZamMergeReq)
+    @packet_handler(proto.AvatarZamMergeReq)
     async def handle_avatar_zam_merge(self, correlation, req):
         """Opcode 2408 (eEGS_AVATAR_ZAM_MERGE_REQ) -> 2409: merge two Avatar Zam gems."""
         self.transport.record('avatar-zam-merge-req', req, zam1=req.zam1_uid, zam2=req.zam2_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(AvatarZamMergeAck(result=results.INVALID_STATE, items=[], result_zam_id=0), correlation,
+        await self.reply(proto.AvatarZamMergeAck(result=results.INVALID_STATE, items=[], result_zam_id=0), correlation,
                          note=f'avatar zam merge ack (zam1={req.zam1_uid})')
 
-    @packet_handler(AvatarMergeReq)
+    @packet_handler(proto.AvatarMergeReq)
     async def handle_avatar_merge(self, correlation, req):
         """Opcode 2432 (eEGS_AVATAR_MERGE_REQ) -> 2433: combine two avatar pieces."""
         self.transport.record('avatar-merge-req', req, avatar1=req.avatar1_uid, avatar2=req.avatar2_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(AvatarMergeAck(result=results.INVALID_STATE, items=[], result_avatar_uid=req.avatar1_uid, zam_uids=[]),
+        await self.reply(proto.AvatarMergeAck(result=results.INVALID_STATE, items=[], result_avatar_uid=req.avatar1_uid, zam_uids=[]),
                          correlation, note=f'avatar merge ack (avatar1={req.avatar1_uid})')
 
-    @packet_handler(AvatarChangerReq)
+    @packet_handler(proto.AvatarChangerReq)
     async def handle_avatar_changer(self, correlation, req):
         """Opcode 2543 (eEGS_AVATAR_CHANGER_REQ) -> 2544: reroll an avatar item via changer."""
         char = self.current_char()
@@ -235,10 +197,10 @@ class CraftingHandlersMixin:
         target = find_by_uid(items, req.target_avatar_uid)
         res_id = jhash(target.get('code', '')) if target else 0
         await self.reply(
-            AvatarChangerAck(result=0, items=[], target_item_uid=req.target_avatar_uid, result_item_id=res_id),
+            proto.AvatarChangerAck(result=0, items=[], target_item_uid=req.target_avatar_uid, result_item_id=res_id),
             correlation, note=f'avatar changer ack (target={req.target_avatar_uid})')
 
-    @packet_handler(RandomOptionChangeReq)
+    @packet_handler(proto.RandomOptionChangeReq)
     async def handle_random_option_change(self, correlation, req):
         """Opcode 2547 (eEGS_RANDOM_OPTION_CHANGE_REQ) -> 2548: reroll random bonus options on an item."""
         char = self.current_char()
@@ -247,43 +209,43 @@ class CraftingHandlersMixin:
         target = find_by_uid(items, req.item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(
-            RandomOptionChangeAck(result=0, target_item_uid=req.item_uid, items=out, current_gold=gold),
+            proto.RandomOptionChangeAck(result=0, target_item_uid=req.item_uid, items=out, current_gold=gold),
             correlation, note=f'random option change ack (uid={req.item_uid})')
 
-    @packet_handler(RareAvatarChangeLookReq)
+    @packet_handler(proto.RareAvatarChangeLookReq)
     async def handle_rare_avatar_change_look(self, correlation, req):
         """Opcode 2583 (eEGS_RAREAVATAR_CHANGE_LOOK_REQ) -> 2584: transmog a rare avatar appearance."""
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(RareAvatarChangeLookAck(result=results.INVALID_STATE, target_item_uid=req.target_avatar_uid, items=[]),
+        await self.reply(proto.RareAvatarChangeLookAck(result=results.INVALID_STATE, target_item_uid=req.target_avatar_uid, items=[]),
                          correlation, note=f'rare avatar change look ack (target={req.target_avatar_uid})')
 
-    @packet_handler(AvatarZamSeparateReq)
+    @packet_handler(proto.AvatarZamSeparateReq)
     async def handle_avatar_zam_separate(self, correlation, req):
         """Opcode 2597 (eEGS_AVATAR_ZAM_SEPARATE_REQ) -> 2598: safely extract a socketed Avatar Zam gem."""
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(AvatarZamSeparateAck(result=results.INVALID_STATE, items=[]), correlation,
+        await self.reply(proto.AvatarZamSeparateAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'avatar zam separate ack (target={req.target_item_uid} zam={req.zam_id:08x})')
 
-    @packet_handler(ItemClassSmeltingReq)
+    @packet_handler(proto.ItemClassSmeltingReq)
     async def handle_item_class_smelting(self, correlation, req):
         """Opcode 2629 (eEGS_ITEM_CLASS_SMELTING_REQ) -> 2630: smelt an item into a target class item."""
         char = self.current_char()
         gold = gold_of(char)
-        await self.reply(ItemClassSmeltingAck(result=0, items=[], current_gold=gold), correlation,
+        await self.reply(proto.ItemClassSmeltingAck(result=0, items=[], current_gold=gold), correlation,
                          note=f'item class smelting ack (item={req.use_item_uid})')
 
-    @packet_handler(FixItemUpgradeReq)
+    @packet_handler(proto.FixItemUpgradeReq)
     async def handle_fix_item_upgrade(self, correlation, req):
         """Opcode 2672 (eEGS_FIX_ITEM_UPGRADE_REQ) -> 2673: perform a guaranteed fixed-tier upgrade."""
         self.transport.record('fix-item-upgrade-req', req, item_uid=req.item_uid)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
-        await self.reply(FixItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
+        await self.reply(proto.FixItemUpgradeAck(result=results.INVALID_STATE, items=[]), correlation,
                          note=f'fix item upgrade ack (item={req.item_uid})')
 
-    @packet_handler(MarkOptionChangeReq)
+    @packet_handler(proto.MarkOptionChangeReq)
     async def handle_mark_option_change(self, correlation, req):
         """Opcode 2701 (eEGS_MARK_OPTION_CHANGE_REQ) -> 2702 (eEGS_MARK_OPTION_CHANGE_ACK): reroll mark item options."""
         char = self.current_char()
@@ -292,5 +254,5 @@ class CraftingHandlersMixin:
         target = find_by_uid(items, req.target_item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(
-            MarkOptionChangeAck(result=0, target_item_uid=req.target_item_uid, items=out, current_gold=gold),
+            proto.MarkOptionChangeAck(result=0, target_item_uid=req.target_item_uid, items=out, current_gold=gold),
             correlation, note=f'mark option change ack (target={req.target_item_uid})')

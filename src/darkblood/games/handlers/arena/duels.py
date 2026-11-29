@@ -1,17 +1,7 @@
 """Arena: 1v1 town duels (5097-5113)."""
 from __future__ import annotations
 
-from darkblood.games.network.messages import (
-    DuelRefuseAck,
-    DuelRefuseReq,
-    DuelRequestAck,
-    DuelRequestReq,
-    DuelResultAck,
-    DuelResultReq,
-    DuelStartAck,
-    DuelStartNot,
-    DuelStartReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.core.network.proudnet import relay_address
 from darkblood.games.handlers.skills import learned_skill_map, proficiency_values_for_char
@@ -30,7 +20,7 @@ class DuelHandlers:
             level=min(int(peer.get('level', 0)), 0xFF),
         )
 
-    @packet_handler(DuelRequestReq)
+    @packet_handler(proto.DuelRequestReq)
     async def handle_duel_request(self, correlation: int, req: bytes):
         """Opcode 5100 (eERC_DUEL_REQUEST_REQ) -> 5101 (eERC_DUEL_REQUEST_ACK).
 
@@ -38,10 +28,10 @@ class DuelHandlers:
         Decodes challenged target UID and delivers duel challenge confirmation.
         """
         self.transport.record('duel-request-req', req, target_uid=req.target_uid)
-        ack = self._duel_peer_ack(DuelRequestAck, req.target_uid)
+        ack = self._duel_peer_ack(proto.DuelRequestAck, req.target_uid)
         await self.reply(ack, correlation, note=f'duel request ack (target={req.target_uid})')
 
-    @packet_handler(DuelStartReq)
+    @packet_handler(proto.DuelStartReq)
     async def handle_duel_start(self, correlation: int, req: bytes):
         """Opcode 5097 (eERC_DUEL_START_REQ) -> 5098 (eERC_DUEL_START_ACK) & 5099 (DuelStartNot).
 
@@ -51,7 +41,7 @@ class DuelHandlers:
         self.transport.record('duel-start-req', req, opponent_uid=req.opponent_uid)
         me = self.current_char() or {}
         opponent = self.find_char(req.opponent_uid) or {}
-        ack = DuelStartAck(
+        ack = proto.DuelStartAck(
             result=0,
             challenger_skills=learned_skill_map(me.get('skills', {})),
             champion_skills=learned_skill_map(opponent.get('skills', {})),
@@ -62,10 +52,10 @@ class DuelHandlers:
             relay=relay_address(),
         )
         await self.reply(ack, correlation, note=f'duel start ack (opponent={req.opponent_uid})')
-        not_start = DuelStartNot()
+        not_start = proto.DuelStartNot()
         await self.send_msg(not_start, note=f'duel start not (opponent={req.opponent_uid})')
 
-    @packet_handler(DuelResultReq)
+    @packet_handler(proto.DuelResultReq)
     async def handle_duel_result(self, correlation: int, req: bytes):
         """Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK).
 
@@ -73,10 +63,10 @@ class DuelHandlers:
         Records duel winner/loser and displays victory/defeat banner.
         """
         self.transport.record('duel-result-req', req, winner=req.winner_uid, loser=req.loser_uid)
-        ack = DuelResultAck(result=0)
+        ack = proto.DuelResultAck(result=0)
         await self.reply(ack, correlation, note='duel result ack')
 
-    @packet_handler(DuelRefuseReq)
+    @packet_handler(proto.DuelRefuseReq)
     async def handle_duel_refuse(self, correlation: int, req: bytes):
         """Opcode 5112 (eERC_DUEL_REFUSE_REQ) -> 5113 (eERC_DUEL_REFUSE_ACK).
 
@@ -84,5 +74,5 @@ class DuelHandlers:
         Notifies challenger that the challenge was declined.
         """
         self.transport.record('duel-refuse-req', req, challenger_uid=req.challenger_uid)
-        ack = self._duel_peer_ack(DuelRefuseAck, req.challenger_uid)
+        ack = self._duel_peer_ack(proto.DuelRefuseAck, req.challenger_uid)
         await self.reply(ack, correlation, note=f'duel refuse ack (challenger={req.challenger_uid})')

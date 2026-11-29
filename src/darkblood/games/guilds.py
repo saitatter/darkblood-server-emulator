@@ -15,7 +15,7 @@ from typing import Iterable, List, Optional
 
 from darkblood.core.network.proudnet import square_uid
 from darkblood.games.network import results
-from darkblood.games.network.messages import GuildInfo, GuildMember
+from darkblood.games.network import messages as proto
 
 # Grades: 4 master (lobby delete check 0x006F1DD0), 3 assistant master (at most one,
 # Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
@@ -92,9 +92,9 @@ def remove_member(guild: Optional[dict], char: dict):
         char.pop(key, None)
 
 
-def guild_info(guild: dict) -> GuildInfo:
+def guild_info(guild: dict) -> proto.GuildInfo:
     """2157 jGuild: state 1 keeps the leader UID (0x0092A2A0)."""
-    return GuildInfo(
+    return proto.GuildInfo(
         guild_uid=int(guild['uid']),
         name=guild['name'],
         guild_state=1,
@@ -105,9 +105,9 @@ def guild_info(guild: dict) -> GuildInfo:
     )
 
 
-def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> GuildMember:
+def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> proto.GuildMember:
     level = int(char.get('level', 1))
-    return GuildMember(
+    return proto.GuildMember(
         char_uid=int(char['id']),
         name=char.get('name', ''),
         grade=int(record.get('grade', GRADE_MEMBER)),
@@ -120,8 +120,8 @@ def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> Guil
     )
 
 
-def removed_entry(char_id: int) -> GuildMember:
-    return GuildMember(char_uid=int(char_id), grade=GRADE_REMOVED)
+def removed_entry(char_id: int) -> proto.GuildMember:
+    return proto.GuildMember(char_uid=int(char_id), grade=GRADE_REMOVED)
 
 
 def member_ids(guild: dict) -> Iterable[int]:

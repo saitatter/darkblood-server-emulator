@@ -15,36 +15,7 @@ from darkblood.games.entities.items import (
     take_from_stack,
     vacated_slot,
 )
-from darkblood.games.network.messages.pets import (
-    PetChangeExpNot,
-    PetConsumeSatietyNot,
-    PetCreateAck,
-    PetCreateReq,
-    PetDeleteAck,
-    PetDeleteReq,
-    PetEatCashAck,
-    PetEvolutionAck,
-    PetEvolutionReq,
-    PetInfo,
-    PetLevelUpNot,
-    PetLoadAck,
-    PetLoadReq,
-    PetNickChangeAck,
-    PetNickChangeReq,
-    PetReleaseSummonAck,
-    PetReleaseSummonReq,
-    PetReplaceAck,
-    PetReplaceReq,
-    PetSaveAck,
-    PetSaveReq,
-    PetSummonAck,
-    PetSummonReq,
-    TameingMonsterDeleteReq,
-    TameingMonsterInsertReq,
-    TamingMonsterDeleteAck,
-    TamingMonsterInsertAck,
-)
-from darkblood.games.network.messages import TamedMonster
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
@@ -117,7 +88,7 @@ async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
     pet['is_cash_food'] = True
     update = take_one_feed(char, food)
     await session.transport.send_event(
-        event(2483, PetEatCashAck(result=0, items=[update], satiety=pet['satiety'], is_cash_food=True).encode()),
+        event(2483, proto.PetEatCashAck(result=0, items=[update], satiety=pet['satiety'], is_cash_food=True).encode()),
         note=f'pet auto feed ({food.get("code")} {before} -> {pet["satiety"]})',
     )
     return True
@@ -145,7 +116,7 @@ async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
         if hasattr(session, 'pets'):
             session.pets.pet_energy_last_tick = None
     await session.transport.send_event(
-        event(2479, PetConsumeSatietyNot(pet_uid=int(pet_uid), consume_satiety=new_satiety).encode()),
+        event(2479, proto.PetConsumeSatietyNot(pet_uid=int(pet_uid), consume_satiety=new_satiety).encode()),
         note=f'pet consume satiety not (pet={pet_uid} satiety={new_satiety})',
     )
     if new_satiety > 0:
@@ -202,13 +173,13 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
         # 5323 eERC_PET_LEVEL_UP_NOT (0x007754E0 -> 0x00A48B80 -> 0x00952300): 21 raw bytes <qqBi
         payload = struct.pack('<qqBi', char_uid, int(pet_uid), level & 0xFF, cur_exp)
         await session.transport.send_event(
-            event(5323, PetLevelUpNot(level_up_info=payload).encode()),
+            event(5323, proto.PetLevelUpNot(level_up_info=payload).encode()),
             note=f'pet level up not (pet={pet_uid} lv={level} exp={cur_exp})',
         )
     else:
         # 5324 eERC_PET_CHANGE_EXP_NOT (0x0079EFA0 -> 0x009522A0): gain_2 > 0 required
         await session.transport.send_event(
-            event(5324, PetChangeExpNot(pet_uid=int(pet_uid), change_exp=cur_exp, gain_2=gain).encode()),
+            event(5324, proto.PetChangeExpNot(pet_uid=int(pet_uid), change_exp=cur_exp, gain_2=gain).encode()),
             note=f'pet change exp not (pet={pet_uid} +{gain} exp={cur_exp})',
         )
     return True
@@ -219,26 +190,26 @@ class PetCoreHandlersMixin:
 
     # --- Monster Taming (2348, 2350) ---
 
-    @packet_handler(TameingMonsterInsertReq)
+    @packet_handler(proto.TameingMonsterInsertReq)
     async def handle_taming_monster_insert(self, correlation, req):
         # eEGS_TAMEING_MONSTER_INSERT_REQ (0x00799BA0) -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK (0x00771A00)
         char = self.current_char()
         if not char:
-            await self.reply(TamingMonsterInsertAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster insert fail (no char)')
+            await self.reply(proto.TamingMonsterInsertAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster insert fail (no char)')
             return
         tamed = char.setdefault('tamed_monsters', [])
         slot = req.slot
         tamed.append({'monster_id': req.monster_id, 'slot': slot})
         self.save_char()
-        await self.reply(TamingMonsterInsertAck(result=0, tamed=_tamed_list(tamed)), correlation,
+        await self.reply(proto.TamingMonsterInsertAck(result=0, tamed=_tamed_list(tamed)), correlation,
                          note=f'tame monster insert ack (monster={req.monster_id}, slot={slot})')
 
-    @packet_handler(TameingMonsterDeleteReq)
+    @packet_handler(proto.TameingMonsterDeleteReq)
     async def handle_taming_monster_delete(self, correlation, req):
         # eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0)
         char = self.current_char()
         if not char:
-            await self.reply(TamingMonsterDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster delete fail (no char)')
+            await self.reply(proto.TamingMonsterDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster delete fail (no char)')
             return
         tamed = char.setdefault('tamed_monsters', [])
         for m in list(tamed):
@@ -246,25 +217,25 @@ class PetCoreHandlersMixin:
                 tamed.remove(m)
                 break
         self.save_char()
-        await self.reply(TamingMonsterDeleteAck(result=0, tamed=_tamed_list(tamed), monster_id=req.monster_id & 0xFFFFFFFF),
+        await self.reply(proto.TamingMonsterDeleteAck(result=0, tamed=_tamed_list(tamed), monster_id=req.monster_id & 0xFFFFFFFF),
                          correlation,
                          note=f'tame monster delete ack (slot={req.slot})')
 
     # --- Pets Lifecycle (2464..2511) ---
 
-    @packet_handler(PetCreateReq)
+    @packet_handler(proto.PetCreateReq)
     async def handle_pet_create(self, correlation, req):
         # eEGS_PET_CREATE_REQ (0x0079E090) -> 2465 eEGS_PET_CREATE_ACK (0x0079E620)
         char = self.current_char()
         if not char:
-            await self.reply(PetCreateAck(result=results.NO_EXIST_CHAR), correlation, note='pet create fail (no char)')
+            await self.reply(proto.PetCreateAck(result=results.NO_EXIST_CHAR), correlation, note='pet create fail (no char)')
             return
         items = char.get('items', [])
         egg = find_by_uid(items, req.pet_uid)
         egg_code = egg.get('code', '') if egg is not None else ''
         if (not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
                 or egg.get('container') in (DEPOT_CONTAINER, EQUIPPED)):
-            await self.reply(PetCreateAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.PetCreateAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='pet create refused (no carried egg)')
             return
 
@@ -296,11 +267,11 @@ class PetCoreHandlersMixin:
         pets.append(new_pet)
         self.save_char()
         await self.reply(
-            PetCreateAck(
+            proto.PetCreateAck(
                 result=0,
                 items=[egg_update],
                 item_id=jhash(egg_code),
-                pet=PetInfo(
+                pet=proto.PetInfo(
                     pet_uid=new_uid,
                     pet_id=jhash(pet_code),
                     level=new_pet['level'],
@@ -315,12 +286,12 @@ class PetCoreHandlersMixin:
             note=f'pet create ack (uid={new_uid} egg={egg_code} pet={pet_code})',
         )
 
-    @packet_handler(PetDeleteReq)
+    @packet_handler(proto.PetDeleteReq)
     async def handle_pet_delete(self, correlation, req):
         # eEGS_PET_DELETE_REQ (0x0079E260) -> 2467 eEGS_PET_DELETE_ACK (0x0079EA50)
         char = self.current_char()
         if not char:
-            await self.reply(PetDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='pet delete fail (no char)')
+            await self.reply(proto.PetDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='pet delete fail (no char)')
             return
         pets = char.setdefault('pets', [])
         target = find_by_uid(pets, req.pet_uid)
@@ -329,7 +300,7 @@ class PetCoreHandlersMixin:
         if char.get('summoned_pet') == req.pet_uid:
             char['summoned_pet'] = None
         self.save_char()
-        await self.reply(PetDeleteAck(result=0, pet_uid=req.pet_uid), correlation,
+        await self.reply(proto.PetDeleteAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet delete ack (uid={req.pet_uid})')
 
     async def tick_dungeon_energy(self, char: dict, now: float = None) -> bool:
@@ -351,20 +322,20 @@ class PetCoreHandlersMixin:
                 break
         return changed
 
-    @packet_handler(PetSummonReq)
+    @packet_handler(proto.PetSummonReq)
     async def handle_pet_summon(self, correlation, req):
         # eEGS_PET_SUMMON_REQ (0x0079E3C0) -> 2469 eEGS_PET_SUMMON_ACK (0x0079ECF0)
         # 0x0079ECF0 reads u16 sNurturePoint (satiety) and writes it via 0x009524F0.
         # In a dungeon, summoning consumes 1 Energy immediately and 1 more every 30s.
         char = self.current_char()
         if not char:
-            await self.reply(PetSummonAck(result=results.NO_EXIST_CHAR), correlation, note='pet summon fail (no char)')
+            await self.reply(proto.PetSummonAck(result=results.NO_EXIST_CHAR), correlation, note='pet summon fail (no char)')
             return
         pets = char.get('pets', [])
         active = next((p for p in pets if p.get('slot', -1) == -1), pets[0] if pets else None)
         satiety = int(active.get('satiety', 100)) if active else 100
         if active is not None and satiety <= 0:
-            await self.reply(PetSummonAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PetSummonAck(result=results.INVALID_STATE), correlation,
                              note='pet summon fail (no energy)')
             return
         in_dungeon = getattr(self.session.dungeon, 'in_dungeon', False)
@@ -376,10 +347,10 @@ class PetCoreHandlersMixin:
             active['satiety'] = satiety
         char['summoned_pet'] = active['uid'] if (active and satiety > 0) else (0 if not active else None)
         self.save_char()
-        await self.reply(PetSummonAck(result=0, satiety=satiety), correlation,
+        await self.reply(proto.PetSummonAck(result=0, satiety=satiety), correlation,
                          note=f'pet summon ack (satiety={satiety})')
 
-    @packet_handler(PetReleaseSummonReq, raw=True)
+    @packet_handler(proto.PetReleaseSummonReq, raw=True)
     async def handle_pet_release_summon(self, correlation, body):
         # eEGS_PET_RELEASE_SUMMON_REQ (0x0079E510) -> 2471 eEGS_PET_RELEASE_SUMMON_ACK (0x0079EEE0)
         char = self.current_char()
@@ -387,36 +358,36 @@ class PetCoreHandlersMixin:
         if char:
             char['summoned_pet'] = None
             self.save_char()
-        await self.reply(PetReleaseSummonAck(result=0), correlation, note='pet release summon ack')
+        await self.reply(proto.PetReleaseSummonAck(result=0), correlation, note='pet release summon ack')
 
-    @packet_handler(PetSaveReq)
+    @packet_handler(proto.PetSaveReq)
     async def handle_pet_save(self, correlation, req):
         # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK (0x007758B0)
-        await self.reply(PetSaveAck(result=0, slot_index=req.slot_index), correlation,
+        await self.reply(proto.PetSaveAck(result=0, slot_index=req.slot_index), correlation,
                          note='pet save ack')
 
-    @packet_handler(PetLoadReq)
+    @packet_handler(proto.PetLoadReq)
     async def handle_pet_load(self, correlation, req):
         # eEGS_PET_LOAD_REQ (0x0079F320) -> 2476 eEGS_PET_LOAD_ACK (0x0079F560)
         char = self.current_char()
         if char and req.pet_uid:
             char['summoned_pet'] = req.pet_uid
             self.save_char()
-        await self.reply(PetLoadAck(result=0, pet_uid=req.pet_uid), correlation,
+        await self.reply(proto.PetLoadAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet load ack (uid={req.pet_uid})')
 
-    @packet_handler(PetReplaceReq)
+    @packet_handler(proto.PetReplaceReq)
     async def handle_pet_replace(self, correlation, req):
         # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770)
         char = self.current_char()
         if char and req.pet_uid:
             char['summoned_pet'] = req.pet_uid
             self.save_char()
-        await self.reply(PetReplaceAck(result=0, pet_uid=req.pet_uid), correlation,
+        await self.reply(proto.PetReplaceAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet replace ack (uid={req.pet_uid})')
 
 
-    @packet_handler(PetEvolutionReq, raw=True)
+    @packet_handler(proto.PetEvolutionReq, raw=True)
     async def handle_pet_evolution(self, correlation, body):
         """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
 
@@ -431,14 +402,14 @@ class PetCoreHandlersMixin:
         char = self.current_char()
         pet = self._pet_for_feeding(char) if char else None
         if pet is None:
-            await self.reply(PetEvolutionAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PetEvolutionAck(result=results.INVALID_STATE), correlation,
                              note='pet evolution refused (no pet)')
             return
         code = str(pet.get('code') or 'PetCall001')
         forms = client_dict.pet_forms()
         candidates = [form_id for form_id, form in forms.items() if form['demand_pet'] == code]
         if not candidates:
-            await self.reply(PetEvolutionAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PetEvolutionAck(result=results.INVALID_STATE), correlation,
                              note=f'pet evolution refused ({code} has no next form)')
             return
         new_code = random.choice(candidates)
@@ -446,11 +417,11 @@ class PetCoreHandlersMixin:
         level = int(pet.get('level', 1))
         gold = gold_of(char)
         if level < form['demand_lv']:
-            await self.reply(PetEvolutionAck(result=results.LEVEL_NOT_MET), correlation,
+            await self.reply(proto.PetEvolutionAck(result=results.LEVEL_NOT_MET), correlation,
                              note=f'pet evolution refused (pet lv {level} < {form["demand_lv"]})')
             return
         if gold < form['demand_ar']:
-            await self.reply(PetEvolutionAck(result=results.NOT_ENOUGH_AR), correlation,
+            await self.reply(proto.PetEvolutionAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'pet evolution refused (need {form["demand_ar"]} AR, have {gold})')
             return
         char['gold'] = gold - form['demand_ar']
@@ -458,13 +429,13 @@ class PetCoreHandlersMixin:
         pet['skills'] = list(form['skills'])
         self.save_char()
         await self.reply(
-            PetEvolutionAck(result=0, old_pet_uid=int(pet['uid']), new_pet_id=jhash(new_code) & 0xFFFFFFFF,
+            proto.PetEvolutionAck(result=0, old_pet_uid=int(pet['uid']), new_pet_id=jhash(new_code) & 0xFFFFFFFF,
                             skills=list(form['skills']), cur_ar=char['gold']),
             correlation,
             note=f'pet evolution ack ({code} -> {new_code}, -{form["demand_ar"]} AR, skills={form["skills"]})',
         )
 
-    @packet_handler(PetNickChangeReq)
+    @packet_handler(proto.PetNickChangeReq)
     async def handle_pet_nick_change(self, correlation, req):
         # eEGS_PET_NICK_CHANGE_REQ (0x007A16DA) -> 2511 eEGS_PET_NICK_CHANGE_AKC (0x00781CD0)
         char = self.current_char()
@@ -474,7 +445,7 @@ class PetCoreHandlersMixin:
             if target:
                 target['name'] = req.new_name
             self.save_char()
-        await self.reply(PetNickChangeAck(result=0, pet_uid=req.pet_uid, new_name=req.new_name), correlation,
+        await self.reply(proto.PetNickChangeAck(result=0, pet_uid=req.pet_uid, new_name=req.new_name), correlation,
                          note=f'pet nick change ack (uid={req.pet_uid}, name={req.new_name})')
 
 
@@ -483,4 +454,4 @@ class PetCoreHandlersMixin:
 
 def _tamed_list(tamed):
     """vecTameingList for 2349/2351 from the stored tamed monsters."""
-    return [TamedMonster(int(m.get('monster_id', 0)), int(m.get('slot', 0))) for m in tamed]
+    return [proto.TamedMonster(int(m.get('monster_id', 0)), int(m.get('slot', 0))) for m in tamed]

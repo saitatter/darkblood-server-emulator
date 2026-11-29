@@ -14,26 +14,7 @@ import sqlite3
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
-from darkblood.games.network.messages.mail import (
-    PostDeleteAck,
-    PostDeleteReq,
-    PostEntry,
-    PostGetAppendArAck,
-    PostGetAppendArReq,
-    PostGetAppendItemAck,
-    PostGetAppendItemReq,
-    PostListAck,
-    PostListReq,
-    PostNewArrivalNot,
-    PostReadAck,
-    PostReadReq,
-    PostReturnAck,
-    PostReturnReq,
-    PostSaveAck,
-    PostSaveReq,
-    PostSendAck,
-    PostSendReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import (
     add_gold,
     free_cells,
@@ -48,7 +29,7 @@ from darkblood.games.world import GameWorldManager
 class MailHandlers(BaseDomainService):
     """Mailbox / Post domain handlers."""
 
-    def _to_post_entry(self, r: dict) -> PostEntry:
+    def _to_post_entry(self, r: dict) -> proto.PostEntry:
         raw_items = r.get('items_json', '[]')
         items_list = json.loads(raw_items) if isinstance(raw_items, str) else (raw_items or [])
         items = []
@@ -67,7 +48,7 @@ class MailHandlers(BaseDomainService):
                     upgrade=it.get('upgrade'),
                     quality=it.get('quality', 0),
                 ))
-        return PostEntry(
+        return proto.PostEntry(
             uid=r['uid'],
             post_type=r.get('post_type', 0),
             sender_uid=r.get('sender_char_id', 0),
@@ -83,7 +64,7 @@ class MailHandlers(BaseDomainService):
             items=items,
         )
 
-    @packet_handler(PostListReq)
+    @packet_handler(proto.PostListReq)
     async def handle_post_list(self, correlation, req):
         # eEGS_POST_REQUEST_LIST_REQ (0x007962F0) -> 2220 eEGS_POST_REQUEST_LIST_ACK (0x007AEF70).
         self.transport.record('post-request-list-req', req, flag=req.flag)
@@ -102,10 +83,10 @@ class MailHandlers(BaseDomainService):
         # opening the page then dereferences a null control (0x006241E6) and crashes.
         notify = bool(req.flag)
 
-        ack = PostListAck(result=0, inbox=inbox, outbox=outbox, unread_count=unread_count, notify=notify)
+        ack = proto.PostListAck(result=0, inbox=inbox, outbox=outbox, unread_count=unread_count, notify=notify)
         await self.reply(ack, correlation, note=f'post list ack (inbox={len(inbox)}, outbox={len(outbox)}, unread={unread_count})')
 
-    @packet_handler(PostSendReq)
+    @packet_handler(proto.PostSendReq)
     async def handle_post_send(self, correlation, req):
         # eEGS_POST_SEND_REQ (0x00795D70) -> 2222 eEGS_POST_SEND_ACK (0x00795F40).
         self.transport.record('post-send-req', req, recipient=req.recipient, title=req.title, gold=req.gold)
@@ -116,26 +97,26 @@ class MailHandlers(BaseDomainService):
 
         if not req.recipient:
             # Empty / test request
-            ack = PostSendAck(result=0, remain_gold=current_gold)
+            ack = proto.PostSendAck(result=0, remain_gold=current_gold)
             await self.reply(ack, correlation, note='post send ack (default/empty)')
             return
 
         _, recipient_char = self.store().get_by_name(req.recipient)
         if not recipient_char:
-            ack = PostSendAck(result=results.ROUTER_NO_CHAR, remain_gold=current_gold)
+            ack = proto.PostSendAck(result=results.ROUTER_NO_CHAR, remain_gold=current_gold)
             await self.reply(ack, correlation, note=f'post send fail ({req.recipient} not found)')
             return
 
         # Check gold
         if current_gold < req.gold:
-            ack = PostSendAck(result=1, remain_gold=current_gold)
+            ack = proto.PostSendAck(result=1, remain_gold=current_gold)
             await self.reply(ack, correlation, note='post send fail (insufficient gold)')
             return
 
         inventory = char.get('items', []) if char is not None else []
         item_by_uid = {item['uid']: item for item in inventory}
         if len(set(req.items)) != len(req.items) or any(uid not in item_by_uid for uid in req.items):
-            await self.reply(PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
+            await self.reply(proto.PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
                              note='post send refused (attachment unavailable)')
             return
 
@@ -170,27 +151,27 @@ class MailHandlers(BaseDomainService):
         # Notify recipient if online
         recipient = GameWorldManager.get().players.get(recipient_char['id'])
         if recipient is not None:
-            await self.send_to([recipient.session], PostNewArrivalNot(),
+            await self.send_to([recipient.session], proto.PostNewArrivalNot(),
                                note=f'post new arrival not to {recipient_char.get("name")}')
 
-        ack = PostSendAck(result=0, items=cleared_slots, remain_gold=gold_of(char))
+        ack = proto.PostSendAck(result=0, items=cleared_slots, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'post send ack to {req.recipient}')
 
-    @packet_handler(PostReadReq)
+    @packet_handler(proto.PostReadReq)
     async def handle_post_read(self, correlation, req):
         # eEGS_POST_READ_REQ (0x007963C0) -> 2224 eEGS_POST_READ_ACK (0x0075A660).
         self.transport.record('post-read-req', req, mail_uid=req.mail_uid)
         self.store().read_mail(req.mail_uid)
-        ack = PostReadAck(result=0, mail_uid=req.mail_uid)
+        ack = proto.PostReadAck(result=0, mail_uid=req.mail_uid)
         await self.reply(ack, correlation, note=f'post read ack (uid={req.mail_uid})')
 
-    @packet_handler(PostGetAppendItemReq)
+    @packet_handler(proto.PostGetAppendItemReq)
     async def handle_post_get_append_item(self, correlation, req):
         # eEGS_POST_GET_APPEND_ITEM_REQ (0x0079664C) -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK (0x0077F8E0).
         self.transport.record('post-get-append-item-req', req, mail_uid=req.mail_uid)
         char = self.current_char()
         if not char:
-            await self.reply(PostGetAppendItemAck(result=results.NO_EXIST_CHAR), correlation, note='post get append fail (no char)')
+            await self.reply(proto.PostGetAppendItemAck(result=results.NO_EXIST_CHAR), correlation, note='post get append fail (no char)')
             return
 
         cells = free_cells(char)
@@ -198,7 +179,7 @@ class MailHandlers(BaseDomainService):
             req.mail_uid, recipient_char_id=char['id'], available_slots=len(cells),
         )
         if claim is None:
-            await self.reply(PostGetAppendItemAck(result=results.INVEN_FULL), correlation,
+            await self.reply(proto.PostGetAppendItemAck(result=results.INVEN_FULL), correlation,
                              note='post get append fail (inventory full)')
             return
 
@@ -226,62 +207,62 @@ class MailHandlers(BaseDomainService):
             ))
 
         self.save_char()
-        ack = PostGetAppendItemAck(result=0, mail_uid=req.mail_uid, gold=claimed_gold, items=new_items)
+        ack = proto.PostGetAppendItemAck(result=0, mail_uid=req.mail_uid, gold=claimed_gold, items=new_items)
         await self.reply(ack, correlation, note=f'post get append item ack (uid={req.mail_uid}, gold={claimed_gold}, items={len(new_items)})')
 
-    @packet_handler(PostReturnReq)
+    @packet_handler(proto.PostReturnReq)
     async def handle_post_return(self, correlation, req):
         # eEGS_POST_RETURN_REQ (0x00A33907) -> 2235 eEGS_POST_RETURN_ACK (0x00771470).
         self.transport.record('post-return-req', req, mail_id=req.mail_id)
         if not self.store().return_mail(req.mail_id, self.char_id):
-            await self.reply(PostReturnAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PostReturnAck(result=results.INVALID_STATE), correlation,
                              note=f'post return refused (mail={req.mail_id})')
             return
-        ack = PostReturnAck(result=0, mail_uids=[req.mail_id])
+        ack = proto.PostReturnAck(result=0, mail_uids=[req.mail_id])
         await self.reply(ack, correlation, note=f'post return ack (mail={req.mail_id})')
 
-    @packet_handler(PostDeleteReq)
+    @packet_handler(proto.PostDeleteReq)
     async def handle_post_delete(self, correlation, req):
         # eEGS_POST_DELETE_REQ (0x007964EC) -> 2237 eEGS_POST_DELETE_ACK (0x007715F0).
         self.transport.record('post-delete-req', req, mail_uids=req.mail_uids)
         self.store().delete_mail(req.mail_uids)
-        ack = PostDeleteAck(result=0, mail_uids=req.mail_uids)
+        ack = proto.PostDeleteAck(result=0, mail_uids=req.mail_uids)
         await self.reply(ack, correlation, note=f'post delete ack (count={len(req.mail_uids)})')
 
-    @packet_handler(PostGetAppendArReq)
+    @packet_handler(proto.PostGetAppendArReq)
     async def handle_post_get_append_ar(self, correlation, req):
         # eEGS_POST_GET_APPEND_AR_REQ (0x00796700) -> 2249 eEGS_POST_GET_APPEND_AR_ACK (0x007967E0).
         self.transport.record('post-get-append-ar-req', req, mail_uid=req.mail_uid)
         char = self.current_char()
         if not char:
-            await self.reply(PostGetAppendArAck(result=results.NO_EXIST_CHAR), correlation, note='post get append ar fail (no char)')
+            await self.reply(proto.PostGetAppendArAck(result=results.NO_EXIST_CHAR), correlation, note='post get append ar fail (no char)')
             return
         try:
             claimed_gold = self.store().claim_mail_gold(
                 req.mail_uid, account=self.account, recipient_char_id=char['id'],
             )
         except sqlite3.Error:
-            await self.reply(PostGetAppendArAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PostGetAppendArAck(result=results.INVALID_STATE), correlation,
                              note='post get append ar refused (storage failure)')
             return
         if claimed_gold is None:
-            await self.reply(PostGetAppendArAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.PostGetAppendArAck(result=results.INVALID_STATE), correlation,
                              note='post get append ar refused (mail unavailable)')
             return
         cur_ar = gold_of(char)
         await self.reply(
-            PostGetAppendArAck(result=0, mail_uid=req.mail_uid, current_ar=cur_ar),
+            proto.PostGetAppendArAck(result=0, mail_uid=req.mail_uid, current_ar=cur_ar),
             correlation,
             note=f'post get append ar ack (uid={req.mail_uid}, claimed={claimed_gold}, ar={cur_ar})',
         )
 
-    @packet_handler(PostSaveReq)
+    @packet_handler(proto.PostSaveReq)
     async def handle_post_save(self, correlation, req):
         # eEGS_POST_SAVE_REQ (0x007969D0) -> 2253 eEGS_POST_SAVE_ACK (0x0075A780).
         self.transport.record('post-save-req', req, mail_uid=req.mail_uid)
         self.store().save_mail(req.mail_uid)
         await self.reply(
-            PostSaveAck(result=0, mail_uid=req.mail_uid),
+            proto.PostSaveAck(result=0, mail_uid=req.mail_uid),
             correlation,
             note=f'post save ack (uid={req.mail_uid})',
         )

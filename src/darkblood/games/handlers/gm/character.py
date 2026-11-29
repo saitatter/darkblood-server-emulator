@@ -16,43 +16,8 @@ from darkblood.games.gm_commands import (
     apply_skill_reset,
     apply_stress,
 )
-from darkblood.games.network.messages.gm import (
-    CheatInitProficiencyAck,
-    CheatInitProficiencyReq,
-    CheatInitSkillReq,
-    CheatLeagueSeasonArenaStatExpReq,
-    CheatPetLevelAck,
-    CheatPetLevelReq,
-    CheatChangeStressReq,
-    CheatInsertApReq,
-    CheatInsertArReq,
-    CheatInsertCoinReq,
-    CheatLearnAllSkillAck,
-    CheatLearnAllSkillReq,
-    CheatLearnSkillAck,
-    CheatLearnSkillReq,
-    CheatLevelUpAck,
-    CheatLevelUpReq,
-    CheatPetEvolutionAck,
-    CheatPetEvolutionReq,
-    CheatPetSatietyAck,
-    CheatPetSatietyReq,
-    CheatPleaseAck,
-    CheatPleaseReq,
-    CheatProficiencyChangeAck,
-    CheatProficiencyChangeReq,
-    CheatPromotionAck,
-    CheatPromotionReq,
-)
+from darkblood.games.network import messages as proto
 from darkblood.games.progression import level_up_not, rune_slate_notices
-from darkblood.games.network.messages import (
-    CheatInsertApAck,
-    InitSkillNot,
-    CheatInsertArAck,
-    CheatInsertCoinAck,
-    RebirthCoinChangeNot,
-    StressChangedNot,
-)
 from darkblood.games.handlers.pets.feeding import PetFeedingHandlersMixin
 from darkblood.games.handlers.pets.pets import consume_pet_energy, pet_max_energy
 from darkblood.games.handlers.skills import learned_skill_map, reset_proficiency
@@ -61,17 +26,17 @@ from darkblood.games.handlers.skills import learned_skill_map, reset_proficiency
 class GmCharacterHandlers:
     """GM cheats on the character: level, AP/AR, skills, stress, proficiency and pets."""
 
-    @packet_handler(CheatLevelUpReq)
+    @packet_handler(proto.CheatLevelUpReq)
     async def handle_cheat_level_up(self, correlation: int, req: bytes):
         # 2057 -> 2058 (0x004EC120): lv <level>
         char = self.current_char()
         if not char:
-            await self.reply(CheatLevelUpAck(result=results.NO_EXIST_CHAR), correlation, note='cheat lv fail (no char)')
+            await self.reply(proto.CheatLevelUpAck(result=results.NO_EXIST_CHAR), correlation, note='cheat lv fail (no char)')
             return
         target, mark_base = apply_level_up(char, req.target_level)
         self.save_char()
         await self.reply(
-            CheatLevelUpAck(result=0, character=Character.from_dict(char)),
+            proto.CheatLevelUpAck(result=0, character=Character.from_dict(char)),
             correlation,
             note=f'cheat level up ack (lv={target})',
         )
@@ -81,12 +46,12 @@ class GmCharacterHandlers:
                 await self.send_msg(notice, note=f'rune slate {notice.OPCODE} (lv={target}, base={mark_base})')
 
 
-    @packet_handler(CheatLearnAllSkillReq)
+    @packet_handler(proto.CheatLearnAllSkillReq)
     async def handle_cheat_learn_all_skill(self, correlation: int, req):
         # 2061 -> 2062 (0x004EC950): allskill
-        await self.reply(CheatLearnAllSkillAck(result=0), correlation, note='cheat learn all skill ack')
+        await self.reply(proto.CheatLearnAllSkillAck(result=0), correlation, note='cheat learn all skill ack')
 
-    @packet_handler(CheatLearnSkillReq)
+    @packet_handler(proto.CheatLearnSkillReq)
     async def handle_cheat_learn_skill(self, correlation: int, req: bytes):
         # 2063 -> 2064 (0x004EC950): skill <id> <lv>
         char = self.current_char()
@@ -94,20 +59,20 @@ class GmCharacterHandlers:
             apply_learn_skill(char, req.skill_id, req.skill_level)
             self.save_char()
         skills = learned_skill_map(char.get('skills', {}) if char else {})
-        await self.reply(CheatLearnSkillAck(result=0, skills=[s for i, s in skills.items() if i == req.skill_id]),
+        await self.reply(proto.CheatLearnSkillAck(result=0, skills=[s for i, s in skills.items() if i == req.skill_id]),
                          correlation,
                          note=f'cheat learn skill ack (id={req.skill_id} lv={req.skill_level})')
 
-    @packet_handler(CheatPleaseReq)
+    @packet_handler(proto.CheatPleaseReq)
     async def handle_cheat_please(self, correlation: int, req: bytes):
         # 2088 -> 2089 (0x004ED150): generic GM cheat router
         self.transport.record('cheat-please-req', req, index=req.cheat.cheat_index,
                               s1=req.cheat.str_arg1, i1=req.cheat.int_arg1)
-        await self.reply(CheatPleaseAck(result=0, cheat=req.cheat), correlation,
+        await self.reply(proto.CheatPleaseAck(result=0, cheat=req.cheat), correlation,
                          note=f'cheat please ack (idx={req.cheat.cheat_index})')
 
 
-    @packet_handler(CheatInsertCoinReq)
+    @packet_handler(proto.CheatInsertCoinReq)
     async def handle_cheat_insert_coin(self, correlation: int, req: bytes):
         # 2101 -> 2102 (0x004ECD30: u32 result, i16 sTotalRebirthCoin) + 2286
         char = self.current_char()
@@ -115,12 +80,12 @@ class GmCharacterHandlers:
         if char is not None:
             total = apply_rebirth_coins_delta(char, req.coins)
             self.save_char()
-        await self.reply(CheatInsertCoinAck(total_coins=min(total, 32767)), correlation,
+        await self.reply(proto.CheatInsertCoinAck(total_coins=min(total, 32767)), correlation,
                          note=f'cheat insert coin ack (total={total})')
-        await self.send_msg(RebirthCoinChangeNot(result=0, coins=min(total, 32767)),
+        await self.send_msg(proto.RebirthCoinChangeNot(result=0, coins=min(total, 32767)),
                             note=f'cheat rebirth coin not ({total})')
 
-    @packet_handler(CheatInsertArReq)
+    @packet_handler(proto.CheatInsertArReq)
     async def handle_cheat_insert_ar(self, correlation: int, req: bytes):
         # 2103 -> 2104 (0x004ECEA0: u32 result, i64 nCurAr): ar <amount>
         char = self.current_char()
@@ -128,31 +93,31 @@ class GmCharacterHandlers:
         if char is not None:
             cur_ar = apply_ar_delta(char, req.amount)
             self.save_char()
-        await self.reply(CheatInsertArAck(cur_ar=cur_ar), correlation,
+        await self.reply(proto.CheatInsertArAck(cur_ar=cur_ar), correlation,
                          note=f'cheat insert ar ack (ar={cur_ar})')
 
-    @packet_handler(CheatInsertApReq)
+    @packet_handler(proto.CheatInsertApReq)
     async def handle_cheat_insert_ap(self, correlation: int, req: bytes):
         # 2105 -> 2106 (0x004CE620: u32 result): ap <amount>
         char = self.current_char()
         if char is not None:
             apply_ap_delta(char, req.amount)
             self.save_char()
-        await self.reply(CheatInsertApAck(), correlation,
+        await self.reply(proto.CheatInsertApAck(), correlation,
                          note=f'cheat insert ap ack (added={req.amount})')
 
 
-    @packet_handler(CheatPromotionReq)
+    @packet_handler(proto.CheatPromotionReq)
     async def handle_cheat_promotion(self, correlation: int, req: bytes):
         # 2124 -> 2125 (0x004ED2E0)
         char = self.current_char()
         if char is not None:
             char['char_class'] = int(req.target_job) & 0xFF
             self.save_char()
-        await self.reply(CheatPromotionAck(result=0, job=req.target_job), correlation,
+        await self.reply(proto.CheatPromotionAck(result=0, job=req.target_job), correlation,
                          note=f'cheat promotion ack (job={req.target_job})')
 
-    @packet_handler(CheatChangeStressReq)
+    @packet_handler(proto.CheatChangeStressReq)
     async def handle_cheat_change_stress(self, correlation: int, req: bytes):
         # 2130 -> 2023 StressChangedNot: stress
         char = self.current_char()
@@ -160,11 +125,11 @@ class GmCharacterHandlers:
             msg = apply_stress(char, req.stress, req.stress_pcb, req.stress_week)
             self.save_char()
         else:
-            msg = StressChangedNot(stress=req.stress, stress_pcb=req.stress_pcb, stress_week=req.stress_week)
+            msg = proto.StressChangedNot(stress=req.stress, stress_pcb=req.stress_pcb, stress_week=req.stress_week)
         await self.send_msg(msg, note=f'cheat stress changed not ({msg.stress})')
 
 
-    @packet_handler(CheatProficiencyChangeReq)
+    @packet_handler(proto.CheatProficiencyChangeReq)
     async def handle_cheat_proficiency_change(self, correlation: int, req: bytes):
         char = self.current_char()
         if char is not None and 0 <= int(req.prof_type) < 10:
@@ -174,10 +139,10 @@ class GmCharacterHandlers:
             profs[int(req.prof_type)] = float(req.value)
             char['proficiencies'] = profs
             self.save_char()
-        await self.reply(CheatProficiencyChangeAck(result=0, prof_type=req.prof_type, value=req.value),
+        await self.reply(proto.CheatProficiencyChangeAck(result=0, prof_type=req.prof_type, value=req.value),
                          correlation, note=f'cheat proficiency ack (type={req.prof_type} val={req.value})')
 
-    @packet_handler(CheatPetSatietyReq)
+    @packet_handler(proto.CheatPetSatietyReq)
     async def handle_cheat_pet_satiety(self, correlation: int, req: bytes):
         # petsatiety <satiety> [cash_flag] (2488 -> 2489 sSatiety >> bCashFood): stored on the
         # active pet (summoned, else the nurture slot) so it survives a relog.
@@ -190,7 +155,7 @@ class GmCharacterHandlers:
             pet['satiety'] = satiety
             pet['is_cash_food'] = is_cash_food
             self.save_char()
-        await self.reply(CheatPetSatietyAck(result=0, satiety=satiety, is_cash_food=is_cash_food),
+        await self.reply(proto.CheatPetSatietyAck(result=0, satiety=satiety, is_cash_food=is_cash_food),
                          correlation, note=f'cheat pet satiety ack ({satiety}, cash_food={is_cash_food}, '
                                            f'stored={pet is not None})')
         if summoned and satiety <= 0:
@@ -199,16 +164,16 @@ class GmCharacterHandlers:
             await consume_pet_energy(self.session, char, 1)
             self.save_char()
 
-    @packet_handler(CheatPetEvolutionReq)
+    @packet_handler(proto.CheatPetEvolutionReq)
     async def handle_cheat_pet_evolution(self, correlation: int, req: bytes):
-        await self.reply(CheatPetEvolutionAck(result=0, pet_uid=1, new_pet_id=req.pet_id), correlation,
+        await self.reply(proto.CheatPetEvolutionAck(result=0, pet_uid=1, new_pet_id=req.pet_id), correlation,
                          note=f'cheat pet evolution ack (id={req.pet_id})')
 
 
     # ---- Cheats recovered from the client's command table (JAppPageCheat 0x004EF790) ----
 
 
-    @packet_handler(CheatInitSkillReq, raw=True)
+    @packet_handler(proto.CheatInitSkillReq, raw=True)
     async def handle_cheat_init_skill(self, correlation: int, body: bytes):
         # skillinit (2279 -> 2280 eEGS_INIT_SKILL_NOT: refunded AP and the skill map).
         char = self.current_char()
@@ -216,9 +181,9 @@ class GmCharacterHandlers:
         if char is not None:
             sp = apply_skill_reset(char)
             self.save_char()
-        await self.send_msg(InitSkillNot(result=0, sp=sp, skills={}), note=f'cheat skill init (sp={sp})')
+        await self.send_msg(proto.InitSkillNot(result=0, sp=sp, skills={}), note=f'cheat skill init (sp={sp})')
 
-    @packet_handler(CheatInitProficiencyReq)
+    @packet_handler(proto.CheatInitProficiencyReq)
     async def handle_cheat_init_proficiency(self, correlation: int, req: bytes):
         # proficiencyinit <index> (2281 -> 2282), same reset as the 2384 item.
         char = self.current_char()
@@ -226,27 +191,27 @@ class GmCharacterHandlers:
         if char is not None:
             skills = reset_proficiency(char, int(req.pf_index))
             self.save_char()
-        await self.reply(CheatInitProficiencyAck(result=0, pf_index=req.pf_index, skills=skills), correlation,
+        await self.reply(proto.CheatInitProficiencyAck(result=0, pf_index=req.pf_index, skills=skills), correlation,
                          note=f'cheat proficiency init ack (pf={req.pf_index})')
 
 
-    @packet_handler(CheatPetLevelReq)
+    @packet_handler(proto.CheatPetLevelReq)
     async def handle_cheat_pet_level(self, correlation: int, req: bytes):
         # petlv <level> (2486 -> 2487 nPetUID >> ucLv >> nExp) on the summoned pet.
         char = self.current_char() or {}
         pet_uid = char.get('summoned_pet')
         pet = find_by_uid(char.get('pets') or [], pet_uid)
         if pet is None:
-            await self.reply(CheatPetLevelAck(result=results.INVALID_STATE), correlation,
+            await self.reply(proto.CheatPetLevelAck(result=results.INVALID_STATE), correlation,
                              note='cheat pet level refused (no summoned pet)')
             return
         pet['level'] = max(1, min(client_dict.pet_max_level(), int(req.level)))
         pet['exp'] = 0
         self.save_char()
-        await self.reply(CheatPetLevelAck(result=0, pet_uid=int(pet_uid), level=pet['level'], exp=0),
+        await self.reply(proto.CheatPetLevelAck(result=0, pet_uid=int(pet_uid), level=pet['level'], exp=0),
                          correlation, note=f'cheat pet level {pet["level"]}')
 
-    @packet_handler(CheatLeagueSeasonArenaStatExpReq)
+    @packet_handler(proto.CheatLeagueSeasonArenaStatExpReq)
     async def handle_cheat_league_stat_exp(self, correlation: int, req: bytes):
         # statexp <exp> (2560): stored; no ACK in the client.
         char = self.current_char()
