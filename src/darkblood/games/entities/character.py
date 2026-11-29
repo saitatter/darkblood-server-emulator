@@ -311,7 +311,12 @@ class Character:
         # the character id, so owner checks (0x008354D0), user lookups
         # (0x00966470, 0x00938C70: crashes at 0x0055BF71 / 0x00650DB4) and
         # the revive UID disagreed. +0x2C keeps the id it carried before.
-        b += struct.pack('<QQQ', self.id, 0, self.id)
+        # +0x24 is the guild UID (-1 = none): 0x00966730 copies it into the
+        # player's +0x210, and the guild founding check 0x00929C50 sets
+        # requirement bit 0x10 ("All members must not be in another guild")
+        # for any party member whose +0x210 is not -1. Sending 0 put every
+        # character in guild 0.
+        b += struct.pack('<QqQ', self.id, self.guild_uid, self.id)
         b += struct.pack('<B', int(self.char_class))
         # Face, hair, and cosmetic parameter (Reader 0x00A52630 +0x35, +0x39, +0x3D)
         b += struct.pack('<III', self.visuals.face, self.visuals.hair, self.u2e)

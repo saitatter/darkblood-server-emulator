@@ -1,0 +1,22 @@
+"""Character details carry the guild UID the guild founding check reads."""
+import struct
+import unittest
+
+from darkblood.games.entities.character import Character
+
+
+class GuildFoundingDetailsTest(unittest.TestCase):
+    # 0x00A52630 reads i64 +0x1C (UID), i64 +0x24 (guild UID), +0x2C. 0x00966730 copies
+    # +0x24 into player +0x210; 0x00929C50 sets requirement bit 0x10 ("All members must
+    # not be in another guild") for a party member whose +0x210 is not -1.
+    def test_no_guild_is_minus_one(self):
+        details = Character.from_dict({'id': 7, 'name': 'Warr'}).encode_world_details()
+        self.assertIn(struct.pack('<QqQ', 7, -1, 7), details)
+
+    def test_member_keeps_guild_uid(self):
+        details = Character.from_dict({'id': 7, 'name': 'Warr', 'guild_uid': 1001}).encode_world_details()
+        self.assertIn(struct.pack('<QqQ', 7, 1001, 7), details)
+
+
+if __name__ == '__main__':
+    unittest.main()
