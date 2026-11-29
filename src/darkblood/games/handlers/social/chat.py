@@ -1,5 +1,4 @@
 """Town/party/whisper chat and speaker item handlers."""
-from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -36,8 +35,8 @@ class ChatHandlers:
             link = dict(link_char_uid=int(char['id']), linked_item_uid=req.linked_item_uid,
                         item_info_id=req.linked_item_uid & 0x7FFFFFFF)
         ack = proto.ChatAck(result=0, channel=req.channel, target=target, sender=char_name, message=msg,
-                      paint=req.paint, **link).encode()
-        await self.transport.send_event(event(5041, ack, correlation), note=f'chat ack ({msg})')
+                      paint=req.paint, **link)
+        await self.reply(ack, correlation, note=f'chat ack ({msg})')
         if not msg:
             return
         # Other players receive the line as an unsolicited 5041 (global handler
@@ -45,7 +44,7 @@ class ChatHandlers:
         # compares server_key at +0x76 against local bits 54-58 and target name);
         # any other channel goes to the sender's party room.
         recipients = self._chat_recipients(req.channel, target)
-        await self.send_to(recipients, event(5041, ack), f'chat from {char_name} (channel {req.channel})')
+        await self.send_to(recipients, ack, f'chat from {char_name} (channel {req.channel})')
         self.transport.record('chat-route', b'', channel=req.channel, target=target, recipients=len(recipients))
 
 

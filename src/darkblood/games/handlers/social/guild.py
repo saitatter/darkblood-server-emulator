@@ -216,8 +216,8 @@ class GuildHandlers:
             master_name=(master or {}).get('name', ''),
             guild_lv=int(guild.get('level', 1)),
             member_count=len(guild['members']),
-        ).encode()
-        await target.session.transport.send_event(event(6015, notice), note=f'guild invite not to {target_name}')
+        )
+        await self.send_to([target.session], notice, note=f'guild invite not to {target_name}')
         await self.reply(proto.GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
 
     @packet_handler(proto.GuildPersonLeaveReq)
@@ -284,7 +284,6 @@ class GuildHandlers:
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''
         inviter = GameWorldManager.get().find_player_by_name(req.inviter_name)
-        if inviter and inviter.session and getattr(inviter.session, 'transport', None):
-            fwd = proto.RefuseGuildInviteForwardNot(my_nick=req.inviter_name, refuser_nick=my_nick).encode()
-            await inviter.session.transport.send_event(event(6019, fwd),
-                                                       note=f'refuse guild invite forward to {req.inviter_name}')
+        if inviter is not None:
+            fwd = proto.RefuseGuildInviteForwardNot(my_nick=req.inviter_name, refuser_nick=my_nick)
+            await self.send_to([inviter.session], fwd, note=f'refuse guild invite forward to {req.inviter_name}')

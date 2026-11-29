@@ -1,7 +1,7 @@
 """Town (square) play: tutorial, layers, NPCs, waypoints."""
 import struct
 
-from darkblood.core.serialization.jser import event, strip_prefix
+from darkblood.core.serialization.jser import strip_prefix
 from darkblood.games.entities.character import layer_net_id, SQUARE_IDS
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
@@ -157,14 +157,13 @@ class SquareHandlers(BaseDomainService):
         await self.reply(ack, correlation, note='back to square ack')
         await self._sync_passive_stress()
         for member in party_members:
+            m_ack = proto.BackToSquareAck(
+                square_uid=square_uid(member.square_id),
+                layer_net_id=member.square._town_layer(),
+                cur_ar=member.square._current_gold(),
+            )
+            await self.send_to([member], m_ack, note='back to square ack (party)')
             try:
-                m_ack = proto.BackToSquareAck(
-                    square_uid=square_uid(member.square_id),
-                    layer_net_id=member.square._town_layer(),
-                    cur_ar=member.square._current_gold(),
-                ).encode()
-                await member.transport.send_event(event(5046, m_ack),
-                                                  note='back to square ack (party)')
                 await member.square._sync_passive_stress()
             except (ConnectionError, OSError):
                 pass
@@ -214,8 +213,9 @@ class SquareHandlers(BaseDomainService):
                             layer_net_id=prev_layer,
                             cur_ar=gold_of(char),
                         )
-                        await self.transport.send_event(event(5031, refused.encode(), correlation),
-                                                        note='waypoint travel refused (not enough AR)')
+                        # 5031 reuses the 5046 BackToSquareAck layout.
+                        await self.reply(refused, correlation, opcode=5031,
+                                         note='waypoint travel refused (not enough AR)')
                         return
                     self.save_char()
         if layer_id != prev_layer:
@@ -228,9 +228,9 @@ class SquareHandlers(BaseDomainService):
             layer_net_id=layer_id,
             use_waypoint=use_waypoint,
             cur_ar=self._current_gold(),
-        ).encode()
-        await self.transport.send_event(event(5031, ack, correlation),
-                                        note='join layer ack (%d, wp=%d)' % (layer_id, int(use_waypoint)))
+        )
+        await self.reply(ack, correlation, opcode=5031,
+                         note='join layer ack (%d, wp=%d)' % (layer_id, int(use_waypoint)))
         await self._sync_passive_stress()
         if previous_layer is not None:
             if previous_layer != layer_id:

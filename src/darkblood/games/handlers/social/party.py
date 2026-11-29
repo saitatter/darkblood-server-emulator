@@ -111,8 +111,7 @@ class PartyHandlers:
             info = room.info
             notice.room_uid, notice.room_name = info.room_id, info.name
             notice.gate_id, notice.map_id, notice.diff = info.gate_id, info.map_id, info.diff
-        await target.session.transport.send_event(event(5051, notice.encode()),
-                                                  note=f'party invite not from {char_name}')
+        await self.send_to([target.session], notice, note=f'party invite not from {char_name}')
 
 
     @packet_handler(proto.PartyAcceptInviteReq)

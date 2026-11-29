@@ -322,8 +322,8 @@ class FriendsHandlers:
         self.transport.record('request-char-info-req', req, char_uid=req.char_uid)
         target_id = self.char_id_from_uid(req.char_uid)
         _, target = self.store().get_by_id(target_id)
-        ack = self._build_char_info_ack(target, is_other=req.is_other).encode()
-        await self.transport.send_event(event(6012, ack, correlation), note=f'request char info ack (char={req.char_uid})')
+        await self.reply(self._build_char_info_ack(target, is_other=req.is_other), correlation,
+                         note=f'request char info ack (char={req.char_uid})')
 
 
     @packet_handler(proto.RequestItemInfoReq)
@@ -417,10 +417,8 @@ class FriendsHandlers:
         room.members.remove(kicked)
         kicked.dungeon.room = None
         ack_msg = proto.BanishUserAck(result=0, leave_user_uid=target_id)
-        ack_bytes = ack_msg.encode()
-        await self.transport.send_event(event(5008, ack_bytes, correlation),
-                                        note=f'banish user ack (kicked={target_id})')
-        unsolicited = event(5008, ack_bytes)
+        await self.reply(ack_msg, correlation, note=f'banish user ack (kicked={target_id})')
+        unsolicited = event(5008, ack_msg.encode())
         for member in recipients:
             if member is self.session or not getattr(member, 'transport', None):
                 continue

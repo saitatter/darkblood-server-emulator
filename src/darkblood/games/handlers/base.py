@@ -57,10 +57,12 @@ class BaseDomainService:
         else:
             self.store().save()
 
-    async def reply(self, message, correlation: int = 0, note: str = None, compress: bool = False):
-        """Encode a typed WireMessage (using its OPCODE) and send it as a JEvent reply."""
+    async def reply(self, message, correlation: int = 0, note: str = None, compress: bool = False,
+                    opcode: int = None):
+        """Encode a typed WireMessage and send it as a JEvent reply. `opcode`
+        overrides message.OPCODE for a layout the client reads under two opcodes."""
         await self.transport.send_event(
-            event(message.OPCODE, message.encode(), correlation, compress=compress),
+            event(message.OPCODE if opcode is None else opcode, message.encode(), correlation, compress=compress),
             note=note,
         )
 

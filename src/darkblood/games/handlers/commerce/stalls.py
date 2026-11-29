@@ -114,11 +114,10 @@ class StallHandlers:
                 title=stall.title,
                 items=stall.wire_items(),
                 expire_time=stall.expire_seconds
-            ).encode()
+            )
         else:
-            ack = proto.PersonalShopGetProductsAck(result=1, seller_uid=req.seller_uid).encode()
-        await self.transport.send_event(event(6022, ack, correlation),
-                                        note=f'personal shop get products ack (seller={req.seller_uid})')
+            ack = proto.PersonalShopGetProductsAck(result=1, seller_uid=req.seller_uid)
+        await self.reply(ack, correlation, note=f'personal shop get products ack (seller={req.seller_uid})')
 
 
     @packet_handler(proto.BrokerListReq)
