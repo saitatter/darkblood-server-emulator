@@ -16,9 +16,9 @@
   SQLite transaction commits both inventories and balances together.
 - The 367-test suite, Ruff, mypy and generator checks passed. A scratch
   client reached authentication on alternate loopback ports. Town UI
-  validation is delegated to the owner for manual testing. The four play
-  windows are still running on the earlier server process. Restart that
-  session to load these handlers. See [LIVE_CHECKS.md](LIVE_CHECKS.md).
+  validation is delegated to the owner for manual testing. The server was
+  restarted on the default character database. All four existing play
+  windows reauthenticated against the new process. See [LIVE_CHECKS.md](LIVE_CHECKS.md).
 
 ## Server-wide signature annotations and four-client launch (2026-11-29)
 

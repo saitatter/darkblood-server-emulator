@@ -9,8 +9,10 @@ documented in [PROTOCOL.md](PROTOCOL.md). Headless tests cover roster
 location and departure, funds and history notifications, grade persistence,
 duel challenge and refusal delivery, and the two-player trade transaction.
 An isolated native launch verified the client hash, port redirect and
-authentication. Manual town UI checks are pending. The user's four-client
-play session remains on the build already loaded in memory.
+authentication. Manual town UI checks are pending. The live server was
+restarted with the fixes on the default database and listened on
+`127.0.0.1:9400`, `:9401` and `:9402`. The four existing windows
+reauthenticated against the restarted server.
 
 ## Server-wide typing and character inspection — 2026-11-29
 
