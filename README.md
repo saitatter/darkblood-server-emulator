@@ -320,7 +320,7 @@ src/darkblood/
 └── __main__.py                  # Entry point: ``python -m darkblood`` (with src/ on sys.path) or ``python…
 
 client_hook/
-├── patches/                     # 10 modular patches: auto_reconnect, borderless_fullscreen, char_slots, debug_tools, diagnostic_hooks, gm_channel, network_redirect, peer_update_interval, skip_logos, skip_tutorial_always
+├── patches/                     # 12 modular patches: auto_reconnect, borderless_fullscreen, char_slots, debug_tools, diagnostic_hooks, gm_channel, network_redirect, peer_update_interval, request_list_view_info, rune_slot_swap, skip_logos, skip_tutorial_always
 ├── build.bat
 ├── common.c
 ├── common.h

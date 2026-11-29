@@ -6,12 +6,14 @@
 /* Core network redirect ([network] host, port, relay_port) */
 void Patch_NetworkRedirect_Install(void);
 
-/* Improvements & QoL */
+/* Fixes & Improvements */
 void Patch_BorderlessFullscreen_Install(void);
 void Patch_AutoReconnect_Install(void);
 int  Patch_AutoReconnect_HandleException(PEXCEPTION_POINTERS info);
 void Patch_PeerUpdateInterval_Install(void);
 void Patch_CharSlots_Install(void);
+void Patch_RequestListViewInfo_Install(void);
+void Patch_RuneSlotSwap_Install(void);
 
 /* Hacks & Gameplay */
 void Patch_SkipLogos_Install(void);

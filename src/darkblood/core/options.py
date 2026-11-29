@@ -63,6 +63,16 @@ OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
         'client', True, '14 character slots counter (X / 14)',
         'Updates the character select slot label from "X / 6" to "X / 14" (0x006DD64A).',
     ),
+    'request_list_view_info': (
+        'client', True, 'Fix View Info on Duel/Trade requests',
+        'Fixes the off-by-one widget index in JAppPageRequestList::OnBtn_OtherInfo (0x0062C1F5) '
+        'so View Info works on Duel, Trade and Party request popups.',
+    ),
+    'rune_slot_swap': (
+        'client', True, 'Swap equipped runes between slate slots',
+        'Allows dragging an equipped rune directly to another Rune Slate slot (0x0055C642 -> 2036) '
+        'without unequipping it to inventory first.',
+    ),
     'skip_logos': (
         'client', True, 'Skip start-up logos',
         'Ends the logo clips at once (JAppStateLogo 0x006F39AB, je -> jmp).',
@@ -94,7 +104,9 @@ PATCH_META = {
     'borderless_fullscreen': ('improvement', 'patches/borderless_fullscreen.c'),
     'auto_reconnect':        ('improvement', 'patches/auto_reconnect.c'),
     'peer_update_interval':  ('improvement', 'patches/peer_update_interval.c'),
-    'char_slots_14':         ('improvement', 'patches/char_slots.c'),
+    'char_slots_14':          ('improvement', 'patches/char_slots.c'),
+    'request_list_view_info': ('improvement', 'patches/request_list_view_info.c'),
+    'rune_slot_swap':         ('improvement', 'patches/rune_slot_swap.c'),
     'skip_logos':            ('hack',        'patches/skip_logos.c'),
     'skip_tutorial_always':  ('hack',        'patches/skip_tutorial_always.c'),
     'adult_content':         ('server',      'server/frontend.py'),
@@ -124,7 +136,7 @@ NUMERIC_OPTIONS: Dict[str, Tuple[Any, ...]] = {
 }
 
 CATEGORIES = (
-    ('improvement',  'Improvements & QoL (Client)'),
+    ('improvement',  'Fixes & Improvements (Client)'),
     ('hack',         'Client-side Cheats & Hacks (Client hooks)'),
     ('server_cheat', 'Server-side Cheats (Server)'),
     ('multiplier',   'Game Multipliers (Server, applied live)'),

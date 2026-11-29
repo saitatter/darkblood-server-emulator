@@ -74,9 +74,11 @@ static void InstallAllPatches(void) {
     /* Core network redirect (always installed; reads [network] host/port/relay_port) */
     Patch_NetworkRedirect_Install();
 
-    /* Improvements & QoL */
+    /* Fixes & Improvements */
     Patch_PeerUpdateInterval_Install();
     Patch_CharSlots_Install();
+    Patch_RequestListViewInfo_Install();
+    Patch_RuneSlotSwap_Install();
     Patch_AutoReconnect_Install();
     Patch_BorderlessFullscreen_Install();
 

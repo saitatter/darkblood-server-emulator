@@ -12,6 +12,8 @@ cl.exe /nologo /LD /MD /O1 ^
     patches\auto_reconnect.c ^
     patches\peer_update_interval.c ^
     patches\char_slots.c ^
+    patches\request_list_view_info.c ^
+    patches\rune_slot_swap.c ^
     patches\skip_logos.c ^
     patches\skip_tutorial_always.c ^
     patches\gm_channel.c ^

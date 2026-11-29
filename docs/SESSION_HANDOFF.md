@@ -24,16 +24,26 @@
   now allocates a `duel_uid`, sends `5098` with populated `DuelInfo` to both
   participants, sends `5099` only to spectators in the same square/layer, and
   broadcasts `5106` with `DuelResultInfo` on `5105`.
-- **View Info button on Request Duel / Request Trade (client bug)**:
+- **View Info button on Request Duel / Request Trade (client patch `request_list_view_info`, on by default)**:
   Disassembly of `JAppPageRequestList::OnBtn_OtherInfo` (`0x0062C1D0`) shows it
   passes `list_type` (`0` party, `1` duel, `2` trade) directly to `0x00AD7C90`
   without the `+ 1` offset used by `0x0062BDA0` and `0x0063A440`, so it looks up
   the wrong widget (`_root_party` for duel, `_root_duel` for trade), fails with
-  `pjElt != 0`, and never sends `6011`.
-- **Runes slot-to-slot drag (native client behavior)**: Confirmed in
-  `Lua_OnBtnDrop_EquipFrame` (`0x0055C5D0`) that the client looks up the dragged
-  item via `0x00828BB0` (inventory bags only) and sends no packet when dragging
-  an already-equipped rune directly to another rune slot.
+  `pjElt != 0`, and never sends `6011`. Added
+  `client_hook/patches/request_list_view_info.c` detouring `0x0062C1F5` to add
+  `inc edx` before the widget lookup.
+- **Runes slot-to-slot drag (client patch `rune_slot_swap`, on by default)**:
+  Confirmed in `Lua_OnBtnDrop_EquipFrame` (`0x0055C5D0`) that the client looks
+  up the dragged item via `0x00828BB0` (inventory bags only) and sends no packet
+  when dragging an already-equipped rune directly to another rune slot. Added
+  `client_hook/patches/rune_slot_swap.c` hooking the `0x00828BB0` call at
+  `0x0055C642`: when an item is not in a bag and the drop target resolves via
+  `0x0070A840` to a Rune Slate slot (`23..30`), it sends `DragItemREQ` (`2036`,
+  `0x00795700`) with `container=-1` (`EQUIPPED`) and `target_slot`, which the
+  server's `handle_drag_item` already moves/swaps in place. Both patches are
+  enabled by default under **Fixes & Improvements (Client)** in
+  `src/darkblood/core/options.py`; rebuilt and deployed `steam_api.dll` to
+  `research/client/steam_api.dll`.
 
 ## Guild roster, bank, history, grades, duel invitations and player trade (2026-11-29)
 
