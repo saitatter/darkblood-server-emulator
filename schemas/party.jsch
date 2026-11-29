@@ -57,45 +57,6 @@ message 5051 PartyInviteNot
   i16 diff = -1              # +0xBC
 end
 
-struct LegacyPartyInviteReq
-  ## Received by the server as 2100 (client name eEGS_CHEAT_QUEST_START_ACK).
-  i64 target_uid
-end
-
-struct PartyJoinReq
-  ## Received by the server as 2102 (client name eEGS_CHEAT_INSERT_COIN_ACK).
-  i32 party_id
-  i32 host_uid
-end
-
-struct PartyJoinAck
-  ## Sent by the server as 2103 (client name eEGS_CHEAT_INSERT_AR_REQ, no client handler).
-  i32 result
-  i32 party_id
-end
-
-struct PartyLeaveReq
-  ## Received by the server as 2104 (client name eEGS_CHEAT_INSERT_AR_ACK).
-  i32 party_id
-end
-
-struct PartyLeaveAck
-  ## Sent by the server as 2105 (client name eEGS_CHEAT_INSERT_AP_REQ, no client handler).
-  i32 result
-end
-
-struct PartyKickReq
-  ## Received by the server as 2106 (client name eEGS_CHEAT_INSERT_AP_ACK).
-  i64 target_uid
-  i32 party_id
-end
-
-struct PartyKickAck
-  ## Sent by the server as 2107 (client name eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_REQ, no client handler).
-  i32 result
-  i64 target_uid
-end
-
 message 5054 PartyAcceptInviteReq header?
   ## Sender 0x0058B430: host square UID, then host UID.
   i64 host_square_uid

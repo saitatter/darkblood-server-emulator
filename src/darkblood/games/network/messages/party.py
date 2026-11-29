@@ -13,13 +13,6 @@ __all__ = [
     'PartyInviteReq',
     'PartyInviteAck',
     'PartyInviteNot',
-    'LegacyPartyInviteReq',
-    'PartyJoinReq',
-    'PartyJoinAck',
-    'PartyLeaveReq',
-    'PartyLeaveAck',
-    'PartyKickReq',
-    'PartyKickAck',
     'PartyAcceptInviteReq',
     'PartyAcceptInviteAck',
     'PartyAcceptInviteNot',
@@ -132,52 +125,6 @@ class PartyInviteNot(WireMessage):
         'map_id',
         'diff',
     )
-
-
-@dataclass
-class LegacyPartyInviteReq(WireMessage):
-    """Received by the server as 2100 (client name eEGS_CHEAT_QUEST_START_ACK)."""
-    target_uid: i64 = 0
-
-
-@dataclass
-class PartyJoinReq(WireMessage):
-    """Received by the server as 2102 (client name eEGS_CHEAT_INSERT_COIN_ACK)."""
-    party_id: i32 = 0
-    host_uid: i32 = 0
-
-
-@dataclass
-class PartyJoinAck(WireMessage):
-    """Sent by the server as 2103 (client name eEGS_CHEAT_INSERT_AR_REQ, no client handler)."""
-    result: i32 = 0
-    party_id: i32 = 0
-
-
-@dataclass
-class PartyLeaveReq(WireMessage):
-    """Received by the server as 2104 (client name eEGS_CHEAT_INSERT_AR_ACK)."""
-    party_id: i32 = 0
-
-
-@dataclass
-class PartyLeaveAck(WireMessage):
-    """Sent by the server as 2105 (client name eEGS_CHEAT_INSERT_AP_REQ, no client handler)."""
-    result: i32 = 0
-
-
-@dataclass
-class PartyKickReq(WireMessage):
-    """Received by the server as 2106 (client name eEGS_CHEAT_INSERT_AP_ACK)."""
-    target_uid: i64 = 0
-    party_id: i32 = 0
-
-
-@dataclass
-class PartyKickAck(WireMessage):
-    """Sent by the server as 2107 (client name eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_REQ, no client handler)."""
-    result: i32 = 0
-    target_uid: i64 = 0
 
 
 @dataclass

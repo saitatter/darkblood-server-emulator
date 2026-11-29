@@ -131,7 +131,7 @@
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:152 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:153 |  |
 
-## party (5 of 93 fields)
+## party (5 of 82 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -139,7 +139,7 @@
 | `5051 PartyInviteNot` | `i64` | party.jsch:49 |  |
 | `5051 PartyInviteNot` | `i64` | party.jsch:50 |  |
 | `5051 PartyInviteNot` | `raw[74]` | party.jsch:51 |  |
-| `PartyMemberInfo` | `i32` | party.jsch:123 |  |
+| `PartyMemberInfo` | `i32` | party.jsch:84 |  |
 
 ## quests (1 of 109 fields)
 

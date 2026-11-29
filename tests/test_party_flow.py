@@ -6,10 +6,9 @@ from tests.common import ServerTestCase, create_request, lobby_flow, create_and_
 from darkblood.core.serialization.jser import event
 from darkblood.games.network.messages.party import (
     PartyAcceptInviteAck, PartyAcceptInviteNot, PartyAcceptInviteReq,
-    LegacyPartyInviteReq, PartyInviteAck, PartyInviteNot, PartyInviteReq,
-    PartyJoinAck, PartyJoinReq, PartyKickAck, PartyKickReq,
-    PartyLeaveAck, PartyLeaveReq,
+    PartyInviteAck, PartyInviteNot, PartyInviteReq,
 )
+from darkblood.games.party import town_party
 from darkblood.games.world import GameWorldManager, PartyManager
 from headless_client import HeadlessClient
 from types import SimpleNamespace
@@ -29,11 +28,11 @@ class PartyInvitationStateTest(ServerTestCase):
 
         async def scenario():
             with patch.object(PartyManager, 'invite_player', return_value=(12, None)):
-                await SocialHandlers(member)._invite_to_party(5050, 9, 3, '')
+                await SocialHandlers(member)._invite_to_party(9, 3, '')
             self.assertIn(3, room.join_requests)
             requester.dungeon.join_room.assert_not_awaited()
 
-            await SocialHandlers(host)._invite_to_party(5050, 10, 3, '')
+            await SocialHandlers(host)._invite_to_party(10, 3, '')
             requester.dungeon.join_room.assert_awaited_once_with(room, 27)
             self.assertNotIn(3, room.join_requests)
 
@@ -48,7 +47,6 @@ class PartyWireMessagesTest(unittest.TestCase):
         inv_req = PartyInviteReq(target_uid=7777)
         self.assertEqual(PartyInviteReq.decode(inv_req.encode()).target_uid, 7777)
 
-        self.assertEqual(LegacyPartyInviteReq.decode(LegacyPartyInviteReq(target_uid=7777).encode()).target_uid, 7777)
 
         inv_ack = PartyInviteAck(result=0).encode()
         self.assertEqual(PartyInviteAck.decode(inv_ack).result, 0)
@@ -64,32 +62,6 @@ class PartyWireMessagesTest(unittest.TestCase):
         self.assertEqual(dec_not.inviter_uid, 6666)
         self.assertEqual(dec_not.inviter_square_uid, 4)
         self.assertEqual(dec_not.inviter_name, 'LeaderX')
-
-        # Join req / ack
-        join_req = PartyJoinReq(party_id=1, host_uid=6666).encode()
-        dec_join = PartyJoinReq.decode(join_req)
-        self.assertEqual(dec_join.party_id, 1)
-        self.assertEqual(dec_join.host_uid, 6666)
-
-        join_ack = PartyJoinAck(result=0, party_id=1).encode()
-        self.assertEqual(PartyJoinAck.decode(join_ack).party_id, 1)
-
-        # Leave req / ack
-        leave_req = PartyLeaveReq(party_id=1).encode()
-        self.assertEqual(PartyLeaveReq.decode(leave_req).party_id, 1)
-        leave_ack = PartyLeaveAck(result=0).encode()
-        self.assertEqual(PartyLeaveAck.decode(leave_ack).result, 0)
-
-        # Kick req / ack
-        kick_req = PartyKickReq(target_uid=8888, party_id=1).encode()
-        dec_kick = PartyKickReq.decode(kick_req)
-        self.assertEqual(dec_kick.target_uid, 8888)
-        self.assertEqual(dec_kick.party_id, 1)
-
-        kick_ack = PartyKickAck(result=0, target_uid=8888).encode()
-        dec_kick_ack = PartyKickAck.decode(kick_ack)
-        self.assertEqual(dec_kick_ack.result, 0)
-        self.assertEqual(dec_kick_ack.target_uid, 8888)
 
         # Accept invite req / ack / not
         acc_req = PartyAcceptInviteReq(host_uid=6666).encode()
@@ -152,7 +124,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
-    def test_party_lifecycle_invite_join_leave_kick(self):
+    def test_party_lifecycle_invite_and_accept(self):
         """End-to-end party management flow across multiple connected clients."""
         async def scenario(client1):
             world = GameWorldManager._instance = GameWorldManager()
@@ -194,102 +166,38 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
                 self.assertNotEqual(PartyAcceptInviteAck.decode(rejection).result, 0)
                 self.assertIsNone(pm.get_player_party(char_id1))
 
-                # 1. Leader (Client 1) invites Client 2 via Opcode 2100 (eEGS_PARTY_INVITE_REQ)
-                # The client addresses peers by UID with the server key (31) in bits 54-58.
-                client1.send_event(2100, LegacyPartyInviteReq(target_uid=(0x1F << 54) | char_id2).encode())
-                _, ack2101 = await client1.expect_event(2101)
-                inv_ack = PartyInviteAck.decode(ack2101)
-                self.assertEqual(inv_ack.result, 0)
-
-                # Client 2 should receive Opcode 5051 (eERC_INVITE_NOT)
-                _, not5051 = await client2.expect_event(5051)
-                inv_not = PartyInviteNot.decode(not5051)
-                self.assertEqual(inv_not.inviter_uid, char_id1)
-
-                # 2. Client 2 accepts invite via Opcode 2102 (eEGS_PARTY_JOIN_REQ)
-                client2.send_event(2102, PartyJoinReq(host_uid=inv_not.inviter_uid).encode())
-                _, ack2103 = await client2.expect_event(2103)
-                join_ack = PartyJoinAck.decode(ack2103)
-                self.assertEqual(join_ack.result, 0)
-
-                # Client 1 should receive Opcode 5056 notification of Client 2 joining
-                _, not5056 = await client1.expect_event(5056)
-                acc_not = PartyAcceptInviteNot.decode(not5056)
-                self.assertEqual(acc_not.member_uid, char_id2)
-
-                # Verify party membership in PartyManager
-                party = pm.get_player_party(char_id1)
-                self.assertIsNotNone(party)
-                self.assertEqual(len(party.members), 2)
-                self.assertEqual(party.leader_id, char_id1)
-                self.assertIn(char_id2, party.members)
-
-                # A known party ID is not an invitation to that party.
-                client3.send_event(2102, PartyJoinReq(party_id=party.party_id).encode())
-                _, rejection = await client3.expect_event(2103)
-                self.assertNotEqual(PartyJoinAck.decode(rejection).result, 0)
-                self.assertEqual(set(party.members), {char_id1, char_id2})
-
-                # 3. Leader invites Client 3 by nickname via Opcode 5092
-                # (eERC_INVITE_USE_NICK_REQ, prefix + J-wstring); errors reply with 5050,
-                # success delivers 5051 without 5050 (0x00758700 prints result=0 as error).
-                # J-wstring length is a byte-count varint (bit 7 ends it): 6 -> 0x86.
+                # 1. Leader invites Client 2 by nickname (5092, prefix + J-wstring; the
+                # length is a byte-count varint whose bit 7 ends it). Errors reply 5050;
+                # success sends 5051 only (0x00758700 prints result=0 as an error).
                 client1.send_event(5092, bytes.fromhex('ffffff7f') + bytes([0x86]) + 'Hero3'[:3].encode('utf-16le'))
                 _, unknown = await client1.expect_event(5050)
                 self.assertNotEqual(PartyInviteAck.decode(unknown).result, 0)  # "Her" is no character
-                client1.send_event(5092, bytes.fromhex('ffffff7f') + bytes([0x8a]) + 'Hero3'.encode('utf-16le'))
+                client1.send_event(5092, bytes.fromhex('ffffff7f') + bytes([0x8a]) + 'Hero2'.encode('utf-16le'))
+                _, not5051 = await client2.expect_event(5051)
+                self.assertEqual(PartyInviteNot.decode(not5051).inviter_uid, char_id1)
 
-                # Client 3 receives Opcode 5051
-                _, not5051_c3 = await client3.expect_event(5051)
-                self.assertEqual(PartyInviteNot.decode(not5051_c3).inviter_uid, char_id1)
-
-                # 5054 carries the host's square UID before its character UID.
-                client3.send_event(5054, struct.pack('<iqq', 0x7fffffff, 0x12345678, char_id1))
-                _, ack5055 = await client3.expect_event(5055)
+                # 2. Client 2 accepts (5054 carries the host's square UID, then its UID).
+                # With no party room yet the server opens one on the host (5002) and
+                # joins Client 2 to it; the room is the party the client shows.
+                client2.send_event(5054, struct.pack('<iqq', 0x7fffffff, 0x12345678, char_id1))
+                _, ack5055 = await client2.expect_event(5055)
                 self.assertEqual(PartyAcceptInviteAck.decode(ack5055).result, 0)
+                _, not5056 = await client1.expect_event(5056)
+                self.assertEqual(PartyAcceptInviteNot.decode(not5056).member_uid, char_id2)
+                await client1.expect_event(5002)
+                host_session = world.get_player(char_id1).session
+                self.assertEqual(town_party(host_session), (char_id1, sorted([char_id1, char_id2])))
 
-                # Party now has 3 members
-                self.assertEqual(len(party.members), 3)
-                self.assertIn(char_id3, party.members)
-                client3.send_event(5054, PartyAcceptInviteReq(host_uid=char_id1).encode())
-                _, replay = await client3.expect_event(5055)
-                self.assertNotEqual(PartyAcceptInviteAck.decode(replay).result, 0)
-                self.assertEqual(set(party.members), {char_id1, char_id2, char_id3})
-
-                # 4. Non-leader (Client 2) tries to kick Client 3 -> should be rejected
-                client2.send_event(2106, PartyKickReq(target_uid=char_id3, party_id=party.party_id).encode())
-                _, kick_rej = await client2.expect_event(2107)
-                self.assertNotEqual(PartyKickAck.decode(kick_rej).result, 0)
-                self.assertIn(char_id3, party.members)
-
-                # 5. Leader (Client 1) kicks Client 3 via Opcode 2106
-                client1.send_event(2106, PartyKickReq(target_uid=char_id3, party_id=party.party_id).encode())
-                _, kick_ack = await client1.expect_event(2107)
-                self.assertEqual(PartyKickAck.decode(kick_ack).result, 0)
-
-                # Client 3 receives kick leave notification (Opcode 2105)
-                _, kick_leave = await client3.expect_event(2105)
-                self.assertEqual(PartyLeaveAck.decode(kick_leave).result, 0)
-                self.assertNotIn(char_id3, party.members)
-                self.assertEqual(len(party.members), 2)
-
-                # 6. Leader leaves party via Opcode 2104 (eEGS_PARTY_LEAVE_REQ)
-                client1.send_event(2104, PartyLeaveReq(party_id=party.party_id).encode())
-                _, leave_ack = await client1.expect_event(2105)
-                self.assertEqual(PartyLeaveAck.decode(leave_ack).result, 0)
-
-                # Client 2 should be promoted to leader!
-                party_c2 = pm.get_player_party(char_id2)
-                self.assertIsNotNone(party_c2)
-                self.assertEqual(party_c2.leader_id, char_id2)
-                self.assertTrue(party_c2.members[char_id2].is_leader)
-
-                # 7. Last member (Client 2) leaves party -> party is disbanded
-                client2.send_event(2104, PartyLeaveReq(party_id=party_c2.party_id).encode())
-                _, leave_ack2 = await client2.expect_event(2105)
-                self.assertEqual(PartyLeaveAck.decode(leave_ack2).result, 0)
-                self.assertIsNone(pm.get_player_party(char_id2))
-                self.assertIsNone(pm.get_party(party_c2.party_id))
+                # 3. Client 3 is invited by nickname; the notice now names the room,
+                # and accepting joins it.
+                client1.send_event(5092, bytes.fromhex('ffffff7f') + bytes([0x8a]) + 'Hero3'.encode('utf-16le'))
+                _, not5051_c3 = await client3.expect_event(5051)
+                invite = PartyInviteNot.decode(not5051_c3)
+                self.assertEqual(invite.inviter_uid, char_id1)
+                self.assertGreater(invite.room_uid, 0)
+                client3.send_event(5054, struct.pack('<iqq', 0x7fffffff, 0x12345678, char_id1))
+                await client3.expect_event(5004)
+                self.assertEqual(town_party(host_session), (char_id1, sorted([char_id1, char_id2, char_id3])))
             finally:
                 await client2.close()
                 await client3.close()

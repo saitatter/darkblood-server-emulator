@@ -208,12 +208,11 @@ Opcode names come from the client's table (`assets/opcodes.tsv`, `tools/codegen/
 | Town layer membership | 5030 `eERC_JOIN_LAYER_REQ` (i32 prefix, u64 layer UID) | 5031 `eERC_JOIN_LAYER_ACK` | Layer changes confirmed on two live clients. Position updates use peer messages. | Layer change verified |
 | Square presence join | — | 5021 `eERC_USER_JOIN_SQUARE_NOT` | `i64 char_id, i32 square_id, 4 × f32 x/y/z/angle, u8 class, u8 level, wstr name`: broadcast to square occupants | Verified |
 | Square presence leave | — | 5022 `eERC_USER_LEAVE_SQUARE_NOT` | `i64 char_id, i32 reason`: broadcast to square occupants upon departure or disconnect | Verified |
-| Party invite | 2100 / 5049 `eEGS_PARTY_INVITE_REQ` (i64 target_uid / wstr name) | 2101 / 5050 `eEGS_PARTY_INVITE_ACK` | `0x00758700`: i32 result | Verified |
+| Party invite | 5049 `eERC_INVITE_REQ` (i64 target_uid) / 5092 `eERC_INVITE_USE_NICK_REQ` (wstr name) | 5050 `eERC_INVITE_ACK` (refusals only) | `0x00758700`: i32 result | Verified |
 | Party invite notice | — | 5051 `eERC_INVITE_NOT` | `0x007706E0` → `0x00A4AD10`: bool, host summary, i64 room UID, J-wstring room name, u32 gate, u32 map, u16 difficulty | Static + headless |
-| Party join / accept | 2102 / 5054 `eEGS_PARTY_JOIN_REQ` (i32 party_id, i32 host_uid) | 2103 / 5055 `eEGS_PARTY_JOIN_ACK` | i32 result, i32 party_id | Verified |
+| Party accept | 5054 `eERC_ACCEPT_INVITE_REQ` (i64 square UID, i64 host UID) | 5055 / room join (5002, 5004) | joins or opens the host's party room | Verified |
 | Party member joined | — | 5056 `eERC_ACCEPT_INVITE_NOT` | i32 party_id, i64 member_uid, bool is_leader, wstr member_name | Verified |
-| Party leave | 2104 `eEGS_PARTY_LEAVE_REQ` (i32 party_id) | 2105 `eEGS_PARTY_LEAVE_ACK` | i32 result; auto-promotes next member if leader departs | Verified |
-| Party kick | 2106 `eEGS_PARTY_KICK_REQ` (i64 target_uid, i32 party_id) | 2107 `eEGS_PARTY_KICK_ACK` | i32 result, i64 target_uid; delivers 2105 to kicked member | Verified |
+Opcodes 2100-2107 are client cheat messages (`eEGS_CHEAT_*`); the party invite/join/leave/kick handlers once registered there were invented and removed on 2026-11-29. Leaving and kicking go through the party room (5005 leave, 5007/5008 banish).
 
 Create request (observed): `i32 0x7FFFFFFF, u8 class, wstr name, u32 face, u32 hair, 5 × u8 body sliders (head, arms, chest, torso, legs), u8`.
 

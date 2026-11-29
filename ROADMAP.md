@@ -96,8 +96,8 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Mount summoning (`ridecall`) and pet items (`PetCall`) live checks.
 
 ### Architecture (P9)
-- [ ] Decide what to do with the invented party opcodes (2100-2107), which the client names as cheat messages and does
-  not handle. (The invented 5021/5022 square notices were removed on 2026-11-26; those opcodes are the room-host pair.)
+- [x] Remove the invented party opcodes (2100-2107), which the client names as cheat messages and does
+  not handle (removed 2026-11-29). (The invented 5021/5022 square notices were removed on 2026-11-26; those opcodes are the room-host pair.)
 - [ ] C# backend for `tools/codegen/gen_messages.py` that emits the same schemas as C# classes.
 - [x] Refactor backlog (surveys 2026-11-26/27), done 2026-11-27: `send_to`/`find_char`, `_reply_and_sync`,
   one quest mission table, `gold` as the only AR field plus `gold_of`/`add_gold`/`spend_gold`, named result codes

@@ -4,9 +4,9 @@
 > from the client (`assets/opcodes.tsv`), client handler addresses from the shim's
 > `handler_map.txt` when present, server handlers from the startup dispatcher.
 
-**Tracked opcodes**: 866  
+**Tracked opcodes**: 865  
 **Client handlers mapped**: 298  
-**Server handlers**: 388  
+**Server handlers**: 384  
 
 Wire rules are in `docs/PROTOCOL.md`.
 
@@ -115,13 +115,12 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2097 | `eEGS_CHEAT_QUEST_RESET_ACK` | — | — | `CheatQuestResetAck` |  |
 | 2098 | `eEGS_QUEST_ALIMI_CHANGE_NOT` | — | `quests/journal.py` (`handle_quest_alimi_change`) | `QuestAlimiChangeNot` | Opcode 2098 (eEGS_QUEST_ALIMI_CHANGE_NOT): persist quest tracker (Alimi) checkbox state. |
 | 2099 | `eEGS_CHEAT_QUEST_START_REQ` | — | `gm/quests.py` (`handle_cheat_quest_start`) | `CheatQuestStartReq` | queststart <quest_id> (2099 -> 2074, as a normal quest start). |
-| 2100 | `eEGS_CHEAT_QUEST_START_ACK` | — | `social/party.py` (`handle_legacy_party_invite`) | — | Opcode 2100 (eEGS_PARTY_INVITE_REQ) -> 2101 (eEGS_PARTY_INVITE_ACK). |
 | 2101 | `eEGS_CHEAT_INSERT_COIN_REQ` | — | `gm/character.py` (`handle_cheat_insert_coin`) | `CheatInsertCoinReq` | 2101 -> 2102 (0x004ECD30: u32 result, i16 sTotalRebirthCoin) + 2286 |
-| 2102 | `eEGS_CHEAT_INSERT_COIN_ACK` | — | `social/party.py` (`handle_party_join`) | `CheatInsertCoinAck` | Opcode 2102 (eEGS_PARTY_JOIN_REQ) -> 2103 (eEGS_PARTY_JOIN_ACK). |
+| 2102 | `eEGS_CHEAT_INSERT_COIN_ACK` | — | — | `CheatInsertCoinAck` |  |
 | 2103 | `eEGS_CHEAT_INSERT_AR_REQ` | — | `gm/character.py` (`handle_cheat_insert_ar`) | `CheatInsertArReq` | 2103 -> 2104 (0x004ECEA0: u32 result, i64 nCurAr): ar <amount> |
-| 2104 | `eEGS_CHEAT_INSERT_AR_ACK` | — | `social/party.py` (`handle_party_leave`) | `CheatInsertArAck` | Opcode 2104 (eEGS_PARTY_LEAVE_REQ) -> 2105 (eEGS_PARTY_LEAVE_ACK). |
+| 2104 | `eEGS_CHEAT_INSERT_AR_ACK` | — | — | `CheatInsertArAck` |  |
 | 2105 | `eEGS_CHEAT_INSERT_AP_REQ` | — | `gm/character.py` (`handle_cheat_insert_ap`) | `CheatInsertApReq` | 2105 -> 2106 (0x004CE620: u32 result): ap <amount> |
-| 2106 | `eEGS_CHEAT_INSERT_AP_ACK` | — | `social/party.py` (`handle_party_kick`) | `CheatInsertApAck` | Opcode 2106 (eEGS_PARTY_KICK_REQ) -> 2107 (eEGS_PARTY_KICK_ACK). |
+| 2106 | `eEGS_CHEAT_INSERT_AP_ACK` | — | — | `CheatInsertApAck` |  |
 | 2107 | `eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_REQ` | — | `gm/items.py` (`handle_cheat_delete_all_inven_item`) | `CheatDeleteAllInvenItemReq` | 2107 -> 2108 (0x004E4430): clearbag |
 | 2108 | `eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_ACK` | — | — | `CheatDeleteAllInvenItemAck` |  |
 | 2109 | `eEGS_INSERT_AP_NOT` | 0x00790480 | — | `InsertApNot` |  |

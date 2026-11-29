@@ -27,16 +27,6 @@ class PartyHandlers:
         await self.reply(ack, correlation, note=f'accept request teaching ack (mentor={req.mentor_uid})')
 
 
-    @packet_handler(2100)
-    async def handle_legacy_party_invite(self, correlation, body):
-        """Opcode 2100 (eEGS_PARTY_INVITE_REQ) -> 2101 (eEGS_PARTY_INVITE_ACK).
-
-        Client handler: 0x00758700. Invites target player to co-op party.
-        """
-        req = proto.LegacyPartyInviteReq.decode(body)
-        await self._invite_to_party(2101, correlation, req.target_uid, '')
-
-
     @packet_handler(proto.PartyInviteReq)
     async def handle_party_invite(self, correlation, req):
         """Opcode 5049 (eERC_INVITE_REQ) -> 5050 (eERC_INVITE_ACK).
@@ -45,7 +35,7 @@ class PartyHandlers:
         """
         self.transport.record('party-invite-req', req, target_uid=req.target_uid,
                               is_invite=req.is_invite)
-        await self._invite_to_party(5050, correlation, req.target_uid, '')
+        await self._invite_to_party(correlation, req.target_uid, '')
 
 
     @packet_handler(5092)
@@ -60,13 +50,11 @@ class PartyHandlers:
         except (WireError, UnicodeDecodeError):
             self.transport.record('bad-invite-nick', body)
             return
-        await self._invite_to_party(5050, correlation, 0, req.name)
+        await self._invite_to_party(correlation, 0, req.name)
 
 
-
-
-    async def _invite_to_party(self, ack_opcode, correlation, target_id, target_name):
-        """Shared invite path for 2100, 5049 and 5092 (target by id or name)."""
+    async def _invite_to_party(self, correlation, target_id, target_name):
+        """Shared invite path for 5049 and 5092 (target by id or name)."""
         target_id = self.char_id_from_uid(target_id)
         char = self.current_char()
         char_id = char.get('id', 0) if char else self.session.active_char_id or 0
@@ -96,11 +84,10 @@ class PartyHandlers:
         res, _ = PartyManager.get().invite_player(char_id, target_id, char_name, char_class, level, session=self)
         # 5050 handler (0x00758700) has no result==0 guard and prints any result
         # via FUN_00ab29c0(result) in red chat ("This is an unknown message" for 0).
-        # Send 5050 only on failure; legacy 2101 still replies unconditionally.
-        if ack_opcode != 5050 or res != 0:
-            ack = proto.PartyInviteAck(result=res).encode()
-            await self.transport.send_event(event(ack_opcode, ack, correlation),
-                                            note=f'party invite ack (res={res} target={target_id})')
+        # Send 5050 only on failure.
+        if res != 0:
+            await self.reply(proto.PartyInviteAck(result=res), correlation,
+                             note=f'party invite ack (res={res} target={target_id})')
         if res == 0 and target_id:
             await self._send_party_invite_notice(char_id, char_name, target_id)
 
@@ -126,32 +113,6 @@ class PartyHandlers:
             notice.gate_id, notice.map_id, notice.diff = info.gate_id, info.map_id, info.diff
         await target.session.transport.send_event(event(5051, notice.encode()),
                                                   note=f'party invite not from {char_name}')
-
-
-    @packet_handler(2102)
-    async def handle_party_join(self, correlation, body):
-        """Opcode 2102 (eEGS_PARTY_JOIN_REQ) -> 2103 (eEGS_PARTY_JOIN_ACK)."""
-        req = proto.PartyJoinReq.decode(body)
-        char = self.current_char()
-        char_id = char.get('id', 0) if char else self.session.active_char_id or 0
-        char_name = char.get('name', 'Member') if char else 'Member'
-        char_class = char.get('char_class', 0) if char else 0
-        level = char.get('level', 1) if char else 1
-
-        pm = PartyManager.get()
-        host_id = self.char_id_from_uid(req.host_uid)
-        party = pm.get_party(req.party_id) if req.party_id else pm.get_player_party(host_id)
-        if host_id and party and party.leader_id != host_id:
-            party = None
-        res, party = pm.accept_invite(char_id, party, char_name, char_class, level, session=self)
-        party_id = party.party_id if party else 0
-        ack = proto.PartyJoinAck(result=res, party_id=party_id).encode()
-        await self.transport.send_event(event(2103, ack, correlation),
-                                        note=f'party join ack (res={res} party={party_id})')
-
-        if res == 0 and party:
-            notif = proto.PartyAcceptInviteNot(party_id=party_id, member_uid=char_id, member_name=char_name).encode()
-            await pm.broadcast_to_party(party_id, event(5056, notif), exclude_char_id=char_id, note='party accept invite not')
 
 
     @packet_handler(proto.PartyAcceptInviteReq)
@@ -198,38 +159,6 @@ class PartyHandlers:
                     note='create party room ack (auto on 5054)',
                 )
                 await self.session.dungeon.join_room(new_room, correlation)
-
-
-    @packet_handler(2104)
-    async def handle_party_leave(self, correlation, body):
-        """Opcode 2104 (eEGS_PARTY_LEAVE_REQ) -> 2105 (eEGS_PARTY_LEAVE_ACK)."""
-        char = self.current_char()
-        char_id = char.get('id', 0) if char else self.session.active_char_id or 0
-        pm = PartyManager.get()
-        res, rem_party = pm.leave_party(char_id)
-        ack = proto.PartyLeaveAck(result=res).encode()
-        await self.transport.send_event(event(2105, ack, correlation), note=f'party leave ack (res={res})')
-
-
-    @packet_handler(2106)
-    async def handle_party_kick(self, correlation, body):
-        """Opcode 2106 (eEGS_PARTY_KICK_REQ) -> 2107 (eEGS_PARTY_KICK_ACK)."""
-        req = proto.PartyKickReq.decode(body)
-        char = self.current_char()
-        char_id = char.get('id', 0) if char else self.session.active_char_id or 0
-        pm = PartyManager.get()
-        res, party = pm.kick_player(char_id, req.target_uid)
-        ack = proto.PartyKickAck(result=res, target_uid=req.target_uid).encode()
-        await self.transport.send_event(event(2107, ack, correlation),
-                                        note=f'party kick ack (res={res} target={req.target_uid})')
-
-        if res == 0:
-            target_player = GameWorldManager.get().get_player(req.target_uid)
-            if target_player and target_player.session and getattr(target_player.session, 'transport', None):
-                await target_player.session.transport.send_event(
-                    event(2105, proto.PartyLeaveAck(result=0).encode()),
-                    note=f'kicked from party {party.party_id if party else 0}'
-                )
 
 
     @packet_handler(proto.GuideWaitlistUpdateReq)

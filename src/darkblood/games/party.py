@@ -182,27 +182,6 @@ class PartyManager:
 
         return 0, party
 
-    def kick_player(self, leader_id: int, target_id: int) -> Tuple[int, Optional[Party]]:
-        """Party leader kicks a member.
-
-        Returns (result_code, party):
-            result 0: Success
-            result 1: Party not found
-            result 2: Caller is not the party leader
-            result 3: Target is not in the party
-        """
-        party = self.get_player_party(leader_id)
-        if party is None:
-            return 1, None
-        if party.leader_id != leader_id:
-            return 2, party
-        if target_id not in party.members:
-            return 3, party
-
-        party.members.pop(target_id, None)
-        self.player_party.pop(target_id, None)
-        return 0, party
-
     async def broadcast_to_party(self, party_id: int, ev: bytes, exclude_char_id: Optional[int] = None, note: str = ""):
         """Broadcast an event payload to all active members of a party."""
         party = self.parties.get(party_id)
