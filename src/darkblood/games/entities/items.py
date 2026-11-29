@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from darkblood.core.hashing import jhash
-from darkblood.core.serialization.jser import to_i32 as _i32
+from darkblood.core.serialization.jser import to_i32
 from darkblood.core.serialization.wire import *  # noqa: F403
 from darkblood.games.game_data.client_dict import item_max_durability, mark_items, mark_penalty_ids
 
@@ -155,8 +155,8 @@ class Bag(WireMessage):
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'bag_id',
-        Computed(i32, lambda s: _i32(jhash(s.code)) if isinstance(s.code, str)
-                 else (_i32(s.code) if s.code != -1 else -1)),
+        Computed(i32, lambda s: to_i32(jhash(s.code)) if isinstance(s.code, str)
+                 else (to_i32(s.code) if s.code != -1 else -1)),
         'name',
         'b28',
         'b29',

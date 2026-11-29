@@ -77,7 +77,7 @@ from darkblood.games.network.messages import (
 from darkblood.games.network import results
 from darkblood.player_management.characters import add_gold, gold_of, spend_gold
 from darkblood.games.party import PartyManager
-from darkblood.games.world import GameWorldManager, _town_character
+from darkblood.games.world import GameWorldManager, town_character
 
 
 class GuildHandlers:
@@ -115,7 +115,7 @@ class GuildHandlers:
         """5096 to the member's town so peers show the new guild name above it."""
         if player is None or player.loading:
             return
-        char = _town_character(player)
+        char = town_character(player)
         ev = event(5096, UpdateCharInfoNot(character=char, guild_name=char.guild_name).encode())
         await GameWorldManager.get().broadcast_to_square(
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,

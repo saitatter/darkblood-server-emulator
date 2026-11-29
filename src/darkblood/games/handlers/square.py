@@ -163,14 +163,14 @@ class SquareHandlers(BaseDomainService):
                 member.dungeon.dungeon_cleared = False
         # Return to the layer the player left town from: after GamePlay the
         # client places the unit by that layer's waypoint (0x008EC230).
-        ack = BackToSquareAck(square_uid=_wire_square_uid(self.session.square_id), layer_net_id=self._town_layer(),
+        ack = BackToSquareAck(square_uid=square_uid(self.session.square_id), layer_net_id=self._town_layer(),
                               cur_ar=self._current_gold())
         await self.reply(ack, correlation, note='back to square ack')
         await self._sync_passive_stress()
         for member in party_members:
             try:
                 m_ack = BackToSquareAck(
-                    square_uid=_wire_square_uid(member.square_id),
+                    square_uid=square_uid(member.square_id),
                     layer_net_id=member.square._town_layer(),
                     cur_ar=member.square._current_gold(),
                 ).encode()
@@ -221,7 +221,7 @@ class SquareHandlers(BaseDomainService):
                     if not spend_gold(char, cost):
                         refused = BackToSquareAck(
                             result=results.NOT_ENOUGH_AR,
-                            square_uid=_wire_square_uid(self.session.square_id),
+                            square_uid=square_uid(self.session.square_id),
                             layer_net_id=prev_layer,
                             cur_ar=gold_of(char),
                         )
@@ -235,7 +235,7 @@ class SquareHandlers(BaseDomainService):
         world = GameWorldManager.get()
         player, previous_layer = world.change_layer(self.session, layer_id)
         ack = BackToSquareAck(
-            square_uid=_wire_square_uid(self.session.square_id),
+            square_uid=square_uid(self.session.square_id),
             layer_net_id=layer_id,
             use_waypoint=use_waypoint,
             cur_ar=self._current_gold(),
@@ -360,6 +360,3 @@ def _waypoint_label(layer_id: int) -> str:
     base = names.get(sq_hash, 'Town')
     return f'{base} #{layer_idx}' if layer_idx else base
 
-
-def _wire_square_uid(square_id: int) -> int:
-    return square_uid(square_id)

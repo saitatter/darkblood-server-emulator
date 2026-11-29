@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from darkblood.core.serialization.jser import to_i32 as _i32
+from darkblood.core.serialization.jser import to_i32
 from darkblood.core.serialization.wire import *  # noqa: F403
 
 
@@ -24,10 +24,10 @@ class ActiveQuest(WireMessage):
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Lit(b'\x0f'),
-        Computed(i32, lambda s: _i32(s.quest_id)),
+        Computed(i32, lambda s: to_i32(s.quest_id)),
         'uid',
         'start_time',
-        Computed(i32, lambda s: _i32(s.quest_id)),
+        Computed(i32, lambda s: to_i32(s.quest_id)),
         'tracked',
         Computed(Array[i32], lambda s: list(s.counters)[:5]),
     )

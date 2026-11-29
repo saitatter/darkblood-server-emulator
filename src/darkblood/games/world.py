@@ -155,7 +155,7 @@ class GameWorldManager:
         5096 updates the 3D model, visual equipment (0x00A52630), and guild name.
         """
         from darkblood.games.handlers.character_select import build_char_details  # import cycle: handlers.square imports world
-        new_char = _town_character(new_player)
+        new_char = town_character(new_player)
         new_p_data = dict(
             char_id=new_player.char_id,
             name=new_char.name,
@@ -164,8 +164,8 @@ class GameWorldManager:
             x=new_player.x,
             y=new_player.y,
             z=new_player.z,
-            guild_uid=getattr(new_char, 'guild_uid', 0),
-            guild_name=getattr(new_char, 'guild_name', '') or '',
+            guild_uid=new_char.guild_uid,
+            guild_name=new_char.guild_name,
             server_bits=square_uid(new_player.square_id),
         )
 
@@ -183,7 +183,7 @@ class GameWorldManager:
         )
 
         new_details = UpdateCharInfoNot(character=new_char,
-                                        guild_name=getattr(new_char, 'guild_name', '') or '').encode()
+                                        guild_name=new_char.guild_name).encode()
         spawn_ev = event(5096, new_details)
         await self.broadcast_to_square(
             new_player.square_id,
@@ -211,7 +211,7 @@ class GameWorldManager:
         for existing in self.get_players_in_square(new_player.square_id, new_player.layer_id):
             if existing.char_id == new_player.char_id or existing.loading:
                 continue
-            existing_players.append((existing, _town_character(existing)))
+            existing_players.append((existing, town_character(existing)))
 
         if existing_players:
             ex_data_list = [
@@ -223,8 +223,8 @@ class GameWorldManager:
                     x=ep.x,
                     y=ep.y,
                     z=ep.z,
-                    guild_uid=getattr(ec, 'guild_uid', 0),
-                    guild_name=getattr(ec, 'guild_name', '') or '',
+                    guild_uid=ec.guild_uid,
+                    guild_name=ec.guild_name,
                     server_bits=square_uid(ep.square_id),
                 )
                 for ep, ec in existing_players
@@ -238,7 +238,7 @@ class GameWorldManager:
                 logger.debug("Failed sending 5027 to newcomer: %s", e)
 
             for ep, ec in existing_players:
-                details = UpdateCharInfoNot(character=ec, guild_name=getattr(ec, 'guild_name', '') or '').encode()
+                details = UpdateCharInfoNot(character=ec, guild_name=ec.guild_name).encode()
                 try:
                     await new_player.session.transport.send_event(
                         event(5096, details),
@@ -266,7 +266,7 @@ class GameWorldManager:
         if player is not None:
             await self.broadcast_player_departure(player)
 
-def _town_character(player: 'WorldPlayer') -> Character:
+def town_character(player: 'WorldPlayer') -> Character:
     """Character details for peers, carrying the player's current town layer.
 
     The details (0x00A52630) include nJoinLayerNetID (+0x5F). It used to

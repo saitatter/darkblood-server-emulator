@@ -36,7 +36,6 @@ from darkblood.games.network.messages import (
     TrainingLeaveRoomAck,
 )
 from darkblood.games.world import square_uid
-from darkblood.games.handlers.square import _wire_square_uid
 from darkblood.games.progression import apply_dungeon_penalty
 
 
@@ -344,7 +343,7 @@ class DungeonRoomHandlers:
         await self.reply(ack, correlation, note='leave room ack')
         if was_in_dungeon:
             back_ack = BackToSquareAck(
-                square_uid=_wire_square_uid(self.session.square_id),
+                square_uid=square_uid(self.session.square_id),
                 layer_net_id=self.session.square._town_layer(),
                 cur_ar=self.session.square._current_gold(),
             )
@@ -383,7 +382,7 @@ class DungeonRoomHandlers:
         # follow with 5046 BackToSquareAck (like 5005 dungeon exit) to return to town.
         await self.reply(TrainingLeaveRoomAck(result=0), correlation, note='training leave room ack')
         back_ack = BackToSquareAck(
-            square_uid=_wire_square_uid(self.session.square_id),
+            square_uid=square_uid(self.session.square_id),
             layer_net_id=self.session.square._town_layer(),
             cur_ar=self.session.square._current_gold(),
         )
