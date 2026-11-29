@@ -1,6 +1,6 @@
 """Shared state and cross-mixin helpers of the dungeon service, declared for type
 checking: DungeonHandlers initialises the state and the mixins implement the helpers."""
-from typing import TYPE_CHECKING, Any, Optional, Set
+from typing import Any, Optional, Set, TYPE_CHECKING, Tuple
 
 from darkblood.games.handlers.base import BaseDomainService
 
@@ -21,6 +21,7 @@ class DungeonServiceBase(BaseDomainService):
     visited_dungeon_layers: Set[Any]
     reward_card: Any
     reward_cards_claimed: Set[Any]
+    _finish_game_reply: Optional[Tuple[int, bytes]]
 
     if TYPE_CHECKING:
         async def _reply_and_sync(self, message: Any, correlation: int, note: str, sync_note: str,

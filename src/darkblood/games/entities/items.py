@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Optional
 
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import to_i32
@@ -90,12 +90,12 @@ class Item(WireMessage):
     container: i64 = -1
     slot: u8 = 0
     count: u16 = 1
-    durability: float = None  # None -> the item's max Durability from the client tables
-    upgrade: int = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
+    durability: Optional[float] = None  # None -> the item's max Durability from the client tables
+    upgrade: Optional[int] = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
     quality: u16 = 0          # 0 = base tier (+4 Quality)
-    dyes: dict = None         # {position: [part, color, effect]}; 0 Dyeing_out, 1 Dyeing_in
-    rand_attrs: list = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
-    mark: dict = None         # rune options {adv, adv_rate, pnt, pnt_rate} (see rune_options)
+    dyes: Optional[dict] = None         # {position: [part, color, effect]}; 0 Dyeing_out, 1 Dyeing_in
+    rand_attrs: Optional[list] = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
+    mark: Optional[dict] = None         # rune options {adv, adv_rate, pnt, pnt_rate} (see rune_options)
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in (0x00A4B250)

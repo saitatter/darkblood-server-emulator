@@ -11,7 +11,7 @@ server, everyone level >= ClassDemandLv 20 and in no guild, the party leader
 founds it and pays DemandMoney 1,000,000 AR.
 """
 import time
-from typing import Iterable, List, Optional
+from typing import Any, Iterable, List, Optional
 
 from darkblood.core.network.proudnet import square_uid
 from darkblood.games.network import results
@@ -46,7 +46,7 @@ def in_guild(char: Optional[dict]) -> bool:
     return guild_uid_of(char) > 0
 
 
-def found_refusal(leader: dict, members: List[dict], name: str, store) -> int:
+def found_refusal(leader: dict, members: List[dict], name: str, store: Any) -> int:
     """Result code refusing a founding request, or 0 when it is allowed."""
     if not name or len(name) > NAME_MAX_LEN or not name.isalnum():
         return results.NICK_INVALID
@@ -77,7 +77,7 @@ def new_guild_record(name: str, master: dict, now: Optional[int] = None) -> dict
     }
 
 
-def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None):
+def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None) -> None:
     now = int(time.time()) if now is None else int(now)
     guild['members'][str(int(char['id']))] = {'grade': int(grade), 'join_time': now}
     char['guild_uid'] = int(guild['uid'])
@@ -85,7 +85,7 @@ def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None):
     char['guild_grade'] = int(grade)
 
 
-def remove_member(guild: Optional[dict], char: dict):
+def remove_member(guild: Optional[dict], char: dict) -> None:
     if guild is not None:
         guild['members'].pop(str(int(char['id'])), None)
     for key in ('guild_uid', 'guild_name', 'guild_grade'):

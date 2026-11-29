@@ -12,7 +12,7 @@ import logging
 import shlex
 import struct
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Dict, List
+from typing import Any, Awaitable, Callable, Dict, List, TYPE_CHECKING
 
 from darkblood.core import options
 from darkblood.core.serialization.jser import event
@@ -40,6 +40,9 @@ from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.skills import learned_skill_map
 
+if TYPE_CHECKING:  # session imports the handlers that import this module
+    from darkblood.games.session import GameSession
+
 logger = logging.getLogger(__name__)
 
 GM_BRIDGE_HOST = '127.0.0.1'
@@ -48,10 +51,10 @@ GM_BRIDGE_PORT = 9402
 
 @dataclass
 class _BridgeCtx:
-    session: object
+    session: 'GameSession'
     char_id: int
     char: dict
-    transport: object
+    transport: Any
     cname: str
 
     def save(self) -> None:
@@ -84,6 +87,8 @@ def _list_players() -> list:
 def _client_port(session) -> int:
     """Local TCP port of the session's client socket (the launcher maps it to the client process)."""
     peer = getattr(getattr(session, 'transport', None), 'peer', None)
+    if not peer:
+        return 0
     try:
         return int(peer[1])
     except (TypeError, IndexError, ValueError):

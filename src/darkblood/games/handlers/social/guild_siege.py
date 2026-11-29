@@ -1,4 +1,5 @@
 """Guild broker, supply rewards, arena grades, siege and citadel handlers."""
+from typing import Dict, List
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -49,7 +50,7 @@ class GuildSiegeHandlers(SocialServiceBase):
     @packet_handler(proto.GuildPersonSiegeTeamIdxModifyReq)
     async def handle_guild_person_siege_team_idx_modify(self, correlation: int, req: proto.GuildPersonSiegeTeamIdxModifyReq) -> None:
         # eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ (0x0079DE80) -> 2454 ACK (0x0077C550).
-        teams = {}
+        teams: Dict[int, List[int]] = {}
         for char_uid, team_idx in req.team_changes.items():
             teams.setdefault(team_idx, []).append(char_uid)
         team_map = {idx: proto.SiegeTeamMembers(member_uids=uids) for idx, uids in teams.items()}

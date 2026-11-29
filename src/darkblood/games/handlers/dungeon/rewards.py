@@ -283,6 +283,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             result, note = refusal
             await self.reply(proto.ChoiceRewardPartyRankAck(result=result), correlation, note=note)
             return
+        assert char is not None  # _reward_card_refusal refuses a missing character
 
         char_id, map_code, extra_boxes, extra_box_cost = self.reward_card
         cost = extra_box_cost if 2 <= idx < 2 + extra_boxes else 0

@@ -20,6 +20,7 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
+from typing import Any, Dict, Optional
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
@@ -253,7 +254,7 @@ class PetCoreHandlersMixin(PetServiceBase):
         occupied_slots = {pet.get('slot', -1) for pet in pets}
         slot = next(index for index in range(-1, len(pets) + 1) if index not in occupied_slots)
         pet_code = 'PetCall001'
-        new_pet = {
+        new_pet: Dict[str, Any] = {
             'uid': new_uid,
             'code': pet_code,
             'name': 'Pet',
@@ -300,7 +301,7 @@ class PetCoreHandlersMixin(PetServiceBase):
         await self.reply(proto.PetDeleteAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet delete ack (uid={req.pet_uid})')
 
-    async def tick_dungeon_energy(self, char: dict, now: float = None) -> bool:
+    async def tick_dungeon_energy(self, char: dict, now: Optional[float] = None) -> bool:
         """Consume 1 Energy every 30 seconds while a pet is summoned in a dungeon."""
         if not char or not char.get('summoned_pet'):
             self.pet_energy_last_tick = None

@@ -527,7 +527,7 @@ class SqliteCharacterStore(ICharacterStore):
 
     def send_mail(self, sender_char_id: int, sender_name: str, recipient_char_id: int,
                   title: str, content: str = '', gold: int = 0, extra: int = 0,
-                  items: list = None, post_type: int = 0) -> int:
+                  items: Optional[list] = None, post_type: int = 0) -> int:
         items_json = json.dumps(items or [])
         has_item = 1 if (items and len(items) > 0) or gold > 0 else 0
         send_time = int(time.time())

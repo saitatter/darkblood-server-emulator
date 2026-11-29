@@ -6,7 +6,7 @@ and party management (Opcodes 2100-2107, 5049-5056).
 """
 import logging
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, TYPE_CHECKING
 
 from darkblood.games.delivery import has_connection, send_to
 from darkblood.core.network.proudnet import SQUARE_UID_MASK, square_uid
@@ -14,6 +14,9 @@ from darkblood.core.serialization.jser import event
 from darkblood.games.entities.character import Character, layer_net_id
 from darkblood.games.network import messages as proto
 from darkblood.games.party import Party, PartyManager, PartyMember
+
+if TYPE_CHECKING:  # session imports world
+    from darkblood.games.session import GameSession
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +34,7 @@ __all__ = [
 @dataclass
 class WorldPlayer:
     """Connected character in the active game world."""
-    session: any
+    session: 'GameSession'
     char_id: int
     char_data: dict
     square_id: int = 1
@@ -164,7 +167,7 @@ class GameWorldManager:
         5096 updates the 3D model, visual equipment (0x00A52630), and guild name.
         """
         new_char = town_character(new_player)
-        new_p_data = dict(
+        new_p_data: Dict[str, Any] = dict(
             char_id=new_player.char_id,
             name=new_char.name,
             char_class=new_char.char_class,
@@ -222,7 +225,7 @@ class GameWorldManager:
             existing_players.append((existing, town_character(existing)))
 
         if existing_players:
-            ex_data_list = [
+            ex_data_list: List[Dict[str, Any]] = [
                 dict(
                     char_id=ep.char_id,
                     name=ec.name,

@@ -100,6 +100,7 @@ class CashShopHandlers(CommerceServiceBase):
             await self.reply(proto.BillingUseItemAck(result=result), correlation,
                              note=f'premium item {req.product_id} refused ({reason})')
             return
+        assert char is not None  # refused above without a character
         reward = products[req.product_id]
         free = _commerce_package().free_bag_slots(char)
         if free is not None and slots_needed([reward], char) > free:

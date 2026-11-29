@@ -15,6 +15,7 @@ Sources (client dict files):
 The town map objects themselves come from assets/gtargets.tsv
 (tools/client_data/extract_gtargets.py).
 """
+from typing import Any, Dict
 import json
 from functools import lru_cache
 
@@ -180,7 +181,7 @@ def max_proficiency(skill_index, skill_level) -> float:
 def town_gtargets() -> dict:
     """Square name -> [(uid, DictTarget entry)] for the map objects that are life-skill targets."""
     path = bundled_asset('gtargets.tsv')
-    out = {}
+    out: Dict[Any, Any] = {}
     if path is None:
         return out
     kinds = target_kinds()

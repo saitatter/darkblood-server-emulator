@@ -158,7 +158,7 @@ class GmCharacterHandlers(BaseDomainService):
         await self.reply(proto.CheatPetSatietyAck(result=0, satiety=satiety, is_cash_food=is_cash_food),
                          correlation, note=f'cheat pet satiety ack ({satiety}, cash_food={is_cash_food}, '
                                            f'stored={pet is not None})')
-        if summoned and satiety <= 0:
+        if summoned and satiety <= 0 and pet is not None:
             # Same as running out of energy: 2479 with 0 makes the client unsummon (0x0079F980).
             pet['satiety'] = 1
             await consume_pet_energy(self.session, char, 1)
@@ -208,7 +208,7 @@ class GmCharacterHandlers(BaseDomainService):
         pet['level'] = max(1, min(client_dict.pet_max_level(), int(req.level)))
         pet['exp'] = 0
         self.save_char()
-        await self.reply(proto.CheatPetLevelAck(result=0, pet_uid=int(pet_uid), level=pet['level'], exp=0),
+        await self.reply(proto.CheatPetLevelAck(result=0, pet_uid=int(pet['uid']), level=pet['level'], exp=0),
                          correlation, note=f'cheat pet level {pet["level"]}')
 
     @packet_handler(proto.CheatLeagueSeasonArenaStatExpReq)

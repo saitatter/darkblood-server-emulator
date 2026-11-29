@@ -181,6 +181,7 @@ class GuildHandlers(SocialServiceBase):
         if result:
             await self.reply(proto.GuildPersonJoinAck(result=result), correlation, note=f'guild join refused ({result})')
             return
+        assert guild is not None and char is not None  # result 0 above
         guilds.add_member(guild, char, guilds.GRADE_MEMBER)
         self.store().save_guild(guild)
         self.save_char()
@@ -208,6 +209,7 @@ class GuildHandlers(SocialServiceBase):
         if result:
             await self.reply(proto.GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
             return
+        assert guild is not None and target is not None  # result 0 above
         _, master, _ = self._member_context(guild['master_id'])
         notice = proto.GuildInviteNot(
             recv_char_nick=target.char_data.get('name', target_name),

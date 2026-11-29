@@ -277,6 +277,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
             await self.reply(proto.ChangeRoomHostAck(result=result), correlation,
                              note='change room host refused (%d)' % result)
             return
+        assert room is not None  # refused above when no room
         room.host = target
         room.info.host_uid = new_host_uid
         await self._reply_and_sync(proto.ChangeRoomHostAck(new_host_uid=new_host_uid), correlation,

@@ -1,4 +1,5 @@
 """GM cheats on quests, missions, dungeons, achievements and titles."""
+from typing import Any, Dict
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
@@ -84,7 +85,7 @@ class GmQuestHandlers(BaseDomainService):
         char = self.current_char()
         if char is None:
             return
-        best = {}
+        best: Dict[Any, Any] = {}
         for map_code, (dungeon, diff, flag) in dungeon_maps().items():
             if flag:
                 continue

@@ -2,13 +2,16 @@
 from dataclasses import dataclass, field
 import threading
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.core.hashing import jhash
 from darkblood.player_management.characters import add_gold, add_reward_items, free_cells, gold_of, slots_needed, find_by_uid
 from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import item_stack_limit
+
+if TYPE_CHECKING:
+    from darkblood.player_management.store import SqliteCharacterStore
 
 
 def _equipment_fields(record):
@@ -45,7 +48,7 @@ class PersonalStall:
         return [item.to_wire() for item in self.items.values()]
 
 
-def _persist_chars(store: any, char_ids: List[int]) -> None:
+def _persist_chars(store: 'SqliteCharacterStore', char_ids: List[int]) -> None:
     """Persist only the affected characters atomically when supported by the store."""
     if store is None:
         return
@@ -65,7 +68,7 @@ def _persist_chars(store: any, char_ids: List[int]) -> None:
     store.save()
 
 
-def _find_char_by_id(store: any, char_id: int) -> Optional[dict]:
+def _find_char_by_id(store: 'SqliteCharacterStore', char_id: int) -> Optional[dict]:
     """Resolve a character dict by ID using the store's indexed lookup when available."""
     if hasattr(store, 'get_by_id'):
         _, found = store.get_by_id(int(char_id))
@@ -151,7 +154,7 @@ class PersonalShopManager:
             return [s for s in self.stalls.values() if s.square_id == square_id]
 
     def close_stall(self, owner_uid: int, char: Optional[dict] = None,
-                    store: Optional[any] = None) -> Tuple[bool, list]:
+                    store: Optional['SqliteCharacterStore'] = None) -> Tuple[bool, list]:
         """Close the stall and return the unsold inventory items."""
         with self.lock:
             stall = self.stalls.pop(owner_uid, None)
@@ -170,7 +173,7 @@ class PersonalShopManager:
             return True, returned_items
 
     def buy_stall_item(self, buyer_char: dict, seller_uid: int, item_uid: int,
-                       count: int, store: any) -> Tuple[bool, str, int, list]:
+                       count: int, store: 'SqliteCharacterStore') -> Tuple[bool, str, int, list]:
         """Atomically purchase an item from another player's stall.
 
         Deducts gold from buyer, credits seller, transfers item.
@@ -238,7 +241,7 @@ class PersonalShopManager:
             else:
                 stall_item.count -= buy_count
 
-            _persist_chars(store, [buyer_char.get('id'), seller_uid])
+            _persist_chars(store, [buyer_char['id'], seller_uid])
             return True, "Success", total_cost, new_buyer_items
 
 
@@ -294,7 +297,7 @@ class BrokerManager:
             return cls._instance
 
     def register_item(self, char: dict, item_uid: int, count: Optional[int],
-                      price: int, period_hours: int, store: any) -> Tuple[bool, str, Optional[BrokerListing]]:
+                      price: int, period_hours: int, store: 'SqliteCharacterStore') -> Tuple[bool, str, Optional[BrokerListing]]:
         """Register an item from player inventory into the Broker marketplace."""
         with self.lock:
             items = char['items']
@@ -334,7 +337,7 @@ class BrokerManager:
             # Track price history
             self.price_history.setdefault(jhash(listing.code), []).append(price)
 
-            _persist_chars(store, [char.get('id')])
+            _persist_chars(store, [char['id']])
             return True, "Item registered", listing
 
     def _find_listing(self, key: int) -> Optional[BrokerListing]:
@@ -351,7 +354,7 @@ class BrokerManager:
             item.update(attributes)
         return items
 
-    def cancel_listing(self, char: dict, listing_id: int, store: any) -> Tuple[bool, str, list]:
+    def cancel_listing(self, char: dict, listing_id: int, store: 'SqliteCharacterStore') -> Tuple[bool, str, list]:
         """Cancel a listing and return item to owner inventory."""
         with self.lock:
             listing = self._find_listing(listing_id)
@@ -371,7 +374,7 @@ class BrokerManager:
             return True, "Listing cancelled", returned
 
     def buy_listing(self, buyer_char: dict, listing_id: int,
-                    count: Optional[int], store: any) -> Tuple[bool, str, int, list, int]:
+                    count: Optional[int], store: 'SqliteCharacterStore') -> Tuple[bool, str, int, list, int]:
         """Purchase an item from the Broker marketplace."""
         with self.lock:
             listing = self._find_listing(listing_id)

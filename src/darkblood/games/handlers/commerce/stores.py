@@ -23,6 +23,7 @@ from darkblood.player_management.characters import (
 )
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import item_field, item_max_durability
+from typing import Optional
 
 # Exact reward table from roulette.lua (DictRoulette:LoadReward).
 # Tuple: (id, reward_type, value, rate, notify)
@@ -73,7 +74,7 @@ def contribute_roulette_jackpot(ar_amount: int) -> int:
     return _ROULETTE_JACKPOT_AR
 
 
-def store_record(item: str, stock: int = -1, price: int = None) -> proto.StoreRecord:
+def store_record(item: str, stock: int = -1, price: Optional[int] = None) -> proto.StoreRecord:
     """Store record for an item id; price defaults to the item's BuyPrice.
 
     The stock is clamped to i16 (storelist.lua -1 = unlimited)."""

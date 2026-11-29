@@ -1,4 +1,5 @@
 """2007 SelectCharacterAck and character details built from a stored character."""
+from typing import Any, Dict, List
 import time
 
 from darkblood.games.entities.character import Character
@@ -167,7 +168,8 @@ def normalize_pet_slots(char: dict) -> bool:
     pets = char['pets']
     if not isinstance(pets, list):
         return False
-    kept, seen = [], {}
+    kept: List[dict] = []
+    seen: Dict[Any, dict] = {}
     for pet in pets:
         if not isinstance(pet, dict) or 'uid' not in pet:
             continue

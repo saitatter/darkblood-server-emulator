@@ -73,6 +73,7 @@ class GameSession:
         self.authenticated = False
         self.active_char_id: Optional[int] = None
         self.square_id = 1
+        self.gm_all_drop = False  # GM alldrop (5115): every drop group drops in this session's runs
         self._timer_task: Optional[asyncio.Task] = None
 
         for name, controller_type in CONTROLLERS:

@@ -114,7 +114,7 @@ class FrontendHandlers(BaseDomainService):
         # eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT (5134)
         await self.send_msg(proto.RelayAddressNot(port=RELAY_PORT), note='relay address not')
         world = GameWorldManager.get()
-        previous = world.get_player(self.session.active_char_id)
+        previous = world.get_player(self.char_id)
         if previous and previous.session is self.session and previous.square_id != square_id:
             player = world.register_player(self.session, previous.char_id, previous.char_data, square_id=square_id)
             await world.broadcast_player_departure(previous)

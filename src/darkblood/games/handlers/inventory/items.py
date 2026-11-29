@@ -1,4 +1,5 @@
 """Item movement: drag, equip, delete, split and stat verification (item use is in consumables.py)."""
+from typing import Optional
 import struct
 
 from darkblood.core.serialization.jser import WireError
@@ -197,13 +198,15 @@ class ItemHandlersMixin(BaseDomainService):
             ]
         else:
             code = target_item.get('code', '')
+            target_slot: Optional[int]
             if req.equip_slot >= 0:
                 target_slot = req.equip_slot
             else:
                 taken = {i.get('slot') for i in items if i.get('container') == EQUIPPED}
                 fitting = [s for s in range(31) if fits_equip_slot(code, s) and mark_slot_unlocked(char, s)]
                 free = [s for s in fitting if s not in taken]
-                target_slot = (free or fitting or [None])[0]
+                candidates = free or fitting
+                target_slot = candidates[0] if candidates else None
             if target_slot is None or not fits_equip_slot(code, target_slot):
                 await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (%s does not fit slot %s)' % (code, target_slot))
