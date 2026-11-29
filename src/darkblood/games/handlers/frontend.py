@@ -252,7 +252,7 @@ class FrontendHandlers(BaseDomainService):
         self.transport.record('cheat-delete-character', req, char_uid=req.char_uid)
         deleted = self.store().delete(self.account, req.char_uid)
         if deleted and self.char_id == req.char_uid:
-            self.char_id = None
+            self.session.active_char_id = None
         await self.reply(
             proto.CheatSystemDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, char_uid=req.char_uid),
             correlation,
