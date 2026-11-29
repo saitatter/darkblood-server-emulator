@@ -408,6 +408,7 @@ async def _handle_bridge_client(reader: asyncio.StreamReader, writer: asyncio.St
         else:
             resp = {'ok': False, 'message': f'Unknown action: {action}'}
     except Exception as exc:
+        logger.exception('GM bridge request failed')
         resp = {'ok': False, 'message': str(exc)}
     try:
         writer.write((json.dumps(resp) + '\n').encode('utf-8'))

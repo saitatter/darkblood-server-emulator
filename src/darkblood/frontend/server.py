@@ -109,8 +109,9 @@ class Session:
             else:
                 try:
                     await self.app.on_disconnect()
-                except Exception as exc:
-                    logger.debug('Error in session on_disconnect: %s', exc)
+                except Exception:
+                    # Cleanup must not stop the socket from closing, but a failure here is a bug.
+                    logger.exception('Error in session on_disconnect')
             self.writer.close()
             try:
                 await self.writer.wait_closed()

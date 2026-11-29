@@ -47,7 +47,7 @@ def _close_conn(conn):
     if conn is not None:
         try:
             conn.close()
-        except Exception:
+        except sqlite3.Error:
             pass
 
 
