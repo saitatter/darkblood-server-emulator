@@ -4,7 +4,7 @@ import random
 import struct
 import unittest
 
-from tests.common import ServerTestCase, chat_request, create_request, lobby_flow
+from tests.common import ServerTestCase, chat_request, create_request, lobby_flow, create_and_select
 from darkblood.core.network.proudnet import MAX_FRAME, ProtocolError, frame, pop_frame, read_scalar, scalar
 from darkblood.core.serialization.jser import WireError, read_varuint, varuint
 from headless_client import HeadlessClient
@@ -92,11 +92,7 @@ class ProtocolRobustnessAndLoadTest(ServerTestCase):
                     c.account = f'LoadAcc{idx}'
                     name = f'LoadHero{idx}'
                     await lobby_flow(c)
-                    c.send_event(2012, create_request(name, char_class=(idx % 6) + 1))
-                    _, created = await c.expect_event(2013)
-                    char_id = struct.unpack_from('<Q', created, 10)[0]
-                    c.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-                    await c.expect_event(2007)
+                    char_id, _ = await create_and_select(c, name, char_class=(idx % 6) + 1)
                     await c.expect_event(2410)
                     c.send_event(5124, struct.pack('<i', 0x7fffffff))
                     await c.expect_event(5125)

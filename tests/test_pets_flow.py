@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.games import session
 from darkblood.games.network.messages.pets import (
     PetCreateAck,
@@ -149,11 +149,7 @@ class PetsFlowTest(ServerTestCase):
     def test_pets_and_mounts_lifecycle(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('PetHero', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'PetHero', char_class=1)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
 
@@ -380,11 +376,7 @@ class PetsFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('AnglerHero', char_class=2))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'AnglerHero', char_class=2)
 
             # Fishing (2523-2526): an unknown hole is refused (casts: tests/test_life_skills_flow.py)
             client.send_event(2523, FishingStartReq(fishing_hole_id='Act1_Fish01', bait_item_id=2).encode())
@@ -576,11 +568,7 @@ class PetsFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('CardMaster', char_class=1))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'CardMaster', char_class=1)
 
             # Monster Card
             client.send_event(2604, MonsterCardInsertReq(item_uid=10).encode())
@@ -704,11 +692,7 @@ class PetsFlowTest(ServerTestCase):
     def test_hatching_several_eggs_from_one_stack_keeps_each_pet(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('StackHatcher'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'StackHatcher')
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             egg_uid = 900
@@ -750,11 +734,7 @@ class PetsFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('MountHero', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'MountHero', char_class=1)
 
             # Give two mount items (IRid1Cash46 -> ridecall2, 240h)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
@@ -808,11 +788,7 @@ class PetsFlowTest(ServerTestCase):
     def test_taming_delete_keeps_same_species_in_another_slot(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('TameKeeper'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'TameKeeper')
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['tamed_monsters'] = [{'monster_id': 501, 'slot': 0}, {'monster_id': 501, 'slot': 1}]

@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core import hashing
 from darkblood.core.serialization import jser
 from darkblood.games import session
@@ -18,11 +18,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('QuestTester'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'QuestTester')
             # Accept quest 2073 -> 2074
             client.send_event(2073, req, compressed=True)
             _, ack2074 = await client.expect_event(2074)
@@ -68,11 +64,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Courier'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Courier')
             from darkblood.games.network import results
             from darkblood.player_management.characters import add_reward_items, free_cells
 
@@ -125,11 +117,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RewardTester'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'RewardTester')
             client.send_event(2073, req, compressed=True)
             await client.expect_event(2074)
             from darkblood.games.network import results
@@ -178,11 +166,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('ActiveTracker'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            _, first = await client.expect_event(2007)
+            char_id, first = await create_and_select(client, 'ActiveTracker')
             client.send_event(2073, req, compressed=True)
             await client.expect_event(2074)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
@@ -227,11 +211,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('HogHunter'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'HogHunter')
             # Accept Q0002S01
             client.send_event(2073, req, compressed=True)
             await client.expect_event(2074)
@@ -267,11 +247,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('QuestQuitter'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'QuestQuitter')
 
             # Accept quest 1 and quest 2
             client.send_event(2073, req1, compressed=True)
@@ -353,11 +329,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('GuardBuddy'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'GuardBuddy')
 
             from darkblood.games.entities.items import DEPOT_CONTAINER
 
@@ -424,11 +396,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('HaramRunner'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'HaramRunner')
             await client.expect_event(2410)
 
             # Accept both quests
@@ -580,11 +548,7 @@ class QuestFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('TrialPaladin', char_class=1))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'TrialPaladin', char_class=1)
             await client.expect_event(2410)
 
             client.send_event(2073, req_start, compressed=True)

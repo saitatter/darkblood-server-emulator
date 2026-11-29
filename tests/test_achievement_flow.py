@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 
@@ -19,11 +19,7 @@ class AchievementFlowTest(ServerTestCase):
     def test_division_reports_complete_counter_achievements(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Achiever'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Achiever')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
 
             # Empty list: two empty maps, the bool, and an empty vector.

@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, chat_request, create_request, lobby_flow
+from tests.common import ServerTestCase, chat_request, create_request, lobby_flow, create_and_select
 from darkblood.games.network.messages import (
     CharNickChangeReq, FriendListAddReq, FriendListUpdateReq, RequestCharInfoReq, RequestItemInfoReq, UseSpeakerItemReq,
     GuildCreateProposalReq, GuildNameChangeReq, GuildNoticeModifyReq, GuildPersonGradeModifyReq,
@@ -14,11 +14,7 @@ class SocialFlowTest(ServerTestCase):
     def test_social_messages_and_notices(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Socialite'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Socialite')
 
             # 1. Post list (2219 -> 2220)
             client.send_event(2219, PostListReq().encode())
@@ -303,11 +299,7 @@ class SocialFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('InspectGear'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'InspectGear')
             char = GameSession.store().get('OfflinePlayer', char_id)
             armor = dict(code='Abodk0002', uid=740, container=EQUIPPED, slot=0, upgrade=2)
             carried = dict(code='Abodk0002', uid=741, container=3, slot=0)
@@ -540,11 +532,7 @@ class SocialFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Linker'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Linker')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             potion = dict(code='Ihppa0000', uid=901, container=3, slot=7, count=2)
             char['items'].append(potion)

@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization.jser import event
 from darkblood.games.network.messages.party import (
     PartyAcceptInviteAck, PartyAcceptInviteNot, PartyAcceptInviteReq,
@@ -116,11 +116,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
 
             # Client 1 joins square as "Runner1"
             await lobby_flow(client1)
-            client1.send_event(2012, create_request('Runner1', char_class=1))
-            _, created1 = await client1.expect_event(2013)
-            char_id1 = struct.unpack_from('<Q', created1, 10)[0]
-            client1.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id1))
-            await client1.expect_event(2007)
+            char_id1, _ = await create_and_select(client1, 'Runner1', char_class=1)
             await client1.expect_event(2410)
             # The town has loaded (5124): peers already there are sent now.
             client1.send_event(5124, struct.pack('<i', 0x7fffffff))
@@ -130,11 +126,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
             client2 = HeadlessClient(port=client1.port)
             try:
                 await lobby_flow(client2)
-                client2.send_event(2012, create_request('Watcher2', char_class=2))
-                _, created2 = await client2.expect_event(2013)
-                char_id2 = struct.unpack_from('<Q', created2, 10)[0]
-                client2.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id2))
-                await client2.expect_event(2007)
+                char_id2, _ = await create_and_select(client2, 'Watcher2', char_class=2)
                 await client2.expect_event(2410)
                 # The town has loaded (5124): peers already there are sent now.
                 client2.send_event(5124, struct.pack('<i', 0x7fffffff))
@@ -170,11 +162,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
 
             # Client 1: Party Leader "Hero1"
             await lobby_flow(client1)
-            client1.send_event(2012, create_request('Hero1', char_class=1))
-            _, created1 = await client1.expect_event(2013)
-            char_id1 = struct.unpack_from('<Q', created1, 10)[0]
-            client1.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id1))
-            await client1.expect_event(2007)
+            char_id1, _ = await create_and_select(client1, 'Hero1', char_class=1)
             await client1.expect_event(2410)
             # The town has loaded (5124): peers already there are sent now.
             client1.send_event(5124, struct.pack('<i', 0x7fffffff))
@@ -187,22 +175,14 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
 
             try:
                 await lobby_flow(client2)
-                client2.send_event(2012, create_request('Hero2', char_class=2))
-                _, created2 = await client2.expect_event(2013)
-                char_id2 = struct.unpack_from('<Q', created2, 10)[0]
-                client2.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id2))
-                await client2.expect_event(2007)
+                char_id2, _ = await create_and_select(client2, 'Hero2', char_class=2)
                 await client2.expect_event(2410)
                 # The town has loaded (5124): peers already there are sent now.
                 client2.send_event(5124, struct.pack('<i', 0x7fffffff))
                 await client2.expect_event(5125)
 
                 await lobby_flow(client3)
-                client3.send_event(2012, create_request('Hero3', char_class=3))
-                _, created3 = await client3.expect_event(2013)
-                char_id3 = struct.unpack_from('<Q', created3, 10)[0]
-                client3.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id3))
-                await client3.expect_event(2007)
+                char_id3, _ = await create_and_select(client3, 'Hero3', char_class=3)
                 await client3.expect_event(2410)
                 # The town has loaded (5124): peers already there are sent now.
                 client3.send_event(5124, struct.pack('<i', 0x7fffffff))

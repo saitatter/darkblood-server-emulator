@@ -1,7 +1,7 @@
 """Using a spirit stone (Type 55) sets the main attribute through 2582."""
 import struct
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games.network import messages
 
@@ -11,11 +11,7 @@ class SpiritStoneTest(ServerTestCase):
         async def scenario(client):
             from darkblood.games.session import GameSession
             await lobby_flow(client)
-            client.send_event(2012, create_request('SpiritTester'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'SpiritTester')
 
             char = GameSession.store().get('OfflinePlayer', char_id)
             stone = dict(code='ISPR30R175', uid=902, container=3, slot=2, count=1)

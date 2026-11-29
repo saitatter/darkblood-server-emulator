@@ -1,7 +1,7 @@
 """Guild founding by a party of four, persistence, and the guild state sent after a town load."""
 import struct
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from headless_client import HeadlessClient
 from darkblood.games import guilds
 from darkblood.games.network.messages import (
@@ -20,11 +20,7 @@ from darkblood.games.world import GameWorldManager, PartyManager
 
 async def enter_town(client, name, char_class):
     await lobby_flow(client)
-    client.send_event(2012, create_request(name, char_class=char_class))
-    _, created = await client.expect_event(2013)
-    char_id = struct.unpack_from('<Q', created, 10)[0]
-    client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-    await client.expect_event(2007)
+    char_id, _ = await create_and_select(client, name, char_class=char_class)
     await client.expect_event(2410)
     client.send_event(5124, struct.pack('<i', 0x7fffffff))
     await client.expect_event(5125)

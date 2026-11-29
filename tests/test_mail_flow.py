@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.games.network.messages.mail import (
     PostDeleteReq,
     PostGetAppendItemReq,
@@ -223,11 +223,7 @@ class MailFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RewardRecipient'))
-            _, created = await client.expect_event(2013)
-            receiver = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, receiver))
-            await client.expect_event(2007)
+            receiver, _ = await create_and_select(client, 'RewardRecipient')
             store = GameSession.store()
             reward = {'uid': 100, 'code': 'Ibaga0004', 'count': 1}
             mail_uid = store.send_mail(0, 'System', receiver, 'Dungeon Reward',

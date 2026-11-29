@@ -4,7 +4,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 from darkblood.games.game_data import client_dict
@@ -28,11 +28,7 @@ class MonsterExpTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Hunter', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Hunter', char_class=1)
 
             # Live 5063: prefix + u32 template hash + u32 instance.
             client.send_event(5063, struct.pack('<iII', 0x7fffffff, jhash('1npi01n0') & 0xFFFFFFFF, 0x03000fa2))
@@ -80,11 +76,7 @@ class MonsterExpTest(ServerTestCase):
         async def scenario(client):
             await lobby_flow(client)
             name = 'StackLooter' if full_bag else 'Looter'
-            client.send_event(2012, create_request(name, char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, name, char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             stack = None
             if full_bag:
@@ -145,11 +137,7 @@ class MonsterExpTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Miser', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Miser', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['gold'] = 100
             session.GameSession.store().save()

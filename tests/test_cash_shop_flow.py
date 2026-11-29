@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 from darkblood.games.game_data import cash_shop, client_dict
@@ -31,11 +31,7 @@ class CashShopFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Buyer', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Buyer', char_class=1)
 
             # Live 2712 body: prefix, SteamID, vector<u32> {288}.
             purchase = bytes.fromhex('ffffff7f0100000001001001108120010000')
@@ -137,11 +133,7 @@ class CashShopFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Opener', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Opener', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
             # Non-stackable filler (BagSize items stack to 1): the package's potions
@@ -181,11 +173,7 @@ class CashShopFlowTest(ServerTestCase):
         async def scenario(client):
             client.account = 'FullCardBook'
             await lobby_flow(client)
-            client.send_event(2012, create_request('FullCardBinder'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'FullCardBinder')
 
             store = session.GameSession.store()
             char = store.get(client.account, char_id)
@@ -227,11 +215,7 @@ class CashShopFlowTest(ServerTestCase):
 
         async def select_character(client, name):
             await lobby_flow(client)
-            client.send_event(2012, create_request(name))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, name)
             return char_id
 
         async def scenario(first):
@@ -295,11 +279,7 @@ class CashShopFlowTest(ServerTestCase):
         async def scenario(client):
             client.account = 'BoosterStackBook'  # the card book is per account
             await lobby_flow(client)
-            client.send_event(2012, create_request('BoosterStack'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'BoosterStack')
             char = session.GameSession.store().get(client.account, char_id)
             pack = dict(code='IRanCashEtc260', uid=301, container=3, slot=0, count=3)
             char['items'] = [pack]
@@ -326,11 +306,7 @@ class CashShopFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('ArmorBoxOpener'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'ArmorBoxOpener')
             await client.expect_event(2410)
 
             store = session.GameSession.store()
@@ -371,11 +347,7 @@ class CashShopFlowTest(ServerTestCase):
         rolls an item and grants it via 2037 without raising TypeError / disconnecting."""
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('GemOpener'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'GemOpener')
             await client.expect_event(2410)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
@@ -434,11 +406,7 @@ class CashShopFlowTest(ServerTestCase):
             self.assertEqual(album2618, struct.pack('<I', 0) + b'\x10\x81' + struct.pack('<I', jhash(card_code)))
 
             # Card Book is shared across characters on the same account
-            client.send_event(2012, create_request('AltReader', char_class=2))
-            _, created_alt = await client.expect_event(2013)
-            alt_id = struct.unpack_from('<Q', created_alt, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, alt_id))
-            await client.expect_event(2007)
+            alt_id, _ = await create_and_select(client, 'AltReader', char_class=2)
             await client.expect_event(2410)
 
             client.send_event(2601)

@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.games.world import GameWorldManager
 
 
@@ -10,11 +10,7 @@ class SelectCharFromWorldTest(ServerTestCase):
     def test_leave_layer_then_char_list(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Returner', char_class=5))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Returner', char_class=5)
             self.assertIsNotNone(GameWorldManager.get().get_player(char_id))
 
             # Live 5037 body is empty.

@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.games import session
 from darkblood.games.network.messages import (
     DeleteTradeItemReq, DepotLoadArReq, DepotSaveArReq, InsertTradeItemReq, ModifySkillSpeechReq,
@@ -18,11 +18,7 @@ class InventoryFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Splitter', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Splitter', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
             potions = dict(code='Ihppa0000', uid=9, container=bag, slot=1, count=2)
@@ -58,11 +54,7 @@ class InventoryFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Runer', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Runer', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
             # MMrk000 is a Type 1 rune (slots 23-27), MMrk151 a Type 0 rune (slots 28-30).
@@ -101,11 +93,7 @@ class InventoryFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Stacker', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Stacker', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
             char['items'] = [
@@ -722,11 +710,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Learner', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Learner', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['sp'] = 3
             session.GameSession.store().save()
@@ -803,11 +787,7 @@ class SkillCostTest(ServerTestCase):
     def test_use_dyeing_item_replies_and_consumes_the_dye(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('DyeHero', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'DyeHero', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['items'].append(dict(code='IdyeS1Cash4', uid=40, container=3, slot=17))
             session.GameSession.store().save()
@@ -921,11 +901,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('ExtInv', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'ExtInv', char_class=1)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['items'] = [
@@ -1017,11 +993,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('BagSaleFlag'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'BagSaleFlag')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             bag_id = next(bag['bag_id'] for bag in char['bags'] if bag['bag_id'] > 2)
             for correlation, enabled in ((91, True), (92, False)):
@@ -1043,11 +1015,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('ShopSeller'))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'ShopSeller')
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             weapon = dict(next(item for item in char['items'] if item['container'] == 1 and item['slot'] == 0))
@@ -1175,11 +1143,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('DelQsHero', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'DelQsHero', char_class=1)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['items'] = [
@@ -1223,11 +1187,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('BulkShopSeller'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'BulkShopSeller')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             char['bags'].append(dict(bag_id=77, code='Ibaga0004', b28=0, b29=5, w2a=1))
             char['bag_sell_enabled'] = {'1': True, '2': True, '3': True, '77': False}
@@ -1272,11 +1232,7 @@ class SkillCostTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('LifeHero', char_class=0))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            _, ack2007 = await client.expect_event(2007)
+            char_id, ack2007 = await create_and_select(client, 'LifeHero', char_class=0)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             for sid in ('9005', '9006', '9009'):

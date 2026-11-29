@@ -3,18 +3,14 @@ import asyncio
 import struct
 import unittest
 
-from tests.common import HeadlessClient, ServerTestCase, create_request, lobby_flow
+from tests.common import HeadlessClient, ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization import jser
 from darkblood.games import session
 
 
 async def _enter(client, name):
     out = await lobby_flow(client)
-    client.send_event(2012, create_request(name))
-    _, created = await client.expect_event(2013)
-    char_id = struct.unpack_from('<Q', created, 10)[0]
-    client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-    await client.expect_event(2007)
+    char_id, _ = await create_and_select(client, name)
     return char_id, out
 
 

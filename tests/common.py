@@ -95,3 +95,14 @@ class ServerTestCase(unittest.TestCase):
                 return False
 
         return _Guard()
+
+
+async def create_and_select(client, name: str, char_class: int = 1):
+    """Create a character (2012 -> 2013) and select it (2006 -> 2007).
+    Returns (char_id, 2007 body)."""
+    client.send_event(2012, create_request(name, char_class=char_class))
+    _, created = await client.expect_event(2013)
+    char_id = struct.unpack_from('<Q', created, 10)[0]
+    client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+    _, details = await client.expect_event(2007)
+    return char_id, details

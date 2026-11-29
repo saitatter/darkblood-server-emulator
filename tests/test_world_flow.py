@@ -3,7 +3,7 @@ import asyncio
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.games.entities.character import layer_net_id
 from darkblood.games.world import GameWorldManager
 from headless_client import HeadlessClient
@@ -140,11 +140,7 @@ class WorldFlowTest(ServerTestCase):
 
             # 1. Client 1 logs in, creates character "Warrior1", and selects it
             await lobby_flow(client1)
-            client1.send_event(2012, create_request('Warrior1', char_class=1))
-            _, created1 = await client1.expect_event(2013)
-            char_id1 = struct.unpack_from('<Q', created1, 10)[0]
-            client1.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id1))
-            await client1.expect_event(2007)
+            char_id1, _ = await create_and_select(client1, 'Warrior1', char_class=1)
             await client1.expect_event(2410)
             # The town has loaded (5124): peers already there are sent now.
             client1.send_event(5124, struct.pack('<i', 0x7fffffff))
@@ -160,11 +156,7 @@ class WorldFlowTest(ServerTestCase):
             client2 = HeadlessClient(port=port)
             try:
                 await lobby_flow(client2)
-                client2.send_event(2012, create_request('Mage2', char_class=6))
-                _, created2 = await client2.expect_event(2013)
-                char_id2 = struct.unpack_from('<Q', created2, 10)[0]
-                client2.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id2))
-                await client2.expect_event(2007)
+                char_id2, _ = await create_and_select(client2, 'Mage2', char_class=6)
                 await client2.expect_event(2410)
                 # The town has loaded (5124): peers already there are sent now.
                 client2.send_event(5124, struct.pack('<i', 0x7fffffff))

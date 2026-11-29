@@ -4,7 +4,7 @@ from __future__ import annotations
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization.jser import varuint
 from darkblood.games.handlers.arena.league import league_ladder
 from darkblood.games.network import messages
@@ -31,11 +31,7 @@ class ArenaFlowTest(ServerTestCase):
     def test_arena_and_duel_lifecycle(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Gladiator'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Gladiator')
 
             # 1. 1v1 Duel Challenge (5100 -> 5101)
             client.send_event(2012, create_request('DuelMage', char_class=3))
@@ -117,11 +113,7 @@ class ArenaFlowTest(ServerTestCase):
         """End-to-end room lifecycle: create room (5153), list rooms (2306), join (5145), leave (5148)."""
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RoomMaster'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'RoomMaster')
 
             # 1. Create match room (5153 -> 5154)
             room_info = messages.ArenaRoomInfo(
@@ -161,11 +153,7 @@ class ArenaFlowTest(ServerTestCase):
             guest = HeadlessClient(port=client.port)
             try:
                 await lobby_flow(guest)
-                guest.send_event(2012, create_request('ArenaRoomGuest'))
-                _, guest_created = await guest.expect_event(2013)
-                guest_id = struct.unpack_from('<Q', guest_created, 10)[0]
-                guest.send_event(2006, struct.pack('<iQ', 0x7fffffff, guest_id))
-                await guest.expect_event(2007)
+                guest_id, _ = await create_and_select(guest, 'ArenaRoomGuest')
                 guest.send_event(5145, messages.ArenaJoinRoomReq(room_id=10, password="secret").encode())
                 await guest.expect_event(5146)
 
@@ -238,11 +226,7 @@ class ArenaFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RoomCloser'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'RoomCloser')
             room = messages.ArenaRoomInfo(room_id=23, room_name='Closing Arena')
             client.send_event(5153, messages.ArenaCreateRoomReq(room=room).encode())
             await client.expect_event(5154)
@@ -264,11 +248,7 @@ class ArenaFlowTest(ServerTestCase):
 
         async def select_character(client, name):
             await lobby_flow(client)
-            client.send_event(2012, create_request(name))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, name)
 
         async def scenario(host):
             await select_character(host, 'CapacityHost')
@@ -306,11 +286,7 @@ class ArenaFlowTest(ServerTestCase):
         """End-to-end team management: create team, leave, join team, switch teams."""
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('TeamLeader'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'TeamLeader')
 
             # 1. Create first team "Vanguard" (5269 -> 5270)
             client.send_event(5269, messages.ArenaTeamCreateReq(team_name="Vanguard", team_type=1).encode())
@@ -450,11 +426,7 @@ class ArenaFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('ArenaHero', char_class=1))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'ArenaHero', char_class=1)
 
             client.send_event(5142, ArenaJoinLayerReq(layer_net_id=10).encode())
             _, r = await client.expect_event(5143)
@@ -526,11 +498,7 @@ class ArenaFlowTest(ServerTestCase):
 
         async def create_room(client, name, room_id):
             await lobby_flow(client)
-            client.send_event(2012, create_request(name))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, name)
             room = messages.ArenaRoomInfo(room_id=room_id, room_name=name)
             client.send_event(5153, messages.ArenaCreateRoomReq(room=room).encode())
             _, reply = await client.expect_event(5154)

@@ -4,7 +4,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.hashing import jhash
 from darkblood.games import session
 from darkblood.games.game_data import client_dict
@@ -27,11 +27,7 @@ class BagFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Bagger', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Bagger', char_class=1)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             used = {b.get('w2a') for b in char['bags']}
             bag = next(b['bag_id'] for b in char['bags'] if b['bag_id'] != 1)
@@ -108,11 +104,7 @@ class BagFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('CloseBagHero'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'CloseBagHero')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
 
             fillers = add_reward_items(char, [('Ihppa0001', 1)] * len(free_cells(char)))
@@ -143,11 +135,7 @@ class BagFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('UnequipHero'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'UnequipHero')
             char = session.GameSession.store().get('OfflinePlayer', char_id)
 
             equipped = next(item for item in char['items'] if item.get('container') == 1)

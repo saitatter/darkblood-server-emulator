@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow
+from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core import hashing
 from darkblood.games import session
 from darkblood.games.game_data.client_dict import tutorial_rewards
@@ -17,11 +17,7 @@ class TutorialFlowTest(ServerTestCase):
     def test_tutorial_quest_start_and_exit(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('Pupil', char_class=5))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'Pupil', char_class=5)
 
             quest = hashing.jhash('Q0882S01') & 0xFFFFFFFF
             client.send_event(2346, TUTORIAL_QUEST_START)

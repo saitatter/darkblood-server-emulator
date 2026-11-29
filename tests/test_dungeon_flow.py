@@ -2,7 +2,7 @@
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow, wide
+from tests.common import ServerTestCase, create_request, lobby_flow, wide, create_and_select
 from darkblood.core import hashing
 from darkblood.games import session
 from darkblood.games.network import results
@@ -36,11 +36,7 @@ class DungeonFlowTest(ServerTestCase):
     def test_dungeon_and_combat_lifecycle(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('DungeonSlayer', char_class=1))
-            _, ack2013 = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', ack2013, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'DungeonSlayer', char_class=1)
 
             char = session.GameSession.store().get('OfflinePlayer', char_id)
 
@@ -444,11 +440,7 @@ class DungeonFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('StressHero', char_class=1))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'StressHero', char_class=1)
             await client.expect_event(2410)
 
             # 5013 StartGame consumes initial room stress (+2 -> 2023 StressChangedNot)
@@ -543,11 +535,7 @@ class DungeonFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RankHero', char_class=int(CharacterClass.MAGE)))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'RankHero', char_class=int(CharacterClass.MAGE))
             await client.expect_event(2410)
 
             client.send_event(5013, messages.StartGameReq(map_code='Act1_G1_A30').encode())

@@ -4,7 +4,7 @@ from __future__ import annotations
 import struct
 import unittest
 
-from tests.common import ServerTestCase, create_request, lobby_flow, wide
+from tests.common import ServerTestCase, create_request, lobby_flow, wide, create_and_select
 from darkblood.core import options
 from darkblood.core.hashing import jhash
 from darkblood.games import session
@@ -47,11 +47,7 @@ class GmFlowTest(ServerTestCase):
     def test_gm_console_cheat_opcodes(self):
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('GameMaster'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'GameMaster')
 
             # 2057 -> 2058 + 5087 (lv)
             client.send_event(2057, messages.CheatLevelUpReq(target_level=20).encode())
@@ -208,11 +204,7 @@ class GmFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('RuneTester'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'RuneTester')
 
             # %lv 30 unlocks Rune Slate (2621 MarkTabActiveNot + 2620 MarkItemActiveNot)
             client.send_event(2057, messages.CheatLevelUpReq(target_level=30).encode())
@@ -274,11 +266,7 @@ class GmFlowTest(ServerTestCase):
 
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('BridgeTester'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'BridgeTester')
 
             res = await execute_gm_command('lv 30', char_id=char_id)
             self.assertTrue(res['ok'], res)
@@ -359,11 +347,7 @@ class GmFlowTest(ServerTestCase):
         """Cheats of the client's command table that had no server handler (JAppPageCheat 0x004EF790)."""
         async def scenario(client):
             await lobby_flow(client)
-            client.send_event(2012, create_request('CheatTable'))
-            _, created = await client.expect_event(2013)
-            char_id = struct.unpack_from('<Q', created, 10)[0]
-            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
-            await client.expect_event(2007)
+            char_id, _ = await create_and_select(client, 'CheatTable')
             store = session.GameSession.store()
 
             def char():
