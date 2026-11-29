@@ -277,6 +277,8 @@ class GameWorldManager:
             return
         player = self.unregister_player(char_id, session=session)
         if player is not None:
+            await session.commerce.cancel_world_trade(departing=True)
+            await session.social.send_guild_departure(player)
             await self.broadcast_player_departure(player)
 
 def town_character(player: 'WorldPlayer') -> Character:

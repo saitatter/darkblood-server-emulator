@@ -61,7 +61,7 @@
 | `CharacterWorldDetails` | `bool` | character.jsch:110 | +0x1CE, meaning unknown |
 | `CharacterWorldDetails` | `wstr` | character.jsch:111 | meaning unknown, sent empty |
 
-## commerce (2 of 156 fields)
+## commerce (2 of 158 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -112,7 +112,7 @@
 | `ArenaGradeInfo` | `raw[4]` | gm.jsch:460 | +0x32..+0x35 |
 | `ArenaGradeInfo` | `raw[12]` | gm.jsch:462 | +0x3E..+0x49 |
 
-## guild (16 of 185 fields)
+## guild (15 of 185 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -122,7 +122,6 @@
 | `GuildInfo` | `u32` | guild.jsch:152 | +0x37 |
 | `GuildInfo` | `u32` | guild.jsch:153 | +0x3B |
 | `GuildInfo` | `u32` | guild.jsch:154 | +0x3F |
-| `GuildInfo` | `i64` | guild.jsch:155 | +0x43 |
 | `GuildInfo` | `u64` | guild.jsch:159 | +0x77 |
 | `GuildInfo` | `u64` | guild.jsch:160 | +0x7F |
 | `GuildInfo` | `u64` | guild.jsch:161 | +0x87 |

@@ -152,7 +152,7 @@ struct GuildInfo
   u32 _                      # +0x37
   u32 _                      # +0x3B
   u32 _                      # +0x3F
-  i64 _                      # +0x43
+  i64 funds                  # +0x43 -> JGuildManager +0x78, formatted as AR by 0x005169D0
   wstr notice                # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
   u64 notice_time            # +0x67 -> JGuildManager +0xB4, date in the same notice view
   i64 leader_uid             # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
@@ -176,7 +176,7 @@ struct GuildMember
   u32 _                      # +0x34
   u64 connect_time           # +0x38 memberlist_connect_time
   u64 join_time              # +0x40 memberlist_join_time
-  i64 square_uid             # +0x6C roster +0x08; -1 = offline, otherwise looked up by 0x0062D540
+  i64 square_uid             # +0x6C roster +0x08; -1 = offline, otherwise a key from 2022
   i64 _                      # +0x74
   u32 contribution           # +0x48 roster +0x4C; memberlist_contribution
   u32 weekly_contribution    # +0x4C roster +0x50; memberlist_contribution_week
@@ -227,8 +227,8 @@ struct GuildHistoryEntry
   i64 history_uid            # +0x00
   i64 guild_uid              # +0x08
   i16 history_type           # +0x10
-  i64 actor_uid              # +0x12
-  i64 target_uid             # +0x1A
+  i64 actor_uid              # +0x12; reused for amount (types 4/5) or previous grade (type 0)
+  i64 target_uid             # +0x1A; reused for new grade (type 0)
   wstr actor_name            # +0x22
   wstr target_name           # +0x3E
   wstr detail                # +0x5A

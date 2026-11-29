@@ -9,7 +9,12 @@ from darkblood.games.network.messages import (
     GuildCreateCompleteNot,
     GuildCreateProposalAck,
     GuildCreateProposalReq,
+    GuildHistoryNot,
     GuildInfoNot,
+    GuildMoneyInReq,
+    GuildMoneyOutReq,
+    GuildPersonGradeModifyAck,
+    GuildPersonGradeModifyReq,
     GuildPersonLeaveAck,
     GuildPersonListNot,
 )
@@ -70,6 +75,12 @@ class GuildFlowTest(ServerTestCase):
                     _, roster = await client.expect_event(2158)
                     members = GuildPersonListNot.decode(roster).members
                     self.assertEqual(sorted(m.char_uid for m in members), sorted(ids))
+                    self.assertEqual([m.square_uid for m in members], [1] * 4)
+                    _, history = await client.expect_event(2159)
+                    full = GuildHistoryNot.decode(history)
+                    self.assertTrue(full.full_history)
+                    self.assertEqual([e.history_type for e in full.entries],
+                                     [guilds.HISTORY_FOUND] + [guilds.HISTORY_JOIN] * 3)
 
                 record = store.guild(created.guild_uid)
                 self.assertEqual(record['master_id'], ids[0])
@@ -77,18 +88,58 @@ class GuildFlowTest(ServerTestCase):
                 for char in chars:
                     self.assertEqual((char['guild_uid'], char['guild_name']), (created.guild_uid, 'Bravo'))
 
+                leader.send_event(2179, GuildMoneyInReq(amount=550).encode())
+                await leader.expect_event(2180)
+                for client in [leader, *others]:
+                    _, info = await client.expect_event(2157)
+                    self.assertEqual(GuildInfoNot.decode(info).guild.funds, 550)
+                    _, history = await client.expect_event(2159)
+                    update = GuildHistoryNot.decode(history)
+                    self.assertFalse(update.full_history)
+                    self.assertEqual([(e.history_type, e.actor_uid) for e in update.entries],
+                                     [(guilds.HISTORY_DEPOSIT, 550)])
+                leader.send_event(2181, GuildMoneyOutReq(amount=50).encode())
+                await leader.expect_event(2182)
+                for client in [leader, *others]:
+                    _, info = await client.expect_event(2157)
+                    self.assertEqual(GuildInfoNot.decode(info).guild.funds, 500)
+                    _, history = await client.expect_event(2159)
+                    self.assertEqual(GuildHistoryNot.decode(history).entries[0].history_type,
+                                     guilds.HISTORY_WITHDRAW)
+
+                leader.send_event(2164, GuildPersonGradeModifyReq(member_uids=[ids[1]], new_grade=3).encode())
+                _, grade = await leader.expect_event(2165)
+                self.assertEqual(GuildPersonGradeModifyAck.decode(grade).result, 0)
+                for client in [leader, *others]:
+                    _, roster = await client.expect_event(2158)
+                    self.assertEqual([(m.char_uid, m.grade) for m in GuildPersonListNot.decode(roster).members],
+                                     [(ids[1], guilds.GRADE_ASSISTANT)])
+                    _, history = await client.expect_event(2159)
+                    row = GuildHistoryNot.decode(history).entries[0]
+                    self.assertEqual((row.history_type, row.actor_uid, row.target_uid),
+                                     (guilds.HISTORY_GRADE, guilds.GRADE_MEMBER, guilds.GRADE_ASSISTANT))
+                self.assertEqual(chars[1]['guild_grade'], guilds.GRADE_ASSISTANT)
+
                 # Founding again: the leader is already in a guild.
                 leader.send_event(5121, GuildCreateProposalReq(guild_name='Other').encode())
                 _, again = await leader.expect_event(5122)
                 self.assertEqual(GuildCreateProposalAck.decode(again).result, guilds.ALREADY_IN_GUILD)
 
-                # Character details carry the guild UID (+0x24) after reselecting.
+                # Leaving and reentering updates other members' location.
+                others[0].send_event(5037, b'')
+                await others[0].expect_event(5038)
                 others[0].send_event(2006, struct.pack('<iQ', 0x7fffffff, ids[1]))
                 _, details = await others[0].expect_event(2007)
                 self.assertIn(struct.pack('<QqQ', ids[1], created.guild_uid, ids[1]), details)
                 others[0].send_event(5124, struct.pack('<i', 0x7fffffff))
                 _, info = await others[0].expect_event(2157)
                 self.assertEqual(GuildInfoNot.decode(info).guild.name, 'Bravo')
+                _, history = await others[0].expect_event(2159)
+                self.assertEqual(GuildHistoryNot.decode(history).entries[-1].history_type, guilds.HISTORY_GRADE)
+                for expected_square in (-1, 1):
+                    _, roster = await leader.expect_event(2158)
+                    entry = GuildPersonListNot.decode(roster).members[0]
+                    self.assertEqual((entry.char_uid, entry.square_uid), (ids[1], expected_square))
 
                 # A member leaves; the master may not.
                 others[2].send_event(2162, struct.pack('<i', 0x7fffffff))

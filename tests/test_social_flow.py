@@ -270,7 +270,7 @@ class SocialFlowTest(ServerTestCase):
             # 45. Guild person grade modify (2164 -> 2165)
             client.send_event(2164, GuildPersonGradeModifyReq(member_uids=[888], new_grade=2).encode())
             _, ack2165 = await client.expect_event(2165)
-            self.assertEqual(struct.unpack_from('<iqh', ack2165), (0, 888, 2))
+            self.assertEqual(struct.unpack('<i', ack2165), (1,))
 
             # 46. Guild level up (2183 -> 2184)
             client.send_event(2183, b'')

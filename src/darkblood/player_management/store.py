@@ -450,8 +450,9 @@ class SqliteCharacterStore(ICharacterStore):
             char['name'] = new_name
             return True
 
-    def save_chars(self, pairs: Iterable[Tuple[str, int]], *, account_data_for: Optional[str] = None) -> None:
-        """Persist character pairs and optional shared account data in one transaction."""
+    def save_chars(self, pairs: Iterable[Tuple[str, int]], *, account_data_for: Optional[str] = None,
+                   guild: Optional[dict] = None) -> None:
+        """Persist characters and related shared records in one transaction."""
         with self.lock, self._get_connection() as conn:
             for account, char_id in pairs:
                 char = self._cache.get((account, char_id))
@@ -465,6 +466,9 @@ class SqliteCharacterStore(ICharacterStore):
                 )
             if account_data_for is not None:
                 self._write_account_data(conn, account_data_for)
+            if guild is not None:
+                conn.execute('UPDATE guilds SET name = ?, data_json = ? WHERE uid = ?',
+                             (guild['name'], json.dumps(guild), guild['uid']))
 
     def save(self) -> None:
         """Persist all active cached character changes to SQLite atomically."""

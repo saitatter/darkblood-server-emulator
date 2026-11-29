@@ -22,7 +22,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P4 Assets & Config** | JPK unpacker, normalized `assets/` tables | Mostly done | Skill formulas, `DarkbloodKR.ini` flags |
 | **P5 Stability & Launcher** | Steam shim, `gamectl`, MCP, dashboard | Mostly done | Full network isolation, test-client staging, release build |
 | **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Movement desync, shared dungeon instances |
-| **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Live verification |
+| **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Native two-player trade and other live checks |
 | **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
 | **P10 C# / .NET 8 port** | MHServerEmu-style server | Planned | Everything |
@@ -92,6 +92,8 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   - Shared party rank and card reward selection at dungeon finish.
 
 ### Guild (P8)
+- [x] Send guild funds, roster channel locations, persistent history and grade updates.
+- [ ] Check funds, history, channel locations and rank changes in native guild windows.
 - [ ] Guild war declaration and castle siege (gate destruction, flag capture).
 - [ ] Mount summoning (`ridecall`) and pet items (`PetCall`) live checks.
 

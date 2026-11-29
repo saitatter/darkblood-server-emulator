@@ -41,7 +41,7 @@ class GuildHandlers(SocialServiceBase):
             if char is None:
                 continue
             record = guild['members'][str(cid)]
-            entries.append(guilds.roster_entry(char, record, player.square_id if player else None))
+            entries.append(guilds.roster_entry(char, record, player.square_id if player and player.online else None))
         return entries
 
     async def _send_to_members(self, guild: Dict[str, Any], message: WireMessage, note: str, exclude: Optional[int] = None) -> None:
@@ -60,8 +60,22 @@ class GuildHandlers(SocialServiceBase):
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
             note=f'update char info 5096 (guild) {char.name}')
 
+    async def _send_history(self, guild: Dict[str, Any], entries: List[proto.GuildHistoryEntry],
+                            exclude: Optional[int] = None) -> None:
+        await self._send_to_members(guild, proto.GuildHistoryNot(entries=entries),
+                                    note='guild history update', exclude=exclude)
+
+    async def send_guild_departure(self, player: WorldPlayer) -> None:
+        char = player.char_data
+        guild = self._guild_of(char)
+        if guild is None or str(player.char_id) not in guild['members']:
+            return
+        entry = guilds.roster_entry(char, guild['members'][str(player.char_id)], None)
+        await self._send_to_members(guild, proto.GuildPersonListNot(members=[entry]),
+                                    note=f'guild member offline ({char["name"]})', exclude=player.char_id)
+
     async def send_guild_state(self) -> None:
-        """2157 + 2158 for the active character (after a town load), and its online
+        """Guild information, roster and history after town load, and the online
         entry to the other members."""
         char = self.current_char()
         if char is None or not guilds.in_guild(char):
@@ -74,6 +88,8 @@ class GuildHandlers(SocialServiceBase):
         await self.send_msg(proto.GuildInfoNot(guild=guilds.guild_info(guild)), note=f'guild info not ({guild["name"]})')
         roster = self._roster(guild)
         await self.send_msg(proto.GuildPersonListNot(members=roster), note=f'guild person list not ({len(roster)})')
+        _, master, _ = self._member_context(guild['master_id'])
+        await self.send_msg(guilds.full_history(guild, (master or {}).get('name', '')), note='guild history')
         mine = [e for e in roster if e.char_uid == int(char['id'])]
         if mine:
             await self._send_to_members(guild, proto.GuildPersonListNot(members=mine),
@@ -88,12 +104,12 @@ class GuildHandlers(SocialServiceBase):
         if cost:
             spend_gold(master, cost)
         guilds.add_member(guild, master, guilds.GRADE_MASTER)
+        guilds.append_history(guild, guilds.HISTORY_FOUND, master['name'], when=guild['created'])
         for _, char, _ in others:
             guilds.add_member(guild, char, guilds.GRADE_MEMBER)
-        store.save_guild(guild)
-        self.save_char()
-        for account, char, _ in others:
-            store.save_char(account, int(char['id']))
+            guilds.append_history(guild, guilds.HISTORY_JOIN, char['name'])
+        store.save_chars([(self.account, master['id']), *((account, char['id']) for account, char, _ in others)],
+                         guild=guild)
         await self.reply(proto.GuildCreateAck(result=0, guild_uid=guild['uid'], guild_name=name,
                                         remain_gold=gold_of(master)),
                          correlation, note=f'guild create ack ({name} uid={guild["uid"]})')
@@ -104,6 +120,7 @@ class GuildHandlers(SocialServiceBase):
                                     note=f'guild info not ({name})')
         await self._send_to_members(guild, proto.GuildPersonListNot(members=self._roster(guild)),
                                     note=f'guild person list not ({name})')
+        await self._send_to_members(guild, guilds.full_history(guild, master['name']), note='guild history')
         world = GameWorldManager.get()
         for cid in guilds.member_ids(guild):
             await self._refresh_peer_view(world.get_player(cid))
@@ -193,10 +210,11 @@ class GuildHandlers(SocialServiceBase):
             return
         assert guild is not None and char is not None  # result 0 above
         guilds.add_member(guild, char, guilds.GRADE_MEMBER)
-        self.store().save_guild(guild)
-        self.save_char()
+        entry = guilds.append_history(guild, guilds.HISTORY_JOIN, char['name'])
+        self.store().save_chars([(self.account, char['id'])], guild=guild)
         await self.reply(proto.GuildPersonJoinAck(result=0), correlation, note=f'guild person join ack ({guild["name"]})')
         await self.send_guild_state()
+        await self._send_history(guild, [entry], exclude=char['id'])
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
     @packet_handler(proto.GuildInviteReq)
@@ -248,11 +266,12 @@ class GuildHandlers(SocialServiceBase):
                              note='guild leave refused (master)')
             return
         guilds.remove_member(guild, char)
-        self.store().save_guild(guild)
-        self.save_char()
+        entry = guilds.append_history(guild, guilds.HISTORY_LEAVE, char['name'])
+        self.store().save_chars([(self.account, char['id'])], guild=guild)
         await self.reply(proto.GuildPersonLeaveAck(result=0), correlation, note=f'guild person leave ack ({guild["name"]})')
         await self._send_to_members(guild, proto.GuildPersonListNot(members=[guilds.removed_entry(char['id'])]),
                                     note=f'guild member left ({char.get("name")})')
+        await self._send_history(guild, [entry])
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
 
@@ -267,6 +286,9 @@ class GuildHandlers(SocialServiceBase):
                              note='guild expulsion refused (not the master)')
             return
         removed = []
+        changes = []
+        history = []
+        targets = []
         for uid in req.member_uids:
             cid = self.char_id_from_uid(uid)
             if cid == int(guild['master_id']) or str(cid) not in guild['members']:
@@ -276,15 +298,20 @@ class GuildHandlers(SocialServiceBase):
             removed.append(guilds.removed_entry(cid))
             if member is not None and account is not None:
                 guilds.remove_member(None, member)
-                self.store().save_char(account, cid)
+                changes.append((account, cid))
+                history.append(guilds.append_history(guild, guilds.HISTORY_EXPULSION, member['name']))
             if target is not None:
-                await self.send_to([target.session], proto.GuildPersonExpulsionCompleteNot(),
-                                   note=f'guild expulsion complete not ({uid})')
-                await self._refresh_peer_view(target)
-        self.store().save_guild(guild)
+                targets.append(target)
+        self.store().save_chars(changes, guild=guild)
+        for target in targets:
+            await self.send_to([target.session], proto.GuildPersonExpulsionCompleteNot(),
+                               note=f'guild expulsion complete not ({target.char_id})')
+            await self._refresh_peer_view(target)
         if removed:
             await self._send_to_members(guild, proto.GuildPersonListNot(members=removed),
                                         note=f'guild members expelled ({len(removed)})')
+        if history:
+            await self._send_history(guild, history)
         await self.reply(proto.GuildPersonExpulsionAck(result=0), correlation,
                          note=f'guild person expulsion ack (count={len(req.member_uids)})')
 

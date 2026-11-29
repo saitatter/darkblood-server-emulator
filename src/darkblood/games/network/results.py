@@ -25,6 +25,7 @@ ALREADY_JOIN_CHAR = 49      # "This character is already in a party."
 INVEN_NO_BAG_SPACE = 62     # JERI_INVEN_00 "There is no empty space for a bag."
 INVEN_ITEM_NOT_FOUND = 63   # JERI_INVEN_01 "Can't locate the item in the inventory."
 INVEN_FULL = 67             # JERI_INVEN_05 "Not enough space in inventory."
+TRADE_UNEXCHANGEABLE = 112  # JERI_TRADE_08 "This item is unexchangeable."
 LEVEL_NOT_MET = 131         # JERI_ROOM_12 "Level requirement not met." (JERI_PET_01..05 have no text)
 ROOM_ITEM_MISSING = 138     # JERI_ROOM_19 "Some party members don't have the required items to enter the dungeon."
 ROOM_ENTRY_LIMIT = 139      # JERI_ROOM_20 (no text; 0x007880A0 skips it after 5222 showed the reason)

@@ -422,8 +422,8 @@ class WireMessagesTest(unittest.TestCase):
 
         req_ct = messages.CancelTradeReq.decode(b'')
         self.assertIsNotNone(req_ct)
-        ack_ct = messages.CancelTradeAck(result=0, items=[]).encode()
-        self.assertEqual(ack_ct[:5], b'\x00\x00\x00\x00\x10')
+        ack_ct = messages.CancelTradeAck(result=0, items=[], cur_ar=1000).encode()
+        self.assertEqual(ack_ct, b'\x00\x00\x00\x00\x10\x80' + struct.pack('<q', 1000))
 
         req_iti = messages.InsertTradeItemReq.decode(struct.pack('<qH', 9999, 1))
         self.assertEqual((req_iti.item_uid, req_iti.slot), (9999, 1))
@@ -438,12 +438,14 @@ class WireMessagesTest(unittest.TestCase):
         req_uta = messages.UpdateTradeArReq.decode(struct.pack('<q', 50000))
         self.assertEqual(req_uta.gold, 50000)
         ack_uta = messages.UpdateTradeArAck(result=0, char_uid=1, gold=50000).encode()
-        self.assertEqual(struct.unpack_from('<iqq', ack_uta), (0, 1, 50000))
+        self.assertEqual(struct.unpack_from('<iqq', ack_uta), (0, 50000, 1))
 
         req_at = messages.AcceptTradeReq.decode(b'')
         self.assertIsNotNone(req_at)
-        ack_at = messages.AcceptTradeAck(result=0, char_uid=1, accepted=True).encode()
-        self.assertEqual(struct.unpack_from('<iq?', ack_at), (0, 1, True))
+        ack_at = messages.AcceptTradeAck(result=0, char_uid=1).encode()
+        self.assertEqual(ack_at, struct.pack('<iq?', 0, 1, False))
+        ack_at = messages.AcceptTradeAck(char_uid=1, both_locked=True, finally_accept_uid=2).encode()
+        self.assertEqual(ack_at, struct.pack('<iq?q', 0, 1, True, 2))
 
         req_fat = messages.FinallyAcceptTradeReq.decode(b'')
         self.assertIsNotNone(req_fat)
@@ -874,6 +876,7 @@ class WireMessagesTest(unittest.TestCase):
         ack = messages.DuelRequestAck(result=0, target_uid=12345, target_name="Knight", char_class=2, level=30).encode()
         self.assertEqual(struct.unpack_from('<iq', ack[:12]), (0, 12345))
         self.assertIn('Knight'.encode('utf-16le'), ack)
+        self.assertEqual(ack[-2:], bytes([30, 2]))
 
     def test_duel_start_and_notifications(self):
         req = messages.DuelStartReq.decode(struct.pack('<q', 67890))

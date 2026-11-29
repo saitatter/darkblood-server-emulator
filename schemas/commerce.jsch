@@ -117,7 +117,7 @@ message 5069 RequestTradeReq header?
   i64 target_uid
 end
 
-message 5070 RequestTradeAck
+message 5070 RequestTradeAck ok_only
   ## Handler 0x00770E50 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
   i32 result
   i64 target_uid             # nRequestCharUID
@@ -131,7 +131,7 @@ message 5071 AcceptRequestTradeReq header?
   i64 source_uid
 end
 
-message 5072 AcceptRequestTradeAck
+message 5072 AcceptRequestTradeAck ok_only
   ## Handler 0x007587B0.
   i32 result
   i64 source_uid
@@ -142,10 +142,11 @@ message 5073 CancelTradeReq bare
   ## Sender 0x0078E990 writes no fields.
 end
 
-message 5074 CancelTradeAck
+message 5074 CancelTradeAck ok_only
   ## Handler 0x0077DE00.
   i32 result
   vector<Item> items
+  i64 cur_ar
 end
 
 message 5075 InsertTradeItemReq header?
@@ -154,7 +155,7 @@ message 5075 InsertTradeItemReq header?
   u16 slot
 end
 
-message 5076 InsertTradeItemAck
+message 5076 InsertTradeItemAck ok_only
   ## Handler 0x0077D980.
   i32 result
   vector<Item> items
@@ -166,7 +167,7 @@ message 5077 DeleteTradeItemReq header?
   i64 destination_bag_id
 end
 
-message 5078 DeleteTradeItemAck
+message 5078 DeleteTradeItemAck ok_only
   ## Handler 0x0077DBB0.
   i32 result
   vector<Item> items
@@ -177,22 +178,25 @@ message 5079 UpdateTradeArReq header?
   i64 gold
 end
 
-message 5080 UpdateTradeArAck
+message 5080 UpdateTradeArAck ok_only
   ## Handler 0x00758940.
   i32 result
-  i64 char_uid
   i64 gold
+  i64 char_uid
 end
 
 message 5081 AcceptTradeReq bare
   ## Sender 0x0078EAC0 writes no fields.
 end
 
-message 5082 AcceptTradeAck
+message 5082 AcceptTradeAck ok_only
   ## Handler 0x0078EB40.
   i32 result
   i64 char_uid
-  bool accepted = true
+  bool both_locked
+  if both_locked
+  i64 finally_accept_uid
+  endif
 end
 
 message 5083 FinallyAcceptTradeReq bare

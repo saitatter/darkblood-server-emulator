@@ -119,11 +119,12 @@ class DuelRequestAck(WireMessage):
     Table case in 0x006D2610 -> 0x006C0A10.
     """
     OPCODE: ClassVar[int] = 5101
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     target_uid: i64 = 0
     target_name: wstr = 'Opponent'
-    char_class: u8 = 1
     level: u8 = 1
+    char_class: u8 = 1
 
 
 @dataclass
@@ -214,11 +215,12 @@ class DuelRefuseAck(WireMessage):
     Table case in 0x006D2610 -> 0x006B4120.
     """
     OPCODE: ClassVar[int] = 5113
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     target_uid: i64 = 0
     target_name: wstr = 'Opponent'
-    char_class: u8 = 1
     level: u8 = 1
+    char_class: u8 = 1
 
 
 @dataclass

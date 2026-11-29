@@ -282,6 +282,7 @@ class RequestTradeAck(WireMessage):
     Handler 0x00770E50 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
     """
     OPCODE: ClassVar[int] = 5070
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     target_uid: i64 = 0  # nRequestCharUID
     target_name: wstr = ''  # strRequestCharNick
@@ -308,6 +309,7 @@ class AcceptRequestTradeAck(WireMessage):
     Handler 0x007587B0.
     """
     OPCODE: ClassVar[int] = 5072
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     source_uid: i64 = 0
     target_uid: i64 = 0
@@ -329,8 +331,10 @@ class CancelTradeAck(WireMessage):
     Handler 0x0077DE00.
     """
     OPCODE: ClassVar[int] = 5074
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
+    cur_ar: i64 = 0
 
 
 @dataclass
@@ -353,6 +357,7 @@ class InsertTradeItemAck(WireMessage):
     Handler 0x0077D980.
     """
     OPCODE: ClassVar[int] = 5076
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
 
@@ -377,6 +382,7 @@ class DeleteTradeItemAck(WireMessage):
     Handler 0x0077DBB0.
     """
     OPCODE: ClassVar[int] = 5078
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
 
@@ -400,9 +406,10 @@ class UpdateTradeArAck(WireMessage):
     Handler 0x00758940.
     """
     OPCODE: ClassVar[int] = 5080
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    char_uid: i64 = 0
     gold: i64 = 0
+    char_uid: i64 = 0
 
 
 @dataclass
@@ -421,9 +428,17 @@ class AcceptTradeAck(WireMessage):
     Handler 0x0078EB40.
     """
     OPCODE: ClassVar[int] = 5082
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     char_uid: i64 = 0
-    accepted: bool = True
+    both_locked: bool = False
+    finally_accept_uid: i64 = 0
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        'char_uid',
+        'both_locked',
+        ('finally_accept_uid', 'both_locked'),
+    )
 
 
 @dataclass

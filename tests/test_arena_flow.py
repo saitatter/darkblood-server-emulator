@@ -55,14 +55,14 @@ class ArenaFlowTest(ServerTestCase):
                 duel = messages.DuelRequestAck.decode(ack5101)
                 self.assertEqual((correlation, duel.result, duel.target_uid, duel.target_name,
                                   duel.char_class, duel.level),
-                                 (0, 0, square_uid(char_id), 'Gladiator', 1, 1))
+                                 (0, 0, char_id, 'Gladiator', 1, 1))
 
                 guest.send_event(5112, messages.DuelRefuseReq(challenger_uid=duel.target_uid).encode())
                 correlation, ack5113 = await client.expect_event(5113)
                 refused = messages.DuelRefuseAck.decode(ack5113)
                 self.assertEqual((correlation, refused.result, refused.target_uid, refused.target_name,
                                   refused.char_class, refused.level),
-                                 (0, 0, square_uid(target_uid), 'DuelMage', 3, 1))
+                                 (0, 0, target_uid, 'DuelMage', 3, 1))
             finally:
                 await guest.close()
 

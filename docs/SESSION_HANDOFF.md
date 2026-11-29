@@ -1,5 +1,25 @@
 # Session handoff — 2026-11-29
 
+## Guild roster, bank, history, grades, duel invitations and player trade (2026-11-29)
+
+- The reported 54,976 AR deposit is present in the existing guild record.
+  Guild info now sends the balance and refreshes both clients after a transfer.
+  Roster locations use the channel-list key, and departure updates mark a
+  member offline. The master's grade changes persist on each character and
+  reach other members. Guild history stores new membership, rank and bank
+  events, and uses the founding date and founder from existing guild records.
+- The native duel alarm immediately discarded invitations whose IDs included
+  the relay key bits. The server now sends raw character IDs and uses the
+  client's level/job order. Duel acceptance and combat remain open.
+- Player trade now routes the invitation to the recipient, opens the exchange
+  for both players, and stages items and AR until both players confirm. The
+  SQLite transaction commits both inventories and balances together.
+- The 367-test suite, Ruff, mypy and generator checks passed. A scratch
+  client reached authentication on alternate loopback ports. Town UI
+  validation is delegated to the owner for manual testing. The four play
+  windows are still running on the earlier server process. Restart that
+  session to load these handlers. See [LIVE_CHECKS.md](LIVE_CHECKS.md).
+
 ## Server-wide signature annotations and four-client launch (2026-11-29)
 
 - Mypy now enforces annotated function signatures throughout `src/darkblood`

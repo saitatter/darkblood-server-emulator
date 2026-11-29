@@ -13,7 +13,7 @@ founds it and pays DemandMoney 1,000,000 AR.
 import time
 from typing import Any, Iterable, List, Optional, TYPE_CHECKING
 
-from darkblood.core.network.proudnet import square_uid
+from darkblood.core.network.proudnet import SQUARE_UID_MASK
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 
@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 # Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
 # 1 for ordinary members is inferred (the lowest grade TryChangeGrade does not limit).
 GRADE_MASTER = 4
+GRADE_ASSISTANT = 3
+GRADE_LEADER = 2
 GRADE_MEMBER = 1
 NO_GUILD = -1
 # 0x0092B490 removes a roster entry whose grade is -1.
@@ -33,6 +35,14 @@ FOUND_PARTY_SIZE = 4
 FOUND_MIN_LEVEL = 20
 FOUND_COST = 1_000_000
 NAME_MAX_LEN = 12
+HISTORY_LIMIT = 100
+HISTORY_GRADE = 0
+HISTORY_JOIN = 1
+HISTORY_LEAVE = 2
+HISTORY_DEPOSIT = 4
+HISTORY_WITHDRAW = 5
+HISTORY_FOUND = 9
+HISTORY_EXPULSION = 11
 
 ALREADY_IN_GUILD = results.GUILD_ALREADY_IN_GUILD
 NAME_IN_USE = results.GUILD_NAME_IN_USE
@@ -103,6 +113,7 @@ def guild_info(guild: dict) -> proto.GuildInfo:
         name=guild['name'],
         guild_state=1,
         level=int(guild.get('level', 1)),
+        funds=int(guild.get('money', 0)),
         notice=guild.get('notice', '') or '',
         notice_time=int(guild.get('notice_time', 0) or 0),
         leader_uid=int(guild['master_id']),
@@ -118,8 +129,8 @@ def roster_entry(char: 'StoredCharacter', record: dict, online_square: Optional[
         char_class=int(char['char_class']) & 0xFF,
         level=min(level, 0xFF),
         join_time=int(record.get('join_time', 0)),
-        # -1 = offline; otherwise the square the member is in (0x0062D540).
-        square_uid=square_uid(online_square) if online_square is not None else -1,
+        # The list uses the channel ID advertised in 2022 (0x0062D540).
+        square_uid=online_square & SQUARE_UID_MASK if online_square is not None else -1,
         memo=char.get('guild_memo', '') or '',
     )
 
@@ -130,3 +141,29 @@ def removed_entry(char_id: int) -> proto.GuildMember:
 
 def member_ids(guild: dict) -> Iterable[int]:
     return [int(cid) for cid in guild.get('members', {})]
+
+
+def append_history(guild: dict, kind: int, name: str, *, value: int = 0,
+                   target: int = 0, when: Optional[int] = None) -> proto.GuildHistoryEntry:
+    entries = guild.setdefault('history', [])
+    row = proto.GuildHistoryEntry(
+        history_uid=entries[-1]['history_uid'] + 1 if entries else (1 if kind == HISTORY_FOUND else 2),
+        guild_uid=guild['uid'], history_type=kind,
+        actor_uid=value, target_uid=target, actor_name=name,
+        timestamp=int(time.time()) if when is None else when,
+    )
+    entries.append(vars(row))
+    del entries[:-HISTORY_LIMIT]
+    return row
+
+
+def full_history(guild: dict, master_name: str) -> proto.GuildHistoryNot:
+    entries = guild.get('history', [])
+    rows = [proto.GuildHistoryEntry(**entry) for entry in entries]
+    if master_name and len(rows) < HISTORY_LIMIT and (not rows or rows[0].history_uid == 2):
+        # Existing records retain their founding date and founder.
+        rows.insert(0, proto.GuildHistoryEntry(
+            history_uid=1, guild_uid=guild['uid'], history_type=HISTORY_FOUND,
+            actor_name=master_name, timestamp=int(guild['created']),
+        ))
+    return proto.GuildHistoryNot(full_history=True, entries=rows)

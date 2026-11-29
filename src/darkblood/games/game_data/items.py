@@ -1,7 +1,7 @@
 """Item prices, durabilities, starter gear, stacking, dyes, Rune Slate items and life water.
 
 Cash items and random boxes are in cash_items.py, pet data in pets.py."""
-from typing import Dict, Iterable, List, Optional, Tuple, TypedDict, overload
+from typing import Dict, FrozenSet, Iterable, List, Optional, Tuple, TypedDict, overload
 import json
 import re
 from functools import lru_cache
@@ -88,7 +88,11 @@ def item_int_fields() -> Dict[str, Dict[str, int]]:
                 }
         return out
 
-    out = {}
+    return lua_item_int_fields()
+
+
+def lua_item_int_fields() -> Dict[str, Dict[str, int]]:
+    out: Dict[str, Dict[str, int]] = {}
     root = data_root()
     if not root.exists():
         return out
@@ -124,6 +128,14 @@ def item_int_fields() -> Dict[str, Dict[str, int]]:
         if item_id is not None and fields:
             out.setdefault(item_id, {}).update(fields)
     return out
+
+
+@lru_cache(maxsize=None)
+def untradeable_items() -> FrozenSet[str]:
+    asset = ASSETS_DIR / 'untradeable_items.json'
+    if asset.is_file():
+        return frozenset(json.loads(asset.read_text(encoding='utf-8')))
+    return frozenset(code for code, fields in lua_item_int_fields().items() if fields.get('ReTraded') == 0)
 
 
 @overload

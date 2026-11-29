@@ -7,7 +7,7 @@ from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.network import messages as proto, results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
-from darkblood.core.network.proudnet import relay_address, square_uid
+from darkblood.core.network.proudnet import relay_address
 from darkblood.games.handlers.skills import learned_skill_map, proficiency_values_for_char
 
 
@@ -29,7 +29,9 @@ class DuelHandlers(ArenaServiceBase):
 
         char = sender.char_data
         ack = ack_type(
-            target_uid=square_uid(sender.char_id),
+            # The duel alarm searches the town character table by its raw ID.
+            # A keyed relay UID makes the next alarm tick send 5112 immediately.
+            target_uid=sender.char_id,
             target_name=char['name'],
             char_class=char['char_class'] & 0xFF,
             level=min(char['level'], 0xFF),

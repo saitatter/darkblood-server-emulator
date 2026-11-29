@@ -118,6 +118,7 @@ class FrontendHandlers(BaseDomainService):
         previous = world.get_player(self.char_id)
         if previous and previous.session is self.session and previous.square_id != square_id:
             player = world.register_player(self.session, previous.char_id, previous.char_data, square_id=square_id)
+            await self.session.commerce.cancel_world_trade()
             await world.broadcast_player_departure(previous)
             await world.broadcast_player_spawn(player)
 
@@ -163,6 +164,7 @@ class FrontendHandlers(BaseDomainService):
                              note='select char fail (no character)')
             return
         world = GameWorldManager.get()
+        await self.session.commerce.cancel_world_trade(departing=True)
         if self.session.active_char_id != char_id:
             self.session.arena.leave_room()
             await self.session.dungeon.leave_room()

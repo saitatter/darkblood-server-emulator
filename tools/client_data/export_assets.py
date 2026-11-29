@@ -14,6 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / 'src'))
 
 from darkblood.games.game_data import client_dict  # noqa: E402 (after sys.path)
+from darkblood.games.game_data.items import lua_item_int_fields  # noqa: E402
 from darkblood.games.game_data import life_skills  # noqa: E402
 
 ASSETS_DIR = REPO_ROOT / 'assets'
@@ -108,6 +109,14 @@ def export_item_fields():
     out = ASSETS_DIR / 'item_fields.tsv'
     out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print(f"Exported {len(lines)-1} item fields rows to {out.name}")
+
+
+def export_untradeable_items():
+    codes = sorted(code for code, fields in lua_item_int_fields().items() if fields.get('ReTraded') == 0)
+    if codes:
+        (ASSETS_DIR / 'untradeable_items.json').write_text(json.dumps(codes, separators=(',', ':')) + '\n',
+                                                         encoding='utf-8')
+    print(f"Exported {len(codes)} untradeable item codes")
 
 
 def export_mark_items():
@@ -387,6 +396,7 @@ def main():
     export_equip_index()
     export_random_attributes()
     export_item_fields()
+    export_untradeable_items()
     export_mark_items()
     export_npcs_and_stores()
     export_monsters()

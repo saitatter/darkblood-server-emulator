@@ -726,21 +726,21 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5065 | `eERC_PICK_UP_ITEM_REQ` | — | `dungeon/rewards.py` (`handle_pick_up_item`) | `PickUpItemReq` | eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client |
 | 5066 | `eERC_PICK_UP_ITEM_ACK` | — | — | `PickUpItemAck` |  |
 | 5068 | `eERC_PICK_UP_ITEM_RESULT_ACK` | 0x0078AD80 | — | `PickUpItemResultAck` |  |
-| 5069 | `eERC_REQUEST_TRADE_REQ` | — | `commerce/trade.py` (`handle_request_trade`) | `RequestTradeReq` | eERC_REQUEST_TRADE_REQ -> 5070 eERC_REQUEST_TRADE_ACK (0x00770E50). |
+| 5069 | `eERC_REQUEST_TRADE_REQ` | — | `commerce/trade.py` (`handle_request_trade`) | `RequestTradeReq` |  |
 | 5070 | `eERC_REQUEST_TRADE_ACK` | 0x00770E50 | — | `RequestTradeAck` |  |
-| 5071 | `eERC_ACCEPT_REQUEST_TRADE_REQ` | — | `commerce/trade.py` (`handle_accept_request_trade`) | `AcceptRequestTradeReq` | eERC_ACCEPT_REQUEST_TRADE_REQ -> 5072 eERC_ACCEPT_REQUEST_TRADE_ACK (0x007587B0). |
+| 5071 | `eERC_ACCEPT_REQUEST_TRADE_REQ` | — | `commerce/trade.py` (`handle_accept_request_trade`) | `AcceptRequestTradeReq` |  |
 | 5072 | `eERC_ACCEPT_REQUEST_TRADE_ACK` | 0x007587B0 | — | `AcceptRequestTradeAck` |  |
-| 5073 | `eERC_CANCEL_TRADE_REQ` | — | `commerce/trade.py` (`handle_cancel_trade`) | `CancelTradeReq` | eERC_CANCEL_TRADE_REQ -> 5074 eERC_CANCEL_TRADE_ACK (0x0077DE00). |
+| 5073 | `eERC_CANCEL_TRADE_REQ` | — | `commerce/trade.py` (`handle_cancel_trade`) | `CancelTradeReq` |  |
 | 5074 | `eERC_CANCEL_TRADE_ACK` | 0x0077DE00 | — | `CancelTradeAck` |  |
-| 5075 | `eERC_INSERT_TRADE_ITEM_REQ` | — | `commerce/trade.py` (`handle_insert_trade_item`) | `InsertTradeItemReq` | eERC_INSERT_TRADE_ITEM_REQ -> 5076 eERC_INSERT_TRADE_ITEM_ACK (0x0077D980). |
+| 5075 | `eERC_INSERT_TRADE_ITEM_REQ` | — | `commerce/trade.py` (`handle_insert_trade_item`) | `InsertTradeItemReq` |  |
 | 5076 | `eERC_INSERT_TRADE_ITEM_ACK` | 0x0077D980 | — | `InsertTradeItemAck` |  |
-| 5077 | `eERC_DELETE_TRADE_ITEM_REQ` | — | `commerce/trade.py` (`handle_delete_trade_item`) | `DeleteTradeItemReq` | eERC_DELETE_TRADE_ITEM_REQ -> 5078 eERC_DELETE_TRADE_ITEM_ACK (0x0077DBB0). |
+| 5077 | `eERC_DELETE_TRADE_ITEM_REQ` | — | `commerce/trade.py` (`handle_delete_trade_item`) | `DeleteTradeItemReq` |  |
 | 5078 | `eERC_DELETE_TRADE_ITEM_ACK` | 0x0077DBB0 | — | `DeleteTradeItemAck` |  |
-| 5079 | `eERC_UPDATE_TRADE_AR_REQ` | — | `commerce/trade.py` (`handle_update_trade_ar`) | `UpdateTradeArReq` | eERC_UPDATE_TRADE_AR_REQ -> 5080 eERC_UPDATE_TRADE_AR_ACK (0x00758940). |
+| 5079 | `eERC_UPDATE_TRADE_AR_REQ` | — | `commerce/trade.py` (`handle_update_trade_ar`) | `UpdateTradeArReq` |  |
 | 5080 | `eERC_UPDATE_TRADE_AR_ACK` | 0x00758940 | — | `UpdateTradeArAck` |  |
-| 5081 | `eERC_ACCEPT_TRADE_REQ` | — | `commerce/trade.py` (`handle_accept_trade`) | `AcceptTradeReq` | eERC_ACCEPT_TRADE_REQ -> 5082 eERC_ACCEPT_TRADE_ACK (0x0078EB40). |
+| 5081 | `eERC_ACCEPT_TRADE_REQ` | — | `commerce/trade.py` (`handle_accept_trade`) | `AcceptTradeReq` |  |
 | 5082 | `eERC_ACCEPT_TRADE_ACK` | 0x0078EB40 | — | `AcceptTradeAck` |  |
-| 5083 | `eERC_FINALLY_ACCEPT_TRADE_REQ` | — | `commerce/trade.py` (`handle_finally_accept_trade`) | `FinallyAcceptTradeReq` | eERC_FINALLY_ACCEPT_TRADE_REQ -> 5084 eERC_FINALLY_ACCEPT_TRADE_ACK. |
+| 5083 | `eERC_FINALLY_ACCEPT_TRADE_REQ` | — | `commerce/trade.py` (`handle_finally_accept_trade`) | `FinallyAcceptTradeReq` |  |
 | 5084 | `eERC_FINALLY_ACCEPT_TRADE_ACK` | — | — | `FinallyAcceptTradeAck` |  |
 | 5085 | `eERC_CANCEL_ACCEPT_TRADE_NOT` | 0x00758A70 | — | `CancelAcceptTradeNot` |  |
 | 5086 | `eERC_CHANGE_EXP_NOT` | 0x0078D170 | — | `ChangeExpNot` |  |

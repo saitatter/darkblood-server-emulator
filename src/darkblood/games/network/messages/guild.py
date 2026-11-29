@@ -390,6 +390,7 @@ class GuildInfo(WireMessage):
     name: wstr = ''  # +0x0C, assigned to the player with the UID (assumed guild name)
     guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28; 0x0092A2A0 clears the leader UID unless 1 (active)
     level: u16 = 1  # +0x29 -> JGuildManager +0x38 guild level (0x005A5C30) and player +0x234
+    funds: i64 = 0  # +0x43 -> JGuildManager +0x78, formatted as AR by 0x005169D0
     notice: wstr = ''  # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
     notice_time: u64 = 0  # +0x67 -> JGuildManager +0xB4, date in the same notice view
     leader_uid: i64 = 0  # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
@@ -404,7 +405,7 @@ class GuildInfo(WireMessage):
         Const(u32, 0),
         Const(u32, 0),
         Const(u32, 0),
-        Const(i64, 0),
+        'funds',
         'notice',
         'notice_time',
         'leader_uid',
@@ -427,7 +428,7 @@ class GuildMember(WireMessage):
     level: u8 = 0  # +0x31 roster +0x2C; memberlist_lv
     connect_time: u64 = 0  # +0x38 memberlist_connect_time
     join_time: u64 = 0  # +0x40 memberlist_join_time
-    square_uid: i64 = 0  # +0x6C roster +0x08; -1 = offline, otherwise looked up by 0x0062D540
+    square_uid: i64 = 0  # +0x6C roster +0x08; -1 = offline, otherwise a key from 2022
     contribution: u32 = 0  # +0x48 roster +0x4C; memberlist_contribution
     weekly_contribution: u32 = 0  # +0x4C roster +0x50; memberlist_contribution_week
     memo: wstr = ''  # +0x50 roster +0x54; memberlist_memo
@@ -525,8 +526,8 @@ class GuildHistoryEntry(WireMessage):
     history_uid: i64 = 0  # +0x00
     guild_uid: i64 = 0  # +0x08
     history_type: i16 = 0  # +0x10
-    actor_uid: i64 = 0  # +0x12
-    target_uid: i64 = 0  # +0x1A
+    actor_uid: i64 = 0  # +0x12; reused for amount (types 4/5) or previous grade (type 0)
+    target_uid: i64 = 0  # +0x1A; reused for new grade (type 0)
     actor_name: wstr = ''  # +0x22
     target_name: wstr = ''  # +0x3E
     detail: wstr = ''  # +0x5A

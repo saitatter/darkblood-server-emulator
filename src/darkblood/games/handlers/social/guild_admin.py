@@ -16,21 +16,23 @@ class GuildAdminHandlers(SocialServiceBase):
         self.transport.record('guild-money-in-req', req, amount=req.amount)
         char = self.current_char()
         guild = self._guild_of(char)
-        deposit = max(0, req.amount)
-        if char is None or guild is None:
+        deposit = req.amount
+        if char is None or guild is None or deposit <= 0 or int(guild.get('money', 0)) + deposit >= 1 << 63:
             await self.reply(proto.GuildMoneyInAck(result=results.INVALID_STATE), correlation,
-                             note='guild money in refused (no guild)')
+                             note='guild money in refused (invalid amount or guild)')
             return
         if not spend_gold(char, deposit):
             await self.reply(proto.GuildMoneyInAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'guild money in refused (need {deposit} AR, have {gold_of(char)})')
             return
         guild['money'] = guild_money = int(guild.get('money', 0)) + deposit
-        self.store().save_guild(guild)
-        self.save_char()
+        entry = guilds.append_history(guild, guilds.HISTORY_DEPOSIT, char['name'], value=deposit)
+        self.store().save_chars([(self.account, char['id'])], guild=guild)
         # remain_gold is the player's own AR: 0x00794250 writes it to player +0x70.
         ack = proto.GuildMoneyInAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money in ack (deposited={req.amount} guild_money={guild_money})')
+        await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)), note='guild funds updated')
+        await self._send_history(guild, [entry])
 
     @packet_handler(proto.GuildMoneyOutReq)
     async def handle_guild_money_out(self, correlation: int, req: proto.GuildMoneyOutReq) -> None:
@@ -38,22 +40,24 @@ class GuildAdminHandlers(SocialServiceBase):
         self.transport.record('guild-money-out-req', req, amount=req.amount)
         char = self.current_char()
         guild = self._guild_of(char)
-        if char is None or guild is None:
+        if char is None or guild is None or req.amount <= 0 or gold_of(char) + req.amount >= 1 << 63:
             await self.reply(proto.GuildMoneyOutAck(result=results.INVALID_STATE), correlation,
-                             note='guild money out refused (no guild)')
+                             note='guild money out refused (invalid amount or guild)')
             return
         if req.amount > int(guild.get('money', 0)):
             await self.reply(proto.GuildMoneyOutAck(result=results.GUILD_FUNDS_EXCEEDED), correlation,
                              note=f'guild money out refused ({req.amount} > {guild.get("money", 0)})')
             return
-        withdraw = max(0, req.amount)
+        withdraw = req.amount
         guild['money'] = guild_money = int(guild.get('money', 0)) - withdraw
         add_gold(char, withdraw)
-        self.store().save_guild(guild)
-        self.save_char()
+        entry = guilds.append_history(guild, guilds.HISTORY_WITHDRAW, char['name'], value=withdraw)
+        self.store().save_chars([(self.account, char['id'])], guild=guild)
         # remain_gold is the player's own AR: 0x00794470 writes it to player +0x70.
         ack = proto.GuildMoneyOutAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money out ack (withdrawn={req.amount} remain_guild_money={guild_money})')
+        await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)), note='guild funds updated')
+        await self._send_history(guild, [entry])
 
     @packet_handler(proto.GuildLevelUpReq)
     async def handle_guild_level_up(self, correlation: int, req: proto.GuildLevelUpReq) -> None:
@@ -114,10 +118,45 @@ class GuildAdminHandlers(SocialServiceBase):
     @packet_handler(proto.GuildPersonGradeModifyReq)
     async def handle_guild_person_grade_modify(self, correlation: int, req: proto.GuildPersonGradeModifyReq) -> None:
         # eEGS_GUILD_PERSON_GRADE_MODIFY_REQ -> 2165 eEGS_GUILD_PERSON_GRADE_MODIFY_ACK (0x00753170).
-        member_uid = req.member_uids[0] if req.member_uids else 0
         self.transport.record('guild-person-grade-modify-req', req, member_uids=req.member_uids, new_grade=req.new_grade)
-        ack = proto.GuildPersonGradeModifyAck(result=0, member_uid=member_uid, new_grade=req.new_grade)
-        await self.reply(ack, correlation, note=f'guild person grade modify ack (member={member_uid})')
+        guild = self._guild_of(self.current_char())
+        ids = dict.fromkeys(self.char_id_from_uid(uid) for uid in req.member_uids)
+        grade = req.new_grade
+        if (guild is None or guild['master_id'] != self.char_id or not ids or self.char_id in ids
+                or grade not in (guilds.GRADE_MEMBER, guilds.GRADE_LEADER, guilds.GRADE_ASSISTANT)):
+            await self.reply(proto.GuildPersonGradeModifyAck(result=results.INVALID_STATE), correlation,
+                             note='guild grade refused (invalid member, grade or permission)')
+            return
+        members = guild['members']
+        contexts = [(cid, *self._member_context(cid)[:2]) for cid in ids if str(cid) in members]
+        if len(contexts) != len(ids) or any(account is None or char is None for _, account, char in contexts):
+            await self.reply(proto.GuildPersonGradeModifyAck(result=results.NO_EXIST_CHAR), correlation,
+                             note='guild grade refused (unknown member)')
+            return
+        # DictGuild:LoadLvData has one leader slot per guild level, up to seven.
+        limit = 1 if grade == guilds.GRADE_ASSISTANT else min(7, int(guild['level']))
+        if grade != guilds.GRADE_MEMBER and len(ids) + sum(
+                row['grade'] == grade for cid, row in members.items() if int(cid) not in ids) > limit:
+            await self.reply(proto.GuildPersonGradeModifyAck(result=results.INVALID_STATE), correlation,
+                             note='guild grade refused (grade capacity)')
+            return
+        changed = []
+        entries = []
+        for cid, account, char in contexts:
+            assert account is not None and char is not None
+            previous = members[str(cid)]['grade']
+            if previous != grade:
+                members[str(cid)]['grade'] = char['guild_grade'] = grade
+                changed.append((account, cid))
+                entries.append(guilds.append_history(guild, guilds.HISTORY_GRADE, char['name'],
+                                                    value=previous, target=grade))
+        self.store().save_chars(changed, guild=guild)
+        await self.reply(proto.GuildPersonGradeModifyAck(member_uid=next(iter(ids)), new_grade=grade),
+                         correlation, note=f'guild grade changed (members={list(ids)}, grade={grade})')
+        if changed:
+            roster = [entry for entry in self._roster(guild) if entry.char_uid in ids]
+            await self._send_to_members(guild, proto.GuildPersonListNot(members=roster), note='guild grades updated')
+            await self._send_history(guild, entries)
 
     @packet_handler(proto.GuildGradeDelegationReq)
     async def handle_guild_grade_delegation(self, correlation: int, req: proto.GuildGradeDelegationReq) -> None:

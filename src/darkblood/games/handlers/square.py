@@ -223,6 +223,8 @@ class SquareHandlers(BaseDomainService):
         self._remember_layer(layer_id)
         world = GameWorldManager.get()
         player, previous_layer = world.change_layer(self.session, layer_id)
+        if previous_layer is not None and previous_layer != layer_id:
+            await self.session.commerce.cancel_world_trade()
         ack = proto.BackToSquareAck(
             square_uid=square_uid(self.session.square_id),
             layer_net_id=layer_id,

@@ -21,13 +21,13 @@ message 5100 DuelRequestReq header?
   i64 target_uid
 end
 
-message 5101 DuelRequestAck
+message 5101 DuelRequestAck ok_only
   ## Table case in 0x006D2610 -> 0x006C0A10.
   u32 result
   i64 target_uid
   wstr target_name = 'Opponent'
-  u8 char_class = 1
   u8 level = 1
+  u8 char_class = 1
 end
 
 message 5097 DuelStartReq header?
@@ -76,13 +76,13 @@ message 5112 DuelRefuseReq header?
   i64 challenger_uid
 end
 
-message 5113 DuelRefuseAck
+message 5113 DuelRefuseAck ok_only
   ## Table case in 0x006D2610 -> 0x006B4120.
   u32 result
   i64 target_uid
   wstr target_name = 'Opponent'
-  u8 char_class = 1
   u8 level = 1
+  u8 char_class = 1
 end
 
 message 2304 ArenaSquareListReq bare

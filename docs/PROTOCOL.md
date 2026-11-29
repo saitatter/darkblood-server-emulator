@@ -548,6 +548,13 @@ the challenger and goes to the challenged player. Success in `5113` at
 message goes to the challenger. Both require online players in the same town
 layer in the emulator. Invalid targets return a correlated failure.
 
+**Refusal evidence:** native recipients returned `5112` within one frame
+after receiving the earlier `5101`. `0x0063F000` checks the alarm UID with
+`0x00966470(4, uid)`. A failed town lookup calls `0x0063A440(1, index)`,
+which sends the refusal through `0x006B4080`. Duel dialogs now carry raw
+character IDs. The request reader reads level before job. The countdown
+and shared combat still require a native check and session field recovery.
+
 ## Local serializer correction (2026-11-16)
 
 Ghidra 12.2 analysis of a mapped image from the matching client confirms that
@@ -753,9 +760,26 @@ opened. The card entries arrive together in `2603`.
   `5123 eERC_GUILD_CREATE_COMPLETE_NOT` (`0x00759E10`: `nNewGuildUID: i64, strGuildName: wstring`,
   prints GAME_262) to the other members, then 2157 jGuild and 2158 roster to all. 2151 drops the UID;
   2157 (`0x0092A2A0`) sets player `+0x210`, the name and guild level (`+0x29`); guild state must be 1
-  or the leader UID is cleared. The server resends 2157/2158 after each town load (5124).
+  or the leader UID is cleared. The server resends guild info, roster and history
+  after each town load (5124).
+- The roster reader at `0x00919FF0` copies GuildMember `+0x6C` to row `+0x08`.
+  `0x00508C40` displays Offline for `-1` or an unsuccessful lookup in
+  `0x0062D540`. The latter compares the complete UID against the channel list
+  populated by `2022`. The emulator advertises channel key 1.
+- GuildInfo `+0x43` maps to JGuildManager `+0x78` through `0x0091A150`.
+  `0x005169D0` formats it as AR for Funds. `2180` and `2182` update only
+  the player's AR at `+0x70`. The server sends refreshed `2157` to members.
+- `2159` uses the vector reader `0x00773BC0` and element reader
+  `0x00A49AE0`. The UI formatter `0x00926CB0` recognizes grade change
+  (0), join (1), leave (2), deposit (4), withdrawal (5), founding (9)
+  and expulsion (11). For bank events the `+0x12` field is the AR amount.
+  The grade event reads the old and new grades at `+0x12` and `+0x1A`.
+  The emulator stores the latest 100 events and sends incremental notices.
+  An existing guild's founding row comes from its stored founder and date.
 - `2150 eEGS_GUILD_CREATE_REQ` (no client sender recovered) is kept as a solo, free founding answered by 2151.
 - Guild grades: 4 master, 3 assistant master (one), 2 leader (LeaderMemberMax), 1 member (inferred).
+  `2164` carries a vector of member IDs. The server checks the master's
+  authority and grade slots, saves the change and broadcasts `2158`.
 - `2121 eEGS_CONTRACT_UPDATE_REQ` -> `2122 eEGS_CONTRACT_UPDATE_ACK` (`0x00752D80`): `contract_id: i32` -> `result: i32, contract_id: i32`.
 - `2143 eEGS_DURABILITY_CHANGE_REQ` (`0x00790000.c:2049`) -> `2144 eEGS_DURABILITY_CHANGE_ACK` (`0x00774AE0`): tag 0x17 map -> `result: i32, b'\x10\x80'`.
 - `2133 eEGS_FRIEND_LIST_UPDATE_REQ` (`0x00790000.c:1735`) -> `2134 eEGS_FRIEND_LIST_UPDATE_ACK` (`0x00752E80`): `friend_uid: i64, memo: wstring` -> `result: i32, friend_uid: i64, memo: wstring`.
@@ -806,21 +830,29 @@ opened. The card entries arrive together in `2603`.
 - `2236 eEGS_POST_DELETE_REQ` (`0x007964EC`) -> `2237 eEGS_POST_DELETE_ACK` (`0x007715F0`):
   `mail_uids: tag 0x10 vector` -> `result: i32 (0), mail_uids: tag 0x10 vector`.
 - `5069 eERC_REQUEST_TRADE_REQ` -> `5070 eERC_REQUEST_TRADE_ACK` (`0x00770E50`):
-  `target_uid: i64` -> `result: i32 (0), target_uid: i64, target_name: wstring`.
+  `target_uid: i64` -> `result: i32, requester_uid: i64, requester_name: wstring, level: u8, job: u8`.
+  On success the invitation goes to the recipient. A busy or missing player
+  yields a result-only reply to the requester.
 - `5071 eERC_ACCEPT_REQUEST_TRADE_REQ` -> `5072 eERC_ACCEPT_REQUEST_TRADE_ACK` (`0x007587B0`):
-  `source_uid: i64` -> `result: i32 (0), source_uid: i64, target_uid: i64`.
+  `source_uid: i64` -> `result: i32, source_uid: i64, target_uid: i64`. Both
+  clients receive the success. `0x0059B200` compares the local raw UID
+  and looks the partner up in the town character table.
 - `5073 eERC_CANCEL_TRADE_REQ` -> `5074 eERC_CANCEL_TRADE_ACK` (`0x0077DE00`):
-  empty -> `result: i32 (0), items: tag 0x10 vector`.
+  empty -> `result: i32, items: vector<Item>, current_ar: i64`.
 - `5075 eERC_INSERT_TRADE_ITEM_REQ` -> `5076 eERC_INSERT_TRADE_ITEM_ACK` (`0x0077D980`):
-  `item_uid: i64, slot: i32` -> `result: i32 (0), items: tag 0x10 vector`.
+  `item_uid: i64, slot: u16` -> `result: i32, items: vector<Item>`. The
+  traded item uses container 3 in the diff, paired with an empty bag slot.
 - `5077 eERC_DELETE_TRADE_ITEM_REQ` -> `5078 eERC_DELETE_TRADE_ITEM_ACK` (`0x0077DBB0`):
-  `item_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
+  `item_uid: i64, destination_bag_id: i64` -> `result: i32, items: vector<Item>`.
 - `5079 eERC_UPDATE_TRADE_AR_REQ` -> `5080 eERC_UPDATE_TRADE_AR_ACK` (`0x00758940`):
-  `gold: i64` -> `result: i32 (0), char_uid: i64, gold: i64`.
+  `gold: i64` -> `result: i32, gold: i64, sender_uid: i64`.
 - `5081 eERC_ACCEPT_TRADE_REQ` -> `5082 eERC_ACCEPT_TRADE_ACK` (`0x0078EB40`):
-  empty -> `result: i32 (0), char_uid: i64, accepted: bool`.
+  empty -> `result: i32, char_uid: i64, both_locked: bool`, followed by the
+  local confirmation UID when both are locked.
 - `5083 eERC_FINALLY_ACCEPT_TRADE_REQ` -> `5084 eERC_FINALLY_ACCEPT_TRADE_ACK`:
-  empty -> `result: i32 (0)`.
+  empty -> `result: i32`. Final success goes to both clients through
+  `6010` (`0x0077E090`) with `result, vector<Item>, current_ar`.
+  Both confirmations are required before inventory and AR commit.
 - `5049 eERC_INVITE_REQ` -> `5050 eERC_INVITE_ACK` (`0x00758700`):
   `target_uid: i64` -> `result: i32 (0)`.
 - `5054 eERC_ACCEPT_INVITE_REQ` -> `5055 eERC_ACCEPT_INVITE_ACK`:

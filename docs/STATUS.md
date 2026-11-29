@@ -1,5 +1,17 @@
 # Research status and handoff
 
+## Guild, duel invitations and player trade — 2026-11-29
+
+Live reports captured the 54,976 AR deposit, repeated grade requests,
+immediate duel refusals and a trade invite echoed to its sender. A read-only
+SQLite query confirmed the bank balance. The client readers and stores are
+documented in [PROTOCOL.md](PROTOCOL.md). Headless tests cover roster
+location and departure, funds and history notifications, grade persistence,
+duel challenge and refusal delivery, and the two-player trade transaction.
+An isolated native launch verified the client hash, port redirect and
+authentication. Manual town UI checks are pending. The user's four-client
+play session remains on the build already loaded in memory.
+
 ## Server-wide typing and character inspection — 2026-11-29
 
 The server passes mypy with annotated signatures required across all 138
