@@ -9,7 +9,7 @@ from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
 from darkblood.games.entities.character import default_world_details
 from darkblood.games.entities.items import Item
-from darkblood.games.network.messages.character import CharacterWorldDetails
+from darkblood.games.network.messages.character import ArenaGradeInfo, CharacterWorldDetails
 from darkblood.games.network.messages.inventory import ItemDropEntry
 from darkblood.games.network.messages.skills import LearnedSkill
 
@@ -91,7 +91,6 @@ __all__ = [
     'CheatInitSkillReq',
     'CheatInitProficiencyReq',
     'CheatInitProficiencyAck',
-    'ArenaGradeInfo',
     'CheatArenaLevelUpReq',
     'CheatArenaLevelUpAck',
     'CheatInsertPvpPointReq',
@@ -137,7 +136,7 @@ class CheatLevelUpAck(WireMessage):
     OPCODE: ClassVar[int] = 2058
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    character: CharacterWorldDetails = field(default_factory=default_world_details)
+    character: Extern[CharacterWorldDetails, 'encode', False] = field(default_factory=default_world_details)
 
 
 @dataclass
@@ -1049,39 +1048,6 @@ class CheatInitProficiencyAck(WireMessage):
     result: u32 = 0
     pf_index: i32 = 0
     skills: Map[u16, LearnedSkill] = field(default_factory=dict)
-
-
-@dataclass
-class ArenaGradeInfo(WireMessage):
-    """jInfo, 0x4A raw bytes read by 0x00A48B40. 0x009447C0 copies it to the player
-    (+0x260..): +0x04 EXP, +0x10 level, +0x12 - +0x1A = current PvP points (+0x268).
-    JAppPageArenaResult::AdjustResult (0x00494780) logs the field names.
-    """
-    total_pvp_exp: u32 = 0  # +0x00 m_nTotalPvPExp, 0x00494A0E
-    exp: u32 = 0
-    level: i16 = 0
-    pvp_point_total: i64 = 0
-    pvp_point_used: i64 = 0
-    win_count: u32 = 0  # +0x22 m_nWinCount
-    lose_count: u32 = 0  # +0x26 m_nLoseCount
-    draw_count: u32 = 0  # +0x2A m_nDrawCount
-    win_streak: u32 = 0  # +0x2E m_nWinStreak
-    rank: i64 = 0  # +0x36 m_nRank, 0x00494A4A
-    _WIRE_LAYOUT: ClassVar[tuple] = (
-        'total_pvp_exp',
-        'exp',
-        Const(Raw[8], bytes(8)),
-        'level',
-        'pvp_point_total',
-        'pvp_point_used',
-        'win_count',
-        'lose_count',
-        'draw_count',
-        'win_streak',
-        Const(Raw[4], bytes(4)),
-        'rank',
-        Const(Raw[12], bytes(12)),
-    )
 
 
 @dataclass

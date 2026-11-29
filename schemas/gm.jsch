@@ -2,7 +2,8 @@
 
 domain gm Dark Blood protocol wire messages - GM Console & Cheat domain.
 
-extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+extern CharacterWorldDetails from darkblood.games.network.messages.character
+extern ArenaGradeInfo from darkblood.games.network.messages.character readable readable
 import default_world_details from darkblood.games.entities.character
 extern Item from darkblood.games.entities.items
 extern LearnedSkill from darkblood.games.network.messages.skills readable
@@ -441,25 +442,6 @@ message 2282 CheatInitProficiencyAck ok_only
   u32 result
   i32 pf_index
   map<u16,LearnedSkill> skills
-end
-
-struct ArenaGradeInfo
-  ## jInfo, 0x4A raw bytes read by 0x00A48B40. 0x009447C0 copies it to the player
-  ## (+0x260..): +0x04 EXP, +0x10 level, +0x12 - +0x1A = current PvP points (+0x268).
-  ## JAppPageArenaResult::AdjustResult (0x00494780) logs the field names.
-  u32 total_pvp_exp           # +0x00 m_nTotalPvPExp, 0x00494A0E
-  u32 exp
-  raw[8] _                   # +0x08..+0x0F
-  i16 level
-  i64 pvp_point_total
-  i64 pvp_point_used
-  u32 win_count              # +0x22 m_nWinCount
-  u32 lose_count             # +0x26 m_nLoseCount
-  u32 draw_count             # +0x2A m_nDrawCount
-  u32 win_streak             # +0x2E m_nWinStreak
-  raw[4] _                   # +0x32..+0x35
-  i64 rank                   # +0x36 m_nRank, 0x00494A4A
-  raw[12] _                  # +0x3E..+0x49
 end
 
 message 2312 CheatArenaLevelUpReq header?

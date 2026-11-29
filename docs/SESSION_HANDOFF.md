@@ -17,6 +17,21 @@
   `social/friends.py` into `social/profile.py`; extracted the 845-line GM
   Commands tab and pinned macro editor from `tools/launcher/launcher.py` into
   `tools/launcher/launcher_app/gm_tab.py` (`GmTabMixin`).
+- **CharacterWorldDetails field recovery (`character`: 58% → 80%)**:
+  Decompiled `0x00A52630`, `0x0095A150`, and `0x007AA4B0` (`2007` consumer) and
+  named 21 previously anonymous fields in `schemas/character.jsch`:
+  `daily_post_send_count` (`+0x82`), `dun_leave_penalty_count` /
+  `dun_wipeout_penalty_count` / `dun_leave_penalty_remain_sec` /
+  `dun_wipeout_penalty_remain_sec` (`+0xA2..+0xAA`, `JDictDunPenalty`
+  `0x00A8EC50`/`0x00A90540`), `dun_bonus_exp_rate` /
+  `dun_bonus_exp_remain_sec` (`+0xAE..+0xB2`, same consumer as `2301`
+  `0x007987D0`), `bonus_stat_0..7` (`+0xBA..+0xC8`, same 8 stats as `2110`
+  `0x007743A0`), `arena_grade: ArenaGradeInfo` (`+0xCB`, moved `ArenaGradeInfo`
+  from `gm.jsch` to `character.jsch` to avoid circular imports),
+  `guide_donelist` / `guide_waitlist` (`+0x139`/`+0x149`, `JGuideManager`
+  `0x00476460`), `roulette_points` (`+0x169`, `0x00A48B60`),
+  `monster_card_deck` (`+0x1B0`, Page `0x93` `0x005FD220`), and `greeting`
+  (`+0x1CF`, `"인사말 : "` at `0x007AAB5E`).
 - **Duel end (`5105` → `5106`)**: Live wire capture showed `5105` sends the full
   21-byte `DuelResultInfo` with `loser_uid=-1` and `duel_uid=-1`. Because the
   handler matched active duels by `{winner_id, loser_id}`, it returned

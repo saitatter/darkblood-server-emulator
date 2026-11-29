@@ -14,7 +14,7 @@ extern LearnedSkill from darkblood.games.network.messages.skills readable
 extern DateTime6 from darkblood.games.network.messages.commerce readable
 extern QuickSlot from darkblood.games.network.messages.skills readable
 extern LeagueArenaCharInfo from darkblood.games.network.messages.social readable
-extern ArenaGradeInfo from darkblood.games.network.messages.gm readable
+extern ArenaGradeInfo from darkblood.games.network.messages.character readable
 
 message 5100 DuelRequestReq header?
   ## Sender 0x006B7410.

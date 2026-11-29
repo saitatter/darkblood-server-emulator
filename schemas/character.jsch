@@ -6,6 +6,25 @@ domain character Dark Blood protocol wire messages - Character records.
 
 extern DyeBlock from darkblood.games.network.messages.inventory readable
 
+struct ArenaGradeInfo
+  ## jInfo, 0x4A raw bytes read by 0x00A48B40. 0x009447C0 copies it to the player
+  ## (+0x260..): +0x04 EXP, +0x10 level, +0x12 - +0x1A = current PvP points (+0x268).
+  ## JAppPageArenaResult::AdjustResult (0x00494780) logs the field names.
+  u32 total_pvp_exp          # +0x00 m_nTotalPvPExp, 0x00494A0E
+  u32 exp
+  raw[8] _                   # +0x08..+0x0F
+  i16 level
+  i64 pvp_point_total
+  i64 pvp_point_used
+  u32 win_count              # +0x22 m_nWinCount
+  u32 lose_count             # +0x26 m_nLoseCount
+  u32 draw_count             # +0x2A m_nDrawCount
+  u32 win_streak             # +0x2E m_nWinStreak
+  raw[4] _                   # +0x32..+0x35
+  i64 rank                   # +0x36 m_nRank, 0x00494A4A
+  raw[12] _                  # +0x3E..+0x49
+end
+
 struct LobbyCharacterEntry
   ## Character select entry, reader 0x00A4AB30 (constructor 0x00737BD0).
   array<u8> body_sliders     # up to 5 slider values
@@ -55,58 +74,58 @@ struct CharacterWorldDetails
   i16 stress                 # +0x7C
   i16 stress_week            # +0x7E
   i16 stress_pcb             # +0x80
-  i16 _                      # +0x82 daily post send, sent 0
+  i16 daily_post_send_count  # +0x82 -> player +0x32C daily post send count
   raw[24] play_option        # 0x00A488F0 GameOption block, copied by 0x00470D10
   u64 join_layer_net_id      # +0x5F -> player +0xF0 (CanEnter 0x006FA540)
   bool tutorial_cleared      # +0x9C -> player +0x80: 0 = tutorial (0x006F88C0)
   u16 rebirth_coins          # +0x59 -> player +0x7C
   u16 daily_rebirth_recv     # +0x5B -> player +0x7E
-  u16 _                      # meaning unknown
-  u16 _                      # meaning unknown
-  u32 _ = 4294967295         # meaning unknown, sent -1
-  u32 _ = 4294967295         # meaning unknown, sent -1
-  f32 _                      # meaning unknown
-  u64 _                      # meaning unknown
-  u16 _                      # meaning unknown
-  u16 _
-  u16 _
-  u16 _
-  u16 _
-  u16 _
-  u16 _
-  u16 _
+  u16 dun_leave_penalty_count          # +0xA2 -> player +0x2EA (JDictDunPenalty 0x00A8EC50 type 1)
+  u16 dun_wipeout_penalty_count        # +0xA4 -> player +0x2E8 (JDictDunPenalty 0x00A8EC50 type 0)
+  i32 dun_leave_penalty_remain_sec = -1   # +0xA6 -> 0x00A8F060 / 0x00A90540(1) -> player +0x2EB
+  i32 dun_wipeout_penalty_remain_sec = -1 # +0xAA -> 0x00A8F090 / 0x00A90540(0) -> player +0x2E9
+  f32 dun_bonus_exp_rate               # +0xAE -> user_mgr +0xB0 (same consumer as 2301 0x007987D0)
+  u64 dun_bonus_exp_remain_sec         # +0xB2 -> 0x009465D0 (same consumer as 2301 0x007987D0)
+  i16 bonus_stat_0           # +0xBA -> player +0x110 (same 8 bonus stats as 2110 IncreasingStatusNot)
+  i16 bonus_stat_1           # +0xBC -> player +0x112
+  i16 bonus_stat_2           # +0xBE -> player +0x114
+  i16 bonus_stat_3           # +0xC0 -> player +0x116
+  i16 bonus_stat_4           # +0xC2 -> player +0x118
+  i16 bonus_stat_5           # +0xC4 -> player +0x11C (float)
+  i16 bonus_stat_6           # +0xC6 -> player +0x124 (float)
+  i16 bonus_stat_7           # +0xC8 -> player +0x120 (float)
   DyeBlock hair_dye = DyeBlock(0, 0, 0)  # +0x67 (alpha 0 = undyed, 0x00825CD0)
   DyeBlock skin_dye = DyeBlock(0, 0, 0)  # +0x71
-  bool _                     # meaning unknown
-  raw[74] _                  # 0x00A48B40, untagged, meaning unknown
-  u32 _                      # meaning unknown
-  vector<?> _                # layout unknown, sent empty
-  vector<?> _
-  vector<?> _
-  vector<?> _
-  vector<?> _
-  raw[4] _                   # 0x00A48B60, meaning unknown
-  u16 _                      # meaning unknown
-  bool _                     # meaning unknown
-  u16 _                      # meaning unknown
-  u16 _                      # meaning unknown
-  map<?> _                   # layout unknown, sent empty
-  map<?> _
+  bool _                     # +0xCA -> player +0x9C, meaning unknown
+  ArenaGradeInfo arena_grade = ArenaGradeInfo()  # +0xCB -> 0x00A48B40 (74 bytes) -> 0x009447C0
+  u32 _                      # +0x115 -> player +0x330, meaning unknown
+  vector<?> _                # +0x119 (0x0076E5A0 -> 0x00A1E7E0, 13-byte elements -> player +0x334)
+  vector<?> _                # +0x129 (0x0076D580 -> 0x00A48AD0, 8-byte elements)
+  vector<u32> guide_donelist # +0x139 (0x004D9610 -> JGuideManager 0x00476460 -> 0x00922970)
+  vector<u32> guide_waitlist # +0x149 (0x004D9610 -> JGuideManager 0x00476460 -> 0x00922970)
+  vector<?> _                # +0x159 (0x004D9610 vector<u32> -> AppPage(0x4A) 0x004A9A60)
+  f32 roulette_points        # +0x169 (0x00A48B60, 4 bytes -> player +0x328, same as 2391 0x0063C390)
+  u16 _                      # +0x5D, meaning unknown
+  bool _                     # +0x185 -> player +0x344, meaning unknown
+  u16 _                      # +0x186, meaning unknown
+  u16 _                      # +0x188, meaning unknown
+  map<?> _                   # +0x16D (0x00959E90 -> 0x00956020 -> player +0x34C)
+  map<?> _                   # +0x179 (0x00A50470 -> 0x0082D880)
   u16 dual_skill_index       # +0x18A -> skill_mgr +0x18
-  u64 _                      # meaning unknown
+  u64 _                      # +0x18C, meaning unknown
   u64 dual_skill_remain_sec  # +0x194 -> 0x00945C60
-  u64 _                      # meaning unknown
+  u64 _                      # +0x19C, meaning unknown
   i64 cash_paint_remain_sec  # +0x1A4 -> 0x005DE5D0 (as in 2623)
-  u32 _                      # meaning unknown
-  vector<?> _                # layout unknown, sent empty
+  u32 _                      # +0x1AC -> player +0x134, meaning unknown
+  vector<u64> monster_card_deck  # +0x1B0 (0x004AFD30 -> AppPage(0x93) 0x005FD220 -> player +0x358)
   bool active_mark           # +0x1C0 bActiveMark
   u16 mark_base_count        # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
   u16 mark_bonus_count       # +0x1C3 sBonusCnt
   f32 stress_revenue_factor = 1.0  # +0x1C5, party UI 0x00598F9E treats values below 1.0 as a reduction
-  bool _                     # +0x1C9, meaning unknown
-  u8 _                       # +0x1CA, meaning unknown
-  u16 _                      # +0x1CB, meaning unknown
-  bool _                     # +0x1CD, meaning unknown
+  bool _                     # +0x1C9 -> player +0x389, meaning unknown
+  u8 _                       # +0x1CA -> player +0x38A, meaning unknown
+  u16 _                      # +0x1CB -> player +0x32E, meaning unknown
+  bool _                     # +0x1CD -> player +0x38B, meaning unknown
   bool _                     # +0x1CE, meaning unknown
-  wstr _                     # meaning unknown, sent empty
+  wstr greeting              # +0x1CF, logged as "인사말 : " ("Greeting : ") in 0x007AAB5E
 end

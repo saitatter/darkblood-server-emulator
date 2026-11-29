@@ -7,9 +7,9 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
+from darkblood.games.network.messages.character import ArenaGradeInfo
 from darkblood.games.network.messages.commerce import DateTime6
 from darkblood.games.network.messages.dungeon import RoomMemberInfo
-from darkblood.games.network.messages.gm import ArenaGradeInfo
 from darkblood.games.network.messages.lobby import PageCharTemp
 from darkblood.games.network.messages.skills import LearnedSkill, QuickSlot
 from darkblood.games.network.messages.social import LeagueArenaCharInfo

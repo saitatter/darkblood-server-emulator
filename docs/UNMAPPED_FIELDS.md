@@ -8,58 +8,40 @@
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `ArenaSquare` | `u32` | arena.jsch:116 |  |
-| `ArenaSquare` | `u32` | arena.jsch:118 |  |
-| `ArenaRoomInfo` | `map<?>` | arena.jsch:161 | custom map data (never sent) |
-| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:205 | vecJoinChar (0x004894D0), element layout not recovered |
-| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:216 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
-| `ArenaTeamInfo` | `map<?>` | arena.jsch:245 |  |
-| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:472 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
+| `ArenaSquare` | `u32` | arena.jsch:121 |  |
+| `ArenaSquare` | `u32` | arena.jsch:123 |  |
+| `ArenaRoomInfo` | `map<?>` | arena.jsch:166 | custom map data (never sent) |
+| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:210 | vecJoinChar (0x004894D0), element layout not recovered |
+| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:221 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
+| `ArenaTeamInfo` | `map<?>` | arena.jsch:250 |  |
+| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:477 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
 
-## character (40 of 96 fields)
+## character (22 of 109 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `CharacterWorldDetails` | `i16` | character.jsch:58 | +0x82 daily post send, sent 0 |
-| `CharacterWorldDetails` | `u16` | character.jsch:64 | meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:65 | meaning unknown |
-| `CharacterWorldDetails` | `u32` | character.jsch:66 | meaning unknown, sent -1 |
-| `CharacterWorldDetails` | `u32` | character.jsch:67 | meaning unknown, sent -1 |
-| `CharacterWorldDetails` | `f32` | character.jsch:68 | meaning unknown |
-| `CharacterWorldDetails` | `u64` | character.jsch:69 | meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:70 | meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:71 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:72 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:73 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:74 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:75 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:76 |  |
-| `CharacterWorldDetails` | `u16` | character.jsch:77 |  |
-| `CharacterWorldDetails` | `bool` | character.jsch:80 | meaning unknown |
-| `CharacterWorldDetails` | `raw[74]` | character.jsch:81 | 0x00A48B40, untagged, meaning unknown |
-| `CharacterWorldDetails` | `u32` | character.jsch:82 | meaning unknown |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:83 | layout unknown, sent empty |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:84 |  |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:85 |  |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:86 |  |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:87 |  |
-| `CharacterWorldDetails` | `raw[4]` | character.jsch:88 | 0x00A48B60, meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:89 | meaning unknown |
-| `CharacterWorldDetails` | `bool` | character.jsch:90 | meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:91 | meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:92 | meaning unknown |
-| `CharacterWorldDetails` | `map<?>` | character.jsch:93 | layout unknown, sent empty |
-| `CharacterWorldDetails` | `map<?>` | character.jsch:94 |  |
-| `CharacterWorldDetails` | `u64` | character.jsch:96 | meaning unknown |
-| `CharacterWorldDetails` | `u64` | character.jsch:98 | meaning unknown |
-| `CharacterWorldDetails` | `u32` | character.jsch:100 | meaning unknown |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:101 | layout unknown, sent empty |
-| `CharacterWorldDetails` | `bool` | character.jsch:106 | +0x1C9, meaning unknown |
-| `CharacterWorldDetails` | `u8` | character.jsch:107 | +0x1CA, meaning unknown |
-| `CharacterWorldDetails` | `u16` | character.jsch:108 | +0x1CB, meaning unknown |
-| `CharacterWorldDetails` | `bool` | character.jsch:109 | +0x1CD, meaning unknown |
-| `CharacterWorldDetails` | `bool` | character.jsch:110 | +0x1CE, meaning unknown |
-| `CharacterWorldDetails` | `wstr` | character.jsch:111 | meaning unknown, sent empty |
+| `ArenaGradeInfo` | `raw[8]` | character.jsch:15 | +0x08..+0x0F |
+| `ArenaGradeInfo` | `raw[4]` | character.jsch:23 | +0x32..+0x35 |
+| `ArenaGradeInfo` | `raw[12]` | character.jsch:25 | +0x3E..+0x49 |
+| `CharacterWorldDetails` | `bool` | character.jsch:99 | +0xCA -> player +0x9C, meaning unknown |
+| `CharacterWorldDetails` | `u32` | character.jsch:101 | +0x115 -> player +0x330, meaning unknown |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:102 | +0x119 (0x0076E5A0 -> 0x00A1E7E0, 13-byte elements -> player +0x334) |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:103 | +0x129 (0x0076D580 -> 0x00A48AD0, 8-byte elements) |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:106 | +0x159 (0x004D9610 vector<u32> -> AppPage(0x4A) 0x004A9A60) |
+| `CharacterWorldDetails` | `u16` | character.jsch:108 | +0x5D, meaning unknown |
+| `CharacterWorldDetails` | `bool` | character.jsch:109 | +0x185 -> player +0x344, meaning unknown |
+| `CharacterWorldDetails` | `u16` | character.jsch:110 | +0x186, meaning unknown |
+| `CharacterWorldDetails` | `u16` | character.jsch:111 | +0x188, meaning unknown |
+| `CharacterWorldDetails` | `map<?>` | character.jsch:112 | +0x16D (0x00959E90 -> 0x00956020 -> player +0x34C) |
+| `CharacterWorldDetails` | `map<?>` | character.jsch:113 | +0x179 (0x00A50470 -> 0x0082D880) |
+| `CharacterWorldDetails` | `u64` | character.jsch:115 | +0x18C, meaning unknown |
+| `CharacterWorldDetails` | `u64` | character.jsch:117 | +0x19C, meaning unknown |
+| `CharacterWorldDetails` | `u32` | character.jsch:119 | +0x1AC -> player +0x134, meaning unknown |
+| `CharacterWorldDetails` | `bool` | character.jsch:125 | +0x1C9 -> player +0x389, meaning unknown |
+| `CharacterWorldDetails` | `u8` | character.jsch:126 | +0x1CA -> player +0x38A, meaning unknown |
+| `CharacterWorldDetails` | `u16` | character.jsch:127 | +0x1CB -> player +0x32E, meaning unknown |
+| `CharacterWorldDetails` | `bool` | character.jsch:128 | +0x1CD -> player +0x38B, meaning unknown |
+| `CharacterWorldDetails` | `bool` | character.jsch:129 | +0x1CE, meaning unknown |
 
 ## commerce (2 of 158 fields)
 
@@ -101,16 +83,13 @@
 | :--- | :--- | ---: | :--- |
 | `5346 CitadelRewardNot` | `map<?>` | events.jsch:68 | mapCitadelRewardItemUnit (0x0077BFB0 -> 0x0076F040), layout not recovered |
 
-## gm (6 of 161 fields)
+## gm (3 of 148 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `2099 CheatQuestStartReq` | `wstr` | gm.jsch:120 |  |
-| `2660 CheatExploreCompleteReq` | `i32` | gm.jsch:329 |  |
-| `2277 CheatKickCharReq` | `bool` | gm.jsch:426 |  |
-| `ArenaGradeInfo` | `raw[8]` | gm.jsch:452 | +0x08..+0x0F |
-| `ArenaGradeInfo` | `raw[4]` | gm.jsch:460 | +0x32..+0x35 |
-| `ArenaGradeInfo` | `raw[12]` | gm.jsch:462 | +0x3E..+0x49 |
+| `2099 CheatQuestStartReq` | `wstr` | gm.jsch:121 |  |
+| `2660 CheatExploreCompleteReq` | `i32` | gm.jsch:330 |  |
+| `2277 CheatKickCharReq` | `bool` | gm.jsch:427 |  |
 
 ## guild (15 of 185 fields)
 
