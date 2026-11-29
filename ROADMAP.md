@@ -60,7 +60,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   achievements (`2331`/`2332`, Type 2/3), item dyes (see `docs/UNMAPPED_FIELDS.md`).
 
 ### Assets and configuration (P4)
-- [ ] Parse skill damage formulas and cooldowns (`Data/Dict/skilllist.lua`).
+- [x] Parse skill damage formulas and cooldowns (`Data/Dict/skill.lua` -> `assets/skill_formulas.tsv`, `progression.skill_formulas()` / `estimate_skill_damage()`).
 - [ ] Investigate `DarkbloodKR.ini` flags and client customization toggles.
 - [ ] Optional: fix the shipped English UI text in `Data/localization_st/ui_st.dat` (UTF-16, `ID<TAB>text`), on a
   separate copy only, never through the `research/client/Data` junction. Known mistranslations: `UI_504` "Item"
@@ -88,8 +88,8 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   - Party members enter the same instance; complete the 5004 member fields and shared room/relay routing.
   - Live-check the manual host handover (5021 -> 5022, headless-verified 2026-11-26) in the party room UI.
   - Live-check party 5014 (`player_count`, shared `rand_seed`, `peer_skills`, headless-verified 2026-11-26); the pet map's key and consumer remain open.
-  - Synchronize monster health, damage numbers and boss cinematics.
-  - Shared party rank and card reward selection at dungeon finish.
+  - Synchronize monster health, damage numbers and boss cinematics (party death/revive `5093`/`5094` broadcast and teammate revive headless-verified 2026-11-30).
+  - [x] Shared party rank, card reward selection (`5090`/`5091` broadcast to party peers), and return-to-gate (`5052`/`5053` broadcast) at dungeon finish (headless-verified 2026-11-30).
 
 ### Guild (P8)
 - [x] Send guild funds, roster channel locations, persistent history and grade updates.
@@ -114,8 +114,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Second refactor pass (2026-11-27): `handlers/quests/` package (start, objectives, complete, promotion,
   journal, wire, npc), `stores.py` loaders on `bundled_asset`, no `except Exception: pass` around notifications
   (stall notices now reach the seller's own square/layer), and the league ladder built from stored characters.
-- [ ] Record league results: nothing writes `league_arena` win/lose/draw/rating yet, so the ladder stays empty
-  until arena matches report results.
+- [x] Record league results: `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` persists Elo rating, win/lose/draw, win streak and league points on `char['league_arena']` and populates the `2550`/`2552` ladder (headless-verified 2026-11-30).
 - [ ] Reduce the unmapped fields shown in the README progress table (the number that matters most for fidelity).
 
 ### C# / .NET 8 port (P10, MHServerEmu layout)

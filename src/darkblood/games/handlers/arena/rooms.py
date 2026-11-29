@@ -35,15 +35,27 @@ class ArenaRoomHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaJoinSquareReq)
     async def handle_arena_join_square(self, correlation: int, req: proto.ArenaJoinSquareReq) -> None:
-        """Confirm the selected Arena channel (5137 -> 5138)."""
+        """Confirm the selected Arena channel (5137 -> 5135 relay addr + 5138)."""
         if await self.require_char(correlation, proto.ArenaJoinSquareAck) is None:
             return
         if not any(req.channel_uid == uid for uid, _, _ in ARENA_CHANNELS):
             await self.reply(proto.ArenaJoinSquareAck(result=results.INVALID_STATE), correlation,
                              note=f'arena channel refused (uid={req.channel_uid})')
             return
+        self._current_arena_square_id = req.channel_uid
+        # 0x0075AC00 connects Relay Client #1 to m_spArenaSquareP2PAddr so 5143
+        # (0x006A3E50 -> FUN_00944b60(1)) can JoinGroup and finish loading the Arena lobby.
+        await self.send_msg(proto.ArenaSquareChangeRelayAddressNot(p2p_address=relay_address()),
+                            note=f'arena square relay address (uid={req.channel_uid})')
         await self.reply(proto.ArenaJoinSquareAck(square_id=req.channel_uid), correlation,
                          note=f'arena channel selected (uid={req.channel_uid})')
+
+    @packet_handler(proto.ArenaLeaveSquareReq)
+    async def handle_arena_leave_square(self, correlation: int, req: proto.ArenaLeaveSquareReq) -> None:
+        """Leave the Arena square and return to town (5139 -> 5140)."""
+        self.leave_room()
+        self._current_arena_square_id = None
+        await self.reply(proto.ArenaLeaveSquareAck(result=0), correlation, note='arena leave square ack')
 
     # Arena Room Management (Opcodes 2306 / 2307, 5145-5154)
 

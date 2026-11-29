@@ -256,6 +256,26 @@ class SharedDungeonRoomTest(ServerTestCase):
                 _, guest_exp = await guest.expect_event(5086)
                 self.assertEqual(struct.unpack_from('<i', host_exp, 12), struct.unpack_from('<i', guest_exp, 12))
                 self.assertGreater(struct.unpack_from('<i', guest_exp, 12)[0], 0)
+
+                # Party death & teammate revive (5093 -> 5094 broadcast to all run members).
+                from darkblood.games.network.messages import (
+                    ChoiceRewardPartyRankReq,
+                    GameplayDieCharAck, GameplayDieCharReq,
+                )
+                guest.send_event(5093, GameplayDieCharReq(char_uid=guest_id, bDie=True, layer_id=1, x=120, y=340).encode(), correlation=158)
+                _, die_guest = await guest.expect_event(5094)
+                _, die_host = await host.expect_event(5094)
+                self.assertEqual(die_guest, die_host)
+                parsed_die = GameplayDieCharAck.decode(die_host)
+                self.assertEqual((parsed_die.char_uid, parsed_die.bDie, parsed_die.x, parsed_die.y), (guest_id, True, 120, 340))
+                # Host revives the fallen guest using the host's rebirth coin.
+                host.send_event(5093, GameplayDieCharReq(char_uid=guest_id, bDie=False, layer_id=1, x=120, y=340).encode(), correlation=159)
+                _, rev_host = await host.expect_event(5094)
+                _, rev_guest = await guest.expect_event(5094)
+                parsed_rev = GameplayDieCharAck.decode(rev_guest)
+                self.assertEqual((parsed_rev.char_uid, parsed_rev.other_uid, parsed_rev.bDie), (host_id, guest_id, False))
+                await host.expect_event(2286)
+
                 host.send_event(5013, start, correlation=156)
                 self.assertEqual(await host.expect_event(5014),
                                  (156, struct.pack('<I', results.ALREADY_PLAY_GAME)))
@@ -290,9 +310,21 @@ class SharedDungeonRoomTest(ServerTestCase):
                 for uid in (host_id, guest_id):
                     self.assertIn(b'\x0f' + struct.pack('<q', uid), result)
 
-                # A finished party can return to the gate and start another run.
+                # Shared card reward selection (5090 -> 5091 to picker and peers).
+                host.send_event(5090, ChoiceRewardPartyRankReq(card_index=0).encode(), correlation=160)
+                _, card_host = await host.expect_event(5091)
+                _, card_guest = await guest.expect_event(5091)
+                # Header: i32 result, i64 char_uid, h32 item_id, u16 quality, u16 count, u32 pad, i32 box_type, i32 box_cost
+                h_res, h_uid, h_item, _, h_cnt, _, h_box, _ = struct.unpack_from('<iqIHHIii', card_host)
+                g_res, g_uid, g_item, _, g_cnt, _, g_box, _ = struct.unpack_from('<iqIHHIii', card_guest)
+                self.assertEqual((h_res, h_uid, h_box), (0, host_id, 0))
+                self.assertEqual((g_res, g_uid, g_item, g_cnt, g_box), (0, host_id, h_item, h_cnt, 0))
+
+                # A finished party can return to the gate (host 5052 -> 5053 to both) and start another run.
                 host.send_event(5052, AgainSelectDungeonReq().encode())
                 await host.expect_event(5053)
+                _, guest_again = await guest.expect_event(5053)
+                self.assertEqual(AgainSelectDungeonAck.decode(guest_again).gate_id, 'Act1_G1')
                 next_start = struct.pack('<i', 0x7fffffff) + wide('Act1_G1_A11')
                 host.send_event(5013, next_start, correlation=157)
                 correlation, restarted = await host.expect_event(5014)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.arena.league import league_arena_info, record_league_match_result
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of
@@ -13,10 +14,17 @@ class ArenaExtendedHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaJoinLayerReq)
     async def handle_arena_join_layer(self, correlation: int, req: proto.ArenaJoinLayerReq) -> None:
+        square_id = self._current_arena_square_id or 101
         await self.reply(
-            proto.ArenaJoinLayerAck(result=0, arena_square_uid=1, join_layer_net_id=req.layer_net_id, join_square_uid=1),
-            correlation, note=f'arena join layer ack (layer={req.layer_net_id})',
+            proto.ArenaJoinLayerAck(
+                result=0,
+                arena_square_uid=square_id,
+                join_layer_net_id=req.layer_net_id,
+                join_square_uid=square_id,
+            ),
+            correlation, note=f'arena join layer ack (square={square_id} layer={req.layer_net_id})',
         )
+        await self.send_msg(proto.ArenaJoinLayerNot(players=[]), note='arena join layer roster')
 
     @packet_handler(proto.ArenaBanishUserReq)
     async def handle_arena_banish_user(self, correlation: int, req: proto.ArenaBanishUserReq) -> None:
@@ -45,6 +53,56 @@ class ArenaExtendedHandlers(ArenaServiceBase):
     async def handle_arena_start_game(self, correlation: int, req: proto.ArenaStartGameReq) -> None:
         await self.reply(proto.ArenaStartGameAck(result=0, rand_sync=1, played_map_id=1), correlation,
                          note='arena start game ack')
+
+    @packet_handler(proto.ArenaFinishGameReq)
+    async def handle_arena_finish_game(self, correlation: int, req: proto.ArenaFinishGameReq) -> None:
+        """Opcode 5180 (eERC_ARENA_FINISH_GAME_REQ) -> 5179 (eERC_ARENA_FINISH_GAME_NOT).
+
+        Records the match outcome into `char['league_arena']` for all room members
+        and broadcasts updated `LeagueArenaCharInfo` snapshots.
+        """
+        room_id = self._current_arena_room_id
+        room = self.arena.rooms.get(room_id) if room_id is not None else None
+        members = self.arena.room_members.get(room_id, []) if room_id is not None else []
+        caller = self.current_char()
+        if caller is None:
+            await self.send_msg(proto.ArenaFinishGameNot(result=results.NO_EXIST_CHAR),
+                                note='arena finish game refused (no char)')
+            return
+
+        # Resolve live character records for every participant in the arena room.
+        participants = []
+        for m in members:
+            sess = m.get('session')
+            if sess is not None:
+                c = sess.current_char()
+                if c is not None:
+                    participants.append((sess, c))
+        if not participants:
+            participants = [(self.session, caller)]
+
+        # Reporter (or host) is treated as winner side vs opposing members; solo finish counts as a win.
+        winners = [c for sess, c in participants if sess is self.session]
+        losers = [c for sess, c in participants if sess is not self.session]
+        record_league_match_result(winners, losers, is_draw=False)
+        self.store().save_chars([(sess.account, sess.char_id) for sess, _ in participants if sess.char_id])
+
+        league_map = {int(c['id']): league_arena_info(c) for _, c in participants}
+        arena_map = {int(c['id']): proto.ArenaGradeInfo() for _, c in participants}
+        streak = int((caller.get('league_arena') or {}).get('win_streak', 0))
+        notice = proto.ArenaFinishGameNot(
+            result=0,
+            arena_info=arena_map,
+            league_info=league_map,
+            arena_type=int(room.game_mode) if room is not None else 1,
+            arena_mode=int(room.map_id) if room is not None else 1,
+            streak_win=streak,
+        )
+        await self.send_to(
+            [sess for sess, _ in participants],
+            notice,
+            f'arena finish game not (room={room_id}, players={len(participants)})',
+        )
 
     @packet_handler(proto.ArenaReadyGameReq)
     async def handle_arena_ready_game(self, correlation: int, req: proto.ArenaReadyGameReq) -> None:

@@ -70,6 +70,7 @@ __all__ = [
     'LeagueSeasonArenaCharStatUpdateAck',
     'LeagueSeasonArenaCharStatInitReq',
     'LeagueSeasonArenaCharStatInitAck',
+    'ArenaLeaveSquareReq',
     'ArenaLeaveSquareAck',
     'ArenaLeaveLayerNot',
     'ArenaJoinLayerReq',
@@ -82,6 +83,8 @@ __all__ = [
     'ArenaChangeRoomHostAck',
     'ArenaStartGameReq',
     'ArenaStartGameAck',
+    'ArenaFinishGameNot',
+    'ArenaFinishGameReq',
     'ArenaReadyGameReq',
     'ArenaReadyGameAck',
     'ArenaRandomMatchingRequestReq',
@@ -834,6 +837,15 @@ class LeagueSeasonArenaCharStatInitAck(WireMessage):
 
 
 @dataclass
+class ArenaLeaveSquareReq(WireMessage):
+    """Opcode 5139: eERC_ARENA_LEAVE_SQUARE_REQ (request).
+
+    Leave arena square -> 5140 ArenaLeaveSquareAck.
+    """
+    OPCODE: ClassVar[int] = 5139
+
+
+@dataclass
 class ArenaLeaveSquareAck(WireMessage):
     """Opcode 5140: eERC_ARENA_LEAVE_SQUARE_ACK (reply).
 
@@ -987,6 +999,40 @@ class ArenaStartGameAck(WireMessage):
         'league_infos',
         'proficiencies',
     )
+
+
+@dataclass
+class ArenaFinishGameNot(WireMessage):
+    """Opcode 5179: eERC_ARENA_FINISH_GAME_NOT (reply).
+
+    Handler 0x00494D10 (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
+    """
+    OPCODE: ClassVar[int] = 5179
+    _WIRE_OK_INDEX: ClassVar[int] = 1
+    result: u32 = 0
+    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # mapArenaCharInfo (0x004811D0)
+    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # mapLeagueArenaCharInfo (0x0048B380)
+    arena_type: i32 = -1  # nArenaType
+    arena_mode: i32 = -1  # nArenaMode
+    streak_win: i16 = -1  # sStreakWin
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        Const(EmptyVector),
+        'arena_info',
+        'league_info',
+        'arena_type',
+        'arena_mode',
+        'streak_win',
+    )
+
+
+@dataclass
+class ArenaFinishGameReq(WireMessage):
+    """Opcode 5180: eERC_ARENA_FINISH_GAME_REQ (request).
+
+    Sender 0x0049A341 writes opcode 0x143C with no fields.
+    """
+    OPCODE: ClassVar[int] = 5180
 
 
 @dataclass

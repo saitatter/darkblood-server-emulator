@@ -620,6 +620,82 @@ class ArenaFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_arena_lobby_relay_transition_and_league_match_finish(self):
+        """5137 sends 5135 relay addr before 5138, 5142 echoes square UID, and 5180 records league stats."""
+        async def scenario(host):
+            from headless_client import HeadlessClient
+            rival = HeadlessClient(port=host.port)
+            try:
+                await lobby_flow(host)
+                host_id, _ = await create_and_select(host, 'ArenaChamp')
+                await lobby_flow(rival)
+                rival_id, _ = await create_and_select(rival, 'ArenaRival')
+
+                # 5137 -> 5135 relay address notice + 5138 channel confirmation
+                host.send_event(5137, messages.ArenaJoinSquareReq(channel_uid=102).encode(), correlation=81)
+                _, relay_not = await host.expect_event(5135)
+                self.assertEqual(len(relay_not), 6)
+                corr, sq_ack = await host.expect_event(5138)
+                self.assertEqual(corr, 81)
+                self.assertEqual(messages.ArenaJoinSquareAck.decode(sq_ack).square_id, 102)
+
+                # 5142 -> 5143 with selected square UID + 5144 layer roster notice
+                host.send_event(5142, messages.ArenaJoinLayerReq(layer_net_id=0).encode(), correlation=82)
+                corr, layer_ack = await host.expect_event(5143)
+                self.assertEqual(corr, 82)
+                parsed_layer = messages.ArenaJoinLayerAck.decode(layer_ack)
+                self.assertEqual((parsed_layer.result, parsed_layer.arena_square_uid, parsed_layer.join_square_uid),
+                                 (0, 102, 102))
+                await host.expect_event(5144)
+
+                # Create & join an Arena room, then finish 10 matches to pass placement and populate ladder.
+                room_req = messages.ArenaRoomInfo(room_id=0, room_name='League Bout', max_players=2, game_mode=1)
+                host.send_event(5153, messages.ArenaCreateRoomReq(room=room_req).encode())
+                _, created = await host.expect_event(5154)
+                room_id = messages.ArenaCreateRoomAck.decode(created).room.room_id
+
+                rival.send_event(5145, messages.ArenaJoinRoomReq(room_id=room_id).encode())
+                await rival.expect_event(5146)
+
+                for _ in range(10):
+                    host.send_event(5180, messages.ArenaFinishGameReq().encode())
+                    _, fin_host = await host.expect_event(5179)
+                    _, fin_rival = await rival.expect_event(5179)
+                    self.assertEqual(fin_host, fin_rival)
+
+                fin = messages.ArenaFinishGameNot.decode(fin_host)
+                self.assertEqual(fin.result, 0)
+                self.assertEqual(fin.league_info[host_id].win_count, 10)
+                self.assertEqual(fin.league_info[host_id].win_streak, 10)
+                self.assertGreater(fin.league_info[host_id].rating, 1300)
+                self.assertEqual(fin.league_info[rival_id].lose_count, 10)
+                self.assertLess(fin.league_info[rival_id].rating, 1300)
+
+                # Ladder (2550 -> 2551) and personal rank (2552 -> 2553) now reflect the persisted matches.
+                host.send_event(2550, messages.LeagueSeasonArenaGetRankReq(season_id=1).encode())
+                _, ladder_raw = await host.expect_event(2551)
+                ladder = messages.LeagueSeasonArenaGetRankAck.decode(ladder_raw)
+                self.assertEqual([e.char_uid for e in ladder.ranks], [host_id, rival_id])
+
+                host.send_event(2552, messages.LeagueSeasonArenaGetMyRankReq(season_id=1).encode())
+                _, my_rank_raw = await host.expect_event(2553)
+                self.assertEqual(messages.LeagueSeasonArenaGetMyRankAck.decode(my_rank_raw).my_rank, 1)
+
+                # 5139 -> 5140 leaves the Arena square cleanly.
+                host.send_event(5139, messages.ArenaLeaveSquareReq().encode(), correlation=83)
+                corr, leave_sq = await host.expect_event(5140)
+                self.assertEqual((corr, messages.ArenaLeaveSquareAck.decode(leave_sq).result), (83, 0))
+            finally:
+                await rival.close()
+                store = GameSession.store()
+                for uid in (host_id, rival_id):
+                    rec = store.get('OfflinePlayer', uid)
+                    if rec is not None:
+                        rec['league_arena'] = {}
+                store.save()
+
+        self.run_async(self.with_server(scenario))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -407,6 +407,10 @@ message 2562 LeagueSeasonArenaCharStatInitAck ok_only
   i32 season_init_stat_cnt
 end
 
+message 5139 ArenaLeaveSquareReq bare
+  ## Leave arena square -> 5140 ArenaLeaveSquareAck.
+end
+
 message 5140 ArenaLeaveSquareAck
   ## Handler 0x006A3C50 (reads u32 result only).
   u32 result
@@ -478,6 +482,21 @@ message 5173 ArenaStartGameAck ok_only
   map<i64,vector<QuickSlot>> quick_slots  # mapQuickSlot (0x004B7460 -> 0x004B4560: i64, 0x004B2C30 quickslot vector)
   map<i64,LeagueArenaCharInfo> league_infos  # mapLeagueArenaCharInfo (0x0048B380 -> 0x004754D0 -> 0x00A50B80)
   map<i64,vector<f32>> proficiencies  # mapProficiency (0x004B7550)
+end
+
+message 5179 ArenaFinishGameNot ok_only
+  ## Handler 0x00494D10 (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
+  u32 result
+  vector<?> _                # vecResultInfo (0x0048E430 -> 0x00475B20 -> 0x00A52C50, same as 5149)
+  map<i64,ArenaGradeInfo> arena_info  # mapArenaCharInfo (0x004811D0)
+  map<i64,LeagueArenaCharInfo> league_info  # mapLeagueArenaCharInfo (0x0048B380)
+  i32 arena_type = -1        # nArenaType
+  i32 arena_mode = -1        # nArenaMode
+  i16 streak_win = -1        # sStreakWin
+end
+
+message 5180 ArenaFinishGameReq bare
+  ## Sender 0x0049A341 writes opcode 0x143C with no fields.
 end
 
 message 5182 ArenaReadyGameReq header?

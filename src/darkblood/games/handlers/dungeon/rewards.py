@@ -316,15 +316,30 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             gold=gold_of(char),
         )
         note = f'choice reward partyrank ack (card={idx} cost={cost} item={reward_code} x{reward_count})'
+        peers = [member for member, _ in self._run_members() if member is not self.session]
+        peer_ack = proto.ChoiceRewardPartyRankAck(
+            result=0,
+            char_uid=char_id,
+            item_id=jhash(reward_code) & 0xFFFFFFFF,
+            count=reward_count,
+            box_type=idx,
+            box_cost=cost,
+            items=[],
+            gold=0,
+        )
         if not bag_full:
             await self.reply(ack, correlation, note=note)
-            return
-        # 0x0078D660 accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
-        # opens the chest visually, and shows UI_3329 ("Send via mail as there is not enough
-        # space in the inventory."); the schema keeps the body for that result (full=294).
-        ack.result = results.DUN_REWARD_SENT_MAIL
-        await self.reply(ack, correlation, note=note + ' -> mail')
-        await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
+        else:
+            # 0x0078D660 accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
+            # opens the chest visually, and shows UI_3329 ("Send via mail as there is not enough
+            # space in the inventory."); the schema keeps the body for that result (full=294).
+            ack.result = results.DUN_REWARD_SENT_MAIL
+            await self.reply(ack, correlation, note=note + ' -> mail')
+            await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
+        if peers:
+            # 0x0078D660 skips items/gold when char_uid != local UID and calls 0x00560A20
+            # to reveal the picked chest for every party member on the result screen.
+            await self.send_to(peers, peer_ack, f'choice reward partyrank (party sync, card={idx})')
 
     def _reward_card_refusal(self, char: Optional[StoredCharacter], idx: int) -> Optional[Tuple[int, str]]:
         """(result, note) when card `idx` cannot be claimed now, else None.

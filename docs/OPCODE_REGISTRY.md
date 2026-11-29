@@ -4,9 +4,9 @@
 > from the client (`assets/opcodes.tsv`), client handler addresses from the shim's
 > `handler_map.txt` when present, server handlers from the startup dispatcher.
 
-**Tracked opcodes**: 868  
+**Tracked opcodes**: 871  
 **Client handlers mapped**: 298  
-**Server handlers**: 386  
+**Server handlers**: 388  
 
 Wire rules are in `docs/PROTOCOL.md`.
 
@@ -785,8 +785,9 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5134 | `eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT` | 0x0075AAE0 | — | `RelayAddressNot` |  |
 | 5135 | `eERC_ARENA_SQUARE_CHANGE_RELAY_ADDRESS_NOT` | 0x0075AC00 | — | `ArenaSquareChangeRelayAddressNot` |  |
 | 5136 | `eERC_FAIL_DUNGEON_ENTER_ITEM_NOT` | 0x00797550 | — | `FailDungeonEnterItemNot` |  |
-| 5137 | `eERC_ARENA_JOIN_SQUARE_REQ` | — | `arena/rooms.py` (`handle_arena_join_square`) | `ArenaJoinSquareReq` | Confirm the selected Arena channel (5137 -> 5138). |
+| 5137 | `eERC_ARENA_JOIN_SQUARE_REQ` | — | `arena/rooms.py` (`handle_arena_join_square`) | `ArenaJoinSquareReq` | Confirm the selected Arena channel (5137 -> 5135 relay addr + 5138). |
 | 5138 | `eERC_ARENA_JOIN_SQUARE_ACK` | — | — | `ArenaJoinSquareAck` |  |
+| 5139 | `eERC_ARENA_LEAVE_SQUARE_REQ` | — | `arena/rooms.py` (`handle_arena_leave_square`) | `ArenaLeaveSquareReq` | Leave the Arena square and return to town (5139 -> 5140). |
 | 5140 | `eERC_ARENA_LEAVE_SQUARE_ACK` | — | — | `ArenaLeaveSquareAck` |  |
 | 5141 | `eERC_ARENA_LEAVE_LAYER_NOT` | — | — | `ArenaLeaveLayerNot` |  |
 | 5142 | `eERC_ARENA_JOIN_LAYER_REQ` | — | `arena/extended.py` (`handle_arena_join_layer`) | `ArenaJoinLayerReq` |  |
@@ -807,6 +808,8 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5169 | `eERC_ARENA_CHANGE_ROOMHOST_ACK` | — | — | `ArenaChangeRoomHostAck` |  |
 | 5172 | `eERC_ARENA_START_GAME_REQ` | — | `arena/extended.py` (`handle_arena_start_game`) | `ArenaStartGameReq` |  |
 | 5173 | `eERC_ARENA_START_GAME_ACK` | — | — | `ArenaStartGameAck` |  |
+| 5179 | `eERC_ARENA_FINISH_GAME_NOT` | — | — | `ArenaFinishGameNot` |  |
+| 5180 | `eERC_ARENA_FINISH_GAME_REQ` | — | `arena/extended.py` (`handle_arena_finish_game`) | `ArenaFinishGameReq` | Opcode 5180 (eERC_ARENA_FINISH_GAME_REQ) -> 5179 (eERC_ARENA_FINISH_GAME_NOT). |
 | 5182 | `eERC_ARENA_READY_GAME_REQ` | — | `arena/extended.py` (`handle_arena_ready_game`) | `ArenaReadyGameReq` |  |
 | 5183 | `eERC_ARENA_READY_GAME_ACK` | — | — | `ArenaReadyGameAck` |  |
 | 5202 | `eERC_ARENA_RANDOM_MATCHING_REQUEST_REQ` | — | `arena/extended.py` (`handle_arena_random_matching_request`) | `ArenaRandomMatchingRequestReq` |  |

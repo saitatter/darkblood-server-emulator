@@ -155,11 +155,14 @@ class DungeonCombatHandlers(DungeonServiceBase):
         # window (page 0x6B). bDie = 0: revive; spend one rebirth coin and
         # report the remaining count in the trailing u16.
         char = self._current_char()
-        # Echo the client's own UID unchanged (0x00946570; live: 0, because
-        # details +0x1C is 0). Substituting the character id (1) made the
-        # death page 0x0055BEF0 look up an unknown user through 0x00966470,
-        # get NULL and read [0x10] (live crash at 0x0055BF71, 2026-11-17).
-        char_uid = req.char_uid
+        # nFromCharUID is the coin spender (compared to local UID in 0x0078F090
+        # before reading rebirth_coin); nToCharUID is the revived unit (0x0055C354).
+        # Preserve req.char_uid when self-dying/self-reviving (including 0 in solo tests).
+        target_uid = req.char_uid
+        if not req.bDie and char is not None and target_uid not in (0, int(char['id'])):
+            char_uid = int(char['id'])
+        else:
+            char_uid = target_uid
 
         coins = 0
         if char is not None:
@@ -170,9 +173,9 @@ class DungeonCombatHandlers(DungeonServiceBase):
                 self.save_char()
         self.die_count = self.die_count + (1 if req.bDie else 0)
 
-        # On revive (bDie = False), other_uid must match the reviving player UID (0x0055C354)
-        # to execute the revival routine (0x00548D80).
-        reviver_uid = char_uid if not req.bDie else 0
+        # On revive (bDie = False), other_uid (nToCharUID) must match the revived player UID
+        # (0x0055C354) to execute the revival routine (0x00548D80).
+        reviver_uid = target_uid if not req.bDie else 0
         # nLayerID/nX/nY place the revived unit (0x0055BEF0). Echo the position
         # the client reported; these fields were once sent as HP values, which
         # revived the player far from where they died.
@@ -189,8 +192,11 @@ class DungeonCombatHandlers(DungeonServiceBase):
         )
         await self.reply(
             ack, correlation,
-            note='gameplay die char ack (die=%d uid=%d coins=%d)' % (req.bDie, char_uid, coins),
+            note='gameplay die char ack (die=%d uid=%d target=%d coins=%d)' % (req.bDie, char_uid, target_uid, coins),
         )
+        peers = [member for member, _ in self._run_members() if member is not self.session]
+        if peers:
+            await self.send_to(peers, ack, 'gameplay die char (party sync, die=%d uid=%d)' % (req.bDie, target_uid))
         if not req.bDie:
             await self.send_msg(
                 proto.RebirthCoinChangeNot(result=0, coins=coins),

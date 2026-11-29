@@ -494,5 +494,109 @@ class LifeSkillsFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_fishing_permit_unlocks_special_hole_and_accumulates_time(self):
+        from darkblood.core.hashing import jhash
+        from darkblood.games.network.messages import (
+            FishingLicenseChangeNot, FishingLicenseExpireNot, UseItemReq,
+        )
+
+        async def scenario(client):
+            char, _ = await enter_town(client, 'PermitAngler', level=25)
+            char['skills']['9009'] = 1
+            char['proficiencies'] = [0.0] * 10
+            char['proficiencies'][9] = 250.0
+            char['items'].append(dict(code='ILurN1', uid=7801, container=3, slot=0, count=5))
+            char['items'].append(dict(code='ILicR5', uid=7802, container=3, slot=1, count=2))
+            GameSession.store().save_char('OfflinePlayer', char['id'])
+
+            # Special hole Fish_ACT1_S1 requires ILicR5 permit.
+            start_req = FishingStartReq(fishing_hole_id='Fish_ACT1_S1', bait_item_id=jhash('ILurN1')).encode()
+            client.send_event(2523, start_req)
+            _, refused = await client.expect_event(2524)
+            self.assertEqual(FishingStartAck.decode(refused).result, 12)
+
+            # Use one ILicR5 -> 2541 FishingLicenseChangeNot (~30 min).
+            client.send_event(2038, UseItemReq(item_uid=7802, use_count=1).encode())
+            await client.expect_event(2039)
+            _, lic1_raw = await client.expect_event(2541)
+            lic1 = FishingLicenseChangeNot.decode(lic1_raw)
+            self.assertEqual(lic1.result, 0)
+            self.assertEqual(lic1.fishing_hole_id, life_handlers._i32_hash('Fish_ACT1_S1'))
+            self.assertEqual(lic1.item_id, life_handlers._i32_hash('ILicR5'))
+            self.assertGreater(lic1.remain_time, 1_700_000)
+
+            # Using a second ILicR5 accumulates time (~60 min).
+            client.send_event(2038, UseItemReq(item_uid=7802, use_count=1).encode())
+            await client.expect_event(2039)
+            _, lic2_raw = await client.expect_event(2541)
+            lic2 = FishingLicenseChangeNot.decode(lic2_raw)
+            self.assertGreater(lic2.remain_time, 3_500_000)
+
+            # Re-requesting town targets (5124) pushes active licenses (2541).
+            client.send_event(5124)
+            await client.expect_event(5125)
+            _, synced_raw = await client.expect_event(2541)
+            self.assertEqual(FishingLicenseChangeNot.decode(synced_raw).fishing_hole_id,
+                             life_handlers._i32_hash('Fish_ACT1_S1'))
+
+            # Special hole now accepts fishing; expiring the permit triggers 2542 and stops casts.
+            with patch.object(life_handlers, 'FISHING_TIME_SCALE', 0.001):
+                client.send_event(2523, start_req)
+                _, started = await client.expect_event(2524)
+                self.assertEqual(FishingStartAck.decode(started).result, 0)
+                await client.expect_event(2527)
+                char['fishing_licenses']['Fish_ACT1_S1']['expires_at'] = 0.0
+                _, expired_raw = await client.expect_event(2542)
+                self.assertEqual(FishingLicenseExpireNot.decode(expired_raw).expire_fishing_hole_id,
+                                 life_handlers._i32_hash('Fish_ACT1_S1'))
+
+        self.run_async(self.with_server(scenario))
+
+    def test_fishing_boost_item_consumes_boost_and_rolls_add_group(self):
+        from darkblood.core.hashing import jhash
+
+        async def scenario(client):
+            char, _ = await enter_town(client, 'BoostAngler', level=15)
+            bait = dict(code='ILurN1', uid=7901, container=3, slot=0, count=1)
+            boost = dict(code='IMaia0007', uid=7902, container=3, slot=1, count=2)
+            char['items'].extend([bait, boost])
+            GameSession.store().save_char('OfflinePlayer', char['id'])
+
+            boost_hash = life_handlers._i32_hash('IMaia0007')
+            req = FishingStartReq(
+                fishing_hole_id='Fish_ACT1_N0',
+                bait_item_id=jhash('ILurN1'),
+                boost_item_id=boost_hash,
+            ).encode()
+            with patch.object(life_handlers, 'FISHING_TIME_SCALE', 0.001), \
+                 patch.object(life_handlers.LifeSkillHandlers, '_roll_catch', return_value=('INfiN8', 1)), \
+                 patch.object(life_handlers.LifeSkillHandlers, '_roll_group', return_value=('ISfiS20', 1)), \
+                 patch.object(life_handlers.Random, 'random', return_value=0.0):
+                client.send_event(2523, req)
+                _, started = await client.expect_event(2524)
+                self.assertEqual(FishingStartAck.decode(started).result, 0)
+                _, res = await client.expect_event(2527)
+                self.assertEqual(struct.unpack_from('<i', res)[0], 0)
+                await client.expect_event(2528)  # bait ran out after 1 cast
+
+            codes = [i['code'] for i in char['items']]
+            self.assertIn('INfiN8', codes)
+            self.assertIn('ISfiS20', codes)
+            self.assertEqual(next(i for i in char['items'] if i['uid'] == 7902)['count'], 1)
+
+        self.run_async(self.with_server(scenario))
+
+    def test_skill_formulas_and_damage_estimation(self):
+        from darkblood.games.game_data import progression
+
+        formula = progression.skill_formula(5, 1)
+        self.assertIsNotNone(formula)
+        assert formula is not None
+        self.assertEqual(formula['skill_type'], 'a')
+        self.assertEqual(formula['cooldown'], 7.0)
+        self.assertEqual(formula['mp_cost'], 2)
+        self.assertAlmostEqual(formula['atk_rate'], 0.8, places=3)
+        self.assertAlmostEqual(progression.estimate_skill_damage(5, 1, 100.0), 100.0 * 0.8 + formula['atk_add'], places=3)
+
 if __name__ == '__main__':
     unittest.main()

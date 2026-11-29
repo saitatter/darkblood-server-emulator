@@ -1,4 +1,45 @@
-# Session handoff — 2026-11-29
+# Session handoff — 2026-11-30
+
+## Gameplay & Multiplayer milestone: Party co-op sync, Arena 5138/league results, Fishing permits & boosts, Skill formulas (2026-11-30)
+
+- **Shared party dungeon sync**:
+  - `5091 ChoiceRewardPartyRankAck` (`dungeon/rewards.py`): now broadcasts a peer
+    notice (`result=0`, picker `char_uid`, `item_id`, `count`, `box_type`, empty
+    `items`/`gold`) to all other run members so `0x0078D660 -> 0x00560A20`
+    reveals every teammate's chest pick on the result screen.
+  - `5094 GameplayDieCharAck` (`dungeon/combat.py`): now broadcasts death/revive
+    to all other run members and supports reviving a fallen teammate
+    (`nFromCharUID` = coin spender, `nToCharUID` = revived target).
+  - `5053 AgainSelectDungeonAck` (`dungeon/gate.py`): host returning to the
+    dungeon gate now broadcasts `5053` to all party members.
+- **Arena lobby transition (`5138`) & League results (`5180` -> `5179`)**:
+  - Decompiled `0x004A3C80` (`5138`), `0x006A3E50` (`5143`), and `0x0075AC00`
+    (`5135`): `5138` switches to `eAS_ArenaLobby`, whose `5143` handler requires
+    Relay Client #1 (`FUN_00944b60(1)`) to be connected via `5135
+    ArenaSquareChangeRelayAddressNot`. `5137` now sends `5135` with
+    `relay_address()` before `5138`, `5142` echoes the selected Arena square UID
+    and sends `5144`, and `5139` -> `5140` handles leaving the Arena square.
+  - Added `5180 ArenaFinishGameReq` (`0x0049A341`) and `5179 ArenaFinishGameNot`
+    (`0x00494D10`), plus `record_league_match_result()` in `arena/league.py`
+    (Elo `K=32`, win/lose/draw, win streak, league points) so completed Arena
+    matches persist into `char['league_arena']` and populate the `2550`/`2552`
+    ladder.
+- **Fishing permits (Type 47, `2541`/`2542`) & boost items (`AddGroup`)**:
+  - Exported Type 47 permits (`ILicR5`..`7` -> `Fish_ACT1_S1`/`S3`/`S5`),
+    `DictKairo:LoadBoostItemGroup`, and `AddGroup` into `assets/life_targets.json`.
+  - Using a Type 47 permit (`2038`) accumulates 30 min per permit on
+    `char['fishing_licenses']` and sends `2541 FishingLicenseChangeNot` (ms
+    remaining, verified in `0x0052cf70`); town entry (`5124`) syncs active
+    permits, `2523` enforces permits on special holes, and expiration emits
+    `2542 FishingLicenseExpireNot`.
+  - Optional `boost_item_id` in `2523` consumes one matching `Boost_Group` item
+    per cast and rolls bonus catches from the hole's `AddGroup` table.
+- **Skill formulas & cooldowns (`Data/Dict/skill.lua`)**:
+  - Exported all 3,586 `DictSkill:LoadSkill` rows (`ReuseDelay`, `WasteMP`,
+    `WasteMPRate`, `WasteHP`, `AtkValue`, `AtkAddValue`, `AtkRatePerHit`) to
+    `assets/skill_formulas.tsv` with `progression.skill_formulas()`,
+    `skill_formula()`, and `estimate_skill_damage()`. (Note: real-time dungeon
+    monster AI, hitboxes, and per-hit damage run client-side / P2P-host-side.)
 
 ## Refactoring pass: typed handlers, GuildRecord, wire_log toggle, social/launcher splits (2026-11-29)
 

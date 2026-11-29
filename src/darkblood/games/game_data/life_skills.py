@@ -32,7 +32,9 @@ GATHERING = 'gathering'
 MAKING = 'making'
 BAIT_ITEM_TYPE = 45
 PROFICIENCY_ITEM_TYPE = 46
+PERMIT_ITEM_TYPE = 47
 FISHING_PROFICIENCY = 9    # ProficiencyType of DictKairo:LoadFishing and the 9009 Fishing skill
+FISHING_PERMIT_DURATION_SEC = 1800  # 30 minutes per Type 47 permit (accumulates on reuse)
 
 
 class TargetKind(TypedDict):
@@ -57,6 +59,7 @@ class FishingKairo(TypedDict):
     proficiency_type: int
     max_time: int
     groups: List[Tuple[str, float]]
+    add_groups: List[Tuple[str, str, float]]
 
 
 class MakingRecipe(TypedDict):
@@ -106,7 +109,13 @@ def _from_lua() -> dict:
         id=k['ID'], target=k['TargetID'], proficiency_type=int(k['ProficiencyType']),
         max_time=int(k.get('MaxTime', 60)),
         groups=[[gid, float(prob)] for gid, prob in k.get('ItemGroup', [])],
+        add_groups=[[bg, ig, float(prob)] for bg, ig, prob in k.get('AddGroup', [])],
     ) for k in lua_tables(fishing, 'DictKairo:LoadFishing')]
+    boost_groups = {
+        g['Boost_GroupID']: list(g.get('Item', []))
+        for g in lua_tables(fishing, 'DictKairo:LoadBoostItemGroup')
+        if g.get('Boost_GroupID')
+    }
     fish_groups = {g['GroupID']: [[code, int(count), float(prob)] for code, count, prob in g.get('ResultItem', [])]
                    for g in lua_tables(fishing, 'DictRandomBox:LoadRandomBoxGroup')}
     all_skills = (lua_tables(fishing, 'DictSkill:LoadSkill') + lua_tables(gathering, 'DictSkill:LoadSkill')
@@ -136,9 +145,11 @@ def _from_lua() -> dict:
     baits = {i['ItemID']: int(i.get('AdjValue', 0)) for i in fishing_items if i.get('Type') == BAIT_ITEM_TYPE}
     proficiency_items = {i['ItemID']: int(i.get('AdjValue', 0)) for i in fishing_items
                          if i.get('Type') == PROFICIENCY_ITEM_TYPE}
+    permits = {i['ItemID']: str(i['AdjValue']) for i in fishing_items
+               if i.get('Type') == PERMIT_ITEM_TYPE and i.get('AdjValue')}
     return dict(targets=targets, gathering=gathering_kairo, fishing=fishing_kairo, making=making_kairo,
                 fish_groups=fish_groups, skills=skills, recipes=recipes, baits=baits,
-                proficiency_items=proficiency_items)
+                proficiency_items=proficiency_items, permits=permits, boost_groups=boost_groups)
 
 
 @lru_cache(maxsize=None)
@@ -207,6 +218,25 @@ def bait_time_reduction(code: str) -> Optional[int]:
 def fishing_proficiency_gain(code: str) -> Optional[int]:
     """Fishing proficiency an item adds when used (Type 46), or None."""
     return life_data().get('proficiency_items', {}).get(code)
+
+
+def fishing_permit_hole(code: str) -> Optional[str]:
+    """Special fishing hole TargetID unlocked by a Type 47 permit item (`ILicR5`..`7`), or None."""
+    return life_data().get('permits', {}).get(code)
+
+
+def fishing_boost_groups() -> Dict[str, List[str]]:
+    """Boost_GroupID -> list of boost item codes (`DictKairo:LoadBoostItemGroup`)."""
+    return life_data().get('boost_groups', {})
+
+
+def fishing_boost_bonus(kairo: FishingKairo, boost_code: str) -> Optional[Tuple[str, float]]:
+    """(bonus_item_group_id, probability) when `boost_code` boosts `kairo`, else None."""
+    groups = fishing_boost_groups()
+    for boost_group_id, bonus_item_group, prob in kairo.get('add_groups', []):
+        if boost_code in groups.get(boost_group_id, ()):
+            return bonus_item_group, float(prob)
+    return None
 
 
 def max_proficiency(skill_index: int, skill_level: int) -> float:

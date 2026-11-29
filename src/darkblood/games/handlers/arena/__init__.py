@@ -40,6 +40,7 @@ class ArenaHandlers(
         super().__init__(session)
         self._current_arena_room_id = None   # arena room this session joined (5145/5147)
         self._current_arena_team_id = None   # arena team this session created or joined
+        self._current_arena_square_id = None  # arena channel/square UID selected via 5137
 
     @property
     def arena(self) -> ArenaState:

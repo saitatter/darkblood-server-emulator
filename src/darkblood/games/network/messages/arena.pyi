@@ -66,6 +66,7 @@ __all__ = [
     'LeagueSeasonArenaCharStatUpdateAck',
     'LeagueSeasonArenaCharStatInitReq',
     'LeagueSeasonArenaCharStatInitAck',
+    'ArenaLeaveSquareReq',
     'ArenaLeaveSquareAck',
     'ArenaLeaveLayerNot',
     'ArenaJoinLayerReq',
@@ -78,6 +79,8 @@ __all__ = [
     'ArenaChangeRoomHostAck',
     'ArenaStartGameReq',
     'ArenaStartGameAck',
+    'ArenaFinishGameNot',
+    'ArenaFinishGameReq',
     'ArenaReadyGameReq',
     'ArenaReadyGameAck',
     'ArenaRandomMatchingRequestReq',
@@ -555,6 +558,11 @@ class LeagueSeasonArenaCharStatInitAck(WireMessage):
 
 
 @dataclass
+class ArenaLeaveSquareReq(WireMessage):
+    OPCODE: ClassVar[int]
+
+
+@dataclass
 class ArenaLeaveSquareAck(WireMessage):
     OPCODE: ClassVar[int]
     result: int = ...
@@ -640,6 +648,22 @@ class ArenaStartGameAck(WireMessage):
     quick_slots: Dict[int, List[QuickSlot]] = ...
     league_infos: Dict[int, LeagueArenaCharInfo] = ...
     proficiencies: Dict[int, List[float]] = ...
+
+
+@dataclass
+class ArenaFinishGameNot(WireMessage):
+    OPCODE: ClassVar[int]
+    result: int = ...
+    arena_info: Dict[int, ArenaGradeInfo] = ...
+    league_info: Dict[int, LeagueArenaCharInfo] = ...
+    arena_type: int = ...
+    arena_mode: int = ...
+    streak_win: int = ...
+
+
+@dataclass
+class ArenaFinishGameReq(WireMessage):
+    OPCODE: ClassVar[int]
 
 
 @dataclass

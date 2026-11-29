@@ -376,6 +376,22 @@ def export_looting():
     print(f"Exported looting tables for {len(mon)} dungeons to looting.json")
 
 
+def export_skill_formulas():
+    from darkblood.games.game_data import progression
+    progression.skill_formulas.cache_clear()
+    data = progression.skill_formulas()
+    lines = ['skill_index\tlevel\tskill_id\tskill_type\tdemand_lv\tcooldown\tmp_cost\tmp_rate\thp_cost\tatk_rate\tatk_add\tatk_rate_per_hit']
+    for (idx, lv), f in sorted(data.items()):
+        lines.append(
+            f"{idx}\t{lv}\t{f['skill_id']}\t{f['skill_type']}\t{f['demand_lv']}\t"
+            f"{f['cooldown']:g}\t{f['mp_cost']}\t{f['mp_rate']:g}\t{f['hp_cost']}\t"
+            f"{f['atk_rate']:g}\t{f['atk_add']:.4f}\t{f['atk_rate_per_hit']:g}"
+        )
+    out = ASSETS_DIR / 'skill_formulas.tsv'
+    out.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print(f"Exported {len(lines)-1} skill formula rows to {out.name}")
+
+
 def export_dungeon_rewards():
     prizes, dungeons = client_dict.dungeon_rewards()
     (ASSETS_DIR / 'dungeon_rewards.json').write_text(
@@ -402,6 +418,7 @@ def main():
     export_monsters()
     export_money_drops()
     export_skills()
+    export_skill_formulas()
     export_map_gates()
     export_quests(root)
     export_dungeon_maps()

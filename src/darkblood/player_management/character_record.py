@@ -72,6 +72,7 @@ class StoredCharacter(TypedDict, total=False):
     dual_skill_sets: Any
     dun_enter_day: Any
     dungeon_history: Any
+    fishing_licenses: Dict[str, Dict[str, Any]]
     friend_memos: Any
     friends: Any
     gm_hidden: bool

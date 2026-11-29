@@ -1,9 +1,10 @@
-"""Character level stats, level-up AP, skill learning costs and achievements."""
-from typing import Dict, List, Tuple, TypedDict
+"""Character level stats, level-up AP, skill learning costs, skill formulas and achievements."""
+from typing import Dict, List, Optional, Tuple, TypedDict
 import re
 from functools import lru_cache
 from darkblood.games.game_data.loader import (
     bundled_asset,
+    lua_tables,
     tsv_rows, _env_override, _section, _top_entries, data_root,
 )
 
@@ -144,6 +145,85 @@ def skill_learn_cost(skill_index: int, current: int, target: int) -> Tuple[int, 
         s, a = costs.get((skill_index, level), (0, 0))
         sp, ar = sp + s, ar + a
     return sp, ar
+
+
+class SkillFormula(TypedDict):
+    skill_id: str
+    skill_type: str
+    demand_lv: int
+    cooldown: float
+    mp_cost: int
+    mp_rate: float
+    hp_cost: int
+    atk_rate: float
+    atk_add: float
+    atk_rate_per_hit: float
+
+
+@lru_cache(maxsize=None)
+def skill_formulas() -> Dict[Tuple[int, int], SkillFormula]:
+    """{(skill_index, level): SkillFormula} parsed from `Data/Dict/skill.lua` (`assets/skill_formulas.tsv`)."""
+    override = _env_override('skill.lua')
+    tsv = bundled_asset('skill_formulas.tsv', override)
+    if tsv:
+        out: Dict[Tuple[int, int], SkillFormula] = {}
+        for parts in tsv_rows(tsv):
+            if len(parts) >= 12:
+                out[(int(parts[0]), int(parts[1]))] = {
+                    'skill_id': parts[2],
+                    'skill_type': parts[3],
+                    'demand_lv': int(parts[4]),
+                    'cooldown': float(parts[5]),
+                    'mp_cost': int(parts[6]),
+                    'mp_rate': float(parts[7]),
+                    'hp_cost': int(parts[8]),
+                    'atk_rate': float(parts[9]),
+                    'atk_add': float(parts[10]),
+                    'atk_rate_per_hit': float(parts[11]),
+                }
+        return out
+
+    path = override or (data_root() / 'skill.lua')
+    if not path.exists():
+        return {}
+    out = {}
+    for entry in lua_tables(path.read_text(encoding='utf-8', errors='replace'), 'DictSkill:LoadSkill'):
+        raw_idx = entry.get('NameIndex')
+        raw_lv = entry.get('Lv')
+        if raw_idx is None or raw_lv is None:
+            continue
+        try:
+            idx, lv = int(str(raw_idx)), int(raw_lv)
+        except (TypeError, ValueError):
+            continue
+        out[(idx, lv)] = {
+            'skill_id': str(entry.get('ID', '')),
+            'skill_type': str(entry.get('Type', '')),
+            'demand_lv': int(entry.get('DemandLv', 0) or 0),
+            'cooldown': float(entry.get('ReuseDelay', 0) or 0.0),
+            'mp_cost': int(entry.get('WasteMP', 0) or 0),
+            'mp_rate': float(entry.get('WasteMPRate', 0) or 0.0),
+            'hp_cost': int(entry.get('WasteHP', 0) or 0),
+            'atk_rate': float(entry.get('AtkValue', 0) or 0.0),
+            'atk_add': float(entry.get('AtkAddValue', 0) or 0.0),
+            'atk_rate_per_hit': float(entry.get('AtkRatePerHit', 0) or 0.0),
+        }
+    return out
+
+
+def skill_formula(skill_index: int, level: int) -> Optional[SkillFormula]:
+    """Return the SkillFormula for `(skill_index, level)`, or None if unknown."""
+    return skill_formulas().get((int(skill_index), int(level)))
+
+
+def estimate_skill_damage(skill_index: int, level: int, base_atk: float, *, hits: int = 1) -> float:
+    """Compute raw skill damage from `skill.lua`: `(base_atk * AtkValue + AtkAddValue)` scaled by hits."""
+    formula = skill_formula(skill_index, level)
+    if formula is None:
+        return max(0.0, float(base_atk))
+    rate = formula['atk_rate'] if formula['atk_rate'] > 0 else formula['atk_rate_per_hit']
+    per_hit = max(0.0, float(base_atk) * rate + formula['atk_add'])
+    return per_hit * max(1, int(hits))
 
 
 @lru_cache(maxsize=None)

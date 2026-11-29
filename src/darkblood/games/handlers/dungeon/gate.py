@@ -120,3 +120,17 @@ class DungeonGateHandlers(DungeonServiceBase):
                                   gate_id=gate_id, active_quests=active_quests),
             correlation, note=f'again select dungeon ack (gate={gate_id}, history={len(history)})',
         )
+        room = self.room
+        if room is not None and room.host is self.session and room.info.name != '_singleplay':
+            for member, record in list(room.members.items()):
+                if member is self.session:
+                    continue
+                member_gate = member.dungeon.gate_id or gate_id
+                member_ack = proto.AgainSelectDungeonAck(
+                    result=0,
+                    history=self._dungeon_history(record),
+                    min_citadel_history=[],
+                    gate_id=member_gate,
+                    active_quests=self._active_quest_ids(record),
+                )
+                await self.send_to([member], member_ack, f'again select dungeon (party gate {member_gate})')

@@ -67,6 +67,83 @@ def league_rank(ladder: Iterable[proto.LeagueRankEntry], char_id: int) -> int:
     return next((entry.rank for entry in ladder if entry.char_uid == char_id), UNRANKED)
 
 
+def record_league_match_result(
+    winners: Iterable[StoredCharacter],
+    losers: Iterable[StoredCharacter],
+    *,
+    is_draw: bool = False,
+) -> None:
+    """Update `char['league_arena']` Elo rating, win/lose/draw, streak and league points.
+
+    Modifies character dicts in place; callers must persist via `store().save_chars(...)`.
+    """
+    win_list = list(winners)
+    lose_list = list(losers)
+    if not win_list and not lose_list:
+        return
+
+    def _ensure_la(char: StoredCharacter) -> dict[str, Any]:
+        la = char.get('league_arena')
+        if not isinstance(la, dict):
+            la = {}
+            char['league_arena'] = la
+        la.setdefault('rating', 1300)
+        la.setdefault('rating_float', float(la['rating']))
+        la.setdefault('win_count', 0)
+        la.setdefault('lose_count', 0)
+        la.setdefault('draw_count', 0)
+        la.setdefault('win_streak', 0)
+        la.setdefault('daily_league_point', 0)
+        la.setdefault('total_league_point', 0)
+        return la
+
+    avg_win = (
+        sum(float(_ensure_la(c)['rating_float']) for c in win_list) / len(win_list)
+        if win_list else 1300.0
+    )
+    avg_lose = (
+        sum(float(_ensure_la(c)['rating_float']) for c in lose_list) / len(lose_list)
+        if lose_list else 1300.0
+    )
+    expected_win = 1.0 / (1.0 + 10.0 ** ((avg_lose - avg_win) / 400.0))
+    k_factor = 32.0
+    score_w = 0.5 if is_draw else 1.0
+    score_l = 0.5 if is_draw else 0.0
+    delta_w = k_factor * (score_w - expected_win)
+    delta_l = k_factor * (score_l - (1.0 - expected_win))
+
+    for char in win_list:
+        la = _ensure_la(char)
+        new_rating = max(0.0, float(la['rating_float']) + delta_w)
+        la['rating_float'] = round(new_rating, 2)
+        la['rating'] = int(round(new_rating))
+        if is_draw:
+            la['draw_count'] = int(la['draw_count']) + 1
+            la['win_streak'] = 0
+            pts = 5
+        else:
+            la['win_count'] = int(la['win_count']) + 1
+            la['win_streak'] = int(la['win_streak']) + 1
+            pts = 10
+        la['daily_league_point'] = int(la['daily_league_point']) + pts
+        la['total_league_point'] = int(la['total_league_point']) + pts
+
+    for char in lose_list:
+        la = _ensure_la(char)
+        new_rating = max(0.0, float(la['rating_float']) + delta_l)
+        la['rating_float'] = round(new_rating, 2)
+        la['rating'] = int(round(new_rating))
+        if is_draw:
+            la['draw_count'] = int(la['draw_count']) + 1
+            pts = 5
+        else:
+            la['lose_count'] = int(la['lose_count']) + 1
+            pts = 3
+        la['win_streak'] = 0
+        la['daily_league_point'] = int(la['daily_league_point']) + pts
+        la['total_league_point'] = int(la['total_league_point']) + pts
+
+
 class LeagueHandlers(ArenaServiceBase):
     # League Season Arena Rankings (Opcodes 2550 - 2553)
 

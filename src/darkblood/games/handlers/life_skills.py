@@ -1,5 +1,6 @@
 """Town GTargets and life skills: target list (5124/5125/5126), gathering and crafting (2177/2496) and fishing (2523-2529)."""
 import asyncio
+import time
 from random import Random
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple, TYPE_CHECKING
 
@@ -9,10 +10,13 @@ from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, UPDATE_OWNER, Item
 from darkblood.games.game_data.life_skills import (
+    FISHING_PERMIT_DURATION_SEC,
     FISHING_PROFICIENCY,
     FishingKairo,
     MakingRecipe,
     bait_time_reduction,
+    fishing_boost_bonus,
+    fishing_permit_hole,
     fishing_proficiency_gain,
     fish_group,
     fishing_kairo,
@@ -47,6 +51,11 @@ FISHING_NOTHING = 418        # JERI_FISHING_05 "You didn't catch anything."
 
 # Scale applied to the cast time (MaxTime - bait AdjValue); tests shorten it.
 FISHING_TIME_SCALE = 1.0
+
+
+def _i32_hash(text: str) -> int:
+    value = jhash(text) & 0xFFFFFFFF
+    return value - 0x100000000 if value >= 0x80000000 else value
 
 
 class LifeSkillHandlers(BaseDomainService):
@@ -87,6 +96,7 @@ class LifeSkillHandlers(BaseDomainService):
         await self.session.pets.restore_cash_food()
         # Guild membership (2157 jGuild sets player +0x210) and roster (2158).
         await self.session.social.send_guild_state()
+        await self.send_fishing_licenses()
 
     async def broadcast_targets(self, square: str, states: List[proto.TargetState]) -> None:
         """5126 eERC_CHANGE_GTARGET_NOT to every player in the town `square`."""
@@ -297,12 +307,15 @@ class LifeSkillHandlers(BaseDomainService):
                              note=f'fishing start refused (level below {hole["demand_lv"]})')
             return
         # DictTarget:LoadFishing ReqSkillIdx/ReqSkillLv/ReqProficiency (e.g. Fish_ACT1_S1:
-        # Fishing lv1 + 200). The special holes' ReqItemID permits (Type 47) are checked
-        # by the client page (UI_2952); the server has no license state yet.
+        # DictTarget:LoadFishing ReqSkillIdx/ReqSkillLv/ReqProficiency/ReqItemID.
         if (self._skill_level(char, hole['req_skill']) < hole['req_skill_lv']
                 or proficiency_values_for_char(char)[FISHING_PROFICIENCY] < hole['req_proficiency']):
             await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused ({req.fishing_hole_id}: skill/proficiency too low)')
+            return
+        if hole['req_item'] and self.active_fishing_license_ms(char, hole['id']) <= 0:
+            await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
+                             note=f'fishing start refused ({req.fishing_hole_id}: missing permit {hole["req_item"]})')
             return
         if self._bait(char, req.bait_item_id) is None:
             await self.reply(proto.FishingStartAck(result=FISHING_NEED_BAIT), correlation,
@@ -311,12 +324,80 @@ class LifeSkillHandlers(BaseDomainService):
         self._cancel_fishing()
         await self.reply(proto.FishingStartAck(result=0), correlation, note=f'fishing start ack ({req.fishing_hole_id})')
         self._fishing_task = asyncio.get_running_loop().create_task(
-            self._fish(kairo, req.bait_item_id, self.char_id))
+            self._fish(kairo, req.bait_item_id, req.boost_item_id, self.char_id, hole_req_item=hole['req_item']))
 
     def _bait(self, char: StoredCharacter, bait_item_id: int) -> Optional[Dict[str, Any]]:
         """The inventory bait (fishing.lua Type 45) with ItemID hash `bait_item_id`, or None."""
         item = self._find_item(char, bait_item_id)
         return item if item is not None and bait_time_reduction(item.get('code', '')) is not None else None
+
+    def active_fishing_license_ms(self, char: StoredCharacter, hole_id: str, now: Optional[float] = None) -> int:
+        """Remaining milliseconds on a Type 47 fishing permit for `hole_id`, or 0 if absent/expired."""
+        licenses = char.get('fishing_licenses')
+        if not isinstance(licenses, dict):
+            return 0
+        entry = licenses.get(hole_id)
+        if not isinstance(entry, dict):
+            return 0
+        now_ts = time.time() if now is None else now
+        remain_ms = int((float(entry.get('expires_at', 0.0)) - now_ts) * 1000)
+        return max(0, remain_ms)
+
+    async def send_fishing_licenses(self) -> None:
+        """Push active Type 47 fishing permits (2541) to the client on town entry."""
+        char = self.current_char()
+        if char is None:
+            return
+        licenses = char.get('fishing_licenses')
+        if not isinstance(licenses, dict) or not licenses:
+            return
+        now_ts = time.time()
+        expired = []
+        for hole_id, entry in list(licenses.items()):
+            if not isinstance(entry, dict):
+                expired.append(hole_id)
+                continue
+            remain_ms = int((float(entry.get('expires_at', 0.0)) - now_ts) * 1000)
+            if remain_ms <= 0:
+                expired.append(hole_id)
+                continue
+            item_code = str(entry.get('item', ''))
+            await self.send_msg(
+                proto.FishingLicenseChangeNot(
+                    result=0,
+                    fishing_hole_id=_i32_hash(hole_id),
+                    remain_time=remain_ms,
+                    item_id=_i32_hash(item_code) if item_code else 0,
+                ),
+                note=f'fishing license sync ({hole_id}: {remain_ms}ms)',
+            )
+        if expired:
+            for hole_id in expired:
+                licenses.pop(hole_id, None)
+            self.save_char()
+
+    async def use_fishing_permit_item(self, char: StoredCharacter, code: str, use_count: int) -> None:
+        """Type 47 permit items (`ILicR5`..`7`): unlock/extend a special fishing hole and send 2541."""
+        hole_id = fishing_permit_hole(code)
+        if not hole_id:
+            return
+        now_ts = time.time()
+        licenses = char.setdefault('fishing_licenses', {})
+        prev = licenses.get(hole_id)
+        base = max(now_ts, float(prev.get('expires_at', 0.0))) if isinstance(prev, dict) else now_ts
+        expires_at = base + FISHING_PERMIT_DURATION_SEC * max(1, int(use_count))
+        licenses[hole_id] = {'item': code, 'expires_at': expires_at}
+        self.save_char()
+        remain_ms = max(1, int((expires_at - now_ts) * 1000))
+        await self.send_msg(
+            proto.FishingLicenseChangeNot(
+                result=0,
+                fishing_hole_id=_i32_hash(hole_id),
+                remain_time=remain_ms,
+                item_id=_i32_hash(code),
+            ),
+            note=f'fishing license change not ({code} -> {hole_id}, {remain_ms}ms)',
+        )
 
     def cast_seconds(self, kairo: FishingKairo, bait: Mapping[str, Any]) -> float:
         """MaxTime of the hole minus the bait's casting time reduction (at least 1 s)."""
@@ -326,41 +407,88 @@ class LifeSkillHandlers(BaseDomainService):
         """End the cast loop (2525, disconnect)."""
         self._cancel_fishing()
 
-    async def _fish(self, kairo: FishingKairo, bait_item_id: int, char_id: int) -> None:
-        """Cast until the bait runs out or the player stops (2525), leaves or changes character."""
+    async def _fish(
+        self,
+        kairo: FishingKairo,
+        bait_item_id: int,
+        boost_item_id: int,
+        char_id: int,
+        *,
+        hole_req_item: str = '',
+    ) -> None:
+        """Cast until the bait runs out, permit expires, or the player stops (2525)."""
         while True:
             char = self.current_char() if self.char_id == char_id else None
-            bait = self._bait(char, bait_item_id) if char is not None else None
+            if char is None:
+                return
+            if hole_req_item and self.active_fishing_license_ms(char, kairo['target']) <= 0:
+                licenses = char.get('fishing_licenses')
+                if isinstance(licenses, dict):
+                    licenses.pop(kairo['target'], None)
+                    self.save_char()
+                await self.send_to(
+                    [self.session],
+                    proto.FishingLicenseExpireNot(expire_fishing_hole_id=_i32_hash(kairo['target'])),
+                    note=f'fishing license expired ({kairo["target"]})',
+                )
+                return
+            bait = self._bait(char, bait_item_id)
             if bait is None:
-                if char is not None:
-                    await self.send_to([self.session], proto.FishingFailedNot(result=FISHING_NEED_BAIT),
-                                       note='fishing stopped (no bait)')
+                await self.send_to([self.session], proto.FishingFailedNot(result=FISHING_NEED_BAIT),
+                                   note='fishing stopped (no bait)')
                 return
             await asyncio.sleep(self.cast_seconds(kairo, bait))
-            if self.char_id != char_id or not await self._finish_cast(kairo, bait_item_id):
+            if self.char_id != char_id or not await self._finish_cast(kairo, bait_item_id, boost_item_id):
                 return
 
-    async def _finish_cast(self, kairo: FishingKairo, bait_item_id: int) -> bool:
-        """One cast: use a bait, roll the catch, send 2527 (and 2529). False ends the loop."""
+    async def _finish_cast(self, kairo: FishingKairo, bait_item_id: int, boost_item_id: int = -1) -> bool:
+        """One cast: use a bait (and optional boost item), roll catch, send 2527. False ends the loop."""
         char = self.current_char()
         bait = self._bait(char, bait_item_id) if char is not None else None
         if bait is None:
             return True  # the loop reports the missing bait
         assert char is not None  # no character -> no bait above
+        catches: List[Tuple[str, int]] = []
         caught = self._roll_catch(kairo)
-        remaining = bait.get('count', 1) - 1
-        if caught:
-            # The last bait frees a cell before the catch is placed in the bag.
-            inventory: Any = char if remaining else dict(char, items=[i for i in char['items'] if i is not bait])
-            if len(free_cells(inventory)) < slots_needed([caught], inventory):
+        if caught is not None:
+            catches.append(caught)
+
+        boost: Optional[Dict[str, Any]] = None
+        if boost_item_id not in (0, -1):
+            candidate = self._find_item(char, boost_item_id)
+            if candidate is not None:
+                bonus = fishing_boost_bonus(kairo, candidate.get('code', ''))
+                if bonus is not None:
+                    boost = candidate
+                    bonus_group, bonus_prob = bonus
+                    if self.rng.random() < bonus_prob:
+                        extra = self._roll_group(bonus_group)
+                        if extra is not None:
+                            catches.append(extra)
+
+        remaining_bait = bait.get('count', 1) - 1
+        remaining_boost = (boost.get('count', 1) - 1) if boost is not None else None
+        if catches:
+            freed = {id(bait)} if remaining_bait <= 0 else set()
+            if boost is not None and remaining_boost is not None and remaining_boost <= 0:
+                freed.add(id(boost))
+            inventory: Any = char if not freed else dict(char, items=[i for i in char['items'] if id(i) not in freed])
+            if len(free_cells(inventory)) < slots_needed(catches, inventory):
                 await self.send_to([self.session], proto.FishingFailedNot(result=results.INVEN_FULL),
                                    note='fishing failed (bags full)')
                 return False
-        bait['count'] = remaining
+
+        bait['count'] = remaining_bait
         if bait['count'] <= 0:
             char['items'].remove(bait)
         updates = [Item(owner=UPDATE_OWNER, **dict(bait, count=max(0, bait['count'])))]
-        if not caught:
+        if boost is not None and remaining_boost is not None:
+            boost['count'] = remaining_boost
+            if boost['count'] <= 0:
+                char['items'].remove(boost)
+            updates.append(Item(owner=UPDATE_OWNER, **dict(boost, count=max(0, boost['count']))))
+
+        if not catches:
             self.save_char()
             await self.send_to([self.session], proto.FishingResultNot(result=FISHING_NOTHING, items=updates),
                                note=f'fishing result (nothing, {kairo["target"]})')
@@ -368,10 +496,10 @@ class LifeSkillHandlers(BaseDomainService):
         # A catch itself adds no proficiency: DictKairo:LoadFishing has no gain field
         # (gathering has SuccessProficiencyUp). Fishing proficiency comes from using
         # the caught Type 46 items (use_fishing_proficiency_item).
-        updates += [Item(owner=UPDATE_OWNER, **item) for item in add_reward_items(char, [caught])]
+        updates += [Item(owner=UPDATE_OWNER, **item) for item in add_reward_items(char, catches)]
         self.save_char()
         await self.send_to([self.session], proto.FishingResultNot(result=0, items=updates),
-                           note=f'fishing result ({kairo["target"]}: {caught})')
+                           note=f'fishing result ({kairo["target"]}: {catches})')
         return True
 
     def fishing_proficiency_item_at_cap(self, char: StoredCharacter, code: str) -> bool:
@@ -399,17 +527,20 @@ class LifeSkillHandlers(BaseDomainService):
                                                   proficiency_type=FISHING_PROFICIENCY),
                             note=f'fishing proficiency not ({code}: {proficiency:.0f})')
 
+    def _roll_group(self, group_id: str) -> Optional[Tuple[str, int]]:
+        entries = fish_group(group_id)
+        if not entries:
+            return None
+        code, count, _ = self.rng.choices(entries, weights=[w for _, _, w in entries])[0]
+        return code, count
+
     def _roll_catch(self, kairo: FishingKairo) -> Optional[Tuple[str, int]]:
         """(ItemID, count) from the hole's weighted catch groups, or None (the weights sum below 1)."""
         roll, total = self.rng.random(), 0.0
         for group_id, weight in kairo['groups']:
             total += weight
             if roll < total:
-                entries = fish_group(group_id)
-                if not entries:
-                    return None
-                code, count, _ = self.rng.choices(entries, weights=[w for _, _, w in entries])[0]
-                return code, count
+                return self._roll_group(group_id)
         return None
 
     @packet_handler(proto.FishingStopReq)

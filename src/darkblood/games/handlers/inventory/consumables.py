@@ -98,6 +98,7 @@ class ConsumableHandlersMixin(BaseDomainService):
                 await self.send_msg(notice, note=f'rune slate {notice.OPCODE} (IAMk1R190 base={base_cnt}, bonus={bonus_cnt})')
         await self.session.pets.apply_pet_or_mount_item(char, item_str_code)
         await self.session.life.use_fishing_proficiency_item(char, item_str_code, use_count)
+        await self.session.life.use_fishing_permit_item(char, item_str_code, use_count)
 
     def _store_booster_cards(
         self, account_book: dict, contents: Iterable[Tuple[str, int]]

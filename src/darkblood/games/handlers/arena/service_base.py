@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 class ArenaServiceBase(BaseDomainService):
     _current_arena_room_id: Optional[int]
     _current_arena_team_id: Optional[int]
+    _current_arena_square_id: Optional[int]
 
     if TYPE_CHECKING:
         @property
