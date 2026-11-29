@@ -29,9 +29,8 @@ class GmCharacterHandlers:
     @packet_handler(proto.CheatLevelUpReq)
     async def handle_cheat_level_up(self, correlation: int, req: bytes):
         # 2057 -> 2058 (0x004EC120): lv <level>
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.CheatLevelUpAck(result=results.NO_EXIST_CHAR), correlation, note='cheat lv fail (no char)')
+        char = await self.require_char(correlation, proto.CheatLevelUpAck)
+        if char is None:
             return
         target, mark_base = apply_level_up(char, req.target_level)
         self.save_char()

@@ -106,9 +106,8 @@ class GmWorldHandlers:
     async def handle_cheat_arena_level_up(self, correlation: int, req: bytes):
         # arenagrade <level> <exp_percent> (2312 -> 2313 jInfo). EXP is stored as the
         # percentage given (its scale in jInfo +0x04 is not recovered).
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.CheatArenaLevelUpAck)
         if char is None:
-            await self.reply(proto.CheatArenaLevelUpAck(result=results.NO_EXIST_CHAR), correlation)
             return
         char['arena_level'] = max(0, int(req.level))
         char['arena_exp'] = max(0, int(req.exp_percent))

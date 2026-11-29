@@ -51,9 +51,8 @@ class GmItemHandlers:
     @packet_handler(proto.CheatItemCallReq)
     async def handle_cheat_item_call(self, correlation: int, req: bytes):
         # 2137 -> 2138 (0x004E3F90): itemcall <item_id> <count>
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.CheatItemCallAck(result=results.NO_EXIST_CHAR), correlation, note='cheat itemcall fail (no char)')
+        char = await self.require_char(correlation, proto.CheatItemCallAck)
+        if char is None:
             return
         code = resolve_item_code_by_hash(req.item_id)
         granted = []

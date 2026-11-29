@@ -30,10 +30,8 @@ class CraftingHandlersMixin:
           cost    = missing * *(short *)(item_dict + 0xC2)  (RepairPrice)
         """
         self.transport.record('durability-repair-req', req, count=len(req.repair_items))
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.DurabilityRepairAck, remain_gold=0)
         if char is None:
-            await self.reply(proto.DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
-                             note='durability repair ack (no char)')
             return
         gold = gold_of(char)
         items_by_uid = {int(it.get('uid', -1)): it for it in char.get('items', [])}
@@ -73,10 +71,8 @@ class CraftingHandlersMixin:
         """Opcode 2154 (eEGS_DURABILITY_REPAIR_BY_ITEM_REQ) -> 2146: repair equipment using a repair kit item."""
         self.transport.record('durability-repair-by-item-req', req,
                               count=len(req.repair_items), kit=req.repair_item_uid)
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.DurabilityRepairAck, remain_gold=0)
         if char is None:
-            await self.reply(proto.DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
-                             note='durability repair by item ack (no char)')
             return
         gold = gold_of(char)
         items = char.get('items', [])

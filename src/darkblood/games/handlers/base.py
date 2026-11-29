@@ -22,6 +22,16 @@ class BaseDomainService:
     def current_char(self):
         return self.session.current_char()
 
+    async def require_char(self, correlation, ack_type, **fields):
+        """The active character, or None after answering `ack_type` with
+        JERI_NO_EXIST_CHAR (plus `fields`) because none is selected."""
+        char = self.current_char()
+        if char is None:
+            from darkblood.games.network import results
+            await self.reply(ack_type(result=results.NO_EXIST_CHAR, **fields), correlation,
+                             note=f'{ack_type.__name__} refused (no character)')
+        return char
+
     def store(self):
         return self.session.store()
 

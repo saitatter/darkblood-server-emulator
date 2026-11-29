@@ -79,9 +79,8 @@ class ItemHandlersMixin:
     @packet_handler(proto.DragItemReq)
     async def handle_drag_item(self, correlation, req):
         """Opcode 2036 (eEGS_DRAG_ITEM_REQ) -> 2037 (eEGS_DRAG_ITEM_ACK): move or swap an item between bags/depot."""
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.DragItemAck(result=results.NO_EXIST_CHAR), correlation, note='drag item fail (no char)')
+        char = await self.require_char(correlation, proto.DragItemAck)
+        if char is None:
             return
         account_chars = {int(c['id']): c for c in self.store().characters(self.account) if 'id' in c}
         src_char, dragged = self._locate_dragged_item(char, account_chars, req.item_uid)
@@ -171,9 +170,8 @@ class ItemHandlersMixin:
     @packet_handler(proto.EquipItemReq)
     async def handle_equip_item(self, correlation, req):
         """Opcode 2042 (eEGS_EQUIP_ITEM_REQ) -> 2043 (eEGS_EQUIP_ITEM_ACK): equip or unequip a gear piece."""
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.EquipItemAck(result=results.NO_EXIST_CHAR), correlation, note='equip item fail (no char)')
+        char = await self.require_char(correlation, proto.EquipItemAck)
+        if char is None:
             return
         items = char.get('items', [])
         target_item = find_by_uid(items, req.item_uid)
@@ -234,10 +232,8 @@ class ItemHandlersMixin:
     @packet_handler(proto.DeleteItemReq)
     async def handle_delete_item(self, correlation, req):
         """Opcode 2040 (eEGS_DELETE_ITEM_REQ) -> 2041 (eEGS_DELETE_ITEM_ACK): discard an item or stack portion."""
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.DeleteItemAck(result=results.NO_EXIST_CHAR, item_uid=req.item_uid, del_amount=0),
-                             correlation, note='delete item fail (no char)')
+        char = await self.require_char(correlation, proto.DeleteItemAck, item_uid=req.item_uid, del_amount=0)
+        if char is None:
             return
         items = char.get('items', [])
         target = find_by_uid(items, req.item_uid)
@@ -285,9 +281,8 @@ class ItemHandlersMixin:
         """Opcode 2250 (eEGS_DIVIDE_ITEM_REQ) -> 2251 (eEGS_DIVIDE_ITEM_ACK): split a stacked item."""
         self.transport.record('divide-item-req', req, source_uid=req.source_item_uid,
                               container=req.dest_container, slot=req.dest_slot, count=req.count)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.DivideItemAck(result=results.NO_EXIST_CHAR), correlation, note='divide item fail (no char)')
+        char = await self.require_char(correlation, proto.DivideItemAck)
+        if char is None:
             return
         account_chars = {int(c['id']): c for c in self.store().characters(self.account) if 'id' in c}
         src_char, source = self._locate_dragged_item(char, account_chars, req.source_item_uid)

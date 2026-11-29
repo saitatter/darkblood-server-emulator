@@ -155,9 +155,8 @@ class DungeonRoomHandlers:
     @packet_handler(proto.CreateRoomReq, raw=True)
     async def handle_create_room(self, correlation, body):
         # eERC_CREATE_ROOM_REQ (sender 0x0058B060) -> 5002 CREATE_ROOM_ACK.
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.CreateRoomAck)
         if char is None:
-            await self.reply(proto.CreateRoomAck(result=results.NO_EXIST_CHAR), correlation, note='create room refused (no character)')
             return
         try:
             req = proto.CreateRoomReq.decode(body)

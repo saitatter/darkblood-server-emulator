@@ -193,9 +193,8 @@ class PetCoreHandlersMixin:
     @packet_handler(proto.TameingMonsterInsertReq)
     async def handle_taming_monster_insert(self, correlation, req):
         # eEGS_TAMEING_MONSTER_INSERT_REQ (0x00799BA0) -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK (0x00771A00)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.TamingMonsterInsertAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster insert fail (no char)')
+        char = await self.require_char(correlation, proto.TamingMonsterInsertAck)
+        if char is None:
             return
         tamed = char.setdefault('tamed_monsters', [])
         slot = req.slot
@@ -207,9 +206,8 @@ class PetCoreHandlersMixin:
     @packet_handler(proto.TameingMonsterDeleteReq)
     async def handle_taming_monster_delete(self, correlation, req):
         # eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.TamingMonsterDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='tame monster delete fail (no char)')
+        char = await self.require_char(correlation, proto.TamingMonsterDeleteAck)
+        if char is None:
             return
         tamed = char.setdefault('tamed_monsters', [])
         for m in list(tamed):
@@ -226,9 +224,8 @@ class PetCoreHandlersMixin:
     @packet_handler(proto.PetCreateReq)
     async def handle_pet_create(self, correlation, req):
         # eEGS_PET_CREATE_REQ (0x0079E090) -> 2465 eEGS_PET_CREATE_ACK (0x0079E620)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.PetCreateAck(result=results.NO_EXIST_CHAR), correlation, note='pet create fail (no char)')
+        char = await self.require_char(correlation, proto.PetCreateAck)
+        if char is None:
             return
         items = char.get('items', [])
         egg = find_by_uid(items, req.pet_uid)
@@ -289,9 +286,8 @@ class PetCoreHandlersMixin:
     @packet_handler(proto.PetDeleteReq)
     async def handle_pet_delete(self, correlation, req):
         # eEGS_PET_DELETE_REQ (0x0079E260) -> 2467 eEGS_PET_DELETE_ACK (0x0079EA50)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.PetDeleteAck(result=results.NO_EXIST_CHAR), correlation, note='pet delete fail (no char)')
+        char = await self.require_char(correlation, proto.PetDeleteAck)
+        if char is None:
             return
         pets = char.setdefault('pets', [])
         target = find_by_uid(pets, req.pet_uid)
@@ -327,9 +323,8 @@ class PetCoreHandlersMixin:
         # eEGS_PET_SUMMON_REQ (0x0079E3C0) -> 2469 eEGS_PET_SUMMON_ACK (0x0079ECF0)
         # 0x0079ECF0 reads u16 sNurturePoint (satiety) and writes it via 0x009524F0.
         # In a dungeon, summoning consumes 1 Energy immediately and 1 more every 30s.
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.PetSummonAck(result=results.NO_EXIST_CHAR), correlation, note='pet summon fail (no char)')
+        char = await self.require_char(correlation, proto.PetSummonAck)
+        if char is None:
             return
         pets = char.get('pets', [])
         active = next((p for p in pets if p.get('slot', -1) == -1), pets[0] if pets else None)

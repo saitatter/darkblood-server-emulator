@@ -83,9 +83,8 @@ class MountHandlersMixin:
     @packet_handler(proto.RidingRideObjectReq)
     async def handle_riding_ride_object(self, correlation, req):
         # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.RidingRideObjectAck(result=results.NO_EXIST_CHAR), correlation, note='riding ride object fail (no char)')
+        char = await self.require_char(correlation, proto.RidingRideObjectAck)
+        if char is None:
             return
         current_mount = char.get('mounted_ride_id', 0)
         new_state = 0 if current_mount == req.ride_object_id else req.ride_object_id

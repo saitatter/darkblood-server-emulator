@@ -284,9 +284,8 @@ class SkillHandlers(BaseDomainService):
     async def handle_use_learn_skill_item(self, correlation, req):
         # eEGS_USE_LEARN_SKILL_ITEM_REQ -> 2112 eEGS_USE_LEARN_SKILL_ITEM_ACK (0x0078BCD0).
         self.transport.record('use-learn-skill-item-req', req, item_uid=req.item_uid, skill_id=req.skill_id)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.UseLearnSkillItemAck(result=results.NO_EXIST_CHAR), correlation, note='use learn skill item fail (no char)')
+        char = await self.require_char(correlation, proto.UseLearnSkillItemAck)
+        if char is None:
             return
         skills = char.setdefault('skills', {})
         new_lv = int(skills.get(str(req.skill_id), 0)) + 1
@@ -363,10 +362,8 @@ class SkillHandlers(BaseDomainService):
     async def handle_init_proficiency(self, correlation, req):
         """Opcode 2384 (eEGS_INIT_PROFICIENCY_REQ) -> 2385 (eEGS_INIT_PROFICIENCY_ACK): reset a proficiency."""
         self.transport.record('init-proficiency-req', req, item_uid=req.item_uid, pf_index=req.pf_index)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.InitProficiencyAck(result=results.NO_EXIST_CHAR), correlation,
-                             note='init proficiency fail (no char)')
+        char = await self.require_char(correlation, proto.InitProficiencyAck)
+        if char is None:
             return
         items = char.get('items', [])
         updated = []
@@ -386,10 +383,8 @@ class SkillHandlers(BaseDomainService):
     async def handle_dual_skill_change_index(self, correlation, req):
         """Opcode 2579 (eEGS_DUALSKILL_CHANGE_INDEX_REQ) -> 2580 (eEGS_DUALSKILL_CHANGE_INDEX_ACK): switch active skill set."""
         self.transport.record('dual-skill-change-index-req', req, index=req.dual_skill_index)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.DualSkillChangeIndexAck(result=results.NO_EXIST_CHAR), correlation,
-                             note='dual skill change index fail (no char)')
+        char = await self.require_char(correlation, proto.DualSkillChangeIndexAck)
+        if char is None:
             return
         old_idx = str(char.get('dual_skill_index', 0))
         new_idx = str(req.dual_skill_index)

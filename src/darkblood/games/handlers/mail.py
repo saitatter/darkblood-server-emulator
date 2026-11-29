@@ -169,9 +169,8 @@ class MailHandlers(BaseDomainService):
     async def handle_post_get_append_item(self, correlation, req):
         # eEGS_POST_GET_APPEND_ITEM_REQ (0x0079664C) -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK (0x0077F8E0).
         self.transport.record('post-get-append-item-req', req, mail_uid=req.mail_uid)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.PostGetAppendItemAck(result=results.NO_EXIST_CHAR), correlation, note='post get append fail (no char)')
+        char = await self.require_char(correlation, proto.PostGetAppendItemAck)
+        if char is None:
             return
 
         cells = free_cells(char)
@@ -233,9 +232,8 @@ class MailHandlers(BaseDomainService):
     async def handle_post_get_append_ar(self, correlation, req):
         # eEGS_POST_GET_APPEND_AR_REQ (0x00796700) -> 2249 eEGS_POST_GET_APPEND_AR_ACK (0x007967E0).
         self.transport.record('post-get-append-ar-req', req, mail_uid=req.mail_uid)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.PostGetAppendArAck(result=results.NO_EXIST_CHAR), correlation, note='post get append ar fail (no char)')
+        char = await self.require_char(correlation, proto.PostGetAppendArAck)
+        if char is None:
             return
         try:
             claimed_gold = self.store().claim_mail_gold(

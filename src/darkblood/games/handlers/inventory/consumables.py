@@ -134,9 +134,8 @@ class ConsumableHandlersMixin:
     @packet_handler(proto.UseItemReq)
     async def handle_use_item(self, correlation, req):
         """Opcode 2038 (eEGS_USE_ITEM_REQ) -> 2039 (eEGS_USE_ITEM_ACK): consume an item, open cash boxes or pet/mount items."""
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.UseItemAck(result=results.NO_EXIST_CHAR), correlation, note='use item fail (no char)')
+        char = await self.require_char(correlation, proto.UseItemAck)
+        if char is None:
             return
         items = char.get('items', [])
         used_item = find_by_uid(items, req.item_uid)
@@ -288,10 +287,8 @@ class ConsumableHandlersMixin:
     async def handle_buy_life_water(self, correlation, req):
         """Opcode 2086 (eEGS_BUY_LIFE_WATER_REQ) -> 2087 (eEGS_BUY_LIFE_WATER_ACK): cure dungeon penalty for AR."""
         self.transport.record('buy-life-water-req', req, flag=req.flag)
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.BuyLifeWaterAck, flag=req.flag, remain_currency=0)
         if char is None:
-            await self.reply(proto.BuyLifeWaterAck(result=results.NO_EXIST_CHAR, flag=req.flag, remain_currency=0),
-                             correlation, note='buy life water ack (no char)')
             return
         penalty_type = 1 if req.flag else 0
         gold = gold_of(char)

@@ -244,9 +244,8 @@ class StoreHandlers:
     async def handle_repurchase_item(self, correlation, req):
         # eEGS_REPURCHASE_ITEM_REQ (0x0078F8A0) -> 2072 eEGS_REPURCHASE_ITEM_ACK (0x0077EC30 -> 0x0059F7F0).
         self.transport.record('repurchase-item-req', req, item_uid=req.item_uid)
-        char = self.current_char()
-        if not char:
-            await self.reply(proto.RepurchaseItemAck(result=results.NO_EXIST_CHAR), correlation, note='repurchase fail (no char)')
+        char = await self.require_char(correlation, proto.RepurchaseItemAck)
+        if char is None:
             return
         repurchase_map = self._repurchase_items_by_character.get(char['id'], {})
         entry = repurchase_map.get(req.item_uid)
@@ -365,10 +364,8 @@ class StoreHandlers:
     @packet_handler(2590)
     async def handle_sell_item_all(self, correlation, body):
         # eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0).
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.SellItemAllAck)
         if char is None:
-            await self.reply(proto.SellItemAllAck(result=results.NO_EXIST_CHAR), correlation,
-                             note='sell item all refused (no character)')
             return
 
         enabled = char.get('bag_sell_enabled', {})

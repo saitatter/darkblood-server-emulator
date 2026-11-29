@@ -123,9 +123,8 @@ class LifeSkillHandlers(BaseDomainService):
         depleting a node). The ack's KairoResult is read by 0x0080BC30.
         """
         kairo = gathering_kairo()[req.kairo_id]
-        char = self.current_char()
+        char = await self.require_char(correlation, proto.ActKairoAck)
         if char is None:
-            await self.reply(proto.ActKairoAck(result=results.NO_EXIST_CHAR), correlation, note='gathering fail (no char)')
             return
         square = self._square()
         target = self.targets.target(square, req.param) if square and req.param not in (-1, None) else None
