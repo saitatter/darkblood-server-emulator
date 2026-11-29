@@ -12,6 +12,7 @@ from darkblood.games.network import results
 from darkblood.games.network.messages import (
     BuyLifeWaterAck,
     BuyLifeWaterReq,
+    ChangeMainSpiritNot,
     DragItemAck,
     DyeBlock,
     DualSkillActiveNot,
@@ -54,6 +55,19 @@ DUAL_SKILL_ITEM_DAYS = {
     'IDSk20R434': 30,
 }
 
+# Spirit stones (Type=55, DictItem:LoadSpiritStone in item_disposable.lua). Using one
+# sets the character's main attribute: the client waits for 2582 (handler 0x007A42F0
+# stores nMainSpiritStoneItemID at +0x134 and prints UI_3139 "The main attribute has
+# been set as %s attribute."); 2039 alone only prints GAME_216 "[%s] used.".
+SPIRIT_STONE_ITEMS = frozenset({
+    'ISPR30R161', 'ISPR30R162', 'ISPR30R163',  # Cold, Chaos, Blaze
+    'ISPR30R173', 'ISPR30R174', 'ISPR30R175',  # Cold, Chaos, Blaze (event)
+})
+
+
+def _signed_i32(value: int) -> int:
+    return value - 0x100000000 if value >= 0x80000000 else value
+
 
 def _dye_block(dye) -> list:
     """2210 DyeInfo (part, effect, colour) -> stored DyeBlock order [part, colour, effect]."""
@@ -87,6 +101,13 @@ class ConsumableHandlersMixin:
                     item_id=item_code,
                 ),
                 note=f'dual skill active not (+{add_days}d, remain={remain_sec}s, idx={cur_idx})',
+            )
+        elif item_str_code in SPIRIT_STONE_ITEMS:
+            char['main_spirit_item'] = item_str_code
+            self.save_char()
+            await self.send_msg(
+                ChangeMainSpiritNot(main_spirit_stone_item_id=_signed_i32(item_code)),
+                note=f'change main spirit not ({item_str_code})',
             )
         elif item_str_code == 'IAMk1R190':
             char['mark_active'] = True

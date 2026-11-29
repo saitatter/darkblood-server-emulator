@@ -820,6 +820,11 @@ opened. The card entries arrive together in `2603`.
   `new_name: wstring, item_uid: i64` -> `result: i32 (0), items: tag 0x10 vector, new_name: wstring`.
 - `2319 eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ` -> `2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK` (`0x00753960`):
   `keys_blob: bytes` -> `result: i32 (0), keys_blob: wstring`.
+- Spirit stones (`ISPR30R161..163`, `ISPR30R173..175`, Type 55) are used through 2038. After
+  the 2039 ACK the server sends `2582 eEGS_CHANGE_MAINSPIRIT_NOT` (`0x007A42F0`):
+  `nMainSpiritStoneItemID: i32` (item hash), stored at character `+0x134`; the client then
+  prints UI_3139 "The main attribute has been set as %s attribute.". The server keeps it as
+  `main_spirit_item`; where the login character data carries it is not recovered yet.
 - `2338 eEGS_ITEM_SPIRIT_CHANGE_REQ` -> `2339 eEGS_ITEM_SPIRIT_CHANGE_ACK` (`0x00780860`):
   `item_uid: i64, spirit_item_uid: i64` -> `result: i32 (0), spirit_uid: i64, items: tag 0x10 vector`.
 - `5351 eERC_REQUEST_TEACHING_REQ` -> `5352 eERC_REQUEST_TEACHING_ACK` (`0x0075C200`):
