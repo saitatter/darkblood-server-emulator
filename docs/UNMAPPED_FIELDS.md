@@ -4,7 +4,7 @@
 > as zero or a default because its meaning is not recovered. Fix it by recovering the client
 > reader/writer, naming the field in `schemas/<domain>.jsch`, and regenerating.
 
-## arena (7 of 215 fields)
+## arena (7 of 214 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
