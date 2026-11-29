@@ -51,7 +51,7 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<II', ack2095), (0, 0xeaec51bd))
 
             # 8. Friend list add (2139 -> 2140: returns 0xCE player offline / not found)
-            fname = 'Buddy'.encode('utf-16le') + b'\x00\x00'
+            'Buddy'.encode('utf-16le') + b'\x00\x00'
             client.send_event(2139, FriendListAddReq(char_name='Buddy').encode())
             _, ack2140 = await client.expect_event(2140)
             self.assertEqual(struct.unpack_from('<i', ack2140)[0], 0xCE)
@@ -130,7 +130,7 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<i', ack2184)[0], 0)
 
             # 20. Guild notice modify (2185 -> 2186)
-            gnotice = 'Guild rules apply'.encode('utf-16le') + b'\x00\x00'
+            'Guild rules apply'.encode('utf-16le') + b'\x00\x00'
             client.send_event(2185, GuildNoticeModifyReq(notice='Guild rules apply').encode())
             _, ack2186 = await client.expect_event(2186)
             self.assertEqual(struct.unpack_from('<i', ack2186)[0], 0)
@@ -171,7 +171,6 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<iB', ack5041[:5]), (0, 0))
 
             # 31. Character nickname change (2310 -> 2311)
-            from darkblood.core.serialization.jser import wide_string
             GameSession.store().create('OfflinePlayer', {'name': 'OccupiedNick', 'char_class': 1})
             duplicate = CharNickChangeReq(item_uid=123, new_name='occupiednick').encode()
             client.send_event(2310, duplicate)
@@ -279,7 +278,7 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<ih', ack2184), (0, 3))
 
             # 47. Guild notice modify (2185 -> 2186)
-            notice_text = 'Welcome allies'.encode('utf-16le') + b'\x00\x00'
+            'Welcome allies'.encode('utf-16le') + b'\x00\x00'
             client.send_event(2185, GuildNoticeModifyReq(notice='Welcome allies').encode())
             _, ack2186 = await client.expect_event(2186)
             self.assertEqual(struct.unpack_from('<i', ack2186)[0], 0)
@@ -327,13 +326,13 @@ class SocialFlowTest(ServerTestCase):
             GuideWaitlistUpdateAck, GuideWaitlistUpdateReq,
             SummonAcknowledgeAck, SummonAcknowledgeReq,
             TeachingDeleteAck, TeachingDeleteReq,
-            TeachingGraduationRewardAck, TeachingGraduationRewardReq,
-            TeachingStressRewardAck, TeachingStressRewardReq,
+            TeachingGraduationRewardReq,
+            TeachingStressRewardReq,
             TeachingSummonAcceptAck, TeachingSummonAcceptReq,
             TeachingSummonRequestAck, TeachingSummonRequestReq,
         )
         from darkblood.games.network.messages.guild import (
-            CitadelRoundClearAck, CitadelRoundClearReq,
+            CitadelRoundClearReq,
             GuildBrokerBidAck, GuildBrokerBidReq,
             GuildBrokerListAck, GuildBrokerListReq,
             GuildBrokerReturnPointAck, GuildBrokerReturnPointReq,
@@ -349,7 +348,7 @@ class SocialFlowTest(ServerTestCase):
             GuildPersonSiegeTeamIdxModifyAck, GuildPersonSiegeTeamIdxModifyReq,
             GuildSiegeChangeOfficerAck, GuildSiegeChangeOfficerReq,
             GuildSkillChangeUseStateAck, GuildSkillChangeUseStateReq,
-            GuildSupplyGetRewardAck, GuildSupplyGetRewardReq,
+            GuildSupplyGetRewardReq,
             GuildViewedNoticeNot, RefuseGuildInviteNot,
         )
 

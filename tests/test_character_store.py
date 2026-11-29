@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.common import ROOT  # ensures paths
 from darkblood.player_management.characters import ensure_inventory
 from darkblood.player_management.store import SqliteCharacterStore
 

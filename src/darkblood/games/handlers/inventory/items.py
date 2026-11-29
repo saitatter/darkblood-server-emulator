@@ -1,9 +1,10 @@
 """Item movement: drag, equip, delete, split and stat verification (item use is in consumables.py)."""
+from typing import Optional
 import struct
 
-from darkblood.core.serialization.jser import event
 from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.entities.items import DEPOT_CONTAINER, EQUIPPED, Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -26,7 +27,7 @@ def _set_amount(record: dict, amount: int) -> None:
         record.pop('count', None)
 
 
-class ItemHandlersMixin:
+class ItemHandlersMixin(BaseDomainService):
     """Item drag/equip/use/dye/delete/divide/decompose/seal and misc consumables."""
 
     @staticmethod
@@ -77,7 +78,7 @@ class ItemHandlersMixin:
         return bool(limit and limit > 1 and _amount(target) < limit)
 
     @packet_handler(proto.DragItemReq)
-    async def handle_drag_item(self, correlation, req):
+    async def handle_drag_item(self, correlation: int, req: proto.DragItemReq) -> None:
         """Opcode 2036 (eEGS_DRAG_ITEM_REQ) -> 2037 (eEGS_DRAG_ITEM_ACK): move or swap an item between bags/depot."""
         char = await self.require_char(correlation, proto.DragItemAck)
         if char is None:
@@ -168,7 +169,7 @@ class ItemHandlersMixin:
 
 
     @packet_handler(proto.EquipItemReq)
-    async def handle_equip_item(self, correlation, req):
+    async def handle_equip_item(self, correlation: int, req: proto.EquipItemReq) -> None:
         """Opcode 2042 (eEGS_EQUIP_ITEM_REQ) -> 2043 (eEGS_EQUIP_ITEM_ACK): equip or unequip a gear piece."""
         char = await self.require_char(correlation, proto.EquipItemAck)
         if char is None:
@@ -197,13 +198,15 @@ class ItemHandlersMixin:
             ]
         else:
             code = target_item.get('code', '')
+            target_slot: Optional[int]
             if req.equip_slot >= 0:
                 target_slot = req.equip_slot
             else:
                 taken = {i.get('slot') for i in items if i.get('container') == EQUIPPED}
                 fitting = [s for s in range(31) if fits_equip_slot(code, s) and mark_slot_unlocked(char, s)]
                 free = [s for s in fitting if s not in taken]
-                target_slot = (free or fitting or [None])[0]
+                candidates = free or fitting
+                target_slot = candidates[0] if candidates else None
             if target_slot is None or not fits_equip_slot(code, target_slot):
                 await self.reply(proto.EquipItemAck(result=results.INVALID_STATE), correlation,
                                  note='equip item fail (%s does not fit slot %s)' % (code, target_slot))
@@ -230,7 +233,7 @@ class ItemHandlersMixin:
                          note='equip item ack (uid=%d slot=%d)' % (req.item_uid, target_item.get('slot', 0)))
 
     @packet_handler(proto.DeleteItemReq)
-    async def handle_delete_item(self, correlation, req):
+    async def handle_delete_item(self, correlation: int, req: proto.DeleteItemReq) -> None:
         """Opcode 2040 (eEGS_DELETE_ITEM_REQ) -> 2041 (eEGS_DELETE_ITEM_ACK): discard an item or stack portion."""
         char = await self.require_char(correlation, proto.DeleteItemAck, item_uid=req.item_uid, del_amount=0)
         if char is None:
@@ -266,7 +269,7 @@ class ItemHandlersMixin:
 
 
     @packet_handler(2119)
-    async def handle_alarm_update(self, correlation, body):
+    async def handle_alarm_update(self, correlation: int, body: bytes) -> None:
         """Opcode 2119 (eEGS_ALARM_UPDATE_REQ) -> 2120 (eEGS_ALARM_UPDATE_ACK): acknowledge alarm flags."""
         try:
             req = proto.AlarmUpdateReq.decode(body)
@@ -277,7 +280,7 @@ class ItemHandlersMixin:
 
 
     @packet_handler(proto.DivideItemReq)
-    async def handle_divide_item(self, correlation, req):
+    async def handle_divide_item(self, correlation: int, req: proto.DivideItemReq) -> None:
         """Opcode 2250 (eEGS_DIVIDE_ITEM_REQ) -> 2251 (eEGS_DIVIDE_ITEM_ACK): split a stacked item."""
         self.transport.record('divide-item-req', req, source_uid=req.source_item_uid,
                               container=req.dest_container, slot=req.dest_slot, count=req.count)
@@ -320,7 +323,7 @@ class ItemHandlersMixin:
                               f'c={dest_container} s={req.dest_slot})')
 
     @packet_handler(proto.CharVerifyStatReq, raw=True)
-    async def handle_char_verify_stat(self, correlation, body):
+    async def handle_char_verify_stat(self, correlation: int, body: bytes) -> None:
         """Opcode 2406 (eEGS_CHAR_VERIFY_STAT_REQ) -> 2407 (eEGS_CHAR_VERIFY_STAT_ACK): accept client combat stat report."""
         await self.reply(proto.CharVerifyStatAck(result=0), correlation, note='char verify stat ack')
 

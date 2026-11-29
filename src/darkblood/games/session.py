@@ -1,5 +1,7 @@
 """Game connection session (JEvent dispatcher)."""
 import asyncio
+from typing import Optional
+
 from darkblood.core.serialization.jser import WireError, event, parse_event
 from darkblood.games.dispatcher import PacketDispatcher, packet_handler
 from darkblood.games.handlers.arena import ArenaHandlers
@@ -20,9 +22,10 @@ from darkblood.games.progression import (
     refresh_dungeon_penalty,
     refresh_stress,
     stress_changed_not,
-    refresh_character_timers,
 )
+from darkblood.games import services
 from darkblood.games.world import GameWorldManager
+from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.store import SqliteCharacterStore
 
 
@@ -50,13 +53,29 @@ class GameSession:
     Only responses with recovered parsers belong there.
     """
 
+    # Domain services, one per CONTROLLERS entry (checked by test_architecture).
+    frontend: FrontendHandlers
+    social: SocialHandlers
+    mail: MailHandlers
+    square: SquareHandlers
+    life: LifeSkillHandlers
+    commerce: CommerceHandlers
+    inventory: InventoryHandlers
+    skills: SkillHandlers
+    quests: QuestHandlers
+    dungeon: DungeonHandlers
+    arena: ArenaHandlers
+    pets: PetHandlers
+    gm: GmHandlers
+
     def __init__(self, transport):
         self.transport = transport
-        self.account = DEFAULT_ACCOUNT
+        self.account: str = DEFAULT_ACCOUNT
         self.authenticated = False
-        self.active_char_id = None
+        self.active_char_id: Optional[int] = None
         self.square_id = 1
-        self._timer_task = None
+        self.gm_all_drop = False  # GM alldrop (5115): every drop group drops in this session's runs
+        self._timer_task: Optional[asyncio.Task] = None
 
         for name, controller_type in CONTROLLERS:
             setattr(self, name, controller_type(self))
@@ -123,7 +142,7 @@ class GameSession:
     def char_id(self):
         return self.active_char_id or 0
 
-    def current_char(self):
+    def current_char(self) -> Optional[StoredCharacter]:
         if self.active_char_id is None:
             return None
         return self.store().get(self.account, self.active_char_id)
@@ -132,7 +151,7 @@ class GameSession:
         await self.transport.send_event(event(2), note='accept not (login)')
 
     @packet_handler(5386)
-    async def handle_authenticate_steam_user(self, correlation, body):
+    async def handle_authenticate_steam_user(self, correlation: int, body: bytes) -> None:
         """Opcode 5386 (eERC_AUTHENTICATE_STEAM_GAMEUSER_REQ) -> 5020 welcome."""
         if self.authenticated:
             return
@@ -168,13 +187,9 @@ class GameSession:
         else:
             self.transport.record('unauthenticated-event', body, opcode=opcode)
 
-    _store = None
-
-    @classmethod
-    def store(cls):
-        if cls._store is None:
-            cls._store = SqliteCharacterStore(timer_refresher=refresh_character_timers)
-        return cls._store
+    @staticmethod
+    def store() -> SqliteCharacterStore:
+        return services.current().store
 
 DISPATCHER = PacketDispatcher()
 DISPATCHER.register_controller(GameSession)

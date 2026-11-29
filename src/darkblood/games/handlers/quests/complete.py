@@ -1,5 +1,6 @@
 """Quest completion (2076): rewards, EXP and level-ups, roulette points and the class promotion."""
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import char_level_stat, quest_rewards
@@ -12,7 +13,7 @@ from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not, 
 from darkblood.player_management.characters import add_reward_items, free_cells, gold_of, slots_needed
 
 
-class QuestCompleteHandlers:
+class QuestCompleteHandlers(QuestServiceBase):
     async def grant_exp(self, char, exp):
         """Add EXP, carry excess across levels, and publish the updated progress.
 
@@ -49,7 +50,7 @@ class QuestCompleteHandlers:
         await self.send_msg(exp_ack, note=f'change exp not (+{exp}, total={char_exp})')
 
     @packet_handler(2076)
-    async def handle_quest_complete(self, correlation: int, body: bytes):
+    async def handle_quest_complete(self, correlation: int, body: bytes) -> None:
         """Opcode 2076 (eEGS_QUEST_COMPLETE_REQ) -> 2077 (eEGS_QUEST_COMPLETE_ACK).
 
         Client handler: 0x0065A1A0.

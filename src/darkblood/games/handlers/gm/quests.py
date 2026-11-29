@@ -1,15 +1,17 @@
 """GM cheats on quests, missions, dungeons, achievements and titles."""
+from typing import Any, Dict
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.client_dict import quest_mission_objectives
 from darkblood.games.game_data.world import dungeon_maps
 from darkblood.player_management.characters import gold_of
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.network import messages as proto
 
 
-class GmQuestHandlers:
+class GmQuestHandlers(BaseDomainService):
     @packet_handler(proto.CheatQuestCompleteReq)
-    async def handle_cheat_quest_complete(self, correlation: int, req: bytes):
+    async def handle_cheat_quest_complete(self, correlation: int, req: proto.CheatQuestCompleteReq) -> None:
         # questclear <quest_id> (2093 -> 2077): the quest leaves the active set and
         # counts as done, without rewards.
         quest_id = jhash(req.quest_code)
@@ -26,7 +28,7 @@ class GmQuestHandlers:
                          note=f'cheat quest complete ack ({req.quest_code})')
 
     @packet_handler(proto.CheatQuestResetReq)
-    async def handle_cheat_quest_reset(self, correlation: int, req: bytes):
+    async def handle_cheat_quest_reset(self, correlation: int, req: proto.CheatQuestResetReq) -> None:
         # questcancel <quest_id> (2096 -> 2097): forget the quest's completion and
         # progress so it can be taken again.
         quest_id = jhash(req.quest_code)
@@ -39,7 +41,7 @@ class GmQuestHandlers:
                          note=f'cheat quest reset ack ({req.quest_code})')
 
     @packet_handler(proto.CheatQuestStartReq)
-    async def handle_cheat_quest_start(self, correlation: int, req: bytes):
+    async def handle_cheat_quest_start(self, correlation: int, req: proto.CheatQuestStartReq) -> None:
         # queststart <quest_id> (2099 -> 2074, as a normal quest start).
         quest_id = req.quest_id & 0xFFFFFFFF
         uid = self.session.quests._activate_quest(quest_id) if self.current_char() is not None else 1
@@ -47,7 +49,7 @@ class GmQuestHandlers:
                          note=f'cheat quest start ack ({quest_id:#010x})')
 
     @packet_handler(proto.CheatMissionCompleteReq)
-    async def handle_cheat_mission_complete(self, correlation: int, req: bytes):
+    async def handle_cheat_mission_complete(self, correlation: int, req: proto.CheatMissionCompleteReq) -> None:
         # missionclear <quest>,<index> (2412): fill the mission's objective like 2113 does.
         # The client has no 2413 handler.
         char = self.current_char()
@@ -67,7 +69,7 @@ class GmQuestHandlers:
             await self.send_msg(proto.QuestUpdateNot(updates=updates), note=f'cheat mission clear {req.mission_code}')
 
     @packet_handler(proto.CheatDungeonCountClearReq, raw=True)
-    async def handle_cheat_dungeon_count_clear(self, correlation: int, body: bytes):
+    async def handle_cheat_dungeon_count_clear(self, correlation: int, body: bytes) -> None:
         # dungeonenterinit (2375): reset the daily dungeon entry/clear counts (2007 sends them).
         char = self.current_char()
         if char is not None:
@@ -77,13 +79,13 @@ class GmQuestHandlers:
         self.transport.record('cheat-dungeon-count-clear', body)
 
     @packet_handler(proto.CheatDungeonMasterReq, raw=True)
-    async def handle_cheat_dungeon_master(self, correlation: int, body: bytes):
+    async def handle_cheat_dungeon_master(self, correlation: int, body: bytes) -> None:
         # dungeonmaster (2430): record every dungeon as cleared at its highest
         # difficulty, which opens all difficulties at the gate (5052 history).
         char = self.current_char()
         if char is None:
             return
-        best = {}
+        best: Dict[Any, Any] = {}
         for map_code, (dungeon, diff, flag) in dungeon_maps().items():
             if flag:
                 continue
@@ -96,17 +98,17 @@ class GmQuestHandlers:
         self.transport.record('cheat-dungeon-master', body, dungeons=len(best))
 
     @packet_handler(proto.CheatExploreCompleteReq, raw=True)
-    async def handle_cheat_explore_complete(self, correlation: int, body: bytes):
+    async def handle_cheat_explore_complete(self, correlation: int, body: bytes) -> None:
         await self.reply(proto.CheatExploreCompleteAck(result=0), correlation, note='cheat explore complete ack')
 
     @packet_handler(proto.CheatAchieveCompleteReq)
-    async def handle_cheat_achieve_complete(self, correlation: int, req: bytes):
+    async def handle_cheat_achieve_complete(self, correlation: int, req: proto.CheatAchieveCompleteReq) -> None:
         self.transport.record('cheat-achieve-complete', req, achieve_id=req.achieve_id)
 
     @packet_handler(proto.CheatTitleGetAllReq, raw=True)
-    async def handle_cheat_title_get_all(self, correlation: int, body: bytes):
+    async def handle_cheat_title_get_all(self, correlation: int, body: bytes) -> None:
         self.transport.record('cheat-title-get-all', body)
 
     @packet_handler(proto.CheatTitleChangeReq)
-    async def handle_cheat_title_change(self, correlation: int, req: bytes):
+    async def handle_cheat_title_change(self, correlation: int, req: proto.CheatTitleChangeReq) -> None:
         self.transport.record('cheat-title-change', req, title_id=req.title_id)

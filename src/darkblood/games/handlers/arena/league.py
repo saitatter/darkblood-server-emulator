@@ -5,6 +5,7 @@ from typing import List
 
 from darkblood.games.config import OFFLINE_SERVER_ID
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import messages as proto
 
 # LeagueArenaCharInfo: win + lose + draw < 10 is the placement phase, and 2553
@@ -65,14 +66,14 @@ def league_rank(ladder, char_id):
     return next((entry.rank for entry in ladder if entry.char_uid == char_id), UNRANKED)
 
 
-class LeagueHandlers:
+class LeagueHandlers(ArenaServiceBase):
     # League Season Arena Rankings (Opcodes 2550 - 2553)
 
     def _league_ladder(self) -> List[proto.LeagueRankEntry]:
         return league_ladder(char for _, char in self.store().all_characters())
 
     @packet_handler(proto.LeagueSeasonArenaGetRankReq)
-    async def handle_league_season_arena_get_rank(self, correlation: int, req: bytes):
+    async def handle_league_season_arena_get_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetRankReq) -> None:
         """Opcode 2550 / 2475 -> 2551 / 2476.
 
         Client handler: 0x0049B230 -> 0x00499DC0 (nPageIdx >> m_vecSeasonRank >>
@@ -84,7 +85,7 @@ class LeagueHandlers:
         await self.reply(ack, correlation, note=f'league season arena get rank ack (page={req.season_id}, {len(ranks)} ranked)')
 
     @packet_handler(proto.LeagueSeasonArenaGetMyRankReq)
-    async def handle_league_season_arena_get_my_rank(self, correlation: int, req: bytes):
+    async def handle_league_season_arena_get_my_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetMyRankReq) -> None:
         """Opcode 2552 / 2477 -> 2553 / 2478.
 
         Client handler: 0x0049D180 -> 0x00492A10. The player's place on the

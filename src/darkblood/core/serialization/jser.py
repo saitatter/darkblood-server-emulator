@@ -91,13 +91,13 @@ def parse_event(data, decompress=True):
                 inflated = zlib.decompress(body[4:])
                 if len(inflated) == struct.unpack_from('<I', body)[0]:
                     body = inflated
-            except Exception:
-                pass
+            except zlib.error:
+                pass  # not a zlib stream after all: keep the raw body
         else:
             try:
                 body = zlib.decompress(body)
-            except Exception:
-                pass
+            except zlib.error:
+                pass  # flagged compressed but sent raw (e.g. 2203): keep the body
     return opcode, correlation, compressed, body
 
 

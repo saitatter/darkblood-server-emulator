@@ -54,7 +54,6 @@ def iter_section_entries(lua_path: Path, section_name: str):
     in_section = False
     in_entry = False
     cur = {}
-    depth = 0
     for line in lua_path.read_text(encoding='utf-8', errors='replace').splitlines():
         stripped = line.strip()
         if not in_section:
@@ -62,7 +61,6 @@ def iter_section_entries(lua_path: Path, section_name: str):
                 # An empty table on one line (`LoadItem({})`) has no entries;
                 # entering it would swallow the next section's entries.
                 in_section = f'{section_name}({{}})' not in line
-                depth = 1
             continue
         if stripped.startswith('})'):
             if cur:
@@ -74,14 +72,12 @@ def iter_section_entries(lua_path: Path, section_name: str):
         if line == '  {':
             cur = {}
             in_entry = True
-            depth = 2
             continue
         if line in ('  },', '  }'):
             if in_entry and cur:
                 yield cur
             cur = {}
             in_entry = False
-            depth = 1
             continue
         if not in_entry:
             continue
