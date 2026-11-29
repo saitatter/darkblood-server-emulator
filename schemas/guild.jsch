@@ -44,8 +44,8 @@ message 2156 GuildPersonJoinAck
 end
 
 message 2160 GuildInviteReq header?
-  ## No sender recovered; kept as the earlier raw UTF-16 form.
-  wrest char_name
+  ## Live 2026-11-29: header tag 0x7FFFFFFF followed by J-wstring target nick.
+  wstr char_name
 end
 
 message 2161 GuildInviteAck

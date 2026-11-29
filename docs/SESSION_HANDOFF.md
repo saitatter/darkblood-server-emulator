@@ -1,5 +1,40 @@
 # Session handoff — 2026-11-29
 
+## Guild invites, notice, master delegation, duel accept, View Info and runes (2026-11-29)
+
+- **Guild invite (`2160 GuildInviteReq`)**: Live wire capture showed `0x7FFFFFFF`
+  followed by a J-wstring (`wstr`), not raw UTF-16 (`wrest`), so the target name
+  decoded as garbage and failed with `NO_EXIST_CHAR` ("Unavailable character").
+  Updated `schemas/guild.jsch` to `wstr char_name` and regenerated messages.
+- **Guild notice (`2185`/`2188`)**: `On_eEGS_GUILD_NOTICE_MODIFY_ACK` (`0x0075A120`)
+  only displays nonzero errors; `2157 GuildInfoNot` (`0x0092A2A0`) updates
+  `JGuildManager` notice/timestamp and refreshes the guild UI. Both modify and
+  delete handlers now broadcast `2157` to all guild members.
+- **Guild master delegation (`2173 GuildGradeDelegationReq`)**: Replaced the
+  no-op stub in `guild_admin.py`. Now validates the current master and target
+  member, transfers `master_id`, swaps grades (`GRADE_MEMBER` / `GRADE_MASTER`),
+  persists both characters and the guild record, and broadcasts `2157`, `2158`
+  and `2159` history entries to all members.
+- **Duel accept and result (`5097`–`5099`, `5105`–`5106`)**: Recovered the
+  36-byte `DuelInfo` (`0x00A489F0`) and 21-byte `DuelResultInfo` (`0x00A48B80`)
+  structs from `0x006CBE60`, `0x006CCDF0`, and `0x006CC6B0`, plus `5097`
+  `center_x`/`center_y` floats (`0x006B74C0`). `5098 DuelStartAck` previously
+  sent an all-zero 36-byte blob (causing `0x006CBE60` to abort because local
+  UID matched neither participant) and was only sent to the accepter. The server
+  now allocates a `duel_uid`, sends `5098` with populated `DuelInfo` to both
+  participants, sends `5099` only to spectators in the same square/layer, and
+  broadcasts `5106` with `DuelResultInfo` on `5105`.
+- **View Info button on Request Duel / Request Trade (client bug)**:
+  Disassembly of `JAppPageRequestList::OnBtn_OtherInfo` (`0x0062C1D0`) shows it
+  passes `list_type` (`0` party, `1` duel, `2` trade) directly to `0x00AD7C90`
+  without the `+ 1` offset used by `0x0062BDA0` and `0x0063A440`, so it looks up
+  the wrong widget (`_root_party` for duel, `_root_duel` for trade), fails with
+  `pjElt != 0`, and never sends `6011`.
+- **Runes slot-to-slot drag (native client behavior)**: Confirmed in
+  `Lua_OnBtnDrop_EquipFrame` (`0x0055C5D0`) that the client looks up the dragged
+  item via `0x00828BB0` (inventory bags only) and sends no packet when dragging
+  an already-equipped rune directly to another rune slot.
+
 ## Guild roster, bank, history, grades, duel invitations and player trade (2026-11-29)
 
 - The reported 54,976 AR deposit is present in the existing guild record.

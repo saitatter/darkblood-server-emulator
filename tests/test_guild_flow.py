@@ -9,10 +9,19 @@ from darkblood.games.network.messages import (
     GuildCreateCompleteNot,
     GuildCreateProposalAck,
     GuildCreateProposalReq,
+    GuildGradeDelegationAck,
+    GuildGradeDelegationReq,
     GuildHistoryNot,
     GuildInfoNot,
+    GuildInviteAck,
+    GuildInviteNot,
+    GuildInviteReq,
     GuildMoneyInReq,
     GuildMoneyOutReq,
+    GuildNoticeDeleteAck,
+    GuildNoticeDeleteReq,
+    GuildNoticeModifyAck,
+    GuildNoticeModifyReq,
     GuildPersonGradeModifyAck,
     GuildPersonGradeModifyReq,
     GuildPersonLeaveAck,
@@ -150,6 +159,51 @@ class GuildFlowTest(ServerTestCase):
                 leader.send_event(2162, struct.pack('<i', 0x7fffffff))
                 _, master_left = await leader.expect_event(2163)
                 self.assertEqual(GuildPersonLeaveAck.decode(master_left).result, guilds.MASTER_CANNOT_LEAVE)
+
+                # Re-inviting the guildless player uses a J-wstring name and delivers 6015.
+                leader.send_event(2160, GuildInviteReq(char_name='GMember2').encode())
+                _, inv_ack = await leader.expect_event(2161)
+                self.assertEqual(GuildInviteAck.decode(inv_ack).result, 0)
+                _, inv_not = await others[2].expect_event(6015)
+                invite = GuildInviteNot.decode(inv_not)
+                self.assertEqual((invite.guild_uid, invite.guild_name, invite.invite_name),
+                                 (created.guild_uid, 'Bravo', 'GLeader'))
+
+                # Registering and deleting a guild notice broadcasts 2157 to all members.
+                active_members = [leader, others[0], others[1]]
+                leader.send_event(2185, GuildNoticeModifyReq(notice='Raid at 20:00').encode())
+                _, mod_ack = await leader.expect_event(2186)
+                self.assertEqual(GuildNoticeModifyAck.decode(mod_ack).result, 0)
+                for client in active_members:
+                    _, info = await client.expect_event(2157)
+                    guild_info = GuildInfoNot.decode(info).guild
+                    self.assertEqual(guild_info.notice, 'Raid at 20:00')
+                    self.assertGreater(guild_info.notice_time, 0)
+
+                leader.send_event(2188, GuildNoticeDeleteReq().encode())
+                _, del_ack = await leader.expect_event(2189)
+                self.assertEqual(GuildNoticeDeleteAck.decode(del_ack).result, 0)
+                for client in active_members:
+                    _, info = await client.expect_event(2157)
+                    guild_info = GuildInfoNot.decode(info).guild
+                    self.assertEqual((guild_info.notice, guild_info.notice_time), ('', 0))
+
+                # Delegating master updates master_id, swaps grades and broadcasts 2157 + 2158 + 2159.
+                leader.send_event(2173, GuildGradeDelegationReq(target_uid=ids[1]).encode())
+                _, delg_ack = await leader.expect_event(2174)
+                self.assertEqual(GuildGradeDelegationAck.decode(delg_ack).result, 0)
+                self.assertEqual(store.guild(created.guild_uid)['master_id'], ids[1])
+                self.assertEqual(chars[0]['guild_grade'], guilds.GRADE_MEMBER)
+                self.assertEqual(chars[1]['guild_grade'], guilds.GRADE_MASTER)
+                for client in active_members:
+                    _, info = await client.expect_event(2157)
+                    self.assertEqual(GuildInfoNot.decode(info).guild.leader_uid, ids[1])
+                    _, roster = await client.expect_event(2158)
+                    grades = {m.char_uid: m.grade for m in GuildPersonListNot.decode(roster).members}
+                    self.assertEqual(grades, {ids[0]: guilds.GRADE_MEMBER, ids[1]: guilds.GRADE_MASTER})
+                    _, history = await client.expect_event(2159)
+                    self.assertEqual([e.history_type for e in GuildHistoryNot.decode(history).entries],
+                                     [guilds.HISTORY_GRADE, guilds.HISTORY_GRADE])
             finally:
                 for client in others:
                     await client.close()

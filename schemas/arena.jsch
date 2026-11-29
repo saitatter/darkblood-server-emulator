@@ -30,10 +30,30 @@ message 5101 DuelRequestAck ok_only
   u8 char_class = 1
 end
 
+struct DuelInfo
+  ## jDuel (0x00A489F0, 36 raw bytes), consumed by 0x006CBE60 (5098) and 0x006CCDF0 (5099).
+  i32 duel_uid = -1          # +0x00 -> duel manager +0x74
+  i64 challenger_uid         # +0x04 -> raw character ID
+  i64 champion_uid           # +0x0C -> raw character ID
+  f32 center_x               # +0x14 -> duel manager +0x80
+  f32 center_y               # +0x18 -> duel manager +0x84
+  i32 field_1c = -1          # +0x1C
+  i32 field_20 = -1          # +0x20
+end
+
+struct DuelResultInfo
+  ## 21-byte duel result record (0x00A48B80), consumed by 0x006CC6B0 (5106).
+  i64 winner_uid = -1        # +0x00
+  i64 loser_uid = -1         # +0x08
+  u8 end_type = 1            # +0x10 (1=normal, 2=giveup, 3=draw)
+  i32 duel_uid = -1          # +0x11 -> matched against duel manager +0x74
+end
+
 message 5097 DuelStartReq header?
-  ## Sender 0x006B74C0: 0x00B353D0 then two 0x00B35510 values (kept raw).
+  ## Sender 0x006B74C0: i64 opponent_uid (0x00B353D0), f32 center_x, f32 center_y (0x00B35510).
   i64 opponent_uid
-  rest tail
+  f32 center_x = 0.0
+  f32 center_y = 0.0
 end
 
 message 5098 DuelStartAck
@@ -42,7 +62,7 @@ message 5098 DuelStartAck
   ## ucChallengerLevel >> ucChampionLevel >> jRelayAddress). The earlier layout stopped
   ## after one map, so the client read past the end of the reply.
   u32 result
-  raw[36] session_blob       # jDuel (0x00A489F0, 36 raw bytes)
+  DuelInfo duel = DuelInfo() # jDuel (0x00A489F0, 36 raw bytes)
   map<u16,LearnedSkill> challenger_skills  # mapChallengerSkillList (0x0047EEB0, elements 0x004ACB80)
   map<u16,LearnedSkill> champion_skills    # mapChampionSkillList
   vector<f32> challenger_proficiency       # vecChallengerProficiency (0x004B13E0)
@@ -53,8 +73,8 @@ message 5098 DuelStartAck
 end
 
 message 5099 DuelStartNot
-  ## Table case in 0x006D2610 -> 0x006CCDF0: 36-byte struct.
-  raw[36] session_blob
+  ## Table case in 0x006D2610 -> 0x006CCDF0: 36-byte jDuel struct for spectators.
+  DuelInfo duel = DuelInfo()
 end
 
 message 5105 DuelResultReq header?
@@ -63,9 +83,9 @@ message 5105 DuelResultReq header?
 end
 
 message 5106 DuelResultAck
-  ## Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte struct.
+  ## Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte DuelResultInfo struct.
   u32 result
-  raw[21] result_blob
+  DuelResultInfo duel_result = DuelResultInfo()
 end
 
 message 5108 DuelGiveupNot

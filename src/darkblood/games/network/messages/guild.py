@@ -177,12 +177,12 @@ class GuildPersonJoinAck(WireMessage):
 class GuildInviteReq(WireMessage):
     """Opcode 2160: eEGS_GUILD_INVITE_REQ (request).
 
-    No sender recovered; kept as the earlier raw UTF-16 form.
+    Live 2026-11-29: header tag 0x7FFFFFFF followed by J-wstring target nick.
     """
     OPCODE: ClassVar[int] = 2160
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
-    char_name: wrest = ''
+    char_name: wstr = ''
 
 
 @dataclass

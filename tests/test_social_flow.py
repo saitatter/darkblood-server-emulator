@@ -87,8 +87,8 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<iq', ack2134), (0, 123456))
 
             # 14. Guild invite (2160 -> 2161): FriendHero is not online.
-            target = 'FriendHero'.encode('utf-16le') + b'\x00\x00'
-            client.send_event(2160, target)
+            from darkblood.games.network.messages import GuildInviteReq
+            client.send_event(2160, GuildInviteReq(char_name='FriendHero').encode())
             _, ack2161 = await client.expect_event(2161)
             self.assertEqual(struct.unpack_from('<i', ack2161)[0], 1)
 
@@ -452,9 +452,10 @@ class SocialFlowTest(ServerTestCase):
             _, r = await client.expect_event(2169)
             self.assertEqual(GuildFalloutStopAck.decode(r).result, 0)
 
+            # Not in a guild: only a guild master may delegate (INVALID_STATE).
             client.send_event(2173, GuildGradeDelegationReq(target_uid=char2_id).encode())
             _, r = await client.expect_event(2174)
-            self.assertEqual(GuildGradeDelegationAck.decode(r).result, 0)
+            self.assertEqual(GuildGradeDelegationAck.decode(r).result, 12)
 
             # Not in a guild: only a guild master may expel (INVALID_STATE).
             client.send_event(2175, GuildPersonExpulsionReq(member_uids=[char2_id]).encode())

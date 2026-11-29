@@ -1,31 +1,38 @@
 """Arena: 1v1 town duels (5097-5113)."""
 from __future__ import annotations
 
-from typing import Callable
+from typing import Callable, Optional
 
 from darkblood.core.serialization.wire import WireMessage
 from darkblood.games.network import messages as proto, results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
+from darkblood.games.handlers.arena.state import ActiveDuel
 from darkblood.core.network.proudnet import relay_address
 from darkblood.games.handlers.skills import learned_skill_map, proficiency_values_for_char
+from darkblood.games.world import WorldPlayer
 
 
 class DuelHandlers(ArenaServiceBase):
     # 1v1 Town Duels (Opcodes 5097 - 5113)
+
+    @staticmethod
+    def _same_town_duelists(first: Optional[WorldPlayer], second: Optional[WorldPlayer]) -> bool:
+        return (first is not None and second is not None and first is not second
+                and first.online and second.online
+                and (first.square_id, first.layer_id) == (second.square_id, second.layer_id)
+                and not first.session.dungeon.in_dungeon and not second.session.dungeon.in_dungeon)
 
     async def _deliver_duel_dialog(self, ack_type: Callable[..., WireMessage],
                                    target_uid: int, correlation: int, note: str) -> None:
         world = self.transport.server.services.world
         sender = world.get_player(self.char_id)
         target = world.get_player(self.char_id_from_uid(target_uid))
-        if (sender is None or sender.session is not self.session or target is None
-                or target is sender or not target.online
-                or (sender.square_id, sender.layer_id) != (target.square_id, target.layer_id)
-                or sender.session.dungeon.in_dungeon or target.session.dungeon.in_dungeon):
+        if sender is None or sender.session is not self.session or not self._same_town_duelists(sender, target):
             await self.reply(ack_type(result=results.NO_EXIST_CHAR, target_uid=target_uid),
                              correlation, note=f'{note} refused (target={target_uid})')
             return
+        assert target is not None
 
         char = sender.char_data
         ack = ack_type(
@@ -52,36 +59,92 @@ class DuelHandlers(ArenaServiceBase):
     async def handle_duel_start(self, correlation: int, req: proto.DuelStartReq) -> None:
         """Opcode 5097 (eERC_DUEL_START_REQ) -> 5098 (eERC_DUEL_START_ACK) & 5099 (DuelStartNot).
 
-        Client table case: 0x006D2610 -> 0x006CBE60.
-        Initializes duel combat session between two players and starts countdown.
+        Client table case: 0x006D2610 -> 0x006CBE60 (5098 for participants) and
+        0x006CCDF0 (5099 for spectators in the same square/layer).
         """
         self.transport.record('duel-start-req', req, opponent_uid=req.opponent_uid)
-        me = self.current_char() or {}
-        opponent = self.find_char(req.opponent_uid) or {}
+        world = self.transport.server.services.world
+        champion = world.get_player(self.char_id)
+        challenger = world.get_player(self.char_id_from_uid(req.opponent_uid))
+        if champion is None or champion.session is not self.session or not self._same_town_duelists(champion, challenger):
+            await self.reply(proto.DuelStartAck(result=results.NO_EXIST_CHAR), correlation,
+                             note=f'duel start refused (opponent={req.opponent_uid})')
+            return
+        assert challenger is not None
+
+        arena = self.arena
+        duel_uid = next(arena.duel_ids)
+        arena.active_duels[duel_uid] = ActiveDuel(
+            duel_uid=duel_uid,
+            challenger_id=challenger.char_id,
+            champion_id=champion.char_id,
+            square_id=champion.square_id,
+            layer_id=champion.layer_id,
+        )
+        duel = proto.DuelInfo(
+            duel_uid=duel_uid,
+            challenger_uid=challenger.char_id,
+            champion_uid=champion.char_id,
+            center_x=req.center_x,
+            center_y=req.center_y,
+        )
         ack = proto.DuelStartAck(
             result=0,
-            challenger_skills=learned_skill_map(me.get('skills', {})),
-            champion_skills=learned_skill_map(opponent.get('skills', {})),
-            challenger_proficiency=proficiency_values_for_char(me),
-            champion_proficiency=proficiency_values_for_char(opponent),
-            challenger_level=min(int(me.get('level', 1)), 0xFF),
-            champion_level=min(int(opponent.get('level', 1)), 0xFF),
+            duel=duel,
+            challenger_skills=learned_skill_map(challenger.char_data.get('skills', {})),
+            champion_skills=learned_skill_map(champion.char_data.get('skills', {})),
+            challenger_proficiency=proficiency_values_for_char(challenger.char_data),
+            champion_proficiency=proficiency_values_for_char(champion.char_data),
+            challenger_level=min(int(challenger.char_data.get('level', 1)), 0xFF),
+            champion_level=min(int(champion.char_data.get('level', 1)), 0xFF),
             relay=relay_address(),
         )
-        await self.reply(ack, correlation, note=f'duel start ack (opponent={req.opponent_uid})')
-        not_start = proto.DuelStartNot()
-        await self.send_msg(not_start, note=f'duel start not (opponent={req.opponent_uid})')
+        await self.reply(ack, correlation, note=f'duel start ack (duel={duel_uid}, opponent={challenger.char_id})')
+        await self.send_to([challenger.session], ack,
+                           note=f'duel start ack to challenger (duel={duel_uid}, champion={champion.char_id})')
+        spectators = [
+            p.session for p in world.get_players_in_square(champion.square_id, layer_id=champion.layer_id)
+            if p.online and p.char_id not in (challenger.char_id, champion.char_id)
+        ]
+        if spectators:
+            await self.send_to(spectators, proto.DuelStartNot(duel=duel),
+                               note=f'duel start not (duel={duel_uid})')
 
     @packet_handler(proto.DuelResultReq)
     async def handle_duel_result(self, correlation: int, req: proto.DuelResultReq) -> None:
         """Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK).
 
         Client table case: 0x006D2610 -> 0x006CC6B0.
-        Records duel winner/loser and displays victory/defeat banner.
+        Records duel winner/loser and broadcasts the 21-byte result to participants and spectators.
         """
-        self.transport.record('duel-result-req', req, winner=req.winner_uid, loser=req.loser_uid)
-        ack = proto.DuelResultAck(result=0)
-        await self.reply(ack, correlation, note='duel result ack')
+        winner_id = self.char_id_from_uid(req.winner_uid)
+        loser_id = self.char_id_from_uid(req.loser_uid)
+        self.transport.record('duel-result-req', req, winner=winner_id, loser=loser_id)
+        arena = self.arena
+        pair = {winner_id, loser_id}
+        active = next((d for d in arena.active_duels.values()
+                       if {d.challenger_id, d.champion_id} == pair), None)
+        duel_uid = active.duel_uid if active is not None else -1
+        if active is not None:
+            arena.active_duels.pop(active.duel_uid, None)
+        ack = proto.DuelResultAck(
+            result=0,
+            duel_result=proto.DuelResultInfo(
+                winner_uid=winner_id,
+                loser_uid=loser_id,
+                end_type=1,
+                duel_uid=duel_uid,
+            ),
+        )
+        await self.reply(ack, correlation, note=f'duel result ack (duel={duel_uid})')
+        world = self.transport.server.services.world
+        if active is not None:
+            others = [
+                p.session for p in world.get_players_in_square(active.square_id, layer_id=active.layer_id)
+                if p.online and p.session is not self.session
+            ]
+            if others:
+                await self.send_to(others, ack, note=f'duel result broadcast (duel={duel_uid})')
 
     @packet_handler(proto.DuelRefuseReq)
     async def handle_duel_refuse(self, correlation: int, req: proto.DuelRefuseReq) -> None:

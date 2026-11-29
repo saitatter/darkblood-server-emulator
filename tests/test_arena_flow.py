@@ -63,20 +63,46 @@ class ArenaFlowTest(ServerTestCase):
                 self.assertEqual((correlation, refused.result, refused.target_uid, refused.target_name,
                                   refused.char_class, refused.level),
                                  (0, 0, target_uid, 'DuelMage', 3, 1))
+
+                # 3. 1v1 Duel Start (5097 -> 5098 ack to both participants, 5099 to spectators)
+                spectator = HeadlessClient(port=client.port)
+                try:
+                    await lobby_flow(spectator)
+                    await create_and_select(spectator, 'DuelSpec', char_class=2)
+                    guest.send_event(5097, messages.DuelStartReq(
+                        opponent_uid=char_id, center_x=1600.5, center_y=-2495.25).encode())
+                    _, ack_champ = await guest.expect_event(5098)
+                    _, ack_chall = await client.expect_event(5098)
+                    _, not_spec = await spectator.expect_event(5099)
+                    start_champ = messages.DuelStartAck.decode(ack_champ)
+                    start_chall = messages.DuelStartAck.decode(ack_chall)
+                    start_spec = messages.DuelStartNot.decode(not_spec)
+                    self.assertEqual(start_champ.result, 0)
+                    self.assertEqual(start_chall.result, 0)
+                    self.assertGreater(start_champ.duel.duel_uid, 0)
+                    self.assertEqual(start_champ.duel, start_chall.duel)
+                    self.assertEqual(start_champ.duel, start_spec.duel)
+                    self.assertEqual((start_champ.duel.challenger_uid, start_champ.duel.champion_uid),
+                                     (char_id, target_uid))
+                    self.assertAlmostEqual(start_champ.duel.center_x, 1600.5)
+                    self.assertAlmostEqual(start_champ.duel.center_y, -2495.25)
+
+                    # 4. 1v1 Duel Result (5105 -> 5106 to participants and spectators)
+                    client.send_event(5105, messages.DuelResultReq(
+                        winner_uid=char_id, loser_uid=target_uid).encode())
+                    for peer in (client, guest, spectator):
+                        _, ack5106 = await peer.expect_event(5106)
+                        res = messages.DuelResultAck.decode(ack5106)
+                        self.assertEqual(res.result, 0)
+                        self.assertEqual(
+                            (res.duel_result.winner_uid, res.duel_result.loser_uid,
+                             res.duel_result.end_type, res.duel_result.duel_uid),
+                            (char_id, target_uid, 1, start_champ.duel.duel_uid),
+                        )
+                finally:
+                    await spectator.close()
             finally:
                 await guest.close()
-
-            # 3. 1v1 Duel Start (5097 -> 5098 ack, then 5099 not)
-            client.send_event(5097, messages.DuelStartReq(opponent_uid=target_uid).encode())
-            _, ack5098 = await client.expect_event(5098)
-            self.assertEqual(struct.unpack_from('<i', ack5098[:4])[0], 0)
-            _, not5099 = await client.expect_event(5099)
-            self.assertEqual(len(not5099), 36)  # 36-byte duel session blob
-
-            # 4. 1v1 Duel Result (5105 -> 5106)
-            client.send_event(5105, messages.DuelResultReq(winner_uid=char_id, loser_uid=target_uid).encode())
-            _, ack5106 = await client.expect_event(5106)
-            self.assertEqual(struct.unpack_from('<i', ack5106[:4])[0], 0)
 
             # The native Arena button sends an empty request.
             client.send_event(2304, b'', correlation=74)

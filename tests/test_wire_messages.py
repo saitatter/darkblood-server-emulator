@@ -351,7 +351,7 @@ class WireMessagesTest(unittest.TestCase):
         ack_j = messages.GuildPersonJoinAck(result=0).encode()
         self.assertEqual(struct.unpack_from('<i', ack_j)[0], 0)
 
-        req_i = messages.GuildInviteReq.decode('Hero'.encode('utf-16le') + b'\x00\x00')
+        req_i = messages.GuildInviteReq.decode(jser.wide_string('Hero'))
         self.assertEqual(req_i.char_name, 'Hero')
         ack_i = messages.GuildInviteAck(result=0).encode()
         self.assertEqual(struct.unpack_from('<i', ack_i)[0], 0)
@@ -879,8 +879,8 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(ack[-2:], bytes([30, 2]))
 
     def test_duel_start_and_notifications(self):
-        req = messages.DuelStartReq.decode(struct.pack('<q', 67890))
-        self.assertEqual(req.opponent_uid, 67890)
+        req = messages.DuelStartReq.decode(struct.pack('<qff', 67890, 12.5, -34.0))
+        self.assertEqual((req.opponent_uid, req.center_x, req.center_y), (67890, 12.5, -34.0))
         ack = messages.DuelStartAck(result=0).encode()
         self.assertEqual(struct.unpack_from('<i', ack[:4]), (0,))
         not_start = messages.DuelStartNot().encode()

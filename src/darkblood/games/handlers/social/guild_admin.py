@@ -82,6 +82,10 @@ class GuildAdminHandlers(SocialServiceBase):
             self.store().save_guild(guild)
         ack = proto.GuildNoticeModifyAck(result=0)
         await self.reply(ack, correlation, note='guild notice modify ack')
+        if guild is not None:
+            # 0x0075A120 only displays errors; 2157 refreshes the notice on all members.
+            await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)),
+                                        note='guild notice updated')
 
     @packet_handler(proto.GuildNoticeDeleteReq)
     async def handle_guild_notice_delete(self, correlation: int, req: proto.GuildNoticeDeleteReq) -> None:
@@ -94,6 +98,9 @@ class GuildAdminHandlers(SocialServiceBase):
             self.store().save_guild(guild)
         ack = proto.GuildNoticeDeleteAck(result=0)
         await self.reply(ack, correlation, note='guild notice delete ack')
+        if guild is not None:
+            await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)),
+                                        note='guild notice deleted')
 
     @packet_handler(proto.GuildViewedNoticeNot)
     async def handle_guild_viewed_notice(self, correlation: int, req: proto.GuildViewedNoticeNot) -> None:
@@ -162,8 +169,39 @@ class GuildAdminHandlers(SocialServiceBase):
     async def handle_guild_grade_delegation(self, correlation: int, req: proto.GuildGradeDelegationReq) -> None:
         # eEGS_GUILD_GRADE_DELEGATION_REQ (0x00794020) -> 2174 eEGS_GUILD_GRADE_DELEGATION_ACK (0x0074B830).
         self.transport.record('guild-grade-delegation-req', req, target_uid=req.target_uid)
+        char = self.current_char()
+        guild = self._guild_of(char)
+        target_id = self.char_id_from_uid(req.target_uid)
+        if (char is None or guild is None or int(guild['master_id']) != int(char['id'])
+                or target_id == int(char['id']) or str(target_id) not in guild['members']):
+            await self.reply(proto.GuildGradeDelegationAck(result=results.INVALID_STATE), correlation,
+                             note='guild grade delegation refused (invalid member or permission)')
+            return
+        target_account, target_char, _ = self._member_context(target_id)
+        if target_account is None or target_char is None:
+            await self.reply(proto.GuildGradeDelegationAck(result=results.NO_EXIST_CHAR), correlation,
+                             note='guild grade delegation refused (unknown member)')
+            return
+        old_master_id = int(char['id'])
+        prev_target_grade = guild['members'][str(target_id)]['grade']
+        guild['master_id'] = target_id
+        guild['members'][str(old_master_id)]['grade'] = char['guild_grade'] = guilds.GRADE_MEMBER
+        guild['members'][str(target_id)]['grade'] = target_char['guild_grade'] = guilds.GRADE_MASTER
+        entries = [
+            guilds.append_history(guild, guilds.HISTORY_GRADE, target_char['name'],
+                                  value=prev_target_grade, target=guilds.GRADE_MASTER),
+            guilds.append_history(guild, guilds.HISTORY_GRADE, char['name'],
+                                  value=guilds.GRADE_MASTER, target=guilds.GRADE_MEMBER),
+        ]
+        self.store().save_chars([(self.account, old_master_id), (target_account, target_id)], guild=guild)
         await self.reply(proto.GuildGradeDelegationAck(result=0), correlation,
-                         note=f'guild grade delegation ack (target={req.target_uid})')
+                         note=f'guild grade delegation ack (new_master={target_id})')
+        await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)),
+                                    note='guild master delegated')
+        roster = [e for e in self._roster(guild) if e.char_uid in (old_master_id, target_id)]
+        await self._send_to_members(guild, proto.GuildPersonListNot(members=roster),
+                                    note='guild master grades updated')
+        await self._send_history(guild, entries)
 
     @packet_handler(proto.GuildPersonIntroductionReq)
     async def handle_guild_person_introduction(self, correlation: int, req: proto.GuildPersonIntroductionReq) -> None:

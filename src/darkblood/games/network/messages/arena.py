@@ -17,6 +17,8 @@ from darkblood.games.network.messages.social import LeagueArenaCharInfo
 __all__ = [
     'DuelRequestReq',
     'DuelRequestAck',
+    'DuelInfo',
+    'DuelResultInfo',
     'DuelStartReq',
     'DuelStartAck',
     'DuelStartNot',
@@ -128,16 +130,38 @@ class DuelRequestAck(WireMessage):
 
 
 @dataclass
+class DuelInfo(WireMessage):
+    """jDuel (0x00A489F0, 36 raw bytes), consumed by 0x006CBE60 (5098) and 0x006CCDF0 (5099)."""
+    duel_uid: i32 = -1  # +0x00 -> duel manager +0x74
+    challenger_uid: i64 = 0  # +0x04 -> raw character ID
+    champion_uid: i64 = 0  # +0x0C -> raw character ID
+    center_x: f32 = 0.0  # +0x14 -> duel manager +0x80
+    center_y: f32 = 0.0  # +0x18 -> duel manager +0x84
+    field_1c: i32 = -1  # +0x1C
+    field_20: i32 = -1  # +0x20
+
+
+@dataclass
+class DuelResultInfo(WireMessage):
+    """21-byte duel result record (0x00A48B80), consumed by 0x006CC6B0 (5106)."""
+    winner_uid: i64 = -1  # +0x00
+    loser_uid: i64 = -1  # +0x08
+    end_type: u8 = 1  # +0x10 (1=normal, 2=giveup, 3=draw)
+    duel_uid: i32 = -1  # +0x11 -> matched against duel manager +0x74
+
+
+@dataclass
 class DuelStartReq(WireMessage):
     """Opcode 5097: eERC_DUEL_START_REQ (request).
 
-    Sender 0x006B74C0: 0x00B353D0 then two 0x00B35510 values (kept raw).
+    Sender 0x006B74C0: i64 opponent_uid (0x00B353D0), f32 center_x, f32 center_y (0x00B35510).
     """
     OPCODE: ClassVar[int] = 5097
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     opponent_uid: i64 = 0
-    tail: rest = b''
+    center_x: f32 = 0.0
+    center_y: f32 = 0.0
 
 
 @dataclass
@@ -151,7 +175,7 @@ class DuelStartAck(WireMessage):
     """
     OPCODE: ClassVar[int] = 5098
     result: u32 = 0
-    session_blob: Raw[36] = bytes(36)  # jDuel (0x00A489F0, 36 raw bytes)
+    duel: DuelInfo = field(default_factory=DuelInfo)  # jDuel (0x00A489F0, 36 raw bytes)
     challenger_skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapChallengerSkillList (0x0047EEB0, elements 0x004ACB80)
     champion_skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapChampionSkillList
     challenger_proficiency: Vector[f32] = field(default_factory=list)  # vecChallengerProficiency (0x004B13E0)
@@ -165,10 +189,10 @@ class DuelStartAck(WireMessage):
 class DuelStartNot(WireMessage):
     """Opcode 5099: eERC_DUEL_START_NOT (reply).
 
-    Table case in 0x006D2610 -> 0x006CCDF0: 36-byte struct.
+    Table case in 0x006D2610 -> 0x006CCDF0: 36-byte jDuel struct for spectators.
     """
     OPCODE: ClassVar[int] = 5099
-    session_blob: Raw[36] = bytes(36)
+    duel: DuelInfo = field(default_factory=DuelInfo)
 
 
 @dataclass
@@ -185,11 +209,11 @@ class DuelResultReq(WireMessage):
 class DuelResultAck(WireMessage):
     """Opcode 5106: eERC_DUEL_RESULT_ACK (reply).
 
-    Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte struct.
+    Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte DuelResultInfo struct.
     """
     OPCODE: ClassVar[int] = 5106
     result: u32 = 0
-    result_blob: Raw[21] = bytes(21)
+    duel_result: DuelResultInfo = field(default_factory=DuelResultInfo)
 
 
 @dataclass
