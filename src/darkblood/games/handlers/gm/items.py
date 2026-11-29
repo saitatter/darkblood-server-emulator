@@ -41,7 +41,7 @@ class GmItemHandlers:
         # 2123 -> 2116 (ItemUpgradeAck): forceupgrade
         char = self.current_char()
         if char is not None:
-            target = find_by_uid(char.get('items', []), req.upg_item_uid)
+            target = find_by_uid(char['items'], req.upg_item_uid)
             if target is not None:
                 target['upgrade'] = int(target.get('upgrade', 0)) + 1
                 self.save_char()
@@ -71,7 +71,7 @@ class GmItemHandlers:
         char = self.current_char()
         updated = []
         if char is not None:
-            target = find_by_uid(char.get('items', []), req.item_uid)
+            target = find_by_uid(char['items'], req.item_uid)
             if target is not None:
                 target['quality'] = int(req.quality)
                 self.save_char()

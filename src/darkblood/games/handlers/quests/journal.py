@@ -13,7 +13,7 @@ class QuestJournalHandlers:
         """
         char = self.current_char()
         info, cleared = proto.QuestSpecialInfo(), []
-        if char and str(quest_id) in char.get('quests_active', {}):
+        if char and str(quest_id) in char['quests_active']:
             del char['quests_active'][str(quest_id)]
             info, cleared = self._clear_temp_skills_for_quest(char, quest_id)
             self.save_char()
@@ -66,7 +66,7 @@ class QuestJournalHandlers:
         self.transport.record('quest-alimi-change', req, quest_id=req.quest_id, tracked=req.tracked)
         char = self.current_char()
         if char:
-            record = char.get('quests_active', {}).get(str(req.quest_id))
+            record = char['quests_active'].get(str(req.quest_id))
             if isinstance(record, dict):
                 record['tracked'] = bool(req.tracked)
                 self.save_char()

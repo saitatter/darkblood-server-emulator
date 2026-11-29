@@ -31,7 +31,7 @@ class ChatHandlers:
         # UID in that character's items, so ItemInfoID is the item UID.
         link = {}
         if char and req.linked_item_uid != -1 and any(
-                int(i.get('uid', 0)) == req.linked_item_uid for i in char.get('items', [])):
+                int(i.get('uid', 0)) == req.linked_item_uid for i in char['items']):
             link = dict(link_char_uid=int(char['id']), linked_item_uid=req.linked_item_uid,
                         item_info_id=req.linked_item_uid & 0x7FFFFFFF)
         ack = proto.ChatAck(result=0, channel=req.channel, target=target, sender=char_name, message=msg,

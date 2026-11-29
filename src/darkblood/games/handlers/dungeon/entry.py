@@ -112,8 +112,8 @@ class DungeonEntryHandlers:
             char = member.dungeon.current_char()
             if isinstance(char, dict) and 'id' in char:
                 peer_skills[int(char['id'])] = learned_skill_map(
-                    char.get('skills', {}), char.get('skill_speeches', {}),
-                    char.get('locked_skills', []), char.get('skill_show_cooltime', []))
+                    char['skills'], char['skill_speeches'],
+                    char['locked_skills'], char['skill_show_cooltime'])
         return proto.StartGameAck(map_code=map_code, player_count=len(participants),
                             rand_seed=random.getrandbits(31), peer_skills=peer_skills)
 
@@ -149,7 +149,7 @@ class DungeonEntryHandlers:
             if req_item and req_amt > 0:
                 owned = sum(
                     int(it.get('count', 1))
-                    for it in char.get('items', [])
+                    for it in char['items']
                     if it.get('code') == req_item and it.get('container') not in (EQUIPPED, DEPOT_CONTAINER)
                 )
                 if owned < req_amt:
@@ -194,7 +194,7 @@ class DungeonEntryHandlers:
             req_item = rule.get('enter_item_id') or ''
             req_amt = int(rule.get('enter_item_amount', 0))
             if req_item and req_amt > 0:
-                items = char.get('items', [])
+                items = char['items']
                 remaining_to_take = req_amt
                 wire_updates = []
                 for it in list(items):

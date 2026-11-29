@@ -67,7 +67,7 @@ def learned_proficiencies_for_char(char: dict) -> list:
                     break
         return out
     # Backfill for existing characters that learned life skills before learned_proficiencies existed.
-    skills = char.get('skills', {}) or {}
+    skills = char['skills'] or {}
     derived = sorted(
         LIFE_SKILL_TO_PROFICIENCY[int(k)]
         for k, v in skills.items()
@@ -106,7 +106,7 @@ def reset_proficiency(char, pf):
         char['learned_proficiencies'] = learned_profs
         sid = PROFICIENCY_TO_LIFE_SKILL.get(pf)
         if sid is not None:
-            skills = char.get('skills', {})
+            skills = char['skills']
             skills.pop(str(sid), None)
             # Recipes learned through this profession (DemandSkill) go with it, so a
             # ReqProficiency 0 recipe cannot be crafted without the profession.
@@ -115,10 +115,10 @@ def reset_proficiency(char, pf):
                 if any(skill_level_by_id().get(d, (None,))[0] == sid for d in entry['demand_skill']):
                     skills.pop(str(recipe), None)
     return learned_skill_map(
-        char.get('skills', {}),
-        char.get('skill_speeches', {}),
-        char.get('locked_skills', []),
-        char.get('skill_show_cooltime', []),
+        char['skills'],
+        char['skill_speeches'],
+        char['locked_skills'],
+        char['skill_show_cooltime'],
     )
 
 
@@ -129,7 +129,7 @@ class SkillHandlers(BaseDomainService):
         """Deduct the SP/AR (skill.lua DemandPoint/DemandAr) for raising each
         (skill index, level) from its stored level. False, and nothing
         charged, when the character cannot pay."""
-        running = {str(k): int(v) for k, v in char.get('skills', {}).items()}
+        running = {str(k): int(v) for k, v in char['skills'].items()}
         sp = ar = 0
         for sidx, lvl in wanted:  # (index, level) pairs; 2697 sends one entry per level step
             key = str(int(sidx))
@@ -140,9 +140,9 @@ class SkillHandlers(BaseDomainService):
                 sp, ar = sp + s, ar + a
                 running[key] = target
         gold = gold_of(char)
-        if sp > char.get('sp', 0) or ar > gold:
+        if sp > char['sp'] or ar > gold:
             return False
-        char['sp'] = char.get('sp', 0) - sp
+        char['sp'] = char['sp'] - sp
         if ar:
             char['gold'] = gold - ar
         return True
@@ -156,9 +156,9 @@ class SkillHandlers(BaseDomainService):
         DemandSkill profession level (gathering.lua, fishing.lua, making.lua). Combat
         skills have no entry here and are not checked.
         """
-        skills = {str(k): int(v) for k, v in (char.get('skills') or {}).items()}
+        skills = {str(k): int(v) for k, v in (char['skills'] or {}).items()}
         cur = skills.get(str(int(skill_index)), 0)
-        char_level = int(char.get('level', 1))
+        char_level = int(char['level'])
         profs = proficiency_values_for_char(char)
         for lv in range(cur + 1, int(level) + 1):
             prof = life_skill_levels().get((int(skill_index), lv))
@@ -207,7 +207,7 @@ class SkillHandlers(BaseDomainService):
             char.setdefault('skills', {})[str(req.skill_index)] = req.level
             self.save_char()
             remain_gold = gold_of(char)
-            remain_sp = char.get('sp', 0)
+            remain_sp = char['sp']
         ack = proto.LearnSkillAck(result=0, skill_index=req.skill_index, level=req.level,
                             remain_sp=remain_sp, remain_gold=remain_gold)
         await self.reply(ack, correlation, note=f'learn skill ack (skill={req.skill_index} lvl={req.level})')
@@ -235,7 +235,7 @@ class SkillHandlers(BaseDomainService):
                 learned_skills[s.skill_index] = new_lv
             self.save_char()
             remain_gold = gold_of(char)
-            remain_sp = char.get('sp', 0)
+            remain_sp = char['sp']
         else:
             learned_skills = {s.skill_index: s.level for s in req.skills}
         ack = proto.LearnSkillListAck(result=0, skills=learned_skill_map(learned_skills),
@@ -291,7 +291,7 @@ class SkillHandlers(BaseDomainService):
         new_lv = int(skills.get(str(req.skill_id), 0)) + 1
         skills[str(req.skill_id)] = new_lv
 
-        items = char.get('items', [])
+        items = char['items']
         used = find_by_uid(items, req.item_uid)
         wire_items = []
         item_code = 0
@@ -320,7 +320,7 @@ class SkillHandlers(BaseDomainService):
             item_code=item_code,
             count=1,
             items=wire_items,
-            sp=int(char.get('sp', 0)),
+            sp=int(char['sp']),
         )
         await self.reply(ack, correlation, note=f'use learn skill item ack (skill={req.skill_id} lv={new_lv} sp={char.get("sp", 0)})')
 
@@ -344,7 +344,7 @@ class SkillHandlers(BaseDomainService):
         self.transport.record('readjust-quality-req', req,
                               target=req.target_item_uid, material=req.material_item_uid)
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.target_item_uid)
         if not target:
             await self.reply(proto.ReadjustQualityAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
@@ -365,7 +365,7 @@ class SkillHandlers(BaseDomainService):
         char = await self.require_char(correlation, proto.InitProficiencyAck)
         if char is None:
             return
-        items = char.get('items', [])
+        items = char['items']
         updated = []
         used = find_by_uid(items, req.item_uid)
         if used is not None:
@@ -389,13 +389,13 @@ class SkillHandlers(BaseDomainService):
         old_idx = str(char.get('dual_skill_index', 0))
         new_idx = str(req.dual_skill_index)
         sets = char.setdefault('dual_skill_sets', {})
-        active_skills = char.get('skills', {})
+        active_skills = char['skills']
         # Life skills are character-wide. Each page stores only its own skills.
         sets[old_idx] = {
             'skills': {k: v for k, v in active_skills.items()
                        if int(k) not in LIFE_SKILL_TO_PROFICIENCY},
-            'quickslots': dict(char.get('quickslots', {})),
-            'sp': int(char.get('sp', 0)),
+            'quickslots': dict(char['quickslots']),
+            'sp': int(char['sp']),
         }
         life_skills = {
             k: v for k, v in active_skills.items()
@@ -408,7 +408,7 @@ class SkillHandlers(BaseDomainService):
             merged.update(life_skills)
             char['skills'] = merged
             char['quickslots'] = dict(target.get('quickslots', {}))
-            char['sp'] = int(target.get('sp', char.get('sp', 0)))
+            char['sp'] = int(target.get('sp', char['sp']))
         else:
             char['skills'] = dict(life_skills)
             char['quickslots'] = {}
@@ -416,15 +416,15 @@ class SkillHandlers(BaseDomainService):
         char['dual_skill_index'] = req.dual_skill_index
         self.save_char()
         skills_map = learned_skill_map(
-            char.get('skills', {}),
-            char.get('skill_speeches', {}),
-            char.get('locked_skills', []),
-            char.get('skill_show_cooltime', []),
+            char['skills'],
+            char['skill_speeches'],
+            char['locked_skills'],
+            char['skill_show_cooltime'],
         )
         quickslots = [
             proto.QuickSlot(*q) for q in sorted(
                 (q['type'], q['slot'], q['ref_id'], q['ref_uid'])
-                for q in char.get('quickslots', {}).values()
+                for q in char['quickslots'].values()
                 if 'slot' in q
             )
         ]
@@ -433,7 +433,7 @@ class SkillHandlers(BaseDomainService):
                 result=0,
                 skills=skills_map,
                 quickslots=quickslots,
-                remain_sp=int(char.get('sp', 0)),
+                remain_sp=int(char['sp']),
                 dual_skill_index=req.dual_skill_index,
             ),
             correlation,

@@ -59,7 +59,7 @@ class SquareHandlers(BaseDomainService):
             # straight to town without a new 2007. Live: a knight that skipped
             # the tutorial showed no armour until relogging, so the whole
             # inventory (worn gear included) is resent, not only the rewards.
-            items = [Item(owner=UPDATE_OWNER, **i) for i in char.get('items', [])]
+            items = [Item(owner=UPDATE_OWNER, **i) for i in char['items']]
         ack = proto.ClearTutorialAck(elements=items)
         await self.reply(ack, correlation, note='clear tutorial ack (completed=%d, %d rewards, %d items)'
                                              % (completed, granted, len(items)))
@@ -204,7 +204,7 @@ class SquareHandlers(BaseDomainService):
             src_wp = waypoint_info(prev_layer)
             dst_wp = waypoint_info(layer_id)
             if char is not None and src_wp and dst_wp and src_wp['id'] != dst_wp['id']:
-                cost = portal_cost(src_wp['id'], dst_wp['id'], char.get('level', 1))
+                cost = portal_cost(src_wp['id'], dst_wp['id'], char['level'])
                 if cost > 0:
                     if not spend_gold(char, cost):
                         refused = proto.BackToSquareAck(

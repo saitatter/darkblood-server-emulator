@@ -59,8 +59,8 @@ class PartyHandlers:
         char = self.current_char()
         char_id = self.char_id
         char_name = char.get('name', 'Leader') if char else 'Leader'
-        char_class = char.get('char_class', 0) if char else 0
-        level = char.get('level', 1) if char else 1
+        char_class = char['char_class'] if char else 0
+        level = char['level'] if char else 1
 
         if not target_id and target_name:
             _, target = self.store().get_by_name(target_name)
@@ -120,8 +120,8 @@ class PartyHandlers:
         char = self.current_char()
         char_id = self.char_id
         char_name = char.get('name', 'Member') if char else 'Member'
-        char_class = char.get('char_class', 0) if char else 0
-        level = char.get('level', 1) if char else 1
+        char_class = char['char_class'] if char else 0
+        level = char['level'] if char else 1
 
         host_id = self.char_id_from_uid(req.host_uid)
         host = GameWorldManager.get().get_player(host_id)

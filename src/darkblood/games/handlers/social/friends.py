@@ -40,8 +40,8 @@ class FriendsHandlers:
             return proto.FriendEntry(
                 uid=uid,
                 name=char.get('name', ''),
-                level=int(char.get('level', 1)),
-                char_class=int(char.get('char_class', 0)),
+                level=int(char['level']),
+                char_class=int(char['char_class']),
                 location=player.square_id if online else -1,
                 memo=memo,
                 is_online=online,

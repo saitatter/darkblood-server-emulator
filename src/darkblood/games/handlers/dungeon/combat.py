@@ -126,7 +126,7 @@ class DungeonCombatHandlers:
         objectives = quest_monster_objectives().get(mon_code, [])
         if not objectives:
             return
-        active = char.get('quests_active', {})
+        active = char['quests_active']
         for q_hash, obj_idx, target_count in objectives:
             q_key = str(q_hash)
             if q_key in active:

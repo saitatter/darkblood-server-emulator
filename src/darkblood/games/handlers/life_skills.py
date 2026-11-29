@@ -96,7 +96,7 @@ class LifeSkillHandlers(BaseDomainService):
     # ---------------------------------------------------------------- gathering
 
     def _skill_level(self, char, skill_index):
-        return int((char.get('skills') or {}).get(str(skill_index), 0))
+        return int((char['skills'] or {}).get(str(skill_index), 0))
 
     def _raise_proficiency(self, char, proficiency_type, amount):
         """Add proficiency, capped by the skill's MaxProficiency; returns (changed, new value).
@@ -217,7 +217,7 @@ class LifeSkillHandlers(BaseDomainService):
         success = self.rng.random() < recipe['success_rate']
         product = self._pick(recipe['items'] if success else recipe['fail_items'])
         produced = [product] if product else []
-        inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+        inventory = dict(char, items=[dict(item) for item in char['items']])
         updates = []
         for code, count in recipe['req_items']:
             updates.extend(take_bag_items(inventory, code, count))
@@ -253,7 +253,7 @@ class LifeSkillHandlers(BaseDomainService):
     def _find_item(self, char, item_id):
         """The inventory item whose ItemID hash is `item_id`, or None."""
         wanted = int(item_id) & 0xFFFFFFFF
-        return next((i for i in char.get('items', [])
+        return next((i for i in char['items']
                      if i.get('container') not in (DEPOT_CONTAINER, EQUIPPED)
                      and jhash(i.get('code', '')) & 0xFFFFFFFF == wanted and i.get('count', 1) > 0), None)
 
@@ -282,7 +282,7 @@ class LifeSkillHandlers(BaseDomainService):
             await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused (unknown hole {req.fishing_hole_id!r})')
             return
-        if int(char.get('level', 1)) < hole['demand_lv']:
+        if int(char['level']) < hole['demand_lv']:
             await self.reply(proto.FishingStartAck(result=results.INVALID_STATE), correlation,
                              note=f'fishing start refused (level below {hole["demand_lv"]})')
             return

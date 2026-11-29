@@ -40,7 +40,7 @@ class QuestPromotionHandlers:
             'granted': granted,
         }
         self.save_char()
-        sp = int(char.get('sp', 0))
+        sp = int(char['sp'])
         gold = gold_of(char)
         for idx in temp_indices[:2]:
             await self.send_msg(
@@ -68,7 +68,7 @@ class QuestPromotionHandlers:
         ts = char.get('temp_skills')
         if not isinstance(ts, dict) or ts.get('quest_id') != quest_id:
             return proto.QuestSpecialInfo(), []
-        skills_map = char.get('skills') or {}
+        skills_map = char['skills'] or {}
         removed = {str(idx) for idx in ts.get('granted', ts.get('skills', []))}
         for idx in removed:
             skills_map.pop(idx, None)
@@ -90,11 +90,11 @@ class QuestPromotionHandlers:
         Life skills (professions) are kept and sent back in the learned-skill map.
         """
         promo_class = quest_promotion_class(quest_id)
-        cur_class = int(char.get('char_class', 0))
+        cur_class = int(char['char_class'])
         if promo_class is None or (cur_class & 0x0F) != (promo_class & 0x0F) or cur_class == promo_class:
             return
         new_sp = total_ap(char)
-        life_skills = {key: level for key, level in char.get('skills', {}).items()
+        life_skills = {key: level for key, level in char['skills'].items()
                        if int(key) in LIFE_SKILL_TO_PROFICIENCY}
         char.update(char_class=promo_class, sp=new_sp, total_ap=new_sp, skills=life_skills,
                     locked_skills=[], skill_show_cooltime=[])
@@ -121,7 +121,7 @@ class QuestPromotionHandlers:
     @staticmethod
     def _drop_skill_quickslots(char, should_remove):
         """Remove matching skill slots; return their (type, slot) pairs for the UI."""
-        quickslots = char.get('quickslots')
+        quickslots = char['quickslots']
         if not isinstance(quickslots, dict):
             return []
         cleared = []

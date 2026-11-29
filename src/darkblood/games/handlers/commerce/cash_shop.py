@@ -106,7 +106,7 @@ class CashShopHandlers:
                              note=f'premium item {req.product_id} refused (inventory full)')
             return
         product_index = cash_items.index(req.product_id)
-        inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+        inventory = dict(char, items=[dict(item) for item in char['items']])
         stored = add_reward_items(inventory, [reward])
         inventory_fields = ('items', 'next_item_uid')
         original = {key: char[key] for key in inventory_fields if key in char}

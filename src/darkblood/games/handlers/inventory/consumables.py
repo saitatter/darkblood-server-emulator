@@ -84,8 +84,8 @@ class ConsumableHandlersMixin:
             )
         elif item_str_code == 'IAMk1R190':
             char['mark_active'] = True
-            base_cnt = max(int(char.get('mark_base_cnt', 0)), mark_base_count(char.get('level', 1)), 3)
-            bonus_cnt = min(3, int(char.get('mark_bonus_cnt', 0)) + max(1, int(use_count)))
+            base_cnt = max(int(char['mark_base_cnt']), mark_base_count(char['level']), 3)
+            bonus_cnt = min(3, int(char['mark_bonus_cnt']) + max(1, int(use_count)))
             char['mark_base_cnt'] = base_cnt
             char['mark_bonus_cnt'] = bonus_cnt
             self.save_char()
@@ -137,7 +137,7 @@ class ConsumableHandlersMixin:
         char = await self.require_char(correlation, proto.UseItemAck)
         if char is None:
             return
-        items = char.get('items', [])
+        items = char['items']
         used_item = find_by_uid(items, req.item_uid)
         if not used_item:
             await self.reply(proto.UseItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
@@ -148,7 +148,7 @@ class ConsumableHandlersMixin:
             await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
                              note='fishing proficiency item refused (already at cap)')
             return
-        if item_str_code == 'IAMk1R190' and int(char.get('mark_bonus_cnt', 0)) >= 3:
+        if item_str_code == 'IAMk1R190' and int(char['mark_bonus_cnt']) >= 3:
             await self.reply(proto.UseItemAck(result=results.INVALID_STATE), correlation,
                              note='rune agreement refused (all bonus slots unlocked)')
             return
@@ -217,7 +217,7 @@ class ConsumableHandlersMixin:
                              note='use dyeing item fail (bad request)')
             return
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         dye_item = find_by_uid(items, req.dye_uid)
         if dye_item is None:
             await self.reply(proto.UseDyeingItemAck(result=results.INVEN_ITEM_NOT_FOUND, dye=proto.DyeBlock(*_dye_block(req.dye))), correlation,
@@ -313,7 +313,7 @@ class ConsumableHandlersMixin:
     async def handle_seal_item(self, correlation, req):
         """Opcode 2147 (eEGS_SEAL_ITEM_REQ) -> 2148 (eEGS_SEAL_ITEM_ACK): seal a tradable equipment piece."""
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(proto.SealItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
@@ -326,7 +326,7 @@ class ConsumableHandlersMixin:
     async def handle_use_selected_skill_change_item(self, correlation, req):
         """Opcode 2428 (eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_REQ) -> 2429: reset/change a selected skill via item."""
         char = self.current_char()
-        sp = char.get('sp', 0) if char else 0
+        sp = char['sp'] if char else 0
         await self.reply(
             proto.UseSelectedSkillChangeItemAck(result=0, margin_ap=sp, learned_skills={}, items=[], quickslots=[]),
             correlation, note=f'use selected skill change item ack (item={req.item_uid})')
@@ -335,7 +335,7 @@ class ConsumableHandlersMixin:
     async def handle_item_decompose(self, correlation, req):
         """Opcode 2545 (eEGS_ITEM_DECOMPOSE_REQ) -> 2546 (eEGS_ITEM_DECOMPOSE_ACK): dismantle an item."""
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(proto.ItemDecomposeAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
@@ -351,7 +351,7 @@ class ConsumableHandlersMixin:
     async def handle_use_league_point_item(self, correlation, req):
         """Opcode 2573 (eEGS_USE_ITEM_LEAGUE_POINT_ADD_REQ) -> 2574: consume an item that awards league points."""
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(proto.UseItemLeaguePointAddAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,

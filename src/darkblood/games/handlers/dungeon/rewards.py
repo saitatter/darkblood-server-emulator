@@ -113,7 +113,7 @@ class DungeonRewardsHandlers:
         if not candidates:
             return
 
-        active = char.get('quests_active', {})
+        active = char['quests_active']
         seen = set()
         for q_hash, obj_idx, target_count in candidates:
             key = (q_hash, obj_idx)
@@ -207,7 +207,7 @@ class DungeonRewardsHandlers:
         uid = int(char.get('id', 0))
         gained = dungeon.dungeon_exp
         extra_boxes = _RANK_EXTRA_BOXES.get(rank, 0) if is_clear else 0
-        extra_cost = max(500, int(char.get('level', 1)) * 200) if is_clear else 0
+        extra_cost = max(500, int(char['level']) * 200) if is_clear else 0
         bonus_exp = round(gained * _RANK_EXP_BONUS.get(rank, 0.0)) if (is_clear and gained > 0) else 0
         if is_clear:
             dungeon._record_dungeon_clear(char, map_code)
@@ -248,7 +248,7 @@ class DungeonRewardsHandlers:
         are rolled once, kept in the room and shown to every member; the first
         to pick one up gets it (free for all; random looting is not applied yet).
         """
-        codes = loot.roll_drops(self.map_code, monster, int(char.get('char_class', 0)),
+        codes = loot.roll_drops(self.map_code, monster, int(char['char_class']),
                                 all_drop=getattr(self.session, 'gm_all_drop', False))
         if not codes:
             return
@@ -285,7 +285,7 @@ class DungeonRewardsHandlers:
 
         char_id, map_code, extra_boxes, extra_box_cost = self.reward_card
         cost = extra_box_cost if 2 <= idx < 2 + extra_boxes else 0
-        reward_code, reward_count = loot.roll_dungeon_reward(map_code, int(char.get('char_class', 0)))
+        reward_code, reward_count = loot.roll_dungeon_reward(map_code, int(char['char_class']))
         grant = [(reward_code, reward_count)]
         free = free_bag_slots(char)
         bag_full = free is not None and free < slots_needed(grant, char)

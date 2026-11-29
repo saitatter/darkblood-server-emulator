@@ -31,7 +31,7 @@ class ItemHandlersMixin:
 
     @staticmethod
     def _locate_dragged_item(char: dict, account_chars: dict, item_uid: int):
-        dragged = find_by_uid(char.get('items', []), item_uid)
+        dragged = find_by_uid(char['items'], item_uid)
         if dragged is not None:
             return char, dragged
         # Item may reside in another account character's depot.
@@ -52,7 +52,7 @@ class ItemHandlersMixin:
         # JAppPageStorage::OnDragItem (0x00650D00) sends to_container = pjDepot->m_nCharUID
         # (whereas JAppPageInven sends bag_id and equipment uses 2042 EquipItemReq).
         bag_ids = {
-            b.get('bag_id') for b in char.get('bags', [])
+            b.get('bag_id') for b in char['bags']
             if b.get('bag_id') not in (EQUIPPED, DEPOT_CONTAINER)
         }
         if to_container == DEPOT_CONTAINER:
@@ -173,7 +173,7 @@ class ItemHandlersMixin:
         char = await self.require_char(correlation, proto.EquipItemAck)
         if char is None:
             return
-        items = char.get('items', [])
+        items = char['items']
         target_item = find_by_uid(items, req.item_uid)
         if not target_item:
             await self.reply(proto.EquipItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,
@@ -235,7 +235,7 @@ class ItemHandlersMixin:
         char = await self.require_char(correlation, proto.DeleteItemAck, item_uid=req.item_uid, del_amount=0)
         if char is None:
             return
-        items = char.get('items', [])
+        items = char['items']
         target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(proto.DeleteItemAck(result=1, item_uid=req.item_uid, del_amount=0),

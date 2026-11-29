@@ -73,6 +73,11 @@ tools/                           gamectl, MCP server, headless client, asset exp
   bytes itself (tolerant or shared layouts). `transport.record()` accepts the
   typed request. Then add a headless test. Regenerate
   `docs/OPCODE_REGISTRY.md` with `python tools/codegen/gen_opcode_registry.py`.
+- Stored characters are dicts normalized by the store on load and create
+  (`player_management/characters.py`: `CHARACTER_DEFAULTS`, `normalize_character`).
+  Read those fields as `char['key']`; keep `.get` only for optional fields and
+  for code that also takes partial records (`Character.from_dict`, `total_ap`) or a
+  `{}` no-character fallback. Add a field's default there, not at call sites.
 - Domain rules that are not wire handling (progression, achievements, loot)
   live in plain modules under `games/` so handlers stay thin.
 - Extracted client data (`../darkblood-client-data`) stays private. The

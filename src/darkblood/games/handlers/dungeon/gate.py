@@ -50,7 +50,7 @@ class DungeonGateHandlers:
     def _active_quest_ids(char):
         """Sorted unique u32 ids of the character's active quests."""
         ids = set()
-        for quest_id in char.get('quests_active', {}):
+        for quest_id in char['quests_active']:
             try:
                 ids.add(int(quest_id) & 0xFFFFFFFF)
             except ValueError:

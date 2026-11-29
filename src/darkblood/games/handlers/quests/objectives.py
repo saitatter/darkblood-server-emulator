@@ -17,7 +17,7 @@ def take_quest_items(char, quest_id):
             if target_qid != quest_id:
                 continue
             remaining, kept = target_val, []
-            for item in char.get('items', []):
+            for item in char['items']:
                 if (item.get('code') == item_code and remaining > 0
                         and item.get('container') != DEPOT_CONTAINER):
                     count = item.get('count', 1)
@@ -42,11 +42,11 @@ class QuestObjectiveHandlers:
             char = self.current_char()
         if not char:
             return
-        active = char.get('quests_active', {})
+        active = char['quests_active']
         if not active:
             return
         item_counts = {}
-        for it in char.get('items', []):
+        for it in char['items']:
             if it.get('container') == DEPOT_CONTAINER:
                 continue
             code = it.get('code')
@@ -91,7 +91,7 @@ class QuestObjectiveHandlers:
         """
         mission = parse_mission_id(body)
         char = self.current_char()
-        active = char.get('quests_active', {}) if char else {}
+        active = char['quests_active'] if char else {}
         updates = []
         for q_hash, idx, target in quest_mission_objectives().get(mission, []):
             record = active.get(str(q_hash))

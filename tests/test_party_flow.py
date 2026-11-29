@@ -9,18 +9,25 @@ from darkblood.games.network.messages.party import (
     PartyInviteAck, PartyInviteNot, PartyInviteReq,
 )
 from darkblood.games.party import town_party
+from darkblood.player_management.characters import normalize_character
 from darkblood.games.world import GameWorldManager, PartyManager
 from headless_client import HeadlessClient
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 
+def normalized(char):
+    """A stub character shaped like a stored one (the store normalizes records)."""
+    normalize_character(char)
+    return char
+
+
 class PartyInvitationStateTest(ServerTestCase):
     def test_member_invite_leaves_the_join_request_pending_for_the_host(self):
         from darkblood.games.handlers.social import SocialHandlers
 
-        host = SimpleNamespace(active_char_id=1, char_id=1, current_char=lambda: {'id': 1})
-        member = SimpleNamespace(active_char_id=2, char_id=2, current_char=lambda: {'id': 2},
+        host = SimpleNamespace(active_char_id=1, char_id=1, current_char=lambda: normalized({'id': 1}))
+        member = SimpleNamespace(active_char_id=2, char_id=2, current_char=lambda: normalized({'id': 2}),
                                  transport=SimpleNamespace(send_event=AsyncMock()))
         requester = SimpleNamespace(dungeon=SimpleNamespace(room=None, join_room=AsyncMock()))
         room = SimpleNamespace(host=host, join_requests={3: (requester, 27)})

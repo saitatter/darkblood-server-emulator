@@ -44,7 +44,7 @@ class QuestNpcHandlers:
         """Opcode 2728 (eEGS_NPC_SEAL_ITEM_REQ) -> 2729 (eEGS_NPC_SEAL_ITEM_ACK): seal an equipment item at NPC."""
         self.transport.record('npc-seal-item-req', req, item_uid=req.item_uid)
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         if not target:
             await self.reply(proto.NpcSealItemAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,

@@ -21,9 +21,9 @@ class QuestCompleteHandlers:
         """
         if not char or exp <= 0:
             return
-        char_class = int(char.get('char_class', 0))
-        level = char.get('level', 1)
-        char_exp = char.get('exp', 0) + exp
+        char_class = int(char['char_class'])
+        level = char['level']
+        char_exp = char['exp'] + exp
         level_notifications = []
         while level < MAX_LEVEL:
             req_exp = char_level_stat(char_class, level)['upexp']
@@ -38,8 +38,8 @@ class QuestCompleteHandlers:
             await self.send_msg(level_not,
                                 note=f'level up not (level={level_not.new_level})')
         if level_notifications and level >= 30:
-            new_base = max(int(char.get('mark_base_cnt', 0)), mark_base_count(level))
-            if not char.get('mark_active') or new_base > int(char.get('mark_base_cnt', 0)):
+            new_base = max(int(char['mark_base_cnt']), mark_base_count(level))
+            if not char.get('mark_active') or new_base > int(char['mark_base_cnt']):
                 char['mark_active'] = True
                 char['mark_base_cnt'] = new_base
                 for notice in rune_slate_notices(char, new_base):
@@ -60,12 +60,12 @@ class QuestCompleteHandlers:
         quest_id, select = parse_quest_complete_body(body)
         exp, gold, gp, items = quest_rewards(quest_id, select)
         char = self.store().get(self.account, self.char_id) or {}
-        already = quest_id in char.get('quests_done', [])
+        already = quest_id in char.get('quests_done', ())  # char may be {} (no character)
         if already:
             exp = gold = gp = 0
         inventory = None
         if char and not already:
-            inventory = dict(char, items=[dict(item) for item in char.get('items', [])])
+            inventory = dict(char, items=[dict(item) for item in char['items']])
             take_quest_items(inventory, quest_id)
             if slots_needed(items, inventory) > len(free_cells(inventory)):
                 await self.reply(proto.QuestCompleteAck(result=results.INVEN_FULL, quest_id=quest_id,

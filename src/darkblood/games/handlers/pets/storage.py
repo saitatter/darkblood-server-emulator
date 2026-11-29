@@ -26,7 +26,7 @@ class PetStorageHandlersMixin:
             deadlines[key] = max(now, previous_deadline) + extend_time
             pet_extend[slot] = deadlines[key] - now
             char['pet_depot_extend'] = pet_extend
-            items = char.get('items', [])
+            items = char['items']
             used = find_by_uid(items, req.item_uid)
             if used is not None:
                 rem = int(used.get('count', 1)) - 1
@@ -56,7 +56,7 @@ class PetStorageHandlersMixin:
         char = self.current_char()
         source_slot, target_slot = req.move_slot_index, req.target_slot_index
         if char and min(source_slot, target_slot) >= 0 and source_slot != target_slot:
-            pets_by_slot = {pet.get('slot', -1): pet for pet in char.get('pets', [])}
+            pets_by_slot = {pet.get('slot', -1): pet for pet in char['pets']}
             source = pets_by_slot.get(source_slot)
             target = pets_by_slot.get(target_slot)
             if source is not None:

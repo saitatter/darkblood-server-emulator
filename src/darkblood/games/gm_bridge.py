@@ -282,7 +282,7 @@ async def _cmd_skill(ctx: _BridgeCtx, args: List[str]) -> dict:
     ack = proto.LearnSkillListAck(
         result=0,
         skills=learned_skill_map({sidx: slv}),
-        remain_sp=int(ctx.char.get('sp', 0)),
+        remain_sp=int(ctx.char['sp']),
         remain_gold=gold_of(ctx.char),
     )
     await ctx.send(ack, f'gm bridge skill {sidx}={slv}')

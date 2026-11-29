@@ -13,7 +13,7 @@ from darkblood.games.handlers.pets.pets import auto_feed_item, auto_feed_pet, pe
 class PetFeedingHandlersMixin:
     @staticmethod
     def _pet_for_feeding(char):
-        pets = char.get('pets', [])
+        pets = char['pets']
         summoned = find_by_uid(pets, char.get('summoned_pet'))
         if summoned is not None:
             return summoned
@@ -31,7 +31,7 @@ class PetFeedingHandlersMixin:
         kind = 'special' if special else 'normal'
         char = self.current_char()
         pet = self._pet_for_feeding(char) if char else None
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         food = find_by_uid(items, item_uid)
         feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
         if pet is None:
@@ -70,7 +70,7 @@ class PetFeedingHandlersMixin:
         # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
         char = self.current_char()
-        food = find_by_uid(char.get('items', []), req.cash_food_item_uid) \
+        food = find_by_uid(char['items'], req.cash_food_item_uid) \
             if char else None
         feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
         if feed is None or feed['kind'] != 'special':

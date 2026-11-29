@@ -143,7 +143,7 @@ class FrontendHandlers(BaseDomainService):
         # bare class default (only the class weapon/shield). Worn items carry
         # their character's id as owner so each model gets its own gear.
         worn = [Item(owner=char['id'], **item) for char in chars
-                for item in char.get('items', []) if item.get('container') == EQUIPPED]
+                for item in char['items'] if item.get('container') == EQUIPPED]
         ack = proto.CharListAck(result=0, characters=[Character.from_dict(c) for c in chars],
                                 worn_items=worn, slots=CHAR_SLOTS)
         await self.reply(ack, correlation, note='char list ack (%d)' % len(chars))
@@ -184,7 +184,7 @@ class FrontendHandlers(BaseDomainService):
         )
         await self.transport.send_event(event(2007, ack, correlation),
                                         note='select char ack (%d)' % char_id)
-        done = [int(q) for q in char.get('quests_done', [])]
+        done = [int(q) for q in char['quests_done']]
         await self.send_msg(proto.QuestHistoryNot(quest_ids=done), note='quest history not (%d)' % len(done))
         for ptype in (0, 1):
             pen_not = active_penalty_notice(char, penalty_type=ptype)

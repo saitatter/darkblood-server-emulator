@@ -113,7 +113,7 @@ class MailHandlers(BaseDomainService):
             await self.reply(ack, correlation, note='post send fail (insufficient gold)')
             return
 
-        inventory = char.get('items', []) if char is not None else []
+        inventory = char['items'] if char is not None else []
         item_by_uid = {item['uid']: item for item in inventory}
         if len(set(req.items)) != len(req.items) or any(uid not in item_by_uid for uid in req.items):
             await self.reply(proto.PostSendAck(result=results.INVEN_ITEM_NOT_FOUND), correlation,

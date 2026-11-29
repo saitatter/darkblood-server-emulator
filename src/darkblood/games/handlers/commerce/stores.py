@@ -181,7 +181,7 @@ class StoreHandlers:
             await self.reply(ack, correlation, note='sell item fail (no char)')
             return
 
-        items = char.get('items', [])
+        items = char['items']
         target = find_by_uid(items, req.item_uid)
         if not target:
             ack = proto.SellItemAck(result=results.INVEN_ITEM_NOT_FOUND)
@@ -298,7 +298,7 @@ class StoreHandlers:
         char = self._shop_char()
         if char is None:
             result = results.NO_EXIST_CHAR
-        elif not any(bag['bag_id'] == bag_id for bag in char.get('bags', [])):
+        elif not any(bag['bag_id'] == bag_id for bag in char['bags']):
             result = results.INVEN_ITEM_NOT_FOUND
         else:
             char.setdefault('bag_sell_enabled', {})[str(bag_id)] = enabled
@@ -330,7 +330,7 @@ class StoreHandlers:
         broken_uids = []
         changed = False
         if char is not None and req.durabilities:
-            items_by_uid = {int(it.get('uid', -1)): it for it in char.get('items', [])}
+            items_by_uid = {int(it.get('uid', -1)): it for it in char['items']}
             for item_uid, new_dur in req.durabilities.items():
                 item = items_by_uid.get(int(item_uid))
                 if item is None:
@@ -370,10 +370,10 @@ class StoreHandlers:
 
         enabled = char.get('bag_sell_enabled', {})
         selected_bags = {
-            bag['bag_id'] for bag in char.get('bags', [])
+            bag['bag_id'] for bag in char['bags']
             if bag['bag_id'] not in (EQUIPPED, DEPOT_CONTAINER) and enabled.get(str(bag['bag_id']))
         }
-        items = char.get('items', [])
+        items = char['items']
         repurchase = []
         updates = []
         deleted = []
@@ -398,7 +398,7 @@ class StoreHandlers:
         if deleted:
             cur_ar = add_gold(char, earned)
             sold_uids = set(deleted)
-            quickslots = char.get('quickslots', {})
+            quickslots = char['quickslots']
             for key, entry in list(quickslots.items()):
                 if entry.get('type') == 0 and entry.get('ref_uid') in sold_uids:
                     del quickslots[key]

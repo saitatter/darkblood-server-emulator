@@ -33,7 +33,7 @@ class GmQuestHandlers:
         char = self.current_char()
         if char is not None:
             char.setdefault('quests_active', {}).pop(str(quest_id), None)
-            char['quests_done'] = [q for q in char.get('quests_done', []) if q != quest_id]
+            char['quests_done'] = [q for q in char['quests_done'] if q != quest_id]
             self.save_char()
         await self.reply(proto.CheatQuestResetAck(result=0, quest_id=quest_id), correlation,
                          note=f'cheat quest reset ack ({req.quest_code})')
@@ -51,7 +51,7 @@ class GmQuestHandlers:
         # missionclear <quest>,<index> (2412): fill the mission's objective like 2113 does.
         # The client has no 2413 handler.
         char = self.current_char()
-        active = char.get('quests_active', {}) if char else {}
+        active = char['quests_active'] if char else {}
         updates = []
         for q_hash, idx, target in quest_mission_objectives().get(req.mission_code, []):
             record = active.get(str(q_hash))

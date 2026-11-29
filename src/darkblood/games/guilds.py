@@ -106,12 +106,12 @@ def guild_info(guild: dict) -> proto.GuildInfo:
 
 
 def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> proto.GuildMember:
-    level = int(char.get('level', 1))
+    level = int(char['level'])
     return proto.GuildMember(
         char_uid=int(char['id']),
         name=char.get('name', ''),
         grade=int(record.get('grade', GRADE_MEMBER)),
-        char_class=int(char.get('char_class', 0)) & 0xFF,
+        char_class=int(char['char_class']) & 0xFF,
         level=min(level, 0xFF),
         join_time=int(record.get('join_time', 0)),
         # -1 = offline; otherwise the square the member is in (0x0062D540).

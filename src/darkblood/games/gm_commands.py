@@ -35,7 +35,7 @@ def apply_level_up(char: dict, target_level: int) -> Tuple[int, Optional[int]]:
     advance_level(char, target, exp=0)
     mark_base: Optional[int] = None
     if target >= 30:
-        mark_base = max(int(char.get('mark_base_cnt', 0)), mark_base_count(target))
+        mark_base = max(int(char['mark_base_cnt']), mark_base_count(target))
         char['mark_active'] = True
         char['mark_base_cnt'] = mark_base
     return target, mark_base
@@ -51,7 +51,7 @@ def apply_ar_delta(char: dict, delta: int) -> int:
 def apply_ap_delta(char: dict, delta: int) -> Tuple[int, int]:
     """Add AP to character and return ``(current_sp, total_ap)``."""
     add_ap(char, int(delta))
-    return int(char.get('sp', 0)), int(char.get('total_ap', 0))
+    return int(char['sp']), int(char.get('total_ap', 0))
 
 
 def apply_rebirth_coins_delta(char: dict, delta: int) -> int:
@@ -102,7 +102,7 @@ def apply_clear_bag(char: dict) -> List[Item]:
     """Delete all non-equipped items from ``char`` and return tombstone ``Item``s."""
     deleted: List[Item] = []
     kept = []
-    for it in char.get('items', []):
+    for it in char['items']:
         if it.get('container') == EQUIPPED:
             kept.append(it)
         else:
@@ -126,7 +126,7 @@ def apply_equip_upgrade(
     """Set upgrade level (0..20) on matching equipped items and return wire updates."""
     lv = max(0, min(20, int(target_level)))
     changed: List[Item] = []
-    for it in char.get('items', []):
+    for it in char['items']:
         if slot_filter(it):
             it['upgrade'] = lv
             changed.append(Item(owner=UPDATE_OWNER, **it))
@@ -137,7 +137,7 @@ def apply_equip_durability(char: dict, value: int) -> List[Item]:
     """Set durability on all equipped items and return wire updates."""
     val = max(0, int(value))
     changed: List[Item] = []
-    for it in char.get('items', []):
+    for it in char['items']:
         if it.get('container') == EQUIPPED:
             it['durability'] = val
             changed.append(Item(owner=UPDATE_OWNER, **it))

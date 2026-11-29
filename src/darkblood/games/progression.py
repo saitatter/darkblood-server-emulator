@@ -28,6 +28,7 @@ def ap_at_level(level):
 
 
 def total_ap(char):
+    # Also called by Character.from_dict on partial records: read with defaults.
     if 'total_ap' in char:
         return char['total_ap']
     spent = sum(skill_learn_cost(int(index), 0, level)[0]
@@ -38,7 +39,7 @@ def total_ap(char):
 
 def add_ap(char, amount):
     total = total_ap(char)
-    remaining = char.get('sp', 0) + amount
+    remaining = char['sp'] + amount
     new_total = total + amount
     if not (0 <= remaining <= new_total <= MAX_AP):
         raise ValueError('AP balance out of range')
@@ -47,10 +48,10 @@ def add_ap(char, amount):
 
 def advance_level(char, level, exp):
     total = total_ap(char)
-    gain = sum(ap_at_level(n) for n in range(char.get('level', 1) + 1, level + 1))
-    stats = char_level_stat(int(char.get('char_class', 0)), level)
+    gain = sum(ap_at_level(n) for n in range(char['level'] + 1, level + 1))
+    stats = char_level_stat(int(char['char_class']), level)
     char.update(level=level, exp=exp, max_hp=stats['hp'], max_mp=stats['mp'],
-                sp=min(MAX_AP, char.get('sp', 0) + gain), total_ap=min(MAX_AP, total + gain))
+                sp=min(MAX_AP, char['sp'] + gain), total_ap=min(MAX_AP, total + gain))
 
 
 def rune_slate_notices(char, base_count):
@@ -59,7 +60,7 @@ def rune_slate_notices(char, base_count):
     from darkblood.games.entities.character import mark_base_wire
     return [
         proto.MarkTabActiveNot(active_mark=True),
-        proto.MarkItemActiveNot(base_count=mark_base_wire(base_count), bonus_count=int(char.get('mark_bonus_cnt', 0))),
+        proto.MarkItemActiveNot(base_count=mark_base_wire(base_count), bonus_count=int(char['mark_bonus_cnt'])),
     ]
 
 
@@ -84,7 +85,7 @@ def refresh_stress(char, now=None):
 
     prev_date = char.get('stress_date')
     if prev_date and prev_date != today:
-        if char.get('stress', 0) != 0 or char.get('today_cronos_stress', 0) != 0:
+        if char['stress'] != 0 or char.get('today_cronos_stress', 0) != 0:
             changed = True
         char['stress'] = 0
         char['today_cronos_stress'] = 0
@@ -95,7 +96,7 @@ def refresh_stress(char, now=None):
     if not prev_date:
         char['stress_date'] = today
 
-    stress = max(0, min(MAX_STRESS, int(char.get('stress', 0))))
+    stress = max(0, min(MAX_STRESS, int(char['stress'])))
     last_ts = char.get('stress_updated_at')
     if last_ts is None:
         char['stress_updated_at'] = now
@@ -120,7 +121,7 @@ def consume_stress(char, amount=STRESS_PER_DUNGEON_ROOM, now=None):
     """
     now = time.time() if now is None else float(now)
     refresh_stress(char, now=now)
-    old = max(0, min(MAX_STRESS, int(char.get('stress', 0))))
+    old = max(0, min(MAX_STRESS, int(char['stress'])))
     new = max(0, min(MAX_STRESS, old + int(amount)))
     char['stress'] = new
     char['stress_date'] = _today_str(now)
@@ -145,7 +146,7 @@ def set_stress(char, stress, stress_pcb=None, stress_week=None, now=None):
 def stress_changed_not(char):
     """Build 2023 StressChangedNot (0x00789E00) for a character dict."""
     return proto.StressChangedNot(
-        stress=max(0, min(MAX_STRESS, int(char.get('stress', 0)))),
+        stress=max(0, min(MAX_STRESS, int(char['stress']))),
         stress_pcb=max(0, min(MAX_STRESS, int(char.get('stress_pcb', 0)))),
         stress_week=max(0, min(MAX_STRESS, int(char.get('stress_week', 0)))),
         today_cronos_stress=int(char.get('today_cronos_stress', 0)),
@@ -284,7 +285,7 @@ def life_water_cost(char, penalty_type: int = 0, now=None) -> int:
     step = penalty_step_for_elapsed(max(0.0, now - started_at))
     if step < 0:
         return 0
-    lv = max(1, min(MAX_LEVEL, int(char.get('level', 1))))
+    lv = max(1, min(MAX_LEVEL, int(char['level'])))
     steps = life_water_prices().get(lv)
     if steps and step < len(steps):
         return int(steps[step])
@@ -315,7 +316,7 @@ def extend_depot_rental(char, slot, seconds, *, minimum=False):
     """Store a depot rental deadline and return the remaining seconds."""
     now = int(time.time())
     deadlines = list(char.get('depot_extend_expires') or [])
-    previous = char.get('depot_extend_remain', [])
+    previous = char['depot_extend_remain']
     for index in range(len(deadlines), 2):
         remaining = int(previous[index]) if index < len(previous) else 0
         deadlines.append(now + remaining if remaining > 0 else 0)

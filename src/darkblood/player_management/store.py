@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from darkblood import DATA
-from darkblood.player_management.characters import ensure_inventory
+from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
 
 
 class ICharacterStore(ABC):
@@ -34,6 +34,12 @@ class ICharacterStore(ABC):
     @abstractmethod
     def save(self):
         pass
+
+
+def _index_columns(char):
+    """(name, char_class, level) for the indexed columns, with the canonical defaults."""
+    return (char.get('name', ''), char.get('char_class', CHARACTER_DEFAULTS['char_class']),
+            char.get('level', CHARACTER_DEFAULTS['level']))
 
 
 def _close_conn(conn):
@@ -133,6 +139,7 @@ class SqliteCharacterStore(ICharacterStore):
                     result.append((r['account'], self._cache[key]))
                 else:
                     char_dict = json.loads(r['data_json'])
+                    normalize_character(char_dict)
                     self._cache[key] = char_dict
                     result.append((r['account'], char_dict))
             return result
@@ -315,6 +322,7 @@ class SqliteCharacterStore(ICharacterStore):
                     result.append(self._cache[key])
                 else:
                     char_dict = json.loads(r['data_json'])
+                    normalize_character(char_dict)
                     self._cache[key] = char_dict
                     result.append(char_dict)
             return result
@@ -330,6 +338,7 @@ class SqliteCharacterStore(ICharacterStore):
             ).fetchone()
             if row:
                 char_dict = json.loads(row['data_json'])
+                normalize_character(char_dict)
                 self._cache[key] = char_dict
                 return char_dict
             return None
@@ -348,6 +357,7 @@ class SqliteCharacterStore(ICharacterStore):
                 return None, None
             key = (row['account'], row['id'])
             char_dict = json.loads(row['data_json'])
+            normalize_character(char_dict)
             self._cache[key] = char_dict
             return row['account'], char_dict
 
@@ -370,6 +380,7 @@ class SqliteCharacterStore(ICharacterStore):
             if key in self._cache:
                 return row['account'], self._cache[key]
             char_dict = json.loads(row['data_json'])
+            normalize_character(char_dict)
             self._cache[key] = char_dict
             return row['account'], char_dict
 
@@ -381,10 +392,10 @@ class SqliteCharacterStore(ICharacterStore):
                 return None
             char_id = self._get_next_id(conn)
             char = dict(request, id=char_id, name=name, level=1, tutorial_cleared=False)
-            ensure_inventory(char)
+            normalize_character(char)
             conn.execute(
                 'INSERT INTO characters (id, account, name, char_class, level, data_json) VALUES (?, ?, ?, ?, ?, ?)',
-                (char_id, account, name, char.get('char_class', 1), char.get('level', 1), json.dumps(char))
+                (char_id, account, name, char['char_class'], char['level'], json.dumps(char))
             )
             conn.commit()
             self._cache[(account, char_id)] = char
@@ -408,7 +419,7 @@ class SqliteCharacterStore(ICharacterStore):
             conn.execute(
                 'UPDATE characters SET name = ?, char_class = ?, level = ?, data_json = ? '
                 'WHERE account = ? AND id = ?',
-                (char['name'], char.get('char_class', 1), char.get('level', 1),
+                (*_index_columns(char),
                  json.dumps(char), account, char_id),
             )
             conn.commit()
@@ -441,7 +452,7 @@ class SqliteCharacterStore(ICharacterStore):
                 conn.execute(
                     'UPDATE characters SET name = ?, char_class = ?, level = ?, data_json = ? '
                     'WHERE account = ? AND id = ?',
-                    (char.get('name', ''), char.get('char_class', 1), char.get('level', 1),
+                    (*_index_columns(char),
                      json.dumps(char), account, char_id),
                 )
             if account_data_for is not None:
@@ -454,7 +465,7 @@ class SqliteCharacterStore(ICharacterStore):
             for (account, char_id), char in list(self._cache.items()):
                 conn.execute(
                     'UPDATE characters SET name = ?, char_class = ?, level = ?, data_json = ? WHERE account = ? AND id = ?',
-                    (char.get('name', ''), char.get('char_class', 1), char.get('level', 1),
+                    (*_index_columns(char),
                      json.dumps(char), account, char_id)
                 )
             conn.commit()
@@ -469,7 +480,7 @@ class SqliteCharacterStore(ICharacterStore):
             conn = self._get_connection()
             conn.execute(
                 'UPDATE characters SET name = ?, char_class = ?, level = ?, data_json = ? WHERE account = ? AND id = ?',
-                (char.get('name', ''), char.get('char_class', 1), char.get('level', 1),
+                (*_index_columns(char),
                  json.dumps(char), account, char_id)
             )
             conn.commit()
@@ -577,7 +588,7 @@ class SqliteCharacterStore(ICharacterStore):
                 gold = int(row['gold'])
                 if gold <= 0:
                     return 0
-                new_balance = int(char.get('gold', 0)) + gold
+                new_balance = int(char['gold']) + gold
                 conn.execute('UPDATE mailbox SET gold = 0, has_item = ? WHERE uid = ?',
                              (bool(json.loads(row['items_json'])), mail_uid))
                 conn.execute('UPDATE characters SET data_json = ? WHERE account = ? AND id = ?',

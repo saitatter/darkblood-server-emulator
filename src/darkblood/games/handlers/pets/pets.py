@@ -49,7 +49,7 @@ def take_one_feed(char: dict, food: dict) -> Item:
     """
     if int(food.get('count', 1)) <= 1 and char.get('pet_cash_food_uid') == food.get('uid'):
         char.pop('pet_cash_food_uid', None)
-    return take_from_stack(char.get('items', []), food)
+    return take_from_stack(char['items'], food)
 
 
 def auto_feed_item(char: dict):
@@ -62,7 +62,7 @@ def auto_feed_item(char: dict):
     uid = char.get('pet_cash_food_uid') if char else None
     if uid is None:
         return None
-    food = find_by_uid(char.get('items', []), uid)
+    food = find_by_uid(char['items'], uid)
     feed = client_dict.pet_energy()['feeds'].get(food.get('code', '')) if food else None
     if feed is None or feed['kind'] != 'special':
         char.pop('pet_cash_food_uid', None)
@@ -105,7 +105,7 @@ async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
     pet_uid = char.get('summoned_pet')
     if not pet_uid:
         return False
-    pet = find_by_uid((char.get('pets') or []), pet_uid)
+    pet = find_by_uid((char['pets'] or []), pet_uid)
     if pet is None:
         return False
     cur = max(0, int(pet.get('satiety', 0)))
@@ -139,7 +139,7 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     pet_uid = char.get('summoned_pet')
     if not pet_uid:
         return False
-    pet = find_by_uid((char.get('pets') or []), pet_uid)
+    pet = find_by_uid((char['pets'] or []), pet_uid)
     if pet is None:
         return False
 
@@ -227,7 +227,7 @@ class PetCoreHandlersMixin:
         char = await self.require_char(correlation, proto.PetCreateAck)
         if char is None:
             return
-        items = char.get('items', [])
+        items = char['items']
         egg = find_by_uid(items, req.pet_uid)
         egg_code = egg.get('code', '') if egg is not None else ''
         if (not egg_code.startswith('Pegg') or egg.get('count', 1) <= 0
@@ -326,7 +326,7 @@ class PetCoreHandlersMixin:
         char = await self.require_char(correlation, proto.PetSummonAck)
         if char is None:
             return
-        pets = char.get('pets', [])
+        pets = char['pets']
         active = next((p for p in pets if p.get('slot', -1) == -1), pets[0] if pets else None)
         satiety = int(active.get('satiety', 100)) if active else 100
         if active is not None and satiety <= 0:

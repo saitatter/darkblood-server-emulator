@@ -106,7 +106,7 @@ class MonsterCardHandlersMixin:
     @packet_handler(proto.MonsterCardInsertReq)
     async def handle_monster_card_insert(self, correlation, req):
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         if not char or target is None:
             await self.reply(proto.MonsterCardInsertAck(result=0), correlation,

@@ -14,7 +14,7 @@ class BagHandlersMixin:
     async def handle_open_bag(self, correlation, req):
         """Opcode 2026 (eEGS_OPEN_BAG_REQ) -> 2027 (eEGS_OPEN_BAG_ACK): equip a bag item into a free UI slot."""
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         item = find_by_uid(items, req.item_uid)
         size = item_field(item['code'], 'BagSize') if item else None
         bags = char.setdefault('bags', []) if char else []
@@ -47,9 +47,9 @@ class BagHandlersMixin:
         """Opcode 2028 (eEGS_CLOSE_BAG_REQ) -> 2029 (eEGS_CLOSE_BAG_ACK): unequip an empty bag back to inventory."""
         self.transport.record('close-bag', req, bag_id=req.bag_id)
         char = self.current_char()
-        bags = char.get('bags', []) if char else []
+        bags = char['bags'] if char else []
         bag = next((b for b in bags if b.get('bag_id') == req.bag_id), None)
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         if not bag or any(i.get('container') == req.bag_id for i in items):
             await self.reply(proto.CloseBagAck(result=results.INVALID_STATE), correlation, note=f'close bag fail (bag_id={req.bag_id})')
             return
@@ -73,7 +73,7 @@ class BagHandlersMixin:
         char = self.current_char()
         source_slot, target_slot = req.from_index, req.to_index
         if char and source_slot != target_slot and max(source_slot, target_slot) < UI_BAG_SLOTS:
-            bags_by_slot = {bag.get('w2a'): bag for bag in char.get('bags', [])}
+            bags_by_slot = {bag.get('w2a'): bag for bag in char['bags']}
             source = bags_by_slot.get(source_slot)
             target = bags_by_slot.get(target_slot)
             if source is not None:
@@ -91,7 +91,7 @@ class BagHandlersMixin:
         self.transport.record('change-bag-name-req', req, bag_uid=req.bag_uid, name=req.name)
         char = self.current_char()
         if char:
-            for b in char.get('bags', []):
+            for b in char['bags']:
                 if b.get('bag_id') == req.bag_uid:
                     b['name'] = req.name
                     break
@@ -139,7 +139,7 @@ class BagHandlersMixin:
         """Opcode 2048 (eEGS_CHANGE_BAG_PROPERTY_REQ) -> 2049 (eEGS_CHANGE_BAG_PROPERTY_ACK): update bag filter property."""
         char = self.current_char()
         if char:
-            for bag in char.get('bags', []):
+            for bag in char['bags']:
                 if bag.get('bag_id') == req.bag_uid:
                     bag['b28'] = req.property
                     break

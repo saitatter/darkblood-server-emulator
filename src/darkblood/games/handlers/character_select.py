@@ -110,7 +110,7 @@ def _build_quest_special_info(char) -> proto.QuestSpecialInfo:
     if not isinstance(ts, dict):
         return proto.QuestSpecialInfo()
     qid = ts.get('quest_id')
-    active_quests = char.get('quests_active') or {}
+    active_quests = char['quests_active'] or {}
     if qid is None or str(qid) not in active_quests:
         return proto.QuestSpecialInfo()
     t_skills = ts.get('skills') or []
@@ -153,7 +153,7 @@ def nurture_pet_uid(char: dict) -> int:
     2471 (0x0079EEE0) only clears the summoned flag (player +0x31C), and a 0 here
     makes the pet window show "No Pet being trained." with the pets still owned.
     """
-    pets = [p for p in char.get('pets') or [] if isinstance(p, dict) and 'uid' in p]
+    pets = [p for p in char['pets'] or [] if isinstance(p, dict) and 'uid' in p]
     summoned = next((p for p in pets if p['uid'] == char.get('summoned_pet')), None)
     nurture = summoned or next((p for p in pets if int(p.get('slot', -1)) == -1), None)
     return int(nurture['uid']) if nurture else 0
@@ -165,7 +165,7 @@ def normalize_pet_slots(char: dict) -> bool:
     Older saves have two pets in slot -1 (or the same UID twice); the client shows
     one nurture pet, so the extra ones move to free storage slots (0..).
     """
-    pets = char.get('pets')
+    pets = char['pets']
     if not isinstance(pets, list):
         return False
     kept, seen = [], {}
@@ -205,7 +205,7 @@ def normalize_pet_slots(char: dict) -> bool:
 def _build_pets_map(char: dict) -> dict:
     """Build {pet_uid: PetInfo} for 2007 SelectCharacterAck (0x00A1E8C0 -> 0x00A52CF0)."""
     out = {}
-    for p in char.get('pets') or []:
+    for p in char['pets'] or []:
         if not isinstance(p, dict) or 'uid' not in p:
             continue
         uid = int(p['uid'])

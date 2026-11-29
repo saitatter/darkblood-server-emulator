@@ -103,7 +103,7 @@ class PersonalShopManager:
             if not title:
                 title = f"{owner_name}'s Stall"
 
-            char_items = char.get('items', [])
+            char_items = char['items']
             stall_items = {}
 
             for spec in items_spec:
@@ -160,7 +160,7 @@ class PersonalShopManager:
 
             returned_items = []
             if char:
-                char_items = char.get('items', [])
+                char_items = char['items']
                 for uid in stall.items:
                     inv_item = find_by_uid(char_items, uid)
                     if inv_item:
@@ -297,7 +297,7 @@ class BrokerManager:
                       price: int, period_hours: int, store: any) -> Tuple[bool, str, Optional[BrokerListing]]:
         """Register an item from player inventory into the Broker marketplace."""
         with self.lock:
-            items = char.get('items', [])
+            items = char['items']
             target = find_by_uid(items, item_uid)
             if not target:
                 return False, "Item not found in inventory", None

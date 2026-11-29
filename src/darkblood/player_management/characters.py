@@ -4,6 +4,7 @@ Struct reader 0xA4AB30 (constructor 0x737BD0); offsets are in the client
 object. Field names are only given where the value was observed in a request
 or on screen; the rest are named by offset and sent as zero.
 """
+import copy
 import random
 import struct
 
@@ -42,6 +43,45 @@ EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)
 INVENTORY_BAG_CONTAINER = 3
 DEFAULT_BAG_CODE = 'Ibaga0004'
 DEFAULT_BAG_CAPACITY = 5
+
+
+# Canonical defaults of stored character fields. The store fills them in when a
+# record is created or loaded, so code reading a real character can index these
+# keys directly instead of repeating (and drifting on) a default per call site.
+# Fields whose absence means something stay out: citadel_play_count (weekly
+# initialisation in progression), delete_time, summoned_pet, guild_uid.
+CHARACTER_DEFAULTS = {
+    'char_class': 0,           # CharacterClass.WARRIOR
+    'level': 1,
+    'exp': 0,
+    'gold': 0,
+    'sp': 0,
+    'stress': 0,
+    'items': [],
+    'bags': [],
+    'pets': [],
+    'skills': {},
+    'skill_speeches': {},
+    'skill_show_cooltime': [],
+    'locked_skills': [],
+    'quickslots': {},
+    'quests_active': {},
+    'quests_done': [],
+    'mark_base_cnt': 0,
+    'mark_bonus_cnt': 0,
+    'depot_extend_remain': [0, 0],
+}
+
+
+def normalize_character(char) -> bool:
+    """Give a stored character its starter inventory and every CHARACTER_DEFAULTS
+    field it lacks. Returns True if the record changed."""
+    changed = ensure_inventory(char)
+    for key, default in CHARACTER_DEFAULTS.items():
+        if key not in char:
+            char[key] = copy.deepcopy(default)
+            changed = True
+    return changed
 
 
 def ensure_inventory(char):

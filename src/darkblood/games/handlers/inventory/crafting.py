@@ -34,7 +34,7 @@ class CraftingHandlersMixin:
         if char is None:
             return
         gold = gold_of(char)
-        items_by_uid = {int(it.get('uid', -1)): it for it in char.get('items', [])}
+        items_by_uid = {int(it.get('uid', -1)): it for it in char['items']}
         repaired = {}
         total_cost = 0
         for item_uid, req_dur in req.repair_items.items():
@@ -75,7 +75,7 @@ class CraftingHandlersMixin:
         if char is None:
             return
         gold = gold_of(char)
-        items = char.get('items', [])
+        items = char['items']
         items_by_uid = {int(it.get('uid', -1)): it for it in items}
         kit = items_by_uid.get(int(req.repair_item_uid))
         if req.repair_items and kit is None:
@@ -189,7 +189,7 @@ class CraftingHandlersMixin:
     async def handle_avatar_changer(self, correlation, req):
         """Opcode 2543 (eEGS_AVATAR_CHANGER_REQ) -> 2544: reroll an avatar item via changer."""
         char = self.current_char()
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.target_avatar_uid)
         res_id = jhash(target.get('code', '')) if target else 0
         await self.reply(
@@ -201,7 +201,7 @@ class CraftingHandlersMixin:
         """Opcode 2547 (eEGS_RANDOM_OPTION_CHANGE_REQ) -> 2548: reroll random bonus options on an item."""
         char = self.current_char()
         gold = gold_of(char)
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(
@@ -246,7 +246,7 @@ class CraftingHandlersMixin:
         """Opcode 2701 (eEGS_MARK_OPTION_CHANGE_REQ) -> 2702 (eEGS_MARK_OPTION_CHANGE_ACK): reroll mark item options."""
         char = self.current_char()
         gold = gold_of(char)
-        items = char.get('items', []) if char else []
+        items = char['items'] if char else []
         target = find_by_uid(items, req.target_item_uid)
         out = [Item(owner=UPDATE_OWNER, **target)] if target else []
         await self.reply(

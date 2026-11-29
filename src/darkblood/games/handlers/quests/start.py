@@ -23,7 +23,7 @@ class QuestStartHandlers:
         """
         quest_id, target_class, skill_hashes = parse_quest_start_body(body)
         char = self.store().get(self.account, self.char_id)
-        is_new = bool(char) and str(quest_id) not in char.get('quests_active', {})
+        is_new = bool(char) and str(quest_id) not in char['quests_active']
         offered = []
         if is_new:
             group = (quests().get(quest_id) or {}).get('offer')
@@ -87,7 +87,7 @@ class QuestStartHandlers:
         # so the client's counters begin at 0. Reset the stored ones to match;
         # otherwise counters left at 2/2 by an earlier run suppress every 2075.
         char = self.store().get(self.account, self.char_id)
-        record = char.get('quests_active', {}).get(str(quest_id)) if char else None
+        record = char['quests_active'].get(str(quest_id)) if char else None
         if record and record.get('counters'):
             record['counters'] = [0] * len(record['counters'])
             self.save_char()

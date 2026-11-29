@@ -57,7 +57,7 @@ class GmCharacterHandlers:
         if char is not None:
             apply_learn_skill(char, req.skill_id, req.skill_level)
             self.save_char()
-        skills = learned_skill_map(char.get('skills', {}) if char else {})
+        skills = learned_skill_map(char['skills'] if char else {})
         await self.reply(proto.CheatLearnSkillAck(result=0, skills=[s for i, s in skills.items() if i == req.skill_id]),
                          correlation,
                          note=f'cheat learn skill ack (id={req.skill_id} lv={req.skill_level})')
@@ -199,7 +199,7 @@ class GmCharacterHandlers:
         # petlv <level> (2486 -> 2487 nPetUID >> ucLv >> nExp) on the summoned pet.
         char = self.current_char() or {}
         pet_uid = char.get('summoned_pet')
-        pet = find_by_uid(char.get('pets') or [], pet_uid)
+        pet = find_by_uid(char.get('pets'), pet_uid)
         if pet is None:
             await self.reply(proto.CheatPetLevelAck(result=results.INVALID_STATE), correlation,
                              note='cheat pet level refused (no summoned pet)')

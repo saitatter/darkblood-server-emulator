@@ -102,7 +102,7 @@ class MountHandlersMixin:
         char = self.current_char()
         updated = []
         if char is not None and req.item_uid:
-            items = char.get('items', [])
+            items = char['items']
             used = find_by_uid(items, req.item_uid)
             if used is not None:
                 minfo = mount_item_info(used.get('code', ''))
