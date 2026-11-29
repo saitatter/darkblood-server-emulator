@@ -1,5 +1,33 @@
 # Session handoff — 2026-11-29
 
+## Schema and type safety continuation (2026-11-29)
+
+- Claude's schema conversion, centralized character defaults, handler splits
+  and standalone test fixes are included. The follow-up resolves the interrupted
+  annotation pass. Mypy checks function bodies across the server and requires
+  fully annotated signatures in core, frontend, the SQLite store, the session
+  and delivery interfaces, inventory movement, life target state and Arena.
+  Extend the requirement as the remaining game helpers and data loaders gain
+  concrete types.
+- The `2012` creation request also uses a schema. The headless lobby test
+  checks that five distinct slider bytes and a nonzero trailing byte reach
+  storage. `2007` still includes encode-only external fields.
+- Integrated PRs #143 through #152. Party joins send the same-rate flag and
+  start with Random looting. `CharacterWorldDetails` sends the recovered
+  neutral stress revenue factor through its schema. Arena lists and confirms
+  channels and forwards room readiness. Town duel invitations and refusals
+  reach the other participant. CristianVita recorded the four-client native
+  guild founding check in [LIVE_CHECKS.md](LIVE_CHECKS.md).
+- Verification included 365 passing tests under Python 3.8.10, Ruff, mypy and
+  all three code generator checks. `gamectl` accepted the working client's
+  SHA-256 and started the server on a temporary SQLite directory. An independent
+  headless client authenticated, created and selected a Knight, requested Arena
+  channels and confirmed channel 102. The test server stopped after the check.
+  Native client verification of this integrated build is open.
+- Next protocol target is the Arena transition after `5138`. The native
+  client reached the loading screen at 0% in PR #147. Duel acceptance and
+  combat, Arena match flow and shared dungeon instances remain open.
+
 ## Type safety and tooling (2026-11-29)
 
 - Dev tools: `pip install -r requirements-dev.txt` (mypy 1.14.1, last for
@@ -350,7 +378,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **358/358** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite** covers 365 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 

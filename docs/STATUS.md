@@ -1,5 +1,20 @@
 # Research status and handoff
 
+## Refactor and PR integration — 2026-11-29
+
+Python 3.8.10 passed all 365 tests, including the static checks. The schema,
+progress and opcode registry generators reported no drift. A server-only
+`gamectl` run verified the client hash in Artifact identities and used a
+temporary database. A headless connection verified login, `2012` creation,
+the successful `2007` result, the empty `2304` request, and `5138` echoing
+Arena channel 102. The server stopped after the run.
+
+PRs #143 through #152 provide the native Knight appearance values, the
+four-client guild founding evidence, launcher GM targeting, party join
+corrections, duel dialogs and Arena channel and room updates. The native
+client checks listed in [LIVE_CHECKS.md](LIVE_CHECKS.md) come from the
+contributor's runs. The integrated build was exercised headlessly.
+
 ## Full field audit — 2026-11-29
 
 Verified the two client hashes in Artifact identities. Static analysis confirmed

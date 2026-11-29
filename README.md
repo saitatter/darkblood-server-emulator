@@ -2,7 +2,7 @@
 
 An open-source offline and LAN server emulator, modular client hook, and reverse-engineering project for **Dark Blood Online** (Steam build `1.6.5#0`).
 
-Run the original game client locally or over LAN with real ProudNet cryptography (RSA-OAEP + AES), SQLite persistence, schema-generated typed wire messages, a custom dark-themed launcher, and 213 automated headless tests — built purely on the Python standard library.
+Run the original game client locally or over LAN with ProudNet cryptography (RSA-OAEP + AES), SQLite persistence, schema-generated typed wire messages, a custom launcher, and an automated headless test suite. The server runs on the Python standard library.
 
 ## Supported client
 

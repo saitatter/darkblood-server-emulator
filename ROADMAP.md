@@ -1,6 +1,6 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
-Updated **November 20, 2026**. Target client: `DarkBlood.exe`, SHA-256 `a82ae3d7…c931` (see the README).
+Updated **November 29, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
 
 Final objective: launch without the original services, establish a local session, persist character and world
 state, enter maps and dungeons, and provide offline single-player and LAN multiplayer gameplay.
@@ -96,6 +96,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Mount summoning (`ridecall`) and pet items (`PetCall`) live checks.
 
 ### Architecture (P9)
+- [x] Move the character layout, character creation and remaining hand-built game replies into the schemas.
+- [ ] Extend mypy's signature requirement to the remaining domain helpers and data loaders.
+  Core, frontend, the SQLite store, session and delivery, Arena, inventory movement and life target state are covered.
 - [x] Remove the invented party opcodes (2100-2107), which the client names as cheat messages and does
   not handle (removed 2026-11-29). (The invented 5021/5022 square notices were removed on 2026-11-26; those opcodes are the room-host pair.)
 - [ ] C# backend for `tools/codegen/gen_messages.py` that emits the same schemas as C# classes.
