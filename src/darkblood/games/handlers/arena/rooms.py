@@ -12,13 +12,13 @@ class ArenaRoomHandlers:
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
     @packet_handler(proto.ArenaSquareListReq)
-    async def handle_arena_square_list(self, correlation: int, req: bytes):
-        """Opcode 2304 -> 2305 / 2447.
+    async def handle_arena_square_list(self, correlation: int, req: proto.ArenaSquareListReq):
+        """Opcode 2304 -> 2305.
 
         Client handler: 0x004B7E80 -> 0x004B67F0.
         Returns the list of arena channels / square lobbies.
         """
-        self.transport.record('arena-squarelist-req', req, server_key=req.server_key)
+        self.transport.record('arena-squarelist-req', req)
         squares = [
             proto.ArenaSquare(square_id=101, name='Colosseum Channel 1', load=45),
             proto.ArenaSquare(square_id=102, name='Gladiator Channel 2', load=20),

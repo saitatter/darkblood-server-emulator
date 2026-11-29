@@ -4,6 +4,13 @@ Updated 2026-11-16 (second session: encrypted handshake through character creati
 
 Confidence labels: **observed** in a process/capture; **static** from assembly/decompilation; **experimental** for emulator choices not established as original-server behavior.
 
+## Arena channel selection (2026-11-29)
+
+**Observed:** the Arena button sends `2304` with an empty body. The client
+dispatches `2305` at `0x004B67F0` and renders both channels from the vector.
+Selecting the first channel sends compressed `5137` with body
+`ffffff7f 6500000000000000` (request header and channel UID 101).
+
 ## Offline Cash Shop purchases
 
 The client sends product IDs in 2712. The emulator resolves each ID to an

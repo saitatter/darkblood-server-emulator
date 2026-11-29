@@ -895,8 +895,8 @@ class WireMessagesTest(unittest.TestCase):
         self.assertIn('Rival'.encode('utf-16le'), ack)
 
     def test_arena_square_and_room_lists(self):
-        req_sq = messages.ArenaSquareListReq.decode(struct.pack('<i', 1))
-        self.assertEqual(req_sq.server_key, 1)
+        req_sq = messages.ArenaSquareListReq.decode(b'')
+        self.assertEqual(req_sq.encode(), b'')
         ack_sq = messages.ArenaSquareListAck(result=0).encode()
         self.assertEqual(struct.unpack_from('<i', ack_sq[:4]), (0,))
 

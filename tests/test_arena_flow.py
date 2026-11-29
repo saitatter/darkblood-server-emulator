@@ -62,10 +62,12 @@ class ArenaFlowTest(ServerTestCase):
             _, ack5106 = await client.expect_event(5106)
             self.assertEqual(struct.unpack_from('<i', ack5106[:4])[0], 0)
 
-            # 5. Arena Square Channel List (2304 -> 2305)
-            client.send_event(2304, messages.ArenaSquareListReq(server_key=1).encode())
-            _, ack2305 = await client.expect_event(2305)
-            self.assertEqual(struct.unpack_from('<i', ack2305[:4])[0], 0)
+            # The native Arena button sends an empty request.
+            client.send_event(2304, b'', correlation=74)
+            correlation, ack2305 = await client.expect_event(2305)
+            squares = messages.ArenaSquareListAck.decode(ack2305)
+            self.assertEqual((correlation, squares.result), (74, 0))
+            self.assertTrue(squares.squares)
 
             # 6. Arena Room List (2306 -> 2307)
             client.send_event(2306, messages.ArenaGetRoomListReq(page=0).encode())
@@ -376,7 +378,7 @@ class ArenaFlowTest(ServerTestCase):
             self.assertIn(player.encode(), info6012)
 
             # 3. Arena Square List (2304 -> 2305)
-            client.send_event(2304, messages.ArenaSquareListReq(server_key=1).encode())
+            client.send_event(2304, messages.ArenaSquareListReq().encode())
             _, ack2305 = await client.expect_event(2305)
             self.assertEqual(struct.unpack_from('<i', ack2305[:4])[0], 0)
 
