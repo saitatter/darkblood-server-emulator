@@ -1,5 +1,33 @@
 # Session handoff — 2026-11-30
 
+## Client hook isolation, Steam vtables, typed handlers, store & launcher splits (2026-11-30)
+
+- **Complete offline network isolation (`client_hook/patches/network_redirect.c`)**:
+  - Added `AF_INET6` blocking in `connect`/`WSAConnect`, `WSAIoctl` interception
+    for `WSAID_CONNECTEX` (`Hook_ConnectEx`), outbound UDP filtering in
+    `sendto`/`WSASendTo` (allows only loopback or configured target host), and
+    DNS sinkholing (`gethostbyname`/`getaddrinfo`) for `changyou.com`
+    (`mon.changyou.com`) and `jcrsoft.co.kr`.
+- **Safe Steam interface vtables (`client_hook/steam_api_hook.c`)**:
+  - Replaced `(void*)1` placeholders on `SteamApps`, `SteamUtils`,
+    `SteamNetworking`, and `SteamClient` with static 48-slot stub vtables
+    (`SafeSteamStub`) so accidental calls never crash on address `0x1`.
+  - Rebuilt `client_hook/steam_api.dll` cleanly with MSVC x86.
+- **Typed packet handlers (`src/darkblood/games/handlers/`)**:
+  - Converted 27 hardcoded `@packet_handler(<int>)` decorators across 13 handler
+    files to reference `proto.XReq` schemas (reducing int-decorated handlers
+    from 54 to 27).
+- **Storage interface split (`src/darkblood/player_management/`)**:
+  - Extracted `ICharacterStore` and `TimerRefresher` into `interfaces.py`
+    (re-exported in `store.py`) and added `SqliteCharacterStore.list_accounts()`.
+- **Launcher & Dashboard modular splits (`tools/launcher/`)**:
+  - Extracted `DASHBOARD_HTML` (580 lines) from `dashboard.py` into
+    `dashboard_ui.py` (`dashboard.py`: 944 → 366 lines) and narrowed broad
+    `except Exception` blocks.
+  - Extracted `PagesTabMixin` (News & Patches tabs) from `launcher.py` into
+    `launcher_app/pages_tab.py` (`launcher.py`: 1,028 → 813 lines) and narrowed
+    `except Exception` blocks.
+
 ## Gameplay & Multiplayer milestone: Party co-op sync, Arena 5138/league results, Fishing permits & boosts, Skill formulas (2026-11-30)
 
 - **Shared party dungeon sync**:

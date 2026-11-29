@@ -97,7 +97,7 @@ class StoreHandlers(CommerceServiceBase):
         return [proto.RepurchaseItem(item=Item(owner=0, **record), price=price, sell_time=sold_at)
                 for record, price, sold_at in sold.values()]
 
-    @packet_handler(2065)
+    @packet_handler(proto.GetStoreInfoReq, raw=True)
     async def handle_get_store_info(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_STORE_INFO_REQ (i32, u32 npc id; observed when talking to a
         # shop NPC) -> eEGS_GET_STORE_INFO_ACK 2066: empty store.
@@ -262,7 +262,7 @@ class StoreHandlers(CommerceServiceBase):
         )
 
 
-    @packet_handler(2592)
+    @packet_handler(proto.BagChangeSellEnableReq, raw=True)
     async def handle_bag_change_sell_enable(self, correlation: int, body: bytes) -> None:
         # eEGS_BAG_CHANGE_SELL_ENABLE_REQ.
         req = proto.BagChangeSellEnableReq.try_decode(strip_prefix(body))
@@ -385,7 +385,7 @@ class StoreHandlers(CommerceServiceBase):
                          correlation, note=f'sell item all ack (sold={len(deleted)}, ar={cur_ar})')
 
 
-    @packet_handler(2386)
+    @packet_handler(proto.RouletteRollDiceReq, raw=True)
     async def handle_roulette_roll_dice(self, correlation: int, body: bytes) -> None:
         # eEGS_ROULETTE_ROLL_DICE_REQ -> 2387 eEGS_ROULETTE_ROLL_DICE_ACK (0x0062C850).
         global _ROULETTE_JACKPOT_AR

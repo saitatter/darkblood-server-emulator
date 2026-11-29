@@ -13,7 +13,7 @@ from darkblood.player_management.character_record import StoredCharacter
 
 
 class QuestStartHandlers(QuestServiceBase):
-    @packet_handler(2073)
+    @packet_handler(proto.QuestStartReq, raw=True)
     async def handle_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2073 (eEGS_QUEST_START_REQ) -> 2074 (eEGS_QUEST_START_ACK).
 
@@ -71,7 +71,7 @@ class QuestStartHandlers(QuestServiceBase):
             self.save_char()
         return uid
 
-    @packet_handler(2346)
+    @packet_handler(proto.TutorialQuestStartReq, raw=True)
     async def handle_tutorial_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2346 (eEGS_TUTORIAL_QUEST_START_REQ) -> 2347 (eEGS_TUTORIAL_QUEST_START_ACK).
 

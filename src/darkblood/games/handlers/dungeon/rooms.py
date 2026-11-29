@@ -37,7 +37,7 @@ class DungeonRoom:
 
 
 class DungeonRoomHandlers(DungeonServiceBase):
-    @packet_handler(2010)
+    @packet_handler(proto.RoomInfoListReq, raw=True)
     async def handle_get_room_info_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as
         # "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
@@ -63,7 +63,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         await self.reply(ack, correlation, note='room info list ack (%d rooms)' % len(rooms))
 
 
-    @packet_handler(5060)
+    @packet_handler(proto.RoomMemInfoReq, raw=True)
     async def handle_room_member_info(self, correlation: int, body: bytes) -> None:
         # eERC_ROOM_MEM_INFO_REQ (Find party row click) -> 5061. The client
         # waits for it before offering the join; member vectors not recovered.
@@ -135,7 +135,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
                                    'change item obtain ack (mode=%d)' % mode, 'change item obtain (member sync)')
 
 
-    @packet_handler(5047)
+    @packet_handler(proto.RequestJoinRoomReq, raw=True)
     async def handle_request_join_room(self, correlation: int, body: bytes) -> None:
         # eERC_REQUEST_JOIN_ROOM_REQ (View party info "Join"). The request goes
         # to the room host as 5048 (requester's member entry); the host's

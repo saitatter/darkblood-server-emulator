@@ -317,7 +317,8 @@ src/darkblood/
 ├── player_management/           # Accounts and character persistence (C#: DarkBlood.PlayerManagement)
 │   ├── character_record.py      # StoredCharacter: the type of a stored character record (a JSON document …
 │   ├── characters.py            # Local character storage and the client's character struct
-│   └── store.py                 # Character storage: the ICharacterStore interface and its SQLite backend
+│   ├── interfaces.py            # Abstract storage contracts for player/character persistence
+│   └── store.py                 # Character storage: SQLite backend implementing ICharacterStore
 └── __main__.py                  # Entry point: ``python -m darkblood`` (with src/ on sys.path) or ``python…
 
 client_hook/

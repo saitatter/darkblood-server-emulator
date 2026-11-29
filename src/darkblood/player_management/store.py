@@ -1,45 +1,17 @@
-"""Character storage: the ICharacterStore interface and its SQLite backend."""
+"""Character storage: SQLite backend implementing ICharacterStore."""
 import json
 import sqlite3
 import threading
 import time
 import weakref
-from abc import ABC, abstractmethod
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Dict, Iterable, List, Literal, Optional, Protocol, Tuple, Type, Union, cast
+from typing import Any, Dict, Iterable, List, Literal, Optional, Tuple, Type, Union, cast
 
 from darkblood import DATA
 from darkblood.player_management.character_record import GuildRecord, StoredCharacter
 from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
-
-
-class TimerRefresher(Protocol):
-    def __call__(self, char: StoredCharacter, *, now: float) -> bool: ...
-
-
-class ICharacterStore(ABC):
-    """Abstract interface contract for character storage backends."""
-
-    @abstractmethod
-    def characters(self, account: str) -> List[StoredCharacter]:
-        pass
-
-    @abstractmethod
-    def get(self, account: str, char_id: int) -> Optional[StoredCharacter]:
-        pass
-
-    @abstractmethod
-    def create(self, account: str, request: dict) -> Optional[StoredCharacter]:
-        pass
-
-    @abstractmethod
-    def delete(self, account: str, char_id: int) -> bool:
-        pass
-
-    @abstractmethod
-    def save(self) -> None:
-        pass
+from darkblood.player_management.interfaces import ICharacterStore, TimerRefresher
 
 
 def _index_columns(char: StoredCharacter) -> Tuple[str, int, int]:
@@ -127,6 +99,17 @@ class SqliteCharacterStore(ICharacterStore):
     @property
     def path(self) -> Path:
         return self.db_path
+
+    def list_accounts(self) -> List[str]:
+        """Return sorted list of all distinct account names present in the database."""
+        with self.lock:
+            conn = self._get_connection()
+            rows = conn.execute(
+                'SELECT DISTINCT account FROM characters '
+                'UNION SELECT DISTINCT account FROM account_data '
+                'ORDER BY account'
+            ).fetchall()
+            return [str(r[0]) for r in rows if r[0]]
 
     @property
     def next_id(self) -> int:

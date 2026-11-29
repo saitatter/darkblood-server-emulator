@@ -232,13 +232,40 @@ static void*  friends_vtable[]  = { PersonaName };
 static void** user_interface    = user_vtable;
 static void** friends_interface = friends_vtable;
 
-__declspec(dllexport) void* __cdecl SteamApps(void)      { RawLog("SteamApps"); return (void*)1; }
+/* Safe fallback vtable for secondary Steam interfaces (SteamApps, SteamUtils,
+ * SteamNetworking, SteamClient) so accidental calls never dereference (void*)1. */
+static unsigned int __fastcall SafeSteamStub(void* self, void* edx) {
+    (void)self; (void)edx;
+    return 0;
+}
+
+static void* safe_steam_vtable[48] = {
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub,
+    SafeSteamStub, SafeSteamStub, SafeSteamStub, SafeSteamStub
+};
+
+static void** apps_interface       = safe_steam_vtable;
+static void** utils_interface      = safe_steam_vtable;
+static void** networking_interface = safe_steam_vtable;
+static void** client_interface     = safe_steam_vtable;
+
+__declspec(dllexport) void* __cdecl SteamApps(void)      { RawLog("SteamApps"); return &apps_interface; }
 __declspec(dllexport) void* __cdecl SteamUser(void)      { RawLog("SteamUser"); return &user_interface; }
 __declspec(dllexport) void* __cdecl SteamFriends(void)   { RawLog("SteamFriends"); return &friends_interface; }
-__declspec(dllexport) void* __cdecl SteamUtils(void)     { return (void*)1; }
+__declspec(dllexport) void* __cdecl SteamUtils(void)     { return &utils_interface; }
 __declspec(dllexport) void* __cdecl SteamUserStats(void) { return &stats_interface; }
-__declspec(dllexport) void* __cdecl SteamNetworking(void){ return (void*)1; }
-__declspec(dllexport) void* __cdecl SteamClient(void)    { return (void*)1; }
+__declspec(dllexport) void* __cdecl SteamNetworking(void){ return &networking_interface; }
+__declspec(dllexport) void* __cdecl SteamClient(void)    { return &client_interface; }
 
 /* Keep the complete export surface: the packer resolves imports dynamically
  * and exits before the game entry point if even one export is absent. */

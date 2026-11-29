@@ -29,7 +29,7 @@ TUTORIAL_QUEST_ID = 0x34c58e7c
 class SquareHandlers(BaseDomainService):
     """Town (square) play: tutorial, layers, NPCs, waypoints."""
 
-    @packet_handler(2082)
+    @packet_handler(proto.ClearTutorialReq, raw=True)
     async def handle_clear_tutorial(self, correlation: int, body: bytes) -> None:
         """Opcode 2082 (eEGS_CLEAR_TUTORIAL_REQ) -> 2083 (eEGS_CLEAR_TUTORIAL_ACK).
 
@@ -67,7 +67,7 @@ class SquareHandlers(BaseDomainService):
         """Opcode 2084 (eEGS_CLEAR_OPENING_NOT): Cinematic intro complete."""
         pass
 
-    @packet_handler(2353)
+    @packet_handler(proto.TutorialMonsterDeadNot, raw=True)
     async def handle_tutorial_monster_dead(self, correlation: int, body: bytes) -> None:
         """Opcode 2353 (eEGS_TUTORIAL_MONSTER_DEAD_NOT).
 
@@ -109,7 +109,7 @@ class SquareHandlers(BaseDomainService):
             update = proto.QuestUpdateNot(updates=[proto.QuestObjective(TUTORIAL_QUEST_ID, obj_idx, counters[obj_idx])])
             await self.send_msg(update, note=f'quest update not (Q0882S01 obj={obj_idx} count={counters[obj_idx]}/{target})')
 
-    @packet_handler(2094)
+    @packet_handler(proto.NpcFirstMeetReq, raw=True)
     async def handle_npc_first_meet(self, correlation: int, body: bytes) -> None:
         """Opcode 2094 (eEGS_NPC_FIRST_MEET_REQ) -> 2095 (eEGS_NPC_FIRST_MEET_ACK).
 
@@ -191,7 +191,7 @@ class SquareHandlers(BaseDomainService):
         char = self.current_char()
         return gold_of(char)
 
-    @packet_handler(5030)
+    @packet_handler(proto.JoinLayerReq, raw=True)
     async def handle_join_layer(self, correlation: int, body: bytes) -> None:
         """Opcode 5030 changes the town layer; positions travel via the relay."""
 
@@ -249,7 +249,7 @@ class SquareHandlers(BaseDomainService):
         await self.reply(proto.EnterMaptoolAck(), correlation,
                          note='enter maptool ack')
 
-    @packet_handler(2344)
+    @packet_handler(proto.WaypointInsertReq, raw=True)
     async def handle_waypoint_insert(self, correlation: int, body: bytes) -> None:
         """Opcode 2344 (eEGS_WAYPOINT_INSERT_REQ) -> 2345 (eEGS_WAYPOINT_INSERT_ACK).
 

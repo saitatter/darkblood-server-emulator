@@ -61,7 +61,7 @@ class FriendsHandlers(SocialServiceBase):
         await self.reply(proto.FriendBlockListRequestAck(block_list=block_list), correlation,
                          note=f'friend block list ack ({len(block_list)})')
 
-    @packet_handler(2024)
+    @packet_handler(proto.GetInviteListReq, raw=True)
     async def handle_get_invite_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_INVITELIST_REQ (Find user) -> 2025 eEGS_GET_INVITELIST_ACK
         # (0x006A2E10): the other online players that match the search.

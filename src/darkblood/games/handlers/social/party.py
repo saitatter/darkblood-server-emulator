@@ -39,7 +39,7 @@ class PartyHandlers(SocialServiceBase):
         await self._invite_to_party(correlation, req.target_uid, '')
 
 
-    @packet_handler(5092)
+    @packet_handler(proto.InviteUseNickReq, raw=True)
     async def handle_party_invite_by_nick(self, correlation: int, body: bytes) -> None:
         """Opcode 5092 (eERC_INVITE_USE_NICK_REQ): party invite by nickname.
 

@@ -101,7 +101,7 @@ class FrontendHandlers(BaseDomainService):
         squares = [proto.ChannelSquare(**square) for square in SQUARES]
         await self.reply(proto.SquareListAck(result=0, squares=squares), correlation, note='square list ack')
 
-    @packet_handler(5028)
+    @packet_handler(proto.JoinSquareReq, raw=True)
     async def handle_join_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5028 (eERC_JOIN_SQUARE_REQ) -> 5029 (eERC_JOIN_SQUARE_ACK).
 
@@ -148,7 +148,7 @@ class FrontendHandlers(BaseDomainService):
                                 worn_items=worn, slots=CHAR_SLOTS)
         await self.reply(ack, correlation, note='char list ack (%d)' % len(chars))
 
-    @packet_handler(2006)
+    @packet_handler(proto.SelectCharacterReq, raw=True)
     async def handle_select_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK).
 

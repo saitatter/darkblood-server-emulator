@@ -68,12 +68,11 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   Deferred by the user (2026-11-16).
 
 ### Stability and tooling (P5)
-- [ ] Verify complete network isolation: hook `ConnectEx`, IPv6 and UDP (`connect` and `WSAConnect` IPv4 are hooked).
+- [x] Verify complete network isolation: hook `ConnectEx` (via `WSAIoctl`), IPv6 (`AF_INET6`), UDP (`sendto`/`WSASendTo`), and DNS sinkhole (`gethostbyname`/`getaddrinfo`) in `client_hook/patches/network_redirect.c`.
 - [x] Automatic test-client staging (`stage_client_folder()` in `tools/launcher/launcher.py` — copies EXE, backs up `steam_api.dll`, creates `Data` junction, deploys hook).
 - [x] Release build producing a portable launcher zip (`tools/launcher/build_release.py` + `.github/workflows/release.yml` with prebuilt x86 `steam_api.dll` + GitHub Releases auto-updater in `tools/launcher/updater.py`).
-- [ ] Find whether the client's `mon.changyou.com` monitoring ping (MAC, IP, disk serial) can run and block it
-  (`docs/CLIENT_LEADS.md`).
-- [ ] Steam shim: SteamUser has three slots and SteamFriends one; other interfaces return placeholder `1`.
+- [x] Block `mon.changyou.com` / `changyou.com` / `jcrsoft.co.kr` monitoring & patcher hostnames via DNS sinkhole in `network_redirect.c` (`docs/CLIENT_LEADS.md`).
+- [x] Steam shim: replaced `(void*)1` placeholders on `SteamApps`, `SteamUtils`, `SteamNetworking`, and `SteamClient` with safe 48-slot stub vtables (`client_hook/steam_api_hook.c`).
 
 ### Multiplayer (P6)
 - [ ] Town send throttle (`0x87C0D0` limit 8/2 selects a 2000 ms per-peer branch) and remote-position drift handling

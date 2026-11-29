@@ -75,7 +75,7 @@ class ProfileHandlers(SocialServiceBase):
                                       completions=[proto.AchieveCompletion(h) for h in completed])
         await self.reply(ack, correlation, note=f'achieve get list ack ({len(completed)} completed)')
 
-    @packet_handler(2444)
+    @packet_handler(proto.AchieveUpdateReq, raw=True)
     async def handle_achieve_update(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_UPDATE_REQ (sender 0x007992D0): vector of u32 achievement
         # hashes completed client-side -> 2445 (u32 result, 0x0074B830), then 2330.
@@ -97,7 +97,7 @@ class ProfileHandlers(SocialServiceBase):
                 note='achievements completed: %s' % ', '.join(completed),
             )
 
-    @packet_handler(2446)
+    @packet_handler(proto.AchieveDivUpdateReq, raw=True)
     async def handle_achieve_div_update(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_DIV_UPDATE_REQ (per-run division amounts) -> 2447
         # (0x0074B830 reads only the u32 result), then 2330 for completions.
@@ -124,17 +124,17 @@ class ProfileHandlers(SocialServiceBase):
         # eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550).
         await self.reply(proto.ArenaBackToSquareAck(result=0), correlation, note='arena back to square ack')
 
-    @packet_handler(5256)
+    @packet_handler(proto.SecondPassCreateReq, raw=True)
     async def handle_second_pass_create(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020).
         await self.reply(proto.SecondPassCreateAck(result=0), correlation, note='second pass create ack')
 
-    @packet_handler(5258)
+    @packet_handler(proto.SecondPassModifyReq, raw=True)
     async def handle_second_pass_modify(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050).
         await self.reply(proto.SecondPassModifyAck(result=0), correlation, note='second pass modify ack')
 
-    @packet_handler(5260)
+    @packet_handler(proto.SecondPassAuthReq, raw=True)
     async def handle_second_pass_auth(self, correlation: int, body: bytes) -> None:
         # eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080).
         await self.reply(proto.SecondPassAuthAck(result=0), correlation, note='second pass auth ack')

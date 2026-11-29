@@ -119,8 +119,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
         await self.reply(ack, correlation, note=f'arena ready game ack (ready={req.is_ready})')
         await self.send_to(peers, ack, f'arena room member ready ({sender["uid"]}: {req.is_ready})')
 
-    @packet_handler(5202)
-    async def handle_arena_random_matching_request(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaRandomMatchingRequestReq)
+    async def handle_arena_random_matching_request(self, correlation: int, req: proto.ArenaRandomMatchingRequestReq) -> None:
         await self.reply(proto.ArenaRandomMatchingRequestAck(result=0), correlation,
                          note='arena random matching request ack')
 
@@ -132,8 +132,8 @@ class ArenaExtendedHandlers(ArenaServiceBase):
             correlation, note=f'arena change room char info ack (team={req.team_id})',
         )
 
-    @packet_handler(5267)
-    async def handle_arena_change_slot_char_info(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.ArenaChangeSlotCharInfoReq)
+    async def handle_arena_change_slot_char_info(self, correlation: int, req: proto.ArenaChangeSlotCharInfoReq) -> None:
         await self.reply(proto.ArenaChangeSlotCharInfoAck(result=0), correlation,
                          note='arena change slot char info ack')
 

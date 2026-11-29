@@ -277,7 +277,7 @@ class ItemHandlersMixin(BaseDomainService):
         await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after delete')
 
 
-    @packet_handler(2119)
+    @packet_handler(proto.AlarmUpdateReq, raw=True)
     async def handle_alarm_update(self, correlation: int, body: bytes) -> None:
         """Opcode 2119 (eEGS_ALARM_UPDATE_REQ) -> 2120 (eEGS_ALARM_UPDATE_ACK): acknowledge alarm flags."""
         try:

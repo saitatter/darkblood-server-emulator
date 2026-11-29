@@ -52,7 +52,7 @@ class QuestCompleteHandlers(QuestServiceBase):
         exp_ack = proto.ChangeExpNot(exp_total=char_exp, total_gain_exp=exp)
         await self.send_msg(exp_ack, note=f'change exp not (+{exp}, total={char_exp})')
 
-    @packet_handler(2076)
+    @packet_handler(proto.QuestCompleteReq, raw=True)
     async def handle_quest_complete(self, correlation: int, body: bytes) -> None:
         """Opcode 2076 (eEGS_QUEST_COMPLETE_REQ) -> 2077 (eEGS_QUEST_COMPLETE_ACK).
 
