@@ -23,7 +23,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P5 Stability & Launcher** | Steam shim, `gamectl`, MCP, dashboard | Mostly done | Full network isolation, test-client staging, release build |
 | **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Movement desync, shared dungeon instances |
 | **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Live verification |
-| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Guild war and siege |
+| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
 | **P10 C# / .NET 8 port** | MHServerEmu-style server | Planned | Everything |
 

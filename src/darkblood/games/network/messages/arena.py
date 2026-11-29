@@ -28,6 +28,7 @@ __all__ = [
     'ArenaSquareListReq',
     'ArenaSquare',
     'ArenaSquareListAck',
+    'ArenaJoinSquareReq',
     'ArenaJoinSquareAck',
     'ArenaRoomInfo',
     'ArenaGetRoomListReq',
@@ -256,9 +257,25 @@ class ArenaSquareListAck(WireMessage):
 
 
 @dataclass
+class ArenaJoinSquareReq(WireMessage):
+    """Opcode 5137: eERC_ARENA_JOIN_SQUARE_REQ (request).
+
+    Native channel confirmation writes the selected channel UID.
+    """
+    OPCODE: ClassVar[int] = 5137
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    channel_uid: i64 = 0
+
+
+@dataclass
 class ArenaJoinSquareAck(WireMessage):
-    """Opcode 5138: eERC_ARENA_JOIN_SQUARE_ACK (reply)."""
+    """Opcode 5138: eERC_ARENA_JOIN_SQUARE_ACK (reply).
+
+    Channel-selection handler 0x004A3C80 reads m_iCurChannelUID on success.
+    """
     OPCODE: ClassVar[int] = 5138
+    _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     square_id: i64 = 101
 

@@ -4,9 +4,9 @@
 > from the client (`assets/opcodes.tsv`), client handler addresses from the shim's
 > `handler_map.txt` when present, server handlers from the startup dispatcher.
 
-**Tracked opcodes**: 866  
+**Tracked opcodes**: 867  
 **Client handlers mapped**: 298  
-**Server handlers**: 384  
+**Server handlers**: 385  
 
 Wire rules are in `docs/PROTOCOL.md`.
 
@@ -784,6 +784,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5134 | `eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT` | 0x0075AAE0 | — | `RelayAddressNot` |  |
 | 5135 | `eERC_ARENA_SQUARE_CHANGE_RELAY_ADDRESS_NOT` | 0x0075AC00 | — | `ArenaSquareChangeRelayAddressNot` |  |
 | 5136 | `eERC_FAIL_DUNGEON_ENTER_ITEM_NOT` | 0x00797550 | — | `FailDungeonEnterItemNot` |  |
+| 5137 | `eERC_ARENA_JOIN_SQUARE_REQ` | — | `arena/rooms.py` (`handle_arena_join_square`) | `ArenaJoinSquareReq` | Confirm the selected Arena channel (5137 -> 5138). |
 | 5138 | `eERC_ARENA_JOIN_SQUARE_ACK` | — | — | `ArenaJoinSquareAck` |  |
 | 5140 | `eERC_ARENA_LEAVE_SQUARE_ACK` | — | — | `ArenaLeaveSquareAck` |  |
 | 5141 | `eERC_ARENA_LEAVE_LAYER_NOT` | — | — | `ArenaLeaveLayerNot` |  |

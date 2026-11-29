@@ -104,7 +104,13 @@ message 2305 ArenaSquareListAck
   vector<ArenaSquare> squares
 end
 
-message 5138 ArenaJoinSquareAck
+message 5137 ArenaJoinSquareReq header?
+  ## Native channel confirmation writes the selected channel UID.
+  i64 channel_uid
+end
+
+message 5138 ArenaJoinSquareAck ok_only
+  ## Channel-selection handler 0x004A3C80 reads m_iCurChannelUID on success.
   u32 result
   i64 square_id = 101
 end

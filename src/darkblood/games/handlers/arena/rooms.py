@@ -8,6 +8,12 @@ from darkblood.games.dispatcher import packet_handler
 from darkblood.core.network.proudnet import relay_address
 
 
+ARENA_CHANNELS = (
+    (101, 'Colosseum Channel 1', 45),
+    (102, 'Gladiator Channel 2', 20),
+)
+
+
 class ArenaRoomHandlers:
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
@@ -20,11 +26,23 @@ class ArenaRoomHandlers:
         """
         self.transport.record('arena-squarelist-req', req, server_key=req.server_key)
         squares = [
-            proto.ArenaSquare(square_id=101, name='Colosseum Channel 1', load=45),
-            proto.ArenaSquare(square_id=102, name='Gladiator Channel 2', load=20),
+            proto.ArenaSquare(square_id=uid, name=name, load=load)
+            for uid, name, load in ARENA_CHANNELS
         ]
         ack = proto.ArenaSquareListAck(result=0, squares=squares)
         await self.reply(ack, correlation, note='arena square list ack')
+
+    @packet_handler(proto.ArenaJoinSquareReq)
+    async def handle_arena_join_square(self, correlation: int, req: proto.ArenaJoinSquareReq):
+        """Confirm the selected Arena channel (5137 -> 5138)."""
+        if await self.require_char(correlation, proto.ArenaJoinSquareAck) is None:
+            return
+        if not any(req.channel_uid == uid for uid, _, _ in ARENA_CHANNELS):
+            await self.reply(proto.ArenaJoinSquareAck(result=results.INVALID_STATE), correlation,
+                             note=f'arena channel refused (uid={req.channel_uid})')
+            return
+        await self.reply(proto.ArenaJoinSquareAck(square_id=req.channel_uid), correlation,
+                         note=f'arena channel selected (uid={req.channel_uid})')
 
     # Arena Room Management (Opcodes 2306 / 2307, 5145-5154)
 
