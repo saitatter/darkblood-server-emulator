@@ -128,21 +128,24 @@ class GuildCreateProposalReq(WireMessage):
 class GuildCreateAck(WireMessage):
     """Opcode 2151: eEGS_GUILD_CREATE_ACK (reply).
 
-    On_eEGS_GUILD_CREATE_ACK 0x00793720.
+    On_eEGS_GUILD_CREATE_ACK 0x00793720 (assert: nNewGuildUID >> strGuildName >> nCurAr).
+    The UID is read and dropped; 2157 GuildInfoNot puts the player in the guild.
     """
     OPCODE: ClassVar[int] = 2151
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     guild_uid: i64 = 1
-    guild_name: wstrz = ''  # null-terminated UTF-16 as sent so far; reader not checked
-    remain_gold: i64 = 0
+    guild_name: wstr = ''  # 0x00B35AB0
+    remain_gold: i64 = 0  # nCurAr -> player +0x70 (AR)
 
 
 @dataclass
 class GuildCreateProposalAck(WireMessage):
     """Opcode 5122: eERC_GUILD_CREATE_PROPOSAL_ACK (reply).
 
-    On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750.
+    On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750: a nonzero result is shown through
+    0x00AB29C0; result 0 only logs "Never get here~!". Success is answered with
+    2151 to the founder and 5123 to the other members instead.
     """
     OPCODE: ClassVar[int] = 5122
     result: i32 = 0
@@ -385,8 +388,8 @@ class GuildInfo(WireMessage):
     """
     guild_uid: i64 = 0  # +0x00 -> player +0x210
     name: wstr = ''  # +0x0C, assigned to the player with the UID (assumed guild name)
-    guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28, state 2 changes controls (0x005167D0)
-    level: u16 = 1  # +0x29 -> JGuildManager +0x38, used as level in 0x005169D0
+    guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28; 0x0092A2A0 clears the leader UID unless 1 (active)
+    level: u16 = 1  # +0x29 -> JGuildManager +0x38 guild level (0x005A5C30) and player +0x234
     notice: wstr = ''  # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
     notice_time: u64 = 0  # +0x67 -> JGuildManager +0xB4, date in the same notice view
     leader_uid: i64 = 0  # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10

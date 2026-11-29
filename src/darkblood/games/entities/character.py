@@ -127,6 +127,7 @@ class Character:
     # character in guild 19.
     guild_uid: int = -1
     guild_grade: int = 0
+    guild_name: str = ''       # 5027 / 5096 trailing guild name shown above the character
     # 2007 details +0x41 EXP and +0x45 gold (player +0x78 / +0x70). Not part
     # of the lobby entry, whose +0x62 / +0x66 are the bonus fields below.
     exp: int = 0
@@ -215,6 +216,7 @@ class Character:
                  else data.get('u5e', 9)),
             guild_uid=data.get('guild_uid', -1),
             guild_grade=data.get('guild_grade', 0),
+            guild_name=data.get('guild_name', '') or '',
             exp=data.get('exp', 0),
             gold=int(data.get('gold', 0)),
             u6e=data.get('u6e', 15),
@@ -262,6 +264,7 @@ class Character:
             'u5e': self.u5e,
             'guild_uid': self.guild_uid,
             'guild_grade': self.guild_grade,
+            'guild_name': self.guild_name,
             'exp': self.exp,
             'gold': self.gold,
             'u6e': self.u6e,

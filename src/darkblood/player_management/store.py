@@ -53,6 +53,7 @@ class SqliteCharacterStore(ICharacterStore):
         self.lock = threading.Lock()
         self._cache = {}  # (account, char_id) -> dict
         self._account_cache = {}  # account.lower() -> dict
+        self._guild_cache = {}  # guild uid -> dict
         self._timer_refresher = timer_refresher
         self._conn = self._open_connection()
         self._finalizer = weakref.finalize(self, _close_conn, self._conn)
@@ -193,6 +194,14 @@ class SqliteCharacterStore(ICharacterStore):
                     is_deleted INTEGER NOT NULL DEFAULT 0
                 )
             ''')
+            # Guild records (darkblood.games.guilds): uid is the client's guild UID.
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS guilds (
+                    uid INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    data_json TEXT NOT NULL
+                )
+            ''')
             conn.execute('CREATE INDEX IF NOT EXISTS idx_mail_recipient ON mailbox(recipient_char_id, is_deleted)')
             conn.execute('CREATE INDEX IF NOT EXISTS idx_mail_sender ON mailbox(sender_char_id, is_deleted)')
             row = conn.execute('SELECT value FROM meta WHERE key = "next_id"').fetchone()
@@ -246,6 +255,51 @@ class SqliteCharacterStore(ICharacterStore):
                 'INSERT OR REPLACE INTO account_data (account, data_json) VALUES (?, ?)',
                 (account, json.dumps(data)),
             )
+
+    def create_guild(self, name: str, data: dict) -> Optional[dict]:
+        """Insert a guild under a unique name; returns the stored record (with 'uid') or None."""
+        with self.lock:
+            conn = self._get_connection()
+            try:
+                cur = conn.execute('INSERT INTO guilds (name, data_json) VALUES (?, ?)', (name, '{}'))
+            except sqlite3.IntegrityError:
+                conn.rollback()
+                return None
+            guild = dict(data, uid=cur.lastrowid, name=name)
+            conn.execute('UPDATE guilds SET data_json = ? WHERE uid = ?', (json.dumps(guild), guild['uid']))
+            conn.commit()
+            self._guild_cache[guild['uid']] = guild
+            return guild
+
+    def guild(self, uid: int) -> Optional[dict]:
+        with self.lock:
+            uid = int(uid)
+            if uid in self._guild_cache:
+                return self._guild_cache[uid]
+            row = self._get_connection().execute('SELECT data_json FROM guilds WHERE uid = ?', (uid,)).fetchone()
+            if row is None:
+                return None
+            guild = self._guild_cache[uid] = json.loads(row['data_json'])
+            return guild
+
+    def guild_name_taken(self, name: str) -> bool:
+        with self.lock:
+            return self._get_connection().execute(
+                'SELECT 1 FROM guilds WHERE name = ?', (name,)).fetchone() is not None
+
+    def save_guild(self, guild: dict):
+        with self.lock:
+            conn = self._get_connection()
+            conn.execute('UPDATE guilds SET name = ?, data_json = ? WHERE uid = ?',
+                         (guild['name'], json.dumps(guild), guild['uid']))
+            conn.commit()
+
+    def delete_guild(self, uid: int):
+        with self.lock:
+            self._guild_cache.pop(int(uid), None)
+            conn = self._get_connection()
+            conn.execute('DELETE FROM guilds WHERE uid = ?', (int(uid),))
+            conn.commit()
 
     def characters(self, account: str) -> list:
         with self.lock:

@@ -164,11 +164,11 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2146 | `eEGS_DURABILITY_REPAIR_ACK` | 0x007930D0 | — | `DurabilityRepairAck` |  |
 | 2147 | `eEGS_SEAL_ITEM_REQ` | — | `inventory/consumables.py` (`handle_seal_item`) | `SealItemReq` | Opcode 2147 (eEGS_SEAL_ITEM_REQ) -> 2148 (eEGS_SEAL_ITEM_ACK): seal a tradable equipment piece. |
 | 2148 | `eEGS_SEAL_ITEM_ACK` | — | — | `SealItemAck` |  |
-| 2150 | `eEGS_GUILD_CREATE_REQ` | — | `social/guild.py` (`handle_guild_create`) | `GuildCreateReq` | eEGS_GUILD_CREATE_REQ -> 2151 eEGS_GUILD_CREATE_ACK (0x00793720). |
+| 2150 | `eEGS_GUILD_CREATE_REQ` | — | `social/guild.py` (`handle_guild_create`) | `GuildCreateReq` | 2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is |
 | 2151 | `eEGS_GUILD_CREATE_ACK` | 0x00793720 | — | `GuildCreateAck` |  |
 | 2152 | `eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ` | — | `skills.py` (`handle_skill_update_show_cooltime`) | `SkillUpdateShowCoolTimeReq` | Opcode 2152 (eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ): persist skill cooldown display toggle (no ACK). |
 | 2154 | `eEGS_DURABILITY_REPAIR_BY_ITEM_REQ` | — | `inventory/crafting.py` (`handle_durability_repair_by_item`) | `DurabilityRepairByItemReq` | Opcode 2154 (eEGS_DURABILITY_REPAIR_BY_ITEM_REQ) -> 2146: repair equipment using a repair kit item. |
-| 2155 | `eEGS_GUILD_PERSON_JOIN_REQ` | — | `social/guild.py` (`handle_guild_person_join`) | `GuildPersonJoinReq` | eEGS_GUILD_PERSON_JOIN_REQ (0x00790000.c:2837) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220). |
+| 2155 | `eEGS_GUILD_PERSON_JOIN_REQ` | — | `social/guild.py` (`handle_guild_person_join`) | `GuildPersonJoinReq` | eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220). |
 | 2156 | `eEGS_GUILD_PERSON_JOIN_ACK` | 0x0075A220 | — | `GuildPersonJoinAck` |  |
 | 2157 | `eEGS_GUILD_INFO_NOT` | 0x00752FF0 | — | `GuildInfoNot` |  |
 | 2158 | `eEGS_GUILD_PERSON_LIST_NOT` | 0x0077ABA0 | — | `GuildPersonListNot` |  |
@@ -770,7 +770,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5117 | `eERC_CHEAT_VIEW_ITEM_DROP_LOG_NOT` | 0x00758E20 | — | `CheatViewItemDropLogNot` |  |
 | 5118 | `eERC_FRIEND_MY_CONNECTION_NOT` | 0x0077A8A0 | — | `FriendMyConnectionNot` |  |
 | 5119 | `eERC_FRIEND_MY_DISCONNECTION_NOT` | 0x00758FA0 | — | `FriendMyDisconnectionNot` |  |
-| 5121 | `eERC_GUILD_CREATE_PROPOSAL_REQ` | — | `social/guild.py` (`handle_guild_create_proposal`) | `GuildCreateProposalReq` | eERC_GUILD_CREATE_PROPOSAL_REQ (0x00790000.c:2514) -> 5122 eERC_GUILD_CREATE_PROPOSAL_ACK (0x00759750). |
+| 5121 | `eERC_GUILD_CREATE_PROPOSAL_REQ` | — | `social/guild.py` (`handle_guild_create_proposal`) | `GuildCreateProposalReq` | 5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0, |
 | 5122 | `eERC_GUILD_CREATE_PROPOSAL_ACK` | 0x00759750 | — | `GuildCreateProposalAck` |  |
 | 5123 | `eERC_GUILD_CREATE_COMPLETE_NOT` | 0x00759E10 | — | `GuildCreateCompleteNot` |  |
 | 5124 | `eERC_GTARGET_LIST_REQ` | — | `life_skills.py` (`handle_get_gtarget_list`) | — | Opcode 5124 (eERC_GTARGET_LIST_REQ) -> 5125 (eERC_GTARGET_LIST_ACK). |

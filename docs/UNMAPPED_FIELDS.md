@@ -71,22 +71,22 @@
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `GuildInfo` | `u32` | guild.jsch:146 | +0x2B |
-| `GuildInfo` | `u32` | guild.jsch:147 | +0x2F |
-| `GuildInfo` | `u32` | guild.jsch:148 | +0x33 |
-| `GuildInfo` | `u32` | guild.jsch:149 | +0x37 |
-| `GuildInfo` | `u32` | guild.jsch:150 | +0x3B |
-| `GuildInfo` | `u32` | guild.jsch:151 | +0x3F |
-| `GuildInfo` | `i64` | guild.jsch:152 | +0x43 |
-| `GuildInfo` | `u64` | guild.jsch:156 | +0x77 |
-| `GuildInfo` | `u64` | guild.jsch:157 | +0x7F |
-| `GuildInfo` | `u64` | guild.jsch:158 | +0x87 |
-| `GuildInfo` | `u32` | guild.jsch:159 | +0x08 (read last) |
-| `GuildMember` | `i64` | guild.jsch:166 | +0x08 |
-| `GuildMember` | `u16` | guild.jsch:169 | +0x2E |
-| `GuildMember` | `u16` | guild.jsch:172 | +0x32 |
-| `GuildMember` | `u32` | guild.jsch:173 | +0x34 |
-| `GuildMember` | `i64` | guild.jsch:177 | +0x74 |
+| `GuildInfo` | `u32` | guild.jsch:149 | +0x2B |
+| `GuildInfo` | `u32` | guild.jsch:150 | +0x2F |
+| `GuildInfo` | `u32` | guild.jsch:151 | +0x33 |
+| `GuildInfo` | `u32` | guild.jsch:152 | +0x37 |
+| `GuildInfo` | `u32` | guild.jsch:153 | +0x3B |
+| `GuildInfo` | `u32` | guild.jsch:154 | +0x3F |
+| `GuildInfo` | `i64` | guild.jsch:155 | +0x43 |
+| `GuildInfo` | `u64` | guild.jsch:159 | +0x77 |
+| `GuildInfo` | `u64` | guild.jsch:160 | +0x7F |
+| `GuildInfo` | `u64` | guild.jsch:161 | +0x87 |
+| `GuildInfo` | `u32` | guild.jsch:162 | +0x08 (read last) |
+| `GuildMember` | `i64` | guild.jsch:169 | +0x08 |
+| `GuildMember` | `u16` | guild.jsch:172 | +0x2E |
+| `GuildMember` | `u16` | guild.jsch:175 | +0x32 |
+| `GuildMember` | `u32` | guild.jsch:176 | +0x34 |
+| `GuildMember` | `i64` | guild.jsch:180 | +0x74 |
 
 ## inventory (2 of 236 fields)
 

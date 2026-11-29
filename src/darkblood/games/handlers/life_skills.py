@@ -88,6 +88,8 @@ class LifeSkillHandlers(BaseDomainService):
         # Sent once the town has loaded: show the players already there.
         await GameWorldManager.get().player_ready(self.session)
         await self.session.pets.restore_cash_food()
+        # Guild membership (2157 jGuild sets player +0x210) and roster (2158).
+        await self.session.social.send_guild_state()
 
     async def broadcast_targets(self, square, states):
         """5126 eERC_CHANGE_GTARGET_NOT to every player in the town `square`."""

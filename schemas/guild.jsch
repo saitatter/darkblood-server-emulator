@@ -18,15 +18,18 @@ message 5121 GuildCreateProposalReq header?
 end
 
 message 2151 GuildCreateAck ok_only
-  ## On_eEGS_GUILD_CREATE_ACK 0x00793720.
+  ## On_eEGS_GUILD_CREATE_ACK 0x00793720 (assert: nNewGuildUID >> strGuildName >> nCurAr).
+  ## The UID is read and dropped; 2157 GuildInfoNot puts the player in the guild.
   i32 result
   i64 guild_uid = 1
-  wstrz guild_name           # null-terminated UTF-16 as sent so far; reader not checked
-  i64 remain_gold
+  wstr guild_name            # 0x00B35AB0
+  i64 remain_gold            # nCurAr -> player +0x70 (AR)
 end
 
 message 5122 GuildCreateProposalAck
-  ## On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750.
+  ## On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750: a nonzero result is shown through
+  ## 0x00AB29C0; result 0 only logs "Never get here~!". Success is answered with
+  ## 2151 to the founder and 5123 to the other members instead.
   i32 result
 end
 
@@ -141,8 +144,8 @@ struct GuildInfo
   ## a string from +0x0C and guild level (+0x234) from +0x29.
   i64 guild_uid              # +0x00 -> player +0x210
   wstr name                  # +0x0C, assigned to the player with the UID (assumed guild name)
-  u8 guild_state             # +0x28 -> JGuildManager +0x28, state 2 changes controls (0x005167D0)
-  u16 level = 1              # +0x29 -> JGuildManager +0x38, used as level in 0x005169D0
+  u8 guild_state             # +0x28 -> JGuildManager +0x28; 0x0092A2A0 clears the leader UID unless 1 (active)
+  u16 level = 1              # +0x29 -> JGuildManager +0x38 guild level (0x005A5C30) and player +0x234
   u32 _                      # +0x2B
   u32 _                      # +0x2F
   u32 _                      # +0x33

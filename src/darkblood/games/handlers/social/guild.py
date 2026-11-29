@@ -1,5 +1,8 @@
 """Guild creation, roster, bank, skills, broker, siege and citadel handlers."""
+import time
+
 from darkblood.core.serialization.jser import event
+from darkblood.games import guilds
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network.messages import (
     CitadelRoundClearAck,
@@ -13,6 +16,7 @@ from darkblood.games.network.messages import (
     GuildBrokerReturnPointAck,
     GuildBrokerReturnPointReq,
     GuildCreateAck,
+    GuildCreateCompleteNot,
     GuildCreateProposalAck,
     GuildCreateProposalReq,
     GuildCreateReq,
@@ -20,6 +24,7 @@ from darkblood.games.network.messages import (
     GuildDismissalStopAck,
     GuildFalloutStartAck,
     GuildFalloutStopAck,
+    GuildInfoNot,
     GuildGradeDelegationAck,
     GuildGradeDelegationReq,
     GuildInviteAck,
@@ -52,6 +57,7 @@ from darkblood.games.network.messages import (
     GuildPersonJoinReq,
     GuildPersonLeaveAck,
     GuildPersonLeaveReq,
+    GuildPersonListNot,
     GuildPersonSiegeTeamIdxModifyAck,
     GuildPersonSiegeTeamIdxModifyReq,
     GuildSiegeChangeOfficerAck,
@@ -66,92 +72,247 @@ from darkblood.games.network.messages import (
     RefuseGuildInviteForwardNot,
     RefuseGuildInviteNot,
     SiegeTeamMembers,
+    UpdateCharInfoNot,
 )
 from darkblood.games.network import results
 from darkblood.player_management.characters import add_gold, gold_of, spend_gold
-from darkblood.games.world import GameWorldManager
+from darkblood.games.party import PartyManager
+from darkblood.games.world import GameWorldManager, _town_character
 
 
 class GuildHandlers:
-    @packet_handler(2150)
-    async def handle_guild_create(self, correlation, body):
-        # eEGS_GUILD_CREATE_REQ -> 2151 eEGS_GUILD_CREATE_ACK (0x00793720).
-        req = GuildCreateReq.decode(body)
-        self.transport.record('guild-create-req', body, name=req.guild_name)
-        char = self.current_char()
-        if char is None:
-            await self.reply(GuildCreateAck(result=results.NO_EXIST_CHAR), correlation, note='guild create fail (no character)')
-            return
-        char['guild_name'] = req.guild_name
-        gold = gold_of(char)
-        self.save_char()
-        ack = GuildCreateAck(result=0, guild_uid=1001, guild_name=req.guild_name, remain_gold=gold)
-        await self.reply(ack, correlation, note=f'guild create ack (name={req.guild_name})')
+    # ------------------------------------------------------------ shared state
 
+    def _guild_of(self, char):
+        uid = guilds.guild_uid_of(char)
+        return self.store().guild(uid) if uid > 0 else None
+
+    def _member_context(self, char_id):
+        """(account, char, world player or None) of a guild member, online or not."""
+        player = GameWorldManager.get().get_player(int(char_id))
+        account, char = self.store().get_by_id(int(char_id))
+        if player is not None and player.char_data is not None:
+            char = player.char_data
+        return account, char, player
+
+    def _roster(self, guild):
+        entries = []
+        for cid in guilds.member_ids(guild):
+            _, char, player = self._member_context(cid)
+            if char is None:
+                continue
+            record = guild['members'][str(cid)]
+            entries.append(guilds.roster_entry(char, record, player.square_id if player else None))
+        return entries
+
+    async def _send_to_members(self, guild, message, note, exclude=None):
+        world = GameWorldManager.get()
+        sessions = [p.session for p in (world.get_player(cid) for cid in guilds.member_ids(guild))
+                    if p is not None and p.char_id != exclude]
+        await self.send_to(sessions, message, note=note)
+
+    async def _refresh_peer_view(self, player):
+        """5096 to the member's town so peers show the new guild name above it."""
+        if player is None or player.loading:
+            return
+        char = _town_character(player)
+        ev = event(5096, UpdateCharInfoNot(character=char, guild_name=char.guild_name).encode())
+        await GameWorldManager.get().broadcast_to_square(
+            player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
+            note=f'update char info 5096 (guild) {char.name}')
+
+    async def send_guild_state(self):
+        """2157 + 2158 for the active character (after a town load), and its online
+        entry to the other members."""
+        char = self.current_char()
+        if char is None or not guilds.in_guild(char):
+            return
+        guild = self._guild_of(char)
+        if guild is None or str(int(char['id'])) not in guild['members']:
+            guilds.remove_member(None, char)  # guild deleted or member removed while offline
+            self.save_char()
+            return
+        await self.send_msg(GuildInfoNot(guild=guilds.guild_info(guild)), note=f'guild info not ({guild["name"]})')
+        roster = self._roster(guild)
+        await self.send_msg(GuildPersonListNot(members=roster), note=f'guild person list not ({len(roster)})')
+        mine = [e for e in roster if e.char_uid == int(char['id'])]
+        if mine:
+            await self._send_to_members(guild, GuildPersonListNot(members=mine),
+                                        note=f'guild member online ({char.get("name")})', exclude=int(char['id']))
+
+    async def _found_guild(self, name, master, others, correlation, cost):
+        """Create the guild, answer 2151 (founder) / 5123 (others), then 2157 + 2158."""
+        store = self.store()
+        guild = store.create_guild(name, guilds.new_guild_record(name, master))
+        if guild is None:
+            return guilds.NAME_IN_USE
+        if cost:
+            spend_gold(master, cost)
+        guilds.add_member(guild, master, guilds.GRADE_MASTER)
+        for _, char, _ in others:
+            guilds.add_member(guild, char, guilds.GRADE_MEMBER)
+        store.save_guild(guild)
+        self.save_char()
+        for account, char, _ in others:
+            store.save_char(account, int(char['id']))
+        await self.reply(GuildCreateAck(result=0, guild_uid=guild['uid'], guild_name=name,
+                                        remain_gold=gold_of(master)),
+                         correlation, note=f'guild create ack ({name} uid={guild["uid"]})')
+        done = GuildCreateCompleteNot(new_guild_uid=guild['uid'], guild_name=name)
+        await self.send_to([p.session for _, _, p in others if p is not None], done,
+                           note=f'guild create complete not ({name})')
+        await self._send_to_members(guild, GuildInfoNot(guild=guilds.guild_info(guild)),
+                                    note=f'guild info not ({name})')
+        await self._send_to_members(guild, GuildPersonListNot(members=self._roster(guild)),
+                                    note=f'guild person list not ({name})')
+        world = GameWorldManager.get()
+        for cid in guilds.member_ids(guild):
+            await self._refresh_peer_view(world.get_player(cid))
+        return 0
+
+    # ---------------------------------------------------------------- founding
 
     @packet_handler(5121)
     async def handle_guild_create_proposal(self, correlation, body):
-        # eERC_GUILD_CREATE_PROPOSAL_REQ (0x00790000.c:2514) -> 5122 eERC_GUILD_CREATE_PROPOSAL_ACK (0x00759750).
-        req = GuildCreateProposalReq.decode(body)
-        self.transport.record('guild-proposal-req', body, name=req.guild_name)
-        ack = GuildCreateProposalAck(result=0)
-        await self.reply(ack, correlation, note=f'guild create proposal ack (name={req.guild_name})')
+        """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0,
+        sent by the founding window after TryCreateGuild 0x005A5450 passes 0x00929C50).
 
+        Refusals answer 5122 with a JERI code; success answers 2151 / 5123 (5122 with
+        result 0 only logs "Never get here~!" in 0x00759750).
+        """
+        req = GuildCreateProposalReq.decode(body)
+        name = req.guild_name.strip()
+        self.transport.record('guild-proposal-req', body, name=name)
+        char = self.current_char()
+        result, others = self._founding_party(char)
+        if not result:
+            result = guilds.found_refusal(char, [c for _, c, _ in others], name, self.store())
+        if not result:
+            result = await self._found_guild(name, char, others, correlation, guilds.FOUND_COST)
+        if result:
+            await self.reply(GuildCreateProposalAck(result=result), correlation,
+                             note=f'guild create refused ({name}: result={result})')
+
+    def _founding_party(self, char):
+        """(result, other members) for the founder's party: the leader with 3 others."""
+        if char is None:
+            return results.NO_EXIST_CHAR, []
+        party = PartyManager.get().get_player_party(int(char['id']))
+        if party is None or party.leader_id != int(char['id']) or len(party.members) < guilds.FOUND_PARTY_SIZE:
+            return results.INVALID_STATE, []
+        others = []
+        for cid in party.member_ids():
+            if cid == int(char['id']):
+                continue
+            account, member, player = self._member_context(cid)
+            if member is None or player is None:
+                return results.NO_EXIST_CHAR, []
+            others.append((account, member, player))
+        return 0, others
+
+    @packet_handler(2150)
+    async def handle_guild_create(self, correlation, body):
+        """2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is
+        recovered (the founding window sends 5121); kept as a solo, free founding."""
+        req = GuildCreateReq.decode(body)
+        name = req.guild_name.strip('\x00').strip()
+        self.transport.record('guild-create-req', body, name=name)
+        char = self.current_char()
+        result = results.NO_EXIST_CHAR if char is None else 0
+        if not result:
+            if not name or len(name) > guilds.NAME_MAX_LEN:
+                result = results.NICK_INVALID
+            elif guilds.in_guild(char):
+                result = guilds.ALREADY_IN_GUILD
+        if not result:
+            result = await self._found_guild(name, char, [], correlation, 0)
+        if result:
+            await self.reply(GuildCreateAck(result=result), correlation, note=f'guild create refused ({result})')
+
+    # -------------------------------------------------------------- membership
 
     @packet_handler(2155)
     async def handle_guild_person_join(self, correlation, body):
-        # eEGS_GUILD_PERSON_JOIN_REQ (0x00790000.c:2837) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
+        # eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
         req = GuildPersonJoinReq.decode(body)
         self.transport.record('guild-join-req', body, guild_uid=req.guild_uid)
         char = self.current_char()
-        if char:
-            char['guild_uid'] = req.guild_uid
-            self.save_char()
-        ack = GuildPersonJoinAck(result=0)
-        await self.reply(ack, correlation, note=f'guild person join ack (guild={req.guild_uid})')
-
+        guild = self.store().guild(req.guild_uid) if req.guild_uid > 0 else None
+        if char is None:
+            result = results.NO_EXIST_CHAR
+        elif guilds.in_guild(char):
+            result = guilds.MEMBER_IN_GUILD
+        elif guild is None:
+            result = results.INVALID_STATE
+        else:
+            result = 0
+        if result:
+            await self.reply(GuildPersonJoinAck(result=result), correlation, note=f'guild join refused ({result})')
+            return
+        guilds.add_member(guild, char, guilds.GRADE_MEMBER)
+        self.store().save_guild(guild)
+        self.save_char()
+        await self.reply(GuildPersonJoinAck(result=0), correlation, note=f'guild person join ack ({guild["name"]})')
+        await self.send_guild_state()
+        await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
     @packet_handler(2160)
     async def handle_guild_invite(self, correlation, body):
         # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK (0x00759870)
         # + 6015 eERT_GUILD_INVITE_REQ (0x00759AB0) delivered to online invitee.
         req = GuildInviteReq.decode(body)
-        self.transport.record('guild-invite-req', body, target=req.char_name)
-        char = self.current_char()
         target_name = req.char_name.strip('\x00').strip()
+        self.transport.record('guild-invite-req', body, target=target_name)
+        char = self.current_char()
+        guild = self._guild_of(char)
         target = next((p for p in GameWorldManager.get().players.values()
                        if p.char_data.get('name', '').lower() == target_name.lower()), None)
-        if target and target.session and getattr(target.session, 'transport', None) and char:
-            inviter_name = char.get('name', '')
-            guild_uid = int(char.get('guild_uid', 1001) or 1001)
-            guild_name = char.get('guild_name', '')
-            guild_lv = int(char.get('guild_level', 1) or 1)
-            notice = GuildInviteNot(
-                recv_char_nick=target.char_data.get('name', target_name),
-                guild_uid=guild_uid,
-                guild_name=guild_name,
-                invite_name=inviter_name,
-                master_name=inviter_name,
-                guild_lv=guild_lv,
-                member_count=1,
-            ).encode()
-            await target.session.transport.send_event(event(6015, notice), note=f'guild invite not to {target_name}')
-        ack = GuildInviteAck(result=0)
-        await self.reply(ack, correlation, note=f'guild invite ack (target={target_name})')
-
+        if guild is None:
+            result = results.INVALID_STATE
+        elif target is None or not target.session or not getattr(target.session, 'transport', None):
+            result = results.NO_EXIST_CHAR
+        elif guilds.in_guild(target.char_data):
+            result = guilds.MEMBER_IN_GUILD
+        else:
+            result = 0
+        if result:
+            await self.reply(GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
+            return
+        _, master, _ = self._member_context(guild['master_id'])
+        notice = GuildInviteNot(
+            recv_char_nick=target.char_data.get('name', target_name),
+            guild_uid=guild['uid'],
+            guild_name=guild['name'],
+            invite_name=char.get('name', ''),
+            master_name=(master or {}).get('name', ''),
+            guild_lv=int(guild.get('level', 1)),
+            member_count=len(guild['members']),
+        ).encode()
+        await target.session.transport.send_event(event(6015, notice), note=f'guild invite not to {target_name}')
+        await self.reply(GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
 
     @packet_handler(2162)
     async def handle_guild_person_leave(self, correlation, body):
         # eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0).
-        req = GuildPersonLeaveReq.decode(body)
+        GuildPersonLeaveReq.decode(body)
         self.transport.record('guild-leave-req', body)
         char = self.current_char()
-        if char:
-            char.pop('guild_uid', None)
-            char.pop('guild_name', None)
-            self.save_char()
-        ack = GuildPersonLeaveAck(result=0)
-        await self.reply(ack, correlation, note='guild person leave ack')
+        guild = self._guild_of(char)
+        if char is None or guild is None:
+            await self.reply(GuildPersonLeaveAck(result=results.INVALID_STATE), correlation,
+                             note='guild leave refused (no guild)')
+            return
+        if int(guild['master_id']) == int(char['id']):
+            await self.reply(GuildPersonLeaveAck(result=guilds.MASTER_CANNOT_LEAVE), correlation,
+                             note='guild leave refused (master)')
+            return
+        guilds.remove_member(guild, char)
+        self.store().save_guild(guild)
+        self.save_char()
+        await self.reply(GuildPersonLeaveAck(result=0), correlation, note=f'guild person leave ack ({guild["name"]})')
+        await self._send_to_members(guild, GuildPersonListNot(members=[guilds.removed_entry(char['id'])]),
+                                    note=f'guild member left ({char.get("name")})')
+        await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
 
     @packet_handler(2179)
@@ -160,16 +321,19 @@ class GuildHandlers:
         req = GuildMoneyInReq.decode(body)
         self.transport.record('guild-money-in-req', body, amount=req.amount)
         char = self.current_char()
-        guild_money = req.amount
-        if char:
-            deposit = req.amount
-            if not spend_gold(char, deposit):
-                await self.reply(GuildMoneyInAck(result=results.NOT_ENOUGH_AR), correlation,
-                                 note=f'guild money in refused (need {deposit} AR, have {gold_of(char)})')
-                return
-            guild_money = char.setdefault('guild_money', 0) + deposit
-            char['guild_money'] = guild_money
-            self.save_char()
+        guild = self._guild_of(char)
+        deposit = max(0, req.amount)
+        if guild is None:
+            await self.reply(GuildMoneyInAck(result=results.INVALID_STATE), correlation,
+                             note='guild money in refused (no guild)')
+            return
+        if not spend_gold(char, deposit):
+            await self.reply(GuildMoneyInAck(result=results.NOT_ENOUGH_AR), correlation,
+                             note=f'guild money in refused (need {deposit} AR, have {gold_of(char)})')
+            return
+        guild['money'] = guild_money = int(guild.get('money', 0)) + deposit
+        self.store().save_guild(guild)
+        self.save_char()
         # remain_gold is the player's own AR: 0x00794250 writes it to player +0x70.
         ack = GuildMoneyInAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money in ack (deposited={req.amount} guild_money={guild_money})')
@@ -181,14 +345,21 @@ class GuildHandlers:
         req = GuildMoneyOutReq.decode(body)
         self.transport.record('guild-money-out-req', body, amount=req.amount)
         char = self.current_char()
-        guild_money = 0
-        if char:
-            curr_guild = int(char.get('guild_money', 0))
-            withdraw = min(max(0, req.amount), curr_guild)
-            char['guild_money'] = curr_guild - withdraw
-            add_gold(char, withdraw)
-            guild_money = char['guild_money']
-            self.save_char()
+        guild = self._guild_of(char)
+        if guild is None:
+            await self.reply(GuildMoneyOutAck(result=results.INVALID_STATE), correlation,
+                             note='guild money out refused (no guild)')
+            return
+        if req.amount > int(guild.get('money', 0)):
+            # JERI_GUILD_40 "Exceeds the total amount of guild funds."
+            await self.reply(GuildMoneyOutAck(result=260), correlation,
+                             note=f'guild money out refused ({req.amount} > {guild.get("money", 0)})')
+            return
+        withdraw = max(0, req.amount)
+        guild['money'] = guild_money = int(guild.get('money', 0)) - withdraw
+        add_gold(char, withdraw)
+        self.store().save_guild(guild)
+        self.save_char()
         # remain_gold is the player's own AR: 0x00794470 writes it to player +0x70.
         ack = GuildMoneyOutAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money out ack (withdrawn={req.amount} remain_guild_money={guild_money})')
@@ -199,12 +370,11 @@ class GuildHandlers:
         # eEGS_GUILD_LEVEL_UP_REQ (0x00790000.c:3250) -> 2184 eEGS_GUILD_LEVEL_UP_ACK (0x00753380).
         req = GuildLevelUpReq.decode(body)
         self.transport.record('guild-level-up-req', body)
-        char = self.current_char()
+        guild = self._guild_of(self.current_char())
         new_level = 1
-        if char:
-            new_level = char.get('guild_level', 1) + 1
-            char['guild_level'] = new_level
-            self.save_char()
+        if guild is not None:
+            guild['level'] = new_level = int(guild.get('level', 1)) + 1
+            self.store().save_guild(guild)
         ack = GuildLevelUpAck(result=0, new_level=new_level)
         await self.reply(ack, correlation, note=f'guild level up ack (new_level={new_level})')
 
@@ -214,10 +384,11 @@ class GuildHandlers:
         # eEGS_GUILD_NOTICE_MODIFY_REQ (0x00790000.c:3278) -> 2186 eEGS_GUILD_NOTICE_MODIFY_ACK (0x0075A120).
         req = GuildNoticeModifyReq.decode(body)
         self.transport.record('guild-notice-modify-req', body, notice=req.notice)
-        char = self.current_char()
-        if char:
-            char['guild_notice'] = req.notice
-            self.save_char()
+        guild = self._guild_of(self.current_char())
+        if guild is not None:
+            guild['notice'] = req.notice
+            guild['notice_time'] = int(time.time())
+            self.store().save_guild(guild)
         ack = GuildNoticeModifyAck(result=0)
         await self.reply(ack, correlation, note='guild notice modify ack')
 
@@ -227,10 +398,11 @@ class GuildHandlers:
         # eEGS_GUILD_NOTICE_DELETE_REQ (0x00790000.c:3388) -> 2189 eEGS_GUILD_NOTICE_DELETE_ACK (0x0074B830).
         req = GuildNoticeDeleteReq.decode(body)
         self.transport.record('guild-notice-delete-req', body)
-        char = self.current_char()
-        if char:
-            char.pop('guild_notice', None)
-            self.save_char()
+        guild = self._guild_of(self.current_char())
+        if guild is not None:
+            guild['notice'] = ''
+            guild['notice_time'] = 0
+            self.store().save_guild(guild)
         ack = GuildNoticeDeleteAck(result=0)
         await self.reply(ack, correlation, note='guild notice delete ack')
 
@@ -309,16 +481,33 @@ class GuildHandlers:
         # eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830).
         req = GuildPersonExpulsionReq.decode(body)
         self.transport.record('guild-person-expulsion-req', body, member_uids=req.member_uids)
-        world = GameWorldManager.get()
+        char = self.current_char()
+        guild = self._guild_of(char)
+        if guild is None or int(guild['master_id']) != int(char['id']):
+            await self.reply(GuildPersonExpulsionAck(result=results.INVALID_STATE), correlation,
+                             note='guild expulsion refused (not the master)')
+            return
+        removed = []
         for uid in req.member_uids:
-            target = world.get_player(self.char_id_from_uid(uid))
+            cid = self.char_id_from_uid(uid)
+            if cid == int(guild['master_id']) or str(cid) not in guild['members']:
+                continue
+            account, member, target = self._member_context(cid)
+            guild['members'].pop(str(cid), None)
+            removed.append(guilds.removed_entry(cid))
+            if member is not None:
+                guilds.remove_member(None, member)
+                self.store().save_char(account, cid)
             if target and target.session and getattr(target.session, 'transport', None):
-                target.char_data.pop('guild_uid', None)
-                target.char_data.pop('guild_name', None)
                 await target.session.transport.send_event(
                     event(6017, GuildPersonExpulsionCompleteNot().encode()),
                     note=f'guild expulsion complete not ({uid})',
                 )
+                await self._refresh_peer_view(target)
+        self.store().save_guild(guild)
+        if removed:
+            await self._send_to_members(guild, GuildPersonListNot(members=removed),
+                                        note=f'guild members expelled ({len(removed)})')
         await self.reply(GuildPersonExpulsionAck(result=0), correlation,
                          note=f'guild person expulsion ack (count={len(req.member_uids)})')
 
@@ -378,7 +567,7 @@ class GuildHandlers:
         active = []
         guild_uid = 0
         if char is not None:
-            guild_uid = int(char.get('guild_uid', 1001) or 1001)
+            guild_uid = guilds.guild_uid_of(char)
             skills = char.setdefault('guild_skills', {})
             entry = skills.setdefault(str(req.skill_id), {'level': 1, 'is_used': False})
             entry['is_used'] = not bool(entry.get('is_used', False))

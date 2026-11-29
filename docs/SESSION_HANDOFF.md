@@ -1,5 +1,22 @@
 # Session handoff — 2026-11-29
 
+## Live fixes and guild founding (2026-11-29)
+
+- Party invite refusals use client JERI codes (49 already in a party, 3 full,
+  12 not leader); code 1 had shown "Unavailable character.".
+- Spirit stones (Type 55) now send 2582 `eEGS_CHANGE_MAINSPIRIT_NOT` after the
+  2039 ACK; the main attribute is stored as `main_spirit_item`. Where the login
+  data carries it is not recovered.
+- Character details `+0x24` is the guild UID and is now -1 for guildless
+  characters; 0 had set requirement bit `0x10` in the founding check
+  `0x00929C50`, so no party could found a guild.
+- Guilds are shared records in the new `guilds` table (`darkblood.games.guilds`).
+  Founding follows the client: 5121 -> 2151 (founder) / 5123 (others) + 2157 +
+  2158; refusals go through 5122. The server pays 1,000,000 AR, gives grades
+  (master 4, member 1), resends 2157/2158 after each town load and keeps bank,
+  level, notice, join, leave and expulsion on the guild record. Headless:
+  `tests/test_guild_flow.py`. Not yet verified with the real client.
+
 ## Full field audit (2026-11-29)
 
 - First pass reduced previously anonymous schema fields from 159 to 126. Confirmed
@@ -250,7 +267,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite**: **337/337** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite**: **345/345** tests pass (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
 ## Open targets / next investigations
 

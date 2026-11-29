@@ -70,37 +70,41 @@ class SocialFlowTest(ServerTestCase):
             _, ack2129 = await client.expect_event(2129)
             self.assertEqual(struct.unpack_from('<iq', ack2129), (0, 888))
 
-            # 11. Guild create proposal (5121 -> 5122)
+            # 11. Guild create proposal (5121 -> 5122): founding needs a party of four
+            # (test_guild_flow covers it); alone the request is refused (INVALID_STATE).
             gname = 'Vanguard'.encode('utf-16le') + b'\x00\x00'
             client.send_event(5121, GuildCreateProposalReq(guild_name='Vanguard').encode())
             _, ack5122 = await client.expect_event(5122)
-            self.assertEqual(struct.unpack_from('<i', ack5122)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack5122)[0], 12)
 
-            # 12. Guild create (2150 -> 2151)
+            # 12. Guild create (2150 -> 2151): solo founding, then 2157 jGuild.
             client.send_event(2150, gname)
             _, ack2151 = await client.expect_event(2151)
-            self.assertEqual(struct.unpack_from('<iq', ack2151), (0, 1001))
+            result, guild_uid = struct.unpack_from('<iq', ack2151)
+            self.assertEqual(result, 0)
+            self.assertGreater(guild_uid, 0)
+            await client.expect_event(2157)
 
             # 13. Friend list update memo (2133 -> 2134)
             client.send_event(2133, FriendListUpdateReq(char_uid=123456, comment='Best ally').encode())
             _, ack2134 = await client.expect_event(2134)
             self.assertEqual(struct.unpack_from('<iq', ack2134), (0, 123456))
 
-            # 14. Guild invite (2160 -> 2161)
+            # 14. Guild invite (2160 -> 2161): FriendHero is not online.
             target = 'FriendHero'.encode('utf-16le') + b'\x00\x00'
             client.send_event(2160, target)
             _, ack2161 = await client.expect_event(2161)
-            self.assertEqual(struct.unpack_from('<i', ack2161)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2161)[0], 1)
 
-            # 15. Guild leave (2162 -> 2163)
+            # 15. Guild leave (2162 -> 2163): the master cannot leave (JERI_GUILD_17).
             client.send_event(2162, b'')
             _, ack2163 = await client.expect_event(2163)
-            self.assertEqual(struct.unpack_from('<i', ack2163)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2163)[0], 237)
 
-            # 16. Guild person join (2155 -> 2156)
+            # 16. Guild person join (2155 -> 2156): already in a guild (JERI_GUILD_08).
             client.send_event(2155, struct.pack('<q', 2002))
             _, ack2156 = await client.expect_event(2156)
-            self.assertEqual(struct.unpack_from('<i', ack2156)[0], 0)
+            self.assertEqual(struct.unpack_from('<i', ack2156)[0], 228)
 
             # 17. Guild money deposit (2179 -> 2180): a new character (0 AR) is refused
             # with JERI_NOT_ENOUGH_AR; with AR, the deposit leaves the player's AR in the ack
@@ -110,18 +114,19 @@ class SocialFlowTest(ServerTestCase):
             client.send_event(2179, struct.pack('<q', 500))
             _, ack2180 = await client.expect_event(2180)
             self.assertEqual(ack2180, struct.pack('<i', 168))
-            self.assertEqual(char.get('guild_money', 0), 0)
+            guild = GameSession.store().guild(guild_uid)
+            self.assertEqual(guild['money'], 0)
             char['gold'] = 1000
             client.send_event(2179, struct.pack('<q', 500))
             _, ack2180 = await client.expect_event(2180)
             self.assertEqual(struct.unpack_from('<iq', ack2180), (0, 500))
-            self.assertEqual(char['guild_money'], 500)
+            self.assertEqual(guild['money'], 500)
 
             # 18. Guild money withdraw (2181 -> 2182): moves AR back, capped by the guild bank.
             client.send_event(2181, struct.pack('<q', 200))
             _, ack2182 = await client.expect_event(2182)
             self.assertEqual(struct.unpack_from('<iq', ack2182), (0, 700))
-            self.assertEqual(char['guild_money'], 300)
+            self.assertEqual(guild['money'], 300)
 
             # 19. Guild level up (2183 -> 2184)
             client.send_event(2183, b'')
@@ -255,7 +260,8 @@ class SocialFlowTest(ServerTestCase):
             from darkblood.games.session import GameSession
             char = GameSession.store().get('OfflinePlayer', char_id)
             char['gold'] = 20000
-            char['guild_money'] = 0
+            guild = GameSession.store().guild(guild_uid)
+            guild['money'] = 0
             client.send_event(2179, struct.pack('<q', 15000))
             _, ack2180 = await client.expect_event(2180)
             self.assertEqual(struct.unpack_from('<iq', ack2180), (0, 5000))   # player AR left
@@ -264,7 +270,7 @@ class SocialFlowTest(ServerTestCase):
             client.send_event(2181, struct.pack('<q', 5000))
             _, ack2182 = await client.expect_event(2182)
             self.assertEqual(struct.unpack_from('<iq', ack2182), (0, 10000))  # player AR after
-            self.assertEqual(char['guild_money'], 10000)
+            self.assertEqual(guild['money'], 10000)
 
             # 45. Guild person grade modify (2164 -> 2165)
             client.send_event(2164, GuildPersonGradeModifyReq(member_uids=[888], new_grade=2).encode())
@@ -457,9 +463,10 @@ class SocialFlowTest(ServerTestCase):
             _, r = await client.expect_event(2174)
             self.assertEqual(GuildGradeDelegationAck.decode(r).result, 0)
 
+            # Not in a guild: only a guild master may expel (INVALID_STATE).
             client.send_event(2175, GuildPersonExpulsionReq(member_uids=[char2_id]).encode())
             _, r = await client.expect_event(2176)
-            self.assertEqual(GuildPersonExpulsionAck.decode(r).result, 0)
+            self.assertEqual(GuildPersonExpulsionAck.decode(r).result, 12)
 
             client.send_event(2187, GuildViewedNoticeNot(notice_time=123456).encode())
             client.send_event(2218, RefuseGuildInviteNot(inviter_name='BlockTarget').encode())

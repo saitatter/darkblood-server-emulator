@@ -1,0 +1,129 @@
+"""Guild records shared by every member, stored in the `guilds` table.
+
+A guild is one record (uid, name, master, level, money, notice, members); each
+member's character keeps guild_uid / guild_name / guild_grade, which the
+character details (+0x24 guild UID), the lobby entry (+0x3F UID, +0x47 grade)
+and 5027 / 5096 carry to the client.
+
+Founding rules mirror the client's own check 0x00929C50 (TryCreateGuild) and
+DictGuild:LoadLvData level 1 (data/dict/guild.lua): a party of 4 on the same
+server, everyone level >= ClassDemandLv 20 and in no guild, the party leader
+founds it and pays DemandMoney 1,000,000 AR.
+"""
+import time
+from typing import Iterable, List, Optional
+
+from darkblood.core.network.proudnet import square_uid
+from darkblood.games.network import results
+from darkblood.games.network.messages import GuildInfo, GuildMember
+
+# Grades: 4 master (lobby delete check 0x006F1DD0), 3 assistant master (at most one,
+# Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
+# 1 for ordinary members is inferred (the lowest grade TryChangeGrade does not limit).
+GRADE_MASTER = 4
+GRADE_MEMBER = 1
+NO_GUILD = -1
+# 0x0092B490 removes a roster entry whose grade is -1.
+GRADE_REMOVED = 0xFFFF
+
+FOUND_PARTY_SIZE = 4
+FOUND_MIN_LEVEL = 20
+FOUND_COST = 1_000_000
+NAME_MAX_LEN = 12
+
+# JERI_GUILD_* codes (assets/result_codes.tsv).
+ALREADY_IN_GUILD = 225   # JERI_GUILD_05 "You cannot create a guild if you are already in a guild."
+NAME_IN_USE = 226        # JERI_GUILD_06 "Guild name already in use."
+MEMBER_IN_GUILD = 228    # JERI_GUILD_08 "This character has been already joined in a guild"
+MASTER_CANNOT_LEAVE = 237  # JERI_GUILD_17 "Guild master cannot delete a character, disband guild, ..."
+
+
+def guild_uid_of(char: Optional[dict]) -> int:
+    uid = (char or {}).get('guild_uid', NO_GUILD)
+    return NO_GUILD if uid is None else int(uid)
+
+
+def in_guild(char: Optional[dict]) -> bool:
+    return guild_uid_of(char) > 0
+
+
+def found_refusal(leader: dict, members: List[dict], name: str, store) -> int:
+    """Result code refusing a founding request, or 0 when it is allowed."""
+    if not name or len(name) > NAME_MAX_LEN or not name.isalnum():
+        return results.NICK_INVALID
+    if in_guild(leader):
+        return ALREADY_IN_GUILD
+    if any(in_guild(m) for m in members):
+        return MEMBER_IN_GUILD
+    if any(int(m.get('level', 1)) < FOUND_MIN_LEVEL for m in [leader, *members]):
+        return results.LEVEL_NOT_MET
+    if int(leader.get('gold', 0) or 0) < FOUND_COST:
+        return results.NOT_ENOUGH_AR
+    if store.guild_name_taken(name):
+        return NAME_IN_USE
+    return 0
+
+
+def new_guild_record(name: str, master: dict, now: Optional[int] = None) -> dict:
+    now = int(time.time()) if now is None else int(now)
+    return {
+        'name': name,
+        'master_id': int(master['id']),
+        'level': 1,
+        'money': 0,
+        'notice': '',
+        'notice_time': 0,
+        'created': now,
+        'members': {},
+    }
+
+
+def add_member(guild: dict, char: dict, grade: int, now: Optional[int] = None):
+    now = int(time.time()) if now is None else int(now)
+    guild['members'][str(int(char['id']))] = {'grade': int(grade), 'join_time': now}
+    char['guild_uid'] = int(guild['uid'])
+    char['guild_name'] = guild['name']
+    char['guild_grade'] = int(grade)
+
+
+def remove_member(guild: Optional[dict], char: dict):
+    if guild is not None:
+        guild['members'].pop(str(int(char['id'])), None)
+    for key in ('guild_uid', 'guild_name', 'guild_grade'):
+        char.pop(key, None)
+
+
+def guild_info(guild: dict) -> GuildInfo:
+    """2157 jGuild: state 1 keeps the leader UID (0x0092A2A0)."""
+    return GuildInfo(
+        guild_uid=int(guild['uid']),
+        name=guild['name'],
+        guild_state=1,
+        level=int(guild.get('level', 1)),
+        notice=guild.get('notice', '') or '',
+        notice_time=int(guild.get('notice_time', 0) or 0),
+        leader_uid=int(guild['master_id']),
+    )
+
+
+def roster_entry(char: dict, record: dict, online_square: Optional[int]) -> GuildMember:
+    level = int(char.get('level', 1))
+    return GuildMember(
+        char_uid=int(char['id']),
+        name=char.get('name', ''),
+        grade=int(record.get('grade', GRADE_MEMBER)),
+        char_class=int(char.get('char_class', 0)) & 0xFF,
+        level=min(level, 0xFF),
+        join_time=int(record.get('join_time', 0)),
+        # -1 = offline; otherwise the square the member is in (0x0062D540).
+        square_uid=square_uid(online_square) if online_square is not None else -1,
+        memo=char.get('guild_memo', '') or '',
+    )
+
+
+def removed_entry(char_id: int) -> GuildMember:
+    return GuildMember(char_uid=int(char_id), grade=GRADE_REMOVED)
+
+
+def member_ids(guild: dict) -> Iterable[int]:
+    return [int(cid) for cid in guild.get('members', {})]

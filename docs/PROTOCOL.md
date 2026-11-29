@@ -711,8 +711,21 @@ opened. The card entries arrive together in `2603`.
 - `2115 eEGS_ITEM_UPGRADE_REQ` (`0x00790000.c:296`) -> `2116 eEGS_ITEM_UPGRADE_ACK` (`0x007909C0`): `target: i64, catalyst: i64, protect: i64` -> `result: i32` (1 rejection).
 - `2086 eEGS_BUY_LIFE_WATER_REQ` (`0x00780000.c:11036`) -> `2087 eEGS_BUY_LIFE_WATER_ACK` (`0x0078FF90`): `flag: bool` -> `result: i32, flag: bool, remain_currency: i64`. An unaffordable purchase returns `NOT_ENOUGH_AR` and keeps the penalty active.
 - `2128 eEGS_USE_SPEAKER_ITEM_REQ` (`0x00790000.c:1992`) -> `2129 eEGS_USE_SPEAKER_ITEM_ACK` (`0x0077F320`): `speaker_uid: i64, message: wstring, target_uid: i64` -> `result: i32, speaker_uid: i64, b'\x10\x80'`.
-- `5121 eERC_GUILD_CREATE_PROPOSAL_REQ` (`0x00790000.c:2514`) -> `5122 eERC_GUILD_CREATE_PROPOSAL_ACK` (`0x00759750`): `guild_name: wstring` -> `result: i32` (0).
-- `2150 eEGS_GUILD_CREATE_REQ` -> `2151 eEGS_GUILD_CREATE_ACK` (`0x00793720`): `guild_name: wstring` -> `result: i32, guild_uid: i64, guild_name: wstring, remain_gold: i64`.
+- Guild founding. NPC Alonzo's TryCreateGuild (`0x005A5450`) shows the requirement page when
+  `0x00929C50` returns any bit: `0x01` party of 4 on one server, `0x02` party leader, `0x04` leader
+  AR >= DemandMoney (1,000,000, `guild.lua` level 1), `0x08` every member level >= 20, `0x10` a
+  member's player `+0x210` guild UID is not -1. `+0x210` comes from character details `+0x24`
+  (`0x00966730`) or 2157 jGuild; it must be -1 for a guildless character.
+- `5121 eERC_GUILD_CREATE_PROPOSAL_REQ` (`JUserClient::CreateGuildREQ` `0x007935F0`): `guild_name: wstring`.
+  A refusal answers `5122 eERC_GUILD_CREATE_PROPOSAL_ACK` (`0x00759750`) with a JERI code; 5122 with
+  result 0 only logs "Never get here~!". Success answers `2151 eEGS_GUILD_CREATE_ACK` (`0x00793720`:
+  `result: i32, nNewGuildUID: i64, strGuildName: wstring, nCurAr: i64` -> player `+0x70`) to the founder,
+  `5123 eERC_GUILD_CREATE_COMPLETE_NOT` (`0x00759E10`: `nNewGuildUID: i64, strGuildName: wstring`,
+  prints GAME_262) to the other members, then 2157 jGuild and 2158 roster to all. 2151 drops the UID;
+  2157 (`0x0092A2A0`) sets player `+0x210`, the name and guild level (`+0x29`); guild state must be 1
+  or the leader UID is cleared. The server resends 2157/2158 after each town load (5124).
+- `2150 eEGS_GUILD_CREATE_REQ` (no client sender recovered) is kept as a solo, free founding answered by 2151.
+- Guild grades: 4 master, 3 assistant master (one), 2 leader (LeaderMemberMax), 1 member (inferred).
 - `2121 eEGS_CONTRACT_UPDATE_REQ` -> `2122 eEGS_CONTRACT_UPDATE_ACK` (`0x00752D80`): `contract_id: i32` -> `result: i32, contract_id: i32`.
 - `2143 eEGS_DURABILITY_CHANGE_REQ` (`0x00790000.c:2049`) -> `2144 eEGS_DURABILITY_CHANGE_ACK` (`0x00774AE0`): tag 0x17 map -> `result: i32, b'\x10\x80'`.
 - `2133 eEGS_FRIEND_LIST_UPDATE_REQ` (`0x00790000.c:1735`) -> `2134 eEGS_FRIEND_LIST_UPDATE_ACK` (`0x00752E80`): `friend_uid: i64, memo: wstring` -> `result: i32, friend_uid: i64, memo: wstring`.
