@@ -197,12 +197,24 @@ class GuildHandlers:
         """(result, other members) for the founder's party: the leader with 3 others."""
         if char is None:
             return results.NO_EXIST_CHAR, []
-        party = PartyManager.get().get_player_party(int(char['id']))
-        if party is None or party.leader_id != int(char['id']) or len(party.members) < guilds.FOUND_PARTY_SIZE:
+        my_id = int(char['id'])
+        # The client's party list (0x00929C50) is the town party room: invitees with a
+        # room UID join it through 5003, others through 5054 (PartyManager). Live
+        # 2026-11-29: Mage1 and Hunter1 joined Warr's room by 5003, so the
+        # PartyManager party alone had two members and founding was refused.
+        ids = set()
+        party = PartyManager.get().get_player_party(my_id)
+        if party is not None and party.leader_id == my_id:
+            ids.update(party.member_ids())
+        room = self.session.dungeon.room
+        if room is not None and room.host is self.session:
+            ids.update(int(member['id']) for member in room.members.values())
+        ids.add(my_id)
+        if len(ids) < guilds.FOUND_PARTY_SIZE:
             return results.INVALID_STATE, []
         others = []
-        for cid in party.member_ids():
-            if cid == int(char['id']):
+        for cid in sorted(ids):
+            if cid == my_id:
                 continue
             account, member, player = self._member_context(cid)
             if member is None or player is None:

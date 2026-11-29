@@ -109,3 +109,41 @@ class GuildFlowTest(ServerTestCase):
                     await client.close()
 
         self.run_async(self.with_server(scenario))
+
+    def test_party_room_members_count_for_founding(self):
+        """Invitees who joined the leader's town party room (5003) count as the party."""
+        async def scenario(leader):
+            from types import SimpleNamespace
+            from darkblood.games.handlers.dungeon.rooms import DungeonRoom
+            world = GameWorldManager._instance = GameWorldManager()
+            PartyManager._instance = PartyManager()
+            store = GameSession.store()
+            others = [HeadlessClient(port=leader.port) for _ in range(3)]
+            leader_session = None
+            try:
+                ids = [await enter_town(leader, 'RLeader', 1)]
+                for i, client in enumerate(others):
+                    ids.append(await enter_town(client, 'RMember%d' % i, 2 + i))
+                chars = [store.get_by_id(cid)[1] for cid in ids]
+                for char in chars:
+                    char['level'] = 20
+                chars[0]['gold'] = guilds.FOUND_COST
+                sessions = [world.get_player(cid).session for cid in ids]
+                leader_session = sessions[0]
+                room = DungeonRoom(info=SimpleNamespace(name="RLeader's Party"), host=leader_session)
+                for session, char in zip(sessions, chars):
+                    room.members[session] = char
+                leader_session.dungeon.room = room
+
+                leader.send_event(5121, GuildCreateProposalReq(guild_name='Roomies').encode())
+                _, ack = await leader.expect_event(2151)
+                self.assertEqual(GuildCreateAck.decode(ack).result, 0)
+                for client in others:
+                    await client.expect_event(5123)
+            finally:
+                if leader_session is not None:
+                    leader_session.dungeon.room = None
+                for client in others:
+                    await client.close()
+
+        self.run_async(self.with_server(scenario))
