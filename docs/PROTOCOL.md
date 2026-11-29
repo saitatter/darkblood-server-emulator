@@ -4,15 +4,6 @@ Updated 2026-11-16 (second session: encrypted handshake through character creati
 
 Confidence labels: **observed** in a process/capture; **static** from assembly/decompilation; **experimental** for emulator choices not established as original-server behavior.
 
-## Town duel dialogs (2026-11-29)
-
-**Static:** success in `5101` handler `0x006C0A10` formats `GAME_058` at
-`0x006C0C4A` (“[%s] has asked you for a duel.”). The payload describes
-the challenger and goes to the challenged player. Success in `5113` at
-`0x006B42AF` formats `ERROR_015` with the refusing player's name, so that
-message goes to the challenger. Both require online players in the same town
-layer in the emulator. Invalid targets return a correlated failure.
-
 ## Offline Cash Shop purchases
 
 The client sends product IDs in 2712. The emulator resolves each ID to an
@@ -525,6 +516,15 @@ system message type `0xD`. Unknown codes show `Invalid value.` (`0x00D58C38`).
 | `0x00640750` | Title-scene login-result handling (results 0, 9, 0xB, 0x1EA) |
 
 All patches and addresses are specific to the analysed hash.
+
+## Town duel dialogs (2026-11-29)
+
+**Static:** success in `5101` handler `0x006C0A10` formats `GAME_058` at
+`0x006C0C4A` (“[%s] has asked you for a duel.”). The payload describes
+the challenger and goes to the challenged player. Success in `5113` at
+`0x006B42AF` formats `ERROR_015` with the refusing player's name, so that
+message goes to the challenger. Both require online players in the same town
+layer in the emulator. Invalid targets return a correlated failure.
 
 ## Local serializer correction (2026-11-16)
 
