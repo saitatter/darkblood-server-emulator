@@ -12,6 +12,7 @@ from darkblood.games.entities.items import Item
 __all__ = [
     'StoreRecord',
     'RepurchaseItem',
+    'GetStoreInfoReq',
     'StoreInfoAck',
     'CurrentCashAck',
     'BuyItemReq',
@@ -107,6 +108,18 @@ class RepurchaseItem(WireMessage):
     item: Extern[Item, 'encode', False] = field(default_factory=lambda: Item('', 0))  # +0x00..+0xE3
     price: i32 = 0  # +0xE4: AR price shown in the Repurchase tab (0x0059AA20)
     sell_time: i64 = 0  # +0xF0: sell timestamp (Unix seconds as sent by 2070)
+
+
+@dataclass
+class GetStoreInfoReq(WireMessage):
+    """Opcode 2065: eEGS_GET_STORE_INFO_REQ (request).
+
+    ffffff7f + u32 NPC id (hash).
+    """
+    OPCODE: ClassVar[int] = 2065
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    npc_id: h32 = 0
 
 
 @dataclass

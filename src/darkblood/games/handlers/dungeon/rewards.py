@@ -313,9 +313,9 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             return
         # 0x0078D660 accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
         # opens the chest visually, and shows UI_3329 ("Send via mail as there is not enough
-        # space in the inventory."). ok_only would cut the payload, so the result is patched in.
-        mailed = struct.pack('<i', results.DUN_REWARD_SENT_MAIL) + ack.encode()[4:]
-        await self.transport.send_event(event(5091, mailed, correlation), note=note + ' -> mail')
+        # space in the inventory."); the schema keeps the body for that result (full=294).
+        ack.result = results.DUN_REWARD_SENT_MAIL
+        await self.reply(ack, correlation, note=note + ' -> mail')
         await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
 
     def _reward_card_refusal(self, char, idx):

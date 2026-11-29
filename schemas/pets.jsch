@@ -310,9 +310,17 @@ message 2647 RidingExpireUpdateAck ok_only
   vector<Item> items
 end
 
+struct PetLevelUpInfo
+  ## jNot of 5323, reader 0x00A48B80 (21 raw bytes) -> 0x00952300.
+  i64 char_uid
+  i64 pet_uid
+  u8 level
+  i32 exp
+end
+
 message 5323 PetLevelUpNot
-  ## Handler 0x007754E0 (assert: jNot, reader 0x00A48B80: 21 raw bytes).
-  raw[21] level_up_info
+  ## Handler 0x007754E0 (assert: jNot).
+  PetLevelUpInfo level_up_info = PetLevelUpInfo()
 end
 
 message 5324 PetChangeExpNot

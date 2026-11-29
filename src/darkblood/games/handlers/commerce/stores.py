@@ -1,7 +1,6 @@
 """NPC store catalog, buying, selling, buyback, beauty shop, roulette and durability."""
 import time
 import random
-import struct
 
 from darkblood.games.network import results
 from darkblood.core.hashing import jhash
@@ -99,7 +98,8 @@ class StoreHandlers(CommerceServiceBase):
     async def handle_get_store_info(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_STORE_INFO_REQ (i32, u32 npc id; observed when talking to a
         # shop NPC) -> eEGS_GET_STORE_INFO_ACK 2066: empty store.
-        npc_id = struct.unpack_from('<I', body, 4)[0] if len(body) >= 8 else 0
+        req = proto.GetStoreInfoReq.try_decode(body)
+        npc_id = req.npc_id if req is not None else 0
         npc, items = client_dict.items_for_npc(npc_id)
         ack = proto.StoreInfoAck(npc_id=npc_id, records=[store_record(i, c) for i, c in items],
                            repurchase=self._repurchase_list())
@@ -290,13 +290,13 @@ class StoreHandlers(CommerceServiceBase):
     @packet_handler(2592)
     async def handle_bag_change_sell_enable(self, correlation: int, body: bytes) -> None:
         # eEGS_BAG_CHANGE_SELL_ENABLE_REQ.
-        body = strip_prefix(body)
-        if len(body) < 9:
+        req = proto.BagChangeSellEnableReq.try_decode(strip_prefix(body))
+        if req is None:
             await self.reply(proto.BagChangeSellEnableAck(result=results.INVALID_STATE), correlation,
                              note='bag sell enable refused (incomplete request)')
             return
 
-        bag_id, enabled = struct.unpack_from('<q?', body)
+        bag_id, enabled = req.bag_id, req.enabled
         char = self._shop_char()
         if char is None:
             result = results.NO_EXIST_CHAR

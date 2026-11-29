@@ -1,7 +1,5 @@
 """Town (square) play: tutorial, layers, NPCs, waypoints."""
-import struct
 
-from darkblood.core.serialization.jser import strip_prefix
 from darkblood.games.entities.character import layer_net_id, SQUARE_IDS
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
@@ -78,10 +76,10 @@ class SquareHandlers(BaseDomainService):
         Updates active tutorial quest Q0882S01 objective kill counters and
         broadcasts opcode 2075 (eEGS_QUEST_UPDATE_NOT) to advance quest status.
         """
-        body = strip_prefix(body)
-        if len(body) < 4:
+        req = proto.TutorialMonsterDeadNot.try_decode(body)
+        if req is None:
             return
-        monster_hash = struct.unpack_from('<I', body, 0)[0]
+        monster_hash = req.monster_hash
 
         if monster_hash not in TUTORIAL_HOG_OBJECTIVES:
             return
@@ -118,7 +116,8 @@ class SquareHandlers(BaseDomainService):
         Client handler: 0x00752B60.
         Acknowledges dialogue greeting when a player interacts with an NPC for the first time.
         """
-        npc_id = struct.unpack_from('<I', body, 4)[0] if len(body) >= 8 else 0
+        req = proto.NpcFirstMeetReq.try_decode(body)
+        npc_id = req.npc_id if req is not None else 0
         ack = proto.NpcFirstMeetAck(result=0, npc_id=npc_id)
         await self.reply(ack, correlation, note='npc first meet ack (npc %d)' % npc_id)
 
@@ -196,8 +195,9 @@ class SquareHandlers(BaseDomainService):
     async def handle_join_layer(self, correlation: int, body: bytes) -> None:
         """Opcode 5030 changes the town layer; positions travel via the relay."""
 
-        layer_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else layer_net_id()
-        use_waypoint = bool(body[12]) if len(body) >= 13 else False
+        req = proto.JoinLayerReq.try_decode(body)
+        layer_id = req.layer_net_id if req is not None else layer_net_id()
+        use_waypoint = bool(req is not None and req.waypoint and req.waypoint[0])
         prev_layer = self._town_layer()
         if use_waypoint:
             char = self.current_char()
@@ -256,7 +256,8 @@ class SquareHandlers(BaseDomainService):
         layer_net_id, localization name (@LayerName_*), waypoint_id hash (for DictSquarePortal::GetCost),
         and destination (x, y) from the town map file.
         """
-        layer = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else layer_net_id()
+        req = proto.WaypointInsertReq.try_decode(body)
+        layer = req.layer_net_id if req is not None else layer_net_id()
         char = self.current_char()
         if char is not None:
             wps = char.setdefault('waypoints', [])

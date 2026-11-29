@@ -16,6 +16,7 @@ __all__ = [
     'QuestSpecialInfo',
     'KairoResult',
     'QuestStartReq',
+    'QuestStartSpecial',
     'QuestStartAck',
     'QuestUpdateNot',
     'QuestHistoryNot',
@@ -90,10 +91,24 @@ class KairoResult(WireMessage):
 class QuestStartReq(WireMessage):
     """Opcode 2073: eEGS_QUEST_START_REQ (request).
 
-    Observed body: J-wstring tag (timestamp), then u32 quest id (jhash).
+    Observed body: J-wstring tag (timestamp), then u32 quest id (jhash), then for
+    promotion trial quests (PromotionLv 1) an 18-byte QuestStartSpecial.
     """
     OPCODE: ClassVar[int] = 2073
     tag: wstr = ''
+    quest_id: h32 = 0
+    special: rest = b''  # QuestStartSpecial when 18+ bytes, else empty
+
+
+@dataclass
+class QuestStartSpecial(WireMessage):
+    """QuestSpecialInfo tail of 2073: the chosen target class and the jhashes of the
+    two temp skills.
+    """
+    action_type: i32 = 0
+    target_class: u16 = 65535
+    skill_1: h32 = 0
+    skill_2: h32 = 0
     quest_id: h32 = 0
 
 

@@ -559,7 +559,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<q?', not_disc), (777, True))
 
         char = Character(name='Spawned')
-        not_info = messages.UpdateCharInfoNot(character=char, guild_name='Guild').encode()
+        not_info = messages.UpdateCharInfoNot(character=char.world_details(), guild_name='Guild').encode()
         self.assertEqual(not_info, char.encode_world_details() + jser.wide_string('Guild'))
 
     def test_character_nick_change_encoding(self):

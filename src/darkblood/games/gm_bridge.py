@@ -10,7 +10,6 @@ import asyncio
 import json
 import logging
 import shlex
-import struct
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, List, TYPE_CHECKING
 
@@ -153,7 +152,7 @@ async def _cmd_lv(ctx: _BridgeCtx, args: List[str]) -> dict:
         return {'ok': False, 'message': 'Usage: lv <1..60>'}
     target, mark_base = apply_level_up(ctx.char, int(args[0]))
     ctx.save()
-    await ctx.send(proto.CheatLevelUpAck(result=0, character=Character.from_dict(ctx.char)), f'gm bridge lv={target}')
+    await ctx.send(proto.CheatLevelUpAck(result=0, character=Character.from_dict(ctx.char).world_details()), f'gm bridge lv={target}')
     await ctx.send(level_up_not(ctx.char), f'gm bridge levelup not lv={target}')
     if mark_base is not None:
         for notice in rune_slate_notices(ctx.char, mark_base):
@@ -166,7 +165,7 @@ async def _cmd_ar(ctx: _BridgeCtx, args: List[str]) -> dict:
         return {'ok': False, 'message': 'Usage: ar <amount>'}
     cur_ar = apply_ar_delta(ctx.char, int(args[0]))
     ctx.save()
-    await ctx.send_raw(2104, struct.pack('<Iq', 0, cur_ar), f'gm bridge ar={cur_ar}')
+    await ctx.send(proto.CheatInsertArAck(result=0, cur_ar=cur_ar), f'gm bridge ar={cur_ar}')
     return {'ok': True, 'message': f'{ctx.cname}: AR is now {cur_ar:,}.'}
 
 
@@ -186,7 +185,7 @@ async def _cmd_coin(ctx: _BridgeCtx, args: List[str]) -> dict:
     total = apply_rebirth_coins_delta(ctx.char, int(args[0]))
     ctx.save()
     clamped = min(total, 32767)
-    await ctx.send_raw(2102, struct.pack('<Ih', 0, clamped), 'gm bridge coin')
+    await ctx.send(proto.CheatInsertCoinAck(result=0, total_coins=clamped), 'gm bridge coin')
     await ctx.send(proto.RebirthCoinChangeNot(result=0, coins=clamped), 'gm bridge coin not')
     return {'ok': True, 'message': f'{ctx.cname}: rebirth coins = {total}.'}
 

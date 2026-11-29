@@ -7,8 +7,9 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import default_world_details
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.dungeon import RoomMemberInfo
 from darkblood.games.network.messages.guild import GuildSkillEntry
 from darkblood.games.network.messages.skills import LearnedSkill
@@ -382,7 +383,7 @@ class RequestCharInfoAck(WireMessage):
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     is_other: bool = True  # bInfoUICall
-    character: Extern[Character, 'encode_world_details', False] = field(default_factory=Character)  # jInfo (0x00A52630)
+    character: CharacterWorldDetails = field(default_factory=default_world_details)  # jInfo (0x00A52630)
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut (0x004B9210)
     passive_skills: Vector[Extern[LearnedSkill, 'encode', False]] = field(default_factory=list)  # vecPassiveSkillOut (0x004DAE90 -> 0x00A491C0)
     guild_skills: Vector[Extern[GuildSkillEntry, 'encode', False]] = field(default_factory=list)  # vecUseGuildSkill (0x0076E9B0 -> 0x00A48890)

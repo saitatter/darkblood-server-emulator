@@ -27,6 +27,11 @@ struct RepurchaseItem
   i64 sell_time              # +0xF0: sell timestamp (Unix seconds as sent by 2070)
 end
 
+message 2065 GetStoreInfoReq header?
+  ## ffffff7f + u32 NPC id (hash).
+  h32 npc_id
+end
+
 message 2066 StoreInfoAck
   ## Handler 0x007842C0. Draft schema from tools/extract_schemas.py.
   u32 result

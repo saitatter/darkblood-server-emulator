@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from typing import ClassVar, Dict, List
 
 from darkblood.core.serialization.wire import WireMessage
-from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.skills import LearnedSkill
 
 __all__ = [
@@ -300,7 +300,7 @@ class ChangeGTargetNot(WireMessage):
 @dataclass
 class UpdateCharInfoNot(WireMessage):
     OPCODE: ClassVar[int]
-    character: Character = ...
+    character: CharacterWorldDetails = ...
     guild_name: str = ...
 
 

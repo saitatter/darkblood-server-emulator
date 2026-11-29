@@ -69,7 +69,7 @@ def build_select_char_ack(char, account_chars=None, account_data=None):
     return proto.SelectCharacterAck(
         result=0,
         proficiencies=proficiency_values_for_char(char),
-        character=c,
+        character=c.world_details(),
         depots=depots,
         active_quests=sorted((ActiveQuest.from_store(q, r) for q, r in data.get('quests_active', {}).items()),
                              key=lambda q: q.uid),

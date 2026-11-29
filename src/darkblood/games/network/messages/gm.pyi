@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from typing import ClassVar, Dict, List
 
 from darkblood.core.serialization.wire import WireMessage
-from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.inventory import ItemDropEntry
 from darkblood.games.network.messages.skills import LearnedSkill
 
@@ -122,7 +122,7 @@ class CheatLevelUpReq(WireMessage):
 class CheatLevelUpAck(WireMessage):
     OPCODE: ClassVar[int]
     result: int = ...
-    character: Character = ...
+    character: CharacterWorldDetails = ...
 
 
 @dataclass

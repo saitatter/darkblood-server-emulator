@@ -1,6 +1,5 @@
 """Frontend flow: server/channel lists, character list, creation and selection."""
 import datetime
-import struct
 import time
 
 from darkblood.games.network import results
@@ -108,7 +107,8 @@ class FrontendHandlers(BaseDomainService):
         Client handler: 0x00757AD0.
         Connects the client session to a chosen town channel and delivers relay address.
         """
-        square_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else 1
+        req = proto.JoinSquareReq.try_decode(body)
+        square_id = req.square_id if req is not None else 1
         self.session.square_id = square_id
         await self.reply(proto.JoinSquareAck(result=0, square_id=square_id), correlation, note='join square ack')
         # eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT (5134)
@@ -142,7 +142,7 @@ class FrontendHandlers(BaseDomainService):
         # their character's id as owner so each model gets its own gear.
         worn = [Item(owner=char['id'], **item) for char in chars
                 for item in char['items'] if item.get('container') == EQUIPPED]
-        ack = proto.CharListAck(result=0, characters=[Character.from_dict(c) for c in chars],
+        ack = proto.CharListAck(result=0, characters=[Character.from_dict(c).lobby_entry() for c in chars],
                                 worn_items=worn, slots=CHAR_SLOTS)
         await self.reply(ack, correlation, note='char list ack (%d)' % len(chars))
 
@@ -154,7 +154,8 @@ class FrontendHandlers(BaseDomainService):
         Loads full character data (attributes, active quests, equipment, inventory bags)
         and sends quest completion history refresh (2410).
         """
-        char_id = struct.unpack_from('<Q', body, 4)[0] if len(body) >= 12 else 0
+        req = proto.SelectCharacterReq.try_decode(body)
+        char_id = req.char_id if req is not None else 0
         char = self.store().get(self.account, char_id)
         if char is None:
             await self.reply(proto.SelectCharacterAck(result=results.NO_EXIST_CHAR), correlation,
@@ -212,7 +213,7 @@ class FrontendHandlers(BaseDomainService):
         if char is None:
             ack = proto.CreateCharacterAck(result=results.NO_EXIST_CHAR)  # code 1: name already taken
         else:
-            ack = proto.CreateCharacterAck(result=0, character=Character.from_dict(char))
+            ack = proto.CreateCharacterAck(result=0, character=Character.from_dict(char).lobby_entry())
         await self.reply(ack, correlation, note='create character ack')
         if char is not None:
             # 2013 adds the new model. Only 2009 applies its worn-item previews.
@@ -311,5 +312,4 @@ class FrontendHandlers(BaseDomainService):
     @packet_handler(proto.ImpliedJoinLayerReq)
     async def handle_implied_join_layer(self, correlation: int, req: proto.ImpliedJoinLayerReq) -> None:
         """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ, 0x00797480) -> 5031 JoinLayerAck."""
-        layer_body = struct.pack('<iq', 0x7FFFFFFF, req.layer_net_id)
-        await self.session.square.handle_join_layer(correlation, layer_body)
+        await self.session.square.handle_join_layer(correlation, proto.JoinLayerReq(layer_net_id=req.layer_net_id).encode())

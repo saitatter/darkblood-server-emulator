@@ -25,11 +25,11 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2001 | `eEGS_KNOCK_SQUARELIST_REQ` | — | `frontend.py` (`handle_knock_square_list`) | — | Opcode 2001 (eEGS_KNOCK_SQUARELIST_REQ) -> 2002 (eEGS_KNOCK_SQUARELIST_ACK). |
 | 2002 | `eEGS_KNOCK_SQUARELIST_ACK` | 0x00757810 | — | `KnockSquareListAck` |  |
 | 2003 | `eEGS_KNOCK_SQUARELIST_NOT` | 0x00757840 | — | — |  |
-| 2006 | `eEGS_SELECT_CHAR_REQ` | — | `frontend.py` (`handle_select_character`) | — | Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK). |
+| 2006 | `eEGS_SELECT_CHAR_REQ` | — | `frontend.py` (`handle_select_character`) | `SelectCharacterReq` | Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK). |
 | 2007 | `eEGS_SELECT_CHAR_ACK` | 0x007AA4B0 | — | `SelectCharacterAck` |  |
 | 2008 | `eEGS_GET_CHARLIST_REQ` | — | `frontend.py` (`handle_get_char_list`) | — | Opcode 2008 (eEGS_GET_CHARLIST_REQ) -> 2009 (eEGS_GET_CHARLIST_ACK). |
 | 2009 | `eEGS_GET_CHARLIST_ACK` | 0x0077CFA0 | — | `CharListAck` |  |
-| 2010 | `eEGS_GET_ROOMINFOLIST_REQ` | — | `dungeon/rooms.py` (`handle_get_room_info_list`) | — | eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as |
+| 2010 | `eEGS_GET_ROOMINFOLIST_REQ` | — | `dungeon/rooms.py` (`handle_get_room_info_list`) | `RoomInfoListReq` | eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as |
 | 2011 | `eEGS_GET_ROOMINFOLIST_ACK` | 0x0077A1F0 | — | `RoomInfoListAck` |  |
 | 2012 | `eEGS_CREATE_CHARACTER_REQ` | — | `frontend.py` (`handle_create_character`) | — | Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK). |
 | 2013 | `eEGS_CREATE_CHARACTER_ACK` | 0x00758070 | — | `CreateCharacterAck` |  |
@@ -80,7 +80,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2062 | `eEGS_CHEAT_LEARN_ALL_SKILL_ACK` | — | — | `CheatLearnAllSkillAck` |  |
 | 2063 | `eEGS_CHEAT_LEARN_SKILL_REQ` | — | `gm/character.py` (`handle_cheat_learn_skill`) | `CheatLearnSkillReq` | 2063 -> 2064 (0x004EC950): skill <id> <lv> |
 | 2064 | `eEGS_CHEAT_LEARN_SKILL_ACK` | — | — | `CheatLearnSkillAck` |  |
-| 2065 | `eEGS_GET_STORE_INFO_REQ` | — | `commerce/stores.py` (`handle_get_store_info`) | — | eEGS_GET_STORE_INFO_REQ (i32, u32 npc id; observed when talking to a |
+| 2065 | `eEGS_GET_STORE_INFO_REQ` | — | `commerce/stores.py` (`handle_get_store_info`) | `GetStoreInfoReq` | eEGS_GET_STORE_INFO_REQ (i32, u32 npc id; observed when talking to a |
 | 2066 | `eEGS_GET_STORE_INFO_ACK` | 0x007842C0 | — | `StoreInfoAck` |  |
 | 2067 | `eEGS_BUY_ITEM_REQ` | — | `commerce/stores.py` (`handle_buy_item`) | `BuyItemReq` | eEGS_BUY_ITEM_REQ (0x0078F720) -> 2068 eEGS_BUY_ITEM_ACK (0x0077E2F0). |
 | 2068 | `eEGS_BUY_ITEM_ACK` | 0x0077E2F0 | — | `BuyItemAck` |  |
@@ -542,7 +542,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2589 | `eEGS_SALEBYBULK_REGIST_ACK` | 0x007725D0 | — | `SaleByBulkRegistAck` |  |
 | 2590 | `eEGS_SELL_ITEM_ALL_REQ` | — | `commerce/stores.py` (`handle_sell_item_all`) | `SellItemAllReq` | eEGS_SELL_ITEM_ALL_REQ (0x007A4BB0) -> 2591 eEGS_SELL_ITEM_ALL_ACK (0x007845B0). |
 | 2591 | `eEGS_SELL_ITEM_ALL_ACK` | 0x007845B0 | — | `SellItemAllAck` |  |
-| 2592 | `eEGS_BAG_CHANGE_SELL_ENABLE_REQ` | — | `commerce/stores.py` (`handle_bag_change_sell_enable`) | — | eEGS_BAG_CHANGE_SELL_ENABLE_REQ. |
+| 2592 | `eEGS_BAG_CHANGE_SELL_ENABLE_REQ` | — | `commerce/stores.py` (`handle_bag_change_sell_enable`) | `BagChangeSellEnableReq` | eEGS_BAG_CHANGE_SELL_ENABLE_REQ. |
 | 2593 | `eEGS_BAG_CHANGE_SELL_ENABLE_ACK` | — | — | `BagChangeSellEnableAck` |  |
 | 2594 | `eEGS_HTTPNOTICE_CHECK_REQ` | — | `commerce/cash_shop.py` (`handle_http_notice_check`) | `HttpNoticeCheckReq` | eEGS_HTTPNOTICE_CHECK_REQ -> 2595 eEGS_HTTPNOTICE_CHECK_ACK (0x005A5110). |
 | 2595 | `eEGS_HTTPNOTICE_CHECK_ACK` | — | — | `HttpNoticeCheckAck` |  |
@@ -692,9 +692,9 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5021 | `eERC_CHANGE_ROOMHOST_REQ` | — | `dungeon/rooms.py` (`handle_change_room_host`) | `ChangeRoomHostReq` | eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022 |
 | 5022 | `eERC_CHANGE_ROOMHOST_ACK` | — | — | `ChangeRoomHostAck` |  |
 | 5027 | `eERC_JOIN_LAYER_NOT` | 0x00787790 | — | `JoinLayerNot` |  |
-| 5028 | `eERC_JOIN_SQUARE_REQ` | — | `frontend.py` (`handle_join_square`) | — | Opcode 5028 (eERC_JOIN_SQUARE_REQ) -> 5029 (eERC_JOIN_SQUARE_ACK). |
+| 5028 | `eERC_JOIN_SQUARE_REQ` | — | `frontend.py` (`handle_join_square`) | `JoinSquareReq` | Opcode 5028 (eERC_JOIN_SQUARE_REQ) -> 5029 (eERC_JOIN_SQUARE_ACK). |
 | 5029 | `eERC_JOIN_SQUARE_ACK` | 0x00757AD0 | — | `JoinSquareAck` |  |
-| 5030 | `eERC_JOIN_LAYER_REQ` | — | `square.py` (`handle_join_layer`) | — | Opcode 5030 changes the town layer; positions travel via the relay. |
+| 5030 | `eERC_JOIN_LAYER_REQ` | — | `square.py` (`handle_join_layer`) | `JoinLayerReq` | Opcode 5030 changes the town layer; positions travel via the relay. |
 | 5031 | `eERC_JOIN_LAYER_ACK` | 0x00787A70 | — | — |  |
 | 5032 | `eERC_LEAVE_SQUARE_REQ` | — | `square.py` (`handle_leave_square`) | — | Opcode 5032 (eERC_LEAVE_SQUARE_REQ) -> 5033 (eERC_LEAVE_SQUARE_ACK). |
 | 5033 | `eERC_LEAVE_SQUARE_ACK` | 0x00757960 | — | `LeaveSquareAck` |  |

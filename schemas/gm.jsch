@@ -2,7 +2,8 @@
 
 domain gm Dark Blood protocol wire messages - GM Console & Cheat domain.
 
-extern Character from darkblood.games.entities.character encode=encode_world_details
+extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+import default_world_details from darkblood.games.entities.character
 extern Item from darkblood.games.entities.items
 extern LearnedSkill from darkblood.games.network.messages.skills readable
 extern ItemDropEntry from darkblood.games.network.messages.inventory readable
@@ -15,7 +16,7 @@ end
 message 2058 CheatLevelUpAck ok_only
   ## Handler 0x004EC120 (assert: jChar, 0x00A52630).
   u32 result
-  Character character = Character()
+  CharacterWorldDetails character = default_world_details()
 end
 
 message 2102 CheatInsertCoinAck ok_only

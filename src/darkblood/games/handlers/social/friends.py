@@ -308,7 +308,7 @@ class FriendsHandlers(SocialServiceBase):
         return proto.RequestCharInfoAck(
             result=0,
             is_other=bool(is_other),
-            character=Character.from_dict(target),
+            character=Character.from_dict(target).world_details(),
             items=equipped,
             passive_skills=passive_skills,
             guild_skills=guild_skills,

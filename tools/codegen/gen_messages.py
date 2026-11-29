@@ -21,7 +21,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_DIR = ROOT / 'schemas'
@@ -93,6 +93,7 @@ class Struct:
     direction: str = ''           # request | reply
     header: str = ''              # '' | 'header' | 'header?'
     ok_index: Optional[int] = None  # fields after this many are sent only when result == 0
+    full_results: Tuple[int, ...] = ()  # results that keep the whole body despite ok_only
     bare: bool = False
 
     @property
@@ -312,8 +313,12 @@ class Parser:
 
     def message_header(self, words):
         opcode = int(words[1])
-        name, flags = words[2], set(words[3:])
+        name = words[2]
+        full_results = tuple(int(v) for w in words[3:] if w.startswith('full=') for v in w[5:].split(','))
+        flags = {w for w in words[3:] if not w.startswith('full=')}
         unknown = flags - {'ok_only', 'bare', 'header', 'header?'}
+        if full_results and 'ok_only' not in flags:
+            self.fail('full=CODES needs ok_only')
         if unknown:
             self.fail('unknown flags %s' % sorted(unknown))
         if opcode not in self.names:
@@ -326,7 +331,8 @@ class Parser:
         if any(s.opcode == opcode for s in self.schema.structs):
             self.fail('opcode %d defined twice' % opcode)
         return Struct(name, opcode=opcode, client_name=client, direction=direction, header=header,
-                      ok_index=1 if 'ok_only' in flags else None, bare='bare' in flags)
+                      ok_index=1 if 'ok_only' in flags else None, bare='bare' in flags,
+                      full_results=full_results)
 
     def finish(self, struct):
         if struct.bare and (struct.fields or struct.header):
@@ -434,6 +440,8 @@ class PythonBackend:
             fields.insert(0, Field(Type('scalar', 'i32'), 'header', 'REQUEST_HEADER'))
         if s.ok_index is not None:
             out.append('    _WIRE_OK_INDEX: ClassVar[int] = %d' % s.ok_index)
+        if s.full_results:
+            out.append('    _WIRE_FULL_RESULTS: ClassVar[tuple] = (%s,)' % ', '.join(map(str, s.full_results)))
 
         needs_layout = any(f.anonymous or f.type.kind == 'lit' or f.cond for f in fields)
         for f in fields:

@@ -17,6 +17,7 @@ from darkblood.core.serialization.jser import (
     JSerBufferReader,
     REQUEST_HEADER,
     REQUEST_HEADER_BYTES,
+    WireError,
     varuint,
     wide_string,
 )
@@ -448,6 +449,8 @@ class WireMessage:
 
     _WIRE_HEADER: ClassVar[str] = ''
     _WIRE_OK_INDEX: ClassVar[Optional[int]] = None
+    # Results that keep the whole body although the message is ok_only.
+    _WIRE_FULL_RESULTS: ClassVar[tuple] = ()
     _WIRE_LAYOUT: ClassVar[Optional[tuple]] = None
     _WIRE_PLAN: ClassVar[Optional[list]] = None
     _WIRE_READABLE: bool = True
@@ -472,7 +475,8 @@ class WireMessage:
                 step.codec.write(w, step.fn(self))
             else:
                 w.write_bytes(step.data)
-            if ok_index is not None and idx == ok_index - 1 and getattr(self, 'result') != 0:
+            if (ok_index is not None and idx == ok_index - 1 and getattr(self, 'result') != 0
+                    and getattr(self, 'result') not in cls._WIRE_FULL_RESULTS):
                 return w.to_bytes()
         return w.to_bytes()
 
@@ -497,13 +501,23 @@ class WireMessage:
                 step.codec.read(r)
             else:
                 r.expect_bytes(step.data)
-            if ok_index is not None and idx == ok_index - 1 and kw['result'] != 0:
+            if (ok_index is not None and idx == ok_index - 1 and kw['result'] != 0
+                    and kw['result'] not in cls._WIRE_FULL_RESULTS):
                 return cls(**kw)
         return cls(**kw)
 
     @classmethod
     def decode(cls: Type[_W], data: bytes) -> _W:
         return cls.read(JSerBufferReader(data))
+
+    @classmethod
+    def try_decode(cls: Type[_W], data: bytes) -> Optional[_W]:
+        """decode(), or None for a body the schema rejects (for handlers that fall
+        back to defaults on short or malformed bodies)."""
+        try:
+            return cls.decode(data)
+        except (WireError, struct.error, UnicodeDecodeError):
+            return None
 
 
 __all__ = [

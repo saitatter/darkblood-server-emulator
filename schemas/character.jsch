@@ -1,0 +1,112 @@
+# Character records: the lobby entry (2009 / 2013) and the world details (2007,
+# 5096, GM level up). Format: schemas/README.md. Character (entities/character.py)
+# computes the values; these structs only lay them out.
+
+domain character Dark Blood protocol wire messages - Character records.
+
+extern DyeBlock from darkblood.games.network.messages.inventory readable
+
+struct LobbyCharacterEntry
+  ## Character select entry, reader 0x00A4AB30 (constructor 0x00737BD0).
+  array<u8> body_sliders     # up to 5 slider values
+  u64 char_id
+  u8 level
+  u8 char_class
+  wstr name
+  u32 face
+  u32 hair
+  u32 u2e                    # cosmetic parameter (+0x2E)
+  u64 join_layer_net_id
+  u16 s49_a                  # +0x49 block, meaning unknown
+  u32 s49_b
+  u32 s49_c
+  u16 s53_a                  # +0x53 block, meaning unknown
+  u32 s53_b
+  u32 s53_c
+  bool pending_delete        # +0x5D: "Deleted in %s" (UI_1531)
+  u32 delete_seconds_left    # +0x5E
+  i64 guild_uid = -1         # +0x3F (-1 = none)
+  u16 guild_grade            # +0x47; 4 = master (delete check 0x006F1DD0)
+  f32 bonus_rate             # +0x62: shown as (rate - 1.0) when bonus > 0 (0x007045B4)
+  i64 bonus                  # +0x66
+  u32 u6e                    # meaning unknown
+  bool b72                   # meaning unknown
+  bool b73                   # meaning unknown
+  bool blocked
+end
+
+struct CharacterWorldDetails
+  ## Character details, reader 0x00A52630 (2007 SelectCharacterAck, 5096, 2058).
+  ## 0x0095A150 copies them into the player object.
+  array<u8> body_sliders     # 0x00A48DD0
+  array<u32> sp_values       # 0x00A48D50, max 2; both carry SP (player +0x8C)
+  wstr name
+  u64 char_id                # +0x1C -> player UID (+0x10)
+  i64 guild_uid = -1         # +0x24 -> player +0x210 (-1 = none; founding check 0x00929C50)
+  u64 char_id_2c             # +0x2C, the character id as before
+  u8 char_class
+  u32 face                   # +0x35
+  u32 hair                   # +0x39
+  u32 u2e                    # +0x3D cosmetic parameter
+  u8 level
+  u32 exp                    # +0x41 -> player +0x78
+  u64 gold                   # +0x45 -> player +0x70
+  u32 total_ap               # +0x4D
+  i16 stress                 # +0x7C
+  i16 stress_week            # +0x7E
+  i16 stress_pcb             # +0x80
+  i16 _                      # +0x82 daily post send, sent 0
+  raw[24] play_option        # 0x00A488F0 GameOption block, copied by 0x00470D10
+  u64 join_layer_net_id      # +0x5F -> player +0xF0 (CanEnter 0x006FA540)
+  bool tutorial_cleared      # +0x9C -> player +0x80: 0 = tutorial (0x006F88C0)
+  u16 rebirth_coins          # +0x59 -> player +0x7C
+  u16 daily_rebirth_recv     # +0x5B -> player +0x7E
+  u16 _                      # meaning unknown
+  u16 _                      # meaning unknown
+  u32 _ = 4294967295         # meaning unknown, sent -1
+  u32 _ = 4294967295         # meaning unknown, sent -1
+  f32 _                      # meaning unknown
+  u64 _                      # meaning unknown
+  u16 _                      # meaning unknown
+  u16 _
+  u16 _
+  u16 _
+  u16 _
+  u16 _
+  u16 _
+  u16 _
+  DyeBlock hair_dye = DyeBlock(0, 0, 0)  # +0x67 (alpha 0 = undyed, 0x00825CD0)
+  DyeBlock skin_dye = DyeBlock(0, 0, 0)  # +0x71
+  bool _                     # meaning unknown
+  raw[74] _                  # 0x00A48B40, untagged, meaning unknown
+  u32 _                      # meaning unknown
+  vector<?> _                # layout unknown, sent empty
+  vector<?> _
+  vector<?> _
+  vector<?> _
+  vector<?> _
+  raw[4] _                   # 0x00A48B60, meaning unknown
+  u16 _                      # meaning unknown
+  bool _                     # meaning unknown
+  u16 _                      # meaning unknown
+  u16 _                      # meaning unknown
+  map<?> _                   # layout unknown, sent empty
+  map<?> _
+  u16 dual_skill_index       # +0x18A -> skill_mgr +0x18
+  u64 _                      # meaning unknown
+  u64 dual_skill_remain_sec  # +0x194 -> 0x00945C60
+  u64 _                      # meaning unknown
+  i64 cash_paint_remain_sec  # +0x1A4 -> 0x005DE5D0 (as in 2623)
+  u32 _                      # meaning unknown
+  vector<?> _                # layout unknown, sent empty
+  bool active_mark           # +0x1C0 bActiveMark
+  u16 mark_base_count        # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
+  u16 mark_bonus_count       # +0x1C3 sBonusCnt
+  f32 _                      # meaning unknown
+  bool _                     # +0x1C9, meaning unknown
+  u8 _                       # +0x1CA, meaning unknown
+  u16 _                      # +0x1CB, meaning unknown
+  bool _                     # +0x1CD, meaning unknown
+  bool _                     # +0x1CE, meaning unknown
+  wstr _                     # meaning unknown, sent empty
+end

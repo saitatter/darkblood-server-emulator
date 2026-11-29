@@ -3,7 +3,8 @@
 
 domain dungeon Dark Blood protocol wire messages - Dungeon domain.
 
-extern Character from darkblood.games.entities.character encode=encode_world_details
+extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+import default_world_details from darkblood.games.entities.character
 extern Item from darkblood.games.entities.items
 extern VipServiceInfo from darkblood.games.network.messages.commerce readable
 extern LearnedSkill from darkblood.games.network.messages.skills readable
@@ -25,6 +26,16 @@ struct RoomInfo
   i32 state = 8              # 8 waiting (Join enabled, 0x0062E422); 1/2 shown as PLAY (live); else FULL
   i64 host_uid
   i64 _                      # +0x34: copied by 0x0049D850, not read by 5004 (0x00597C30) or the room row
+  i32 gate_id = -1
+  i32 map_id = -1
+  i16 diff = -1
+end
+
+message 2010 RoomInfoListReq header?
+  ## Sender 0x007AB140: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
+  ## wait 0/1, the gate hash, -1, -1).
+  i32 page
+  bool wait_only
   i32 gate_id = -1
   i32 map_id = -1
   i16 diff = -1
@@ -71,7 +82,7 @@ struct RoomMember
   ## 0x00486190 defaults. A displacement scan of the mapped image found only the
   ## reader, the copy constructors (0x00486450, 0x00487130) and
   ## JNetUserMgr::SetUser_In{Party,Arena,Siege} touching +0x1EB, +0x1F3 and +0x20F.
-  Character character = Character()
+  CharacterWorldDetails character = default_world_details()
   i64 _ = -1                 # +0x1EB
   lit ffffffffffffffff000000000000000000000000  # +0x1F3, 20-byte blob (0x00A48950)
   i64 _ = -1                 # +0x207, copied to JNetUser +0x100 by SetUser_In* (0x009666B7)
@@ -243,11 +254,13 @@ message 5090 ChoiceRewardPartyRankReq header
   i32 card_index
 end
 
-message 5091 ChoiceRewardPartyRankAck ok_only
+message 5091 ChoiceRewardPartyRankAck ok_only full=294
   ## On_opcode_5091 0x0078D660. The 12-byte block (0x00AC82A0, ctor 0x00AC8250) is
   ## the AddedItemNotice struct of 2092. The handler passes only +0 and +6 on to
   ## 0x00560A20; the chest display 0x00713AB0 looks +0 up as an item (0x009E53D0)
   ## and shows +6 as "xN" when >= 2. Refusals sent by the server exit at 0x0078D6F9.
+  ## Result 294 (JERI_DUN_REWARD_00) carries the whole chest: the client opens it
+  ## and shows UI_3329 (sent via mail).
   i32 result
   i64 char_uid               # nChoiceCharUID
   h32 item_id                # +0 item code

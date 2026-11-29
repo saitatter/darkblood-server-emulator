@@ -8,6 +8,7 @@ from darkblood.games.entities.items import Item
 __all__ = [
     'StoreRecord',
     'RepurchaseItem',
+    'GetStoreInfoReq',
     'StoreInfoAck',
     'CurrentCashAck',
     'BuyItemReq',
@@ -86,6 +87,13 @@ class RepurchaseItem(WireMessage):
     item: Item = ...
     price: int = ...
     sell_time: int = ...
+
+
+@dataclass
+class GetStoreInfoReq(WireMessage):
+    OPCODE: ClassVar[int]
+    header: int = ...
+    npc_id: int = ...
 
 
 @dataclass

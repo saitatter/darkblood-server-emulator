@@ -583,6 +583,12 @@ message 2584 RareAvatarChangeLookAck ok_only
   vector<Item> items         # 0x004B9210
 end
 
+message 2592 BagChangeSellEnableReq
+  ## i64 bag id, bool selling enabled for the bag (no header word).
+  i64 bag_id
+  bool enabled
+end
+
 message 2593 BagChangeSellEnableAck ok_only
   ## Handler 0x00557DD0 (JAppPageGameMenuInventory): nBagUID >> bEnble.
   i32 result

@@ -16,3 +16,4 @@ from .party import *
 from .stalls import *
 from .fishing import *
 from .gm import *
+from .character import *

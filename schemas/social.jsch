@@ -1,7 +1,8 @@
 # Friends, chat, speaker items, contracts and remote inspection. Format: schemas/README.md.
 
 domain social Dark Blood protocol wire messages - Social domain.
-extern Character from darkblood.games.entities.character encode=encode_world_details
+extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+import default_world_details from darkblood.games.entities.character
 extern Item from darkblood.games.entities.items
 extern RoomMemberInfo from darkblood.games.network.messages.dungeon readable
 extern LearnedSkill from darkblood.games.network.messages.skills
@@ -191,7 +192,7 @@ message 6012 RequestCharInfoAck ok_only
   ## vecPassiveSkillOut >> vecUseGuildSkill >> jLeagueArenaCharInfo >> vecProficiency).
   i32 result
   bool is_other = true                       # bInfoUICall
-  Character character = Character()          # jInfo (0x00A52630)
+  CharacterWorldDetails character = default_world_details()          # jInfo (0x00A52630)
   vector<Item> items                         # vecItemOut (0x004B9210)
   vector<LearnedSkill> passive_skills        # vecPassiveSkillOut (0x004DAE90 -> 0x00A491C0)
   vector<GuildSkillEntry> guild_skills       # vecUseGuildSkill (0x0076E9B0 -> 0x00A48890)

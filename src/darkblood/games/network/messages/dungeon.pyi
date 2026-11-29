@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from typing import ClassVar, Dict, List
 
 from darkblood.core.serialization.wire import WireMessage
-from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.commerce import VipServiceInfo
 from darkblood.games.network.messages.inventory import AddedItemNotice
 from darkblood.games.network.messages.pets import PetInfo
@@ -12,6 +12,7 @@ from darkblood.games.network.messages.skills import LearnedSkill
 
 __all__ = [
     'RoomInfo',
+    'RoomInfoListReq',
     'RoomInfoListAck',
     'CreateRoomReq',
     'CreateRoomAck',
@@ -131,6 +132,17 @@ class RoomInfo(WireMessage):
 
 
 @dataclass
+class RoomInfoListReq(WireMessage):
+    OPCODE: ClassVar[int]
+    header: int = ...
+    page: int = ...
+    wait_only: bool = ...
+    gate_id: int = ...
+    map_id: int = ...
+    diff: int = ...
+
+
+@dataclass
 class RoomInfoListAck(WireMessage):
     OPCODE: ClassVar[int]
     result: int = ...
@@ -169,7 +181,7 @@ class JoinRoomReq(WireMessage):
 
 @dataclass
 class RoomMember(WireMessage):
-    character: Character = ...
+    character: CharacterWorldDetails = ...
     vip: VipServiceInfo = ...
 
 

@@ -36,8 +36,20 @@ struct KairoResult
 end
 
 message 2073 QuestStartReq
-  ## Observed body: J-wstring tag (timestamp), then u32 quest id (jhash).
+  ## Observed body: J-wstring tag (timestamp), then u32 quest id (jhash), then for
+  ## promotion trial quests (PromotionLv 1) an 18-byte QuestStartSpecial.
   wstr tag
+  h32 quest_id
+  rest special               # QuestStartSpecial when 18+ bytes, else empty
+end
+
+struct QuestStartSpecial
+  ## QuestSpecialInfo tail of 2073: the chosen target class and the jhashes of the
+  ## two temp skills.
+  i32 action_type
+  u16 target_class = 65535
+  h32 skill_1
+  h32 skill_2
   h32 quest_id
 end
 

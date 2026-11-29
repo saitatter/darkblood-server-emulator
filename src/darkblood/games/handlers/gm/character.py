@@ -36,7 +36,7 @@ class GmCharacterHandlers(BaseDomainService):
         target, mark_base = apply_level_up(char, req.target_level)
         self.save_char()
         await self.reply(
-            proto.CheatLevelUpAck(result=0, character=Character.from_dict(char)),
+            proto.CheatLevelUpAck(result=0, character=Character.from_dict(char).world_details()),
             correlation,
             note=f'cheat level up ack (lv={target})',
         )

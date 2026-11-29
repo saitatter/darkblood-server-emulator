@@ -2,8 +2,9 @@
 
 domain lobby Dark Blood protocol wire messages - Lobby domain.
 
-extern Character from darkblood.games.entities.character encode=encode_world_details
-extern LobbyCharacter from darkblood.games.entities.character encode=encode_lobby_entry
+extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+import default_world_details from darkblood.games.entities.character
+extern LobbyCharacterEntry from darkblood.games.network.messages.character readable
 extern Bag from darkblood.games.entities.items
 extern Item from darkblood.games.entities.items
 extern ActiveQuest from darkblood.games.missions.quests encode=encode_entry
@@ -82,7 +83,7 @@ message 2009 CharListAck
   ## worn Item records (0x004B94C0) copied by 0x00538DF0 into the character-select
   ## models (owner = that character's id).
   u32 result
-  vector<LobbyCharacter> characters
+  vector<LobbyCharacterEntry> characters
   vector<Item> worn_items
   u8 slots                   # character slots (CHAR_SLOTS)
   u8 _                       # meaning unknown
@@ -94,7 +95,7 @@ end
 message 2013 CreateCharacterAck ok_only
   ## On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
   u32 result
-  LobbyCharacter character
+  LobbyCharacterEntry character
   u8 _                       # meaning unknown
 end
 
@@ -140,6 +141,11 @@ message 2017 EnterMaptoolAck
   u32 result
 end
 
+message 2006 SelectCharacterReq header?
+  ## Live: ffffff7f + u64 character id.
+  u64 char_id
+end
+
 message 2007 SelectCharacterAck ok_only
   ## Handler 0x007AA4B0: untagged struct 0x00A40760 starting with the result (the
   ## handler peeks it with 0x00A1EA20(1) and the reader rereads the same word),
@@ -150,7 +156,7 @@ message 2007 SelectCharacterAck ok_only
   u32 result
   array<?> _                 # 0x00A3ED30, max 3
   array<f32> proficiencies   # 0x00A1E840 (+0x395 -> JProficiencyMgr::Init 0x00AC9BD0, 10 floats)
-  Character character = Character()
+  CharacterWorldDetails character = default_world_details()
   u64 _
   u64 _
   u64 _
@@ -220,6 +226,18 @@ message 2007 SelectCharacterAck ok_only
   i16 citadel_play_count     # 0x00B351E0 (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
   map<h32,i16> usage_limits  # +0x4C9 -> 0x00F45E18; 2703 writes nGroupID -> sUsageCount, 2704 clears
   vector<Item> insert_items  # vecInsertItem (assert 0x007AA4B0: jAck >> vecInsertItem; 0x004B9210)
+end
+
+message 5028 JoinSquareReq header?
+  ## Live: ffffff7f + u64 square id.
+  u64 square_id = 1
+end
+
+message 5030 JoinLayerReq header?
+  ## ffffff7f + u64 layer_net_id, then a bool "use waypoint" when travelling by
+  ## portal (absent in the server-built implied join, 5128).
+  u64 layer_net_id
+  rest waypoint              # 1 byte: use waypoint; empty when not sent
 end
 
 message 5029 JoinSquareAck

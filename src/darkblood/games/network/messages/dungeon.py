@@ -7,8 +7,9 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import default_world_details
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.commerce import VipServiceInfo
 from darkblood.games.network.messages.inventory import AddedItemNotice
 from darkblood.games.network.messages.pets import PetInfo
@@ -16,6 +17,7 @@ from darkblood.games.network.messages.skills import LearnedSkill
 
 __all__ = [
     'RoomInfo',
+    'RoomInfoListReq',
     'RoomInfoListAck',
     'CreateRoomReq',
     'CreateRoomAck',
@@ -155,6 +157,23 @@ class RoomInfo(WireMessage):
 
 
 @dataclass
+class RoomInfoListReq(WireMessage):
+    """Opcode 2010: eEGS_GET_ROOMINFOLIST_REQ (request).
+
+    Sender 0x007AB140: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
+    wait 0/1, the gate hash, -1, -1).
+    """
+    OPCODE: ClassVar[int] = 2010
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    page: i32 = 0
+    wait_only: bool = False
+    gate_id: i32 = -1
+    map_id: i32 = -1
+    diff: i16 = -1
+
+
+@dataclass
 class RoomInfoListAck(WireMessage):
     """Opcode 2011: eEGS_GET_ROOMINFOLIST_ACK (reply).
 
@@ -222,7 +241,7 @@ class RoomMember(WireMessage):
     reader, the copy constructors (0x00486450, 0x00487130) and
     JNetUserMgr::SetUser_In{Party,Arena,Siege} touching +0x1EB, +0x1F3 and +0x20F.
     """
-    character: Extern[Character, 'encode_world_details', False] = field(default_factory=Character)
+    character: CharacterWorldDetails = field(default_factory=default_world_details)
     vip: VipServiceInfo = field(default_factory=VipServiceInfo)  # +0x217 (0x00A4AC80, same struct as 2711)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'character',
@@ -521,9 +540,12 @@ class ChoiceRewardPartyRankAck(WireMessage):
     the AddedItemNotice struct of 2092. The handler passes only +0 and +6 on to
     0x00560A20; the chest display 0x00713AB0 looks +0 up as an item (0x009E53D0)
     and shows +6 as "xN" when >= 2. Refusals sent by the server exit at 0x0078D6F9.
+    Result 294 (JERI_DUN_REWARD_00) carries the whole chest: the client opens it
+    and shows UI_3329 (sent via mail).
     """
     OPCODE: ClassVar[int] = 5091
     _WIRE_OK_INDEX: ClassVar[int] = 1
+    _WIRE_FULL_RESULTS: ClassVar[tuple] = (294,)
     result: i32 = 0
     char_uid: i64 = 0  # nChoiceCharUID
     item_id: h32 = 0  # +0 item code

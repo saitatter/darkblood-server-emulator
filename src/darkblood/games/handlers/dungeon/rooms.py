@@ -3,7 +3,7 @@ import struct
 from dataclasses import dataclass, field, replace
 
 from darkblood.core.network.proudnet import relay_address
-from darkblood.core.serialization.jser import WireError, event, strip_prefix
+from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.entities.character import Character
@@ -36,11 +36,8 @@ class DungeonRoomHandlers(DungeonServiceBase):
         # eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as
         # "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
         # wait 0/1, the gate hash, -1, -1) -> 2011 with the open rooms.
-        page, wait_only, gate, map_id, diff = 0, False, -1, -1, -1
-        try:
-            page, wait_only, gate, map_id, diff = struct.unpack_from('<i?iih', strip_prefix(body))
-        except struct.error:
-            pass
+        req = proto.RoomInfoListReq.try_decode(body) or proto.RoomInfoListReq()
+        wait_only, gate, map_id = req.wait_only, req.gate_id, req.map_id  # page and diff unused (one page)
         rooms = []
         for room in self.transport.server.dungeon_rooms.values():
             info = room.info
@@ -209,12 +206,12 @@ class DungeonRoomHandlers(DungeonServiceBase):
         peers = [member for member in room.members if member is not self.session]
         room.members[self.session] = char
         self.room = room
-        roster = [proto.RoomMember(Character.from_dict(record)) for record in room.members.values()]
+        roster = [proto.RoomMember(Character.from_dict(record).world_details()) for record in room.members.values()]
         ack = proto.JoinRoomAck(room=self._room_info(room), host_uid=room.info.host_uid, members=roster, relay=relay_address(),
                          free_item_obtain=room.loot_mode == 1)
         await self.reply(ack, correlation, note='join room ack')
         if is_new and self.room is room:
-            joined = proto.RoomMemberJoinedNot(proto.RoomMember(Character.from_dict(char)))
+            joined = proto.RoomMemberJoinedNot(proto.RoomMember(Character.from_dict(char).world_details()))
             await self._notify_room(room, peers, event(5035, joined.encode()), 'room member joined')
 
 

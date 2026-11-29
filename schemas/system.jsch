@@ -3,7 +3,8 @@
 
 domain system Dark Blood protocol wire messages - System domain.
 
-extern Character from darkblood.games.entities.character encode=encode_world_details
+extern CharacterWorldDetails from darkblood.games.network.messages.character readable
+import default_world_details from darkblood.games.entities.character
 extern Item from darkblood.games.entities.items
 extern LearnedSkill from darkblood.games.network.messages.skills
 
@@ -243,7 +244,7 @@ end
 message 5096 UpdateCharInfoNot
   ## Handler 0x0078C990. Sent by the world manager as character details
   ## (0x00A52630) followed by the guild name.
-  Character character = Character()
+  CharacterWorldDetails character = default_world_details()
   wstr guild_name
 end
 

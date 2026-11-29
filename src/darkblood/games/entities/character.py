@@ -1,12 +1,14 @@
 """Player character entity and its wire encodings (lobby entry, world details)."""
 from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import Any, List, Mapping, Optional, Tuple
+from typing import Any, List, Mapping, Optional, TYPE_CHECKING, Tuple
 import struct
 import time
 
 from darkblood.core.hashing import jhash
-from darkblood.core.serialization.jser import varuint, wide_string
+
+if TYPE_CHECKING:  # the messages package imports this module
+    from darkblood.games.network.messages.character import CharacterWorldDetails, LobbyCharacterEntry
 
 
 # SquareIDs declared by DictMap:LoadSquare in Data/Dict/maplist.lua.
@@ -281,113 +283,65 @@ class Character:
             'stress_pcb': self.stress_pcb,
         }
 
-    def encode_lobby_entry(self) -> bytes:
-        """Serialize for Reader 0x00A4AB30 (Character Select list & creation ack)."""
-        body = self.visuals.body_sliders[:5]
-        out = varuint(len(body)) + bytes(body)
-        out += struct.pack('<QBB', self.id, self.level, int(self.char_class))
-        out += wide_string(self.name)
-        out += struct.pack('<III', self.visuals.face, self.visuals.hair, self.u2e)
-        out += struct.pack('<Q', self.join_layer_net_id)
-        out += struct.pack('<HII', *self.s49)
-        out += struct.pack('<HII', *self.s53)
-        out += struct.pack('<?I', bool(self.b5d), self.u5e)
-        out += struct.pack('<qH', self.guild_uid, self.guild_grade)
-        out += struct.pack('<fqI', self.lobby_bonus_rate, self.lobby_bonus, self.u6e)
-        out += struct.pack('<???', bool(self.b72), bool(self.b73), bool(self.blocked))
-        return out
+    # Character select default GameOption block (0x00A488F0), client constructor
+    # 0x0045FD50: +0xBE=1 AllowPartyInvite, +0xCB=1 AllowTrade/Guild, +0xCC=1
+    # AllowWhisper, +0xCD/+0xD1=0.5f, +0xD5=0 ShowHelmet. 24 zero bytes disabled
+    # party invites (+0xBE==0) and the social options.
+    DEFAULT_PLAY_OPTION = struct.pack('<15BffB', 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0.5, 0.5, 0)
 
-    def encode_world_details(self) -> bytes:
-        """Serialize for struct Reader 0x00A52630 inside Opcode 2007 (SELECT_CHAR_ACK)."""
-        # 0x00B35010 consumes only tags 0x0F..0x1A; struct 0x1E is implicit.
-        b = bytearray()
-        sliders = self.visuals.body_sliders[:5]
-        b += varuint(len(sliders)) + bytes(sliders)  # 0xa48dd0
-        # 0xa48d50: u32 array (max 2) at +0x51. 0x0095A150 sets the player's
-        # skill points (+0x8C, also written by 2698 via 0x0096B9F0) from
-        # element [details +0x18A] (u16, sent 0). Both entries carry SP.
-        b += varuint(2) + struct.pack('<II', self.sp, self.sp)
-        b += wide_string(self.name)
-        # Reader 0x00A52630: i64 +0x1C, i64 +0x24, +0x2C (0x00B356F0).
-        # 0x0095A150 copies +0x1C into the player's UID (+0x10), which
-        # 0x00946570 returns. It was sent as 0 while every other place used
-        # the character id, so owner checks (0x008354D0), user lookups
-        # (0x00966470, 0x00938C70: crashes at 0x0055BF71 / 0x00650DB4) and
-        # the revive UID disagreed. +0x2C keeps the id it carried before.
-        # +0x24 is the guild UID (-1 = none): 0x00966730 copies it into the
-        # player's +0x210, and the guild founding check 0x00929C50 sets
-        # requirement bit 0x10 ("All members must not be in another guild")
-        # for any party member whose +0x210 is not -1. Sending 0 put every
-        # character in guild 0.
-        b += struct.pack('<QqQ', self.id, self.guild_uid, self.id)
-        b += struct.pack('<B', int(self.char_class))
-        # Face, hair, and cosmetic parameter (Reader 0x00A52630 +0x35, +0x39, +0x3D)
-        b += struct.pack('<III', self.visuals.face, self.visuals.hair, self.u2e)
-        b += struct.pack('<B', self.level)
-        # 0x00A52630: +0x41 u32 exp, +0x45 u64 gold, +0x4D u32 total_ap,
-        # +0x7C i16 stress, +0x7E i16 stress_week, +0x80 i16 stress_pcb, +0x82 i16 daily_post_send.
-        b += struct.pack('<IQIhhhh', self.exp, self.gold, self.total_ap,
-                         self.stress, self.stress_week, self.stress_pcb, 0)
-        # Sub-struct 0xa488f0: untagged 24-byte GameOption block (+0x84), copied
-        # by 0x00470D10 into 0x00F2DA28 +0xBE..+0xD5 on 2007 SelectCharacterAck.
-        # Defaults from client constructor 0x0045FD50 (+0xBE=1 AllowPartyInvite,
-        # +0xCB=1 AllowTrade/Guild, +0xCC=1 AllowWhisper, +0xCD/+0xD1=0.5f, +0xD5=0 ShowHelmet).
-        # Sending 24 zero bytes disabled party invites (+0xBE==0) and social options.
-        if self.play_option and len(self.play_option) == 24:
-            b += self.play_option
-        else:
-            b += struct.pack('<15BffB', 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0.5, 0.5, 0)
-        # Details +0x5F (u64) and +0x9C (bool), copied by 0x0095A150 into the
-        # player object at +0xF0 and +0x80 respectively:
-        #  * player+0xF0 is nJoinLayerNetID. JAppStateSquarePlay's CanEnter
-        #    (vtable slot 0x30, 0x006FA540) rejects -1 and requires the high
-        #    dword to be a loaded SquareID hash, otherwise the state change
-        #    times out after 5 s (0x006F8343) and the client falls back to the
-        #    previous state -- the tutorial restarts after "skip".
-        #  * player+0x80 selects the state after selection (0x006F88C0):
-        #    0 -> ChangeState(eAS_Tutorial), nonzero -> eAS_SquarePlay.
-        #  * +0x59 / +0x5B -> player +0x7C rebirth coins / +0x7E daily coins received.
-        b += struct.pack('<Q?HHHHII', self.join_layer_net_id, bool(self.tutorial_cleared),
-                         self.rebirth_coins & 0xFFFF, self.daily_rebirth_recv & 0xFFFF,
-                         0, 0, 0xffffffff, 0xffffffff)
-        b += struct.pack('<f', 0.0)
-        b += struct.pack('<QHHHHHHHH', 0, 0, 0, 0, 0, 0, 0, 0, 0)
-        # 2 x 0xa49bb0 DyeBlock (u16 part, u32 ARGB colour, u32 effect): hair (+0x67),
-        # skin (+0x71); colour alpha 0 = undyed (0x00825CD0).
-        for dye in (self.hair_dye, self.skin_dye):
-            part, color, effect = dye or (0, 0, 0)
-            b += struct.pack('<HII', part & 0xFFFF, color & 0xFFFFFFFF, effect & 0xFFFFFFFF)
-        # bool + 0xa48b40 (untagged 74 bytes)
-        b += struct.pack('<?', False)
-        b += (b'\x00' * 74)
-        b += struct.pack('<I', 0)
-        # 5 x tag 0x10 vectors
-        for _ in range(5):
-            b += b'\x10' + varuint(0)
-        # 0xa48b60: untagged 4 bytes
-        b += (b'\x00' * 4)
-        b += struct.pack('<H?HH', 0, False, 0, 0)
-        # 2 x tag 0x17 maps
-        b += b'\x17' + varuint(0)
-        b += b'\x17' + varuint(0)
-        # Details +0x18A dual skill index, +0x194 dual skill duration, +0x1A4 cash-paint duration.
-        b += struct.pack('<HQQQqI', self.dual_skill_index & 0xFFFF, 0, self.dual_skill_remain_sec,
-                         0, self.cash_paint_remain_sec, 0)
-        # tag 0x10 vector
-        b += b'\x10' + varuint(0)
-        # Reader 0x00A52630: +0x1C0 bool bActiveMark, +0x1C1 u16 sBaseCnt, +0x1C3 u16 sBonusCnt
+    def lobby_entry(self) -> 'LobbyCharacterEntry':
+        """Character select entry (reader 0x00A4AB30; schemas/character.jsch)."""
+        from darkblood.games.network.messages.character import LobbyCharacterEntry  # messages import this module
+        return LobbyCharacterEntry(
+            body_sliders=list(self.visuals.body_sliders[:5]), char_id=self.id, level=self.level,
+            char_class=int(self.char_class), name=self.name, face=self.visuals.face, hair=self.visuals.hair,
+            u2e=self.u2e, join_layer_net_id=self.join_layer_net_id,
+            s49_a=self.s49[0], s49_b=self.s49[1], s49_c=self.s49[2],
+            s53_a=self.s53[0], s53_b=self.s53[1], s53_c=self.s53[2],
+            pending_delete=bool(self.b5d), delete_seconds_left=self.u5e,
+            guild_uid=self.guild_uid, guild_grade=self.guild_grade,
+            bonus_rate=self.lobby_bonus_rate, bonus=self.lobby_bonus, u6e=self.u6e,
+            b72=bool(self.b72), b73=bool(self.b73), blocked=bool(self.blocked),
+        )
+
+    def encode_lobby_entry(self) -> bytes:
+        return self.lobby_entry().encode()
+
+    def world_details(self) -> 'CharacterWorldDetails':
+        """Character details (reader 0x00A52630; schemas/character.jsch)."""
+        from darkblood.games.network.messages.character import CharacterWorldDetails  # messages import this module
+        from darkblood.games.network.messages.inventory import DyeBlock
+        # Rune Slate: open base slots by level, at least 3 once the tab is active.
         base_cnt = max(int(self.mark_base_cnt), mark_base_count(self.level))
         active_mark = bool(self.mark_active or self.level >= 30)
         if active_mark and base_cnt == 0:
             base_cnt = 3
-        b += struct.pack('<?HH', active_mark, mark_base_wire(base_cnt) & 0xFFFF, int(self.mark_bonus_cnt) & 0xFFFF)
-        b += struct.pack('<f', 0.0)
-        # Reader 0xA52630: bool +1C9, u8 +1CA, u16 +1CB, bool +1CD/+1CE.
-        b += struct.pack('<?BH??', False, 0, 0, False, False)
-        b += wide_string('')
-        return bytes(b)
+
+        def dye(block):
+            part, color, effect = block or (0, 0, 0)
+            return DyeBlock(part=part & 0xFFFF, color=color & 0xFFFFFFFF, effect=effect & 0xFFFFFFFF)
+
+        play_option = self.play_option if self.play_option and len(self.play_option) == 24 else self.DEFAULT_PLAY_OPTION
+        return CharacterWorldDetails(
+            body_sliders=list(self.visuals.body_sliders[:5]), sp_values=[self.sp, self.sp], name=self.name,
+            char_id=self.id, guild_uid=self.guild_uid, char_id_2c=self.id, char_class=int(self.char_class),
+            face=self.visuals.face, hair=self.visuals.hair, u2e=self.u2e, level=self.level,
+            exp=self.exp, gold=self.gold, total_ap=self.total_ap,
+            stress=self.stress, stress_week=self.stress_week, stress_pcb=self.stress_pcb,
+            play_option=play_option, join_layer_net_id=self.join_layer_net_id,
+            tutorial_cleared=bool(self.tutorial_cleared),
+            rebirth_coins=self.rebirth_coins & 0xFFFF, daily_rebirth_recv=self.daily_rebirth_recv & 0xFFFF,
+            hair_dye=dye(self.hair_dye), skin_dye=dye(self.skin_dye),
+            dual_skill_index=self.dual_skill_index & 0xFFFF, dual_skill_remain_sec=self.dual_skill_remain_sec,
+            cash_paint_remain_sec=self.cash_paint_remain_sec,
+            active_mark=active_mark, mark_base_count=mark_base_wire(base_cnt) & 0xFFFF,
+            mark_bonus_count=int(self.mark_bonus_cnt) & 0xFFFF,
+        )
+
+    def encode_world_details(self) -> bytes:
+        return self.world_details().encode()
 
 
-# Wire alias: the same Character, encoded as the lobby entry (reader 0x00A4AB30)
-# in 2009 / 2013 instead of the world details used by 2007.
-LobbyCharacter = Character
+def default_world_details() -> 'CharacterWorldDetails':
+    """World details of a default Character (the schema default for message fields)."""
+    return Character().world_details()

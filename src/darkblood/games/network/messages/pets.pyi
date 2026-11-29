@@ -54,6 +54,7 @@ __all__ = [
     'PetDyeingNot',
     'RidingExpireUpdateReq',
     'RidingExpireUpdateAck',
+    'PetLevelUpInfo',
     'PetLevelUpNot',
     'PetChangeExpNot',
     'MonsterCardInfo',
@@ -442,9 +443,17 @@ class RidingExpireUpdateAck(WireMessage):
 
 
 @dataclass
+class PetLevelUpInfo(WireMessage):
+    char_uid: int = ...
+    pet_uid: int = ...
+    level: int = ...
+    exp: int = ...
+
+
+@dataclass
 class PetLevelUpNot(WireMessage):
     OPCODE: ClassVar[int]
-    level_up_info: bytes = ...
+    level_up_info: PetLevelUpInfo = ...
 
 
 @dataclass

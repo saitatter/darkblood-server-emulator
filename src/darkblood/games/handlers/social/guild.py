@@ -46,7 +46,7 @@ class GuildHandlers(SocialServiceBase):
         if player is None or player.loading:
             return
         char = town_character(player)
-        ev = event(5096, proto.UpdateCharInfoNot(character=char, guild_name=char.guild_name).encode())
+        ev = event(5096, proto.UpdateCharInfoNot(character=char.world_details(), guild_name=char.guild_name).encode())
         await GameWorldManager.get().broadcast_to_square(
             player.square_id, ev, exclude_char_id=player.char_id, layer_id=player.layer_id,
             note=f'update char info 5096 (guild) {char.name}')

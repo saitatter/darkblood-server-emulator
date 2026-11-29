@@ -1,6 +1,5 @@
 """Pet lifecycle and monster taming domain handlers."""
 import random
-import struct
 import time
 
 from darkblood.games.network import results
@@ -176,9 +175,9 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
 
     if leveled_up:
         # 5323 eERC_PET_LEVEL_UP_NOT (0x007754E0 -> 0x00A48B80 -> 0x00952300): 21 raw bytes <qqBi
-        payload = struct.pack('<qqBi', char_uid, int(pet_uid), level & 0xFF, cur_exp)
+        info = proto.PetLevelUpInfo(char_uid=char_uid, pet_uid=int(pet_uid), level=level & 0xFF, exp=cur_exp)
         await session.transport.send_event(
-            event(5323, proto.PetLevelUpNot(level_up_info=payload).encode()),
+            event(5323, proto.PetLevelUpNot(level_up_info=info).encode()),
             note=f'pet level up not (pet={pet_uid} lv={level} exp={cur_exp})',
         )
     else:

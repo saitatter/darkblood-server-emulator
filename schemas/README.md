@@ -53,6 +53,8 @@ end
   always write it. See PROTOCOL.md, "Request header word", for how to choose.
 - `ok_only`: a reply with a non-zero `result` (first field) stops after it. A line
   `ok_only` inside the body moves the cut after the preceding fields instead.
+- `full=CODES` (with `ok_only`): results that still carry the whole body, e.g.
+  `ok_only full=294` for 5091, whose mailed-reward result keeps the chest payload.
 - `bare`: an empty body.
 - `struct Name ... end` declares a nested type with `encode`, `read(reader)` and
   `decode(bytes)`. Structs without an opcode are also used for layouts that the

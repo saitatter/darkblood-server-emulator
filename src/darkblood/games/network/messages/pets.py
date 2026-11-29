@@ -58,6 +58,7 @@ __all__ = [
     'PetDyeingNot',
     'RidingExpireUpdateReq',
     'RidingExpireUpdateAck',
+    'PetLevelUpInfo',
     'PetLevelUpNot',
     'PetChangeExpNot',
     'MonsterCardInfo',
@@ -667,13 +668,22 @@ class RidingExpireUpdateAck(WireMessage):
 
 
 @dataclass
+class PetLevelUpInfo(WireMessage):
+    """jNot of 5323, reader 0x00A48B80 (21 raw bytes) -> 0x00952300."""
+    char_uid: i64 = 0
+    pet_uid: i64 = 0
+    level: u8 = 0
+    exp: i32 = 0
+
+
+@dataclass
 class PetLevelUpNot(WireMessage):
     """Opcode 5323: eERC_PET_LEVEL_UP_NOT (reply).
 
-    Handler 0x007754E0 (assert: jNot, reader 0x00A48B80: 21 raw bytes).
+    Handler 0x007754E0 (assert: jNot).
     """
     OPCODE: ClassVar[int] = 5323
-    level_up_info: Raw[21] = bytes(21)
+    level_up_info: PetLevelUpInfo = field(default_factory=PetLevelUpInfo)
 
 
 @dataclass

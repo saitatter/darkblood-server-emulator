@@ -7,8 +7,9 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import default_world_details
 from darkblood.games.entities.items import Item
+from darkblood.games.network.messages.character import CharacterWorldDetails
 from darkblood.games.network.messages.skills import LearnedSkill
 
 __all__ = [
@@ -502,7 +503,7 @@ class UpdateCharInfoNot(WireMessage):
     (0x00A52630) followed by the guild name.
     """
     OPCODE: ClassVar[int] = 5096
-    character: Extern[Character, 'encode_world_details', False] = field(default_factory=Character)
+    character: CharacterWorldDetails = field(default_factory=default_world_details)
     guild_name: wstr = ''
 
 

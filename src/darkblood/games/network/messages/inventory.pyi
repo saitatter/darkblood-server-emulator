@@ -90,6 +90,7 @@ __all__ = [
     'UseItemLeaguePointAddAck',
     'RareAvatarChangeLookReq',
     'RareAvatarChangeLookAck',
+    'BagChangeSellEnableReq',
     'BagChangeSellEnableAck',
     'AvatarZamSeparateReq',
     'AvatarZamSeparateAck',
@@ -756,6 +757,13 @@ class RareAvatarChangeLookAck(WireMessage):
     result: int = ...
     target_item_uid: int = ...
     items: List[Item] = ...
+
+
+@dataclass
+class BagChangeSellEnableReq(WireMessage):
+    OPCODE: ClassVar[int]
+    bag_id: int = ...
+    enabled: bool = ...
 
 
 @dataclass

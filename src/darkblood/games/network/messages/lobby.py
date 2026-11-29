@@ -7,9 +7,10 @@ from typing import ClassVar
 
 from darkblood.core.serialization.jser import REQUEST_HEADER
 from darkblood.core.serialization.wire import *  # noqa: F403
-from darkblood.games.entities.character import Character, LobbyCharacter, layer_net_id
+from darkblood.games.entities.character import default_world_details, layer_net_id
 from darkblood.games.entities.items import Bag, Item
 from darkblood.games.missions.quests import ActiveQuest
+from darkblood.games.network.messages.character import CharacterWorldDetails, LobbyCharacterEntry
 from darkblood.games.network.messages.dungeon import DungeonHistory
 from darkblood.games.network.messages.pets import MonsterCardInfo, PetInfo, RidingInfo
 from darkblood.games.network.messages.quests import QuestSpecialInfo, WaypointData
@@ -29,7 +30,10 @@ __all__ = [
     'DepotInfo',
     'KnockSquareListAck',
     'EnterMaptoolAck',
+    'SelectCharacterReq',
     'SelectCharacterAck',
+    'JoinSquareReq',
+    'JoinLayerReq',
     'JoinSquareAck',
     'RelayAddressNot',
     'BackToSquareAck',
@@ -155,7 +159,7 @@ class CharListAck(WireMessage):
     """
     OPCODE: ClassVar[int] = 2009
     result: u32 = 0
-    characters: Vector[Extern[LobbyCharacter, 'encode_lobby_entry', False]] = field(default_factory=list)
+    characters: Vector[LobbyCharacterEntry] = field(default_factory=list)
     worn_items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
     slots: u8 = 0  # character slots (CHAR_SLOTS)
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -179,7 +183,7 @@ class CreateCharacterAck(WireMessage):
     OPCODE: ClassVar[int] = 2013
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    character: Extern[LobbyCharacter, 'encode_lobby_entry', False] = field(default_factory=LobbyCharacter)
+    character: LobbyCharacterEntry = field(default_factory=LobbyCharacterEntry)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         'character',
@@ -259,6 +263,18 @@ class EnterMaptoolAck(WireMessage):
 
 
 @dataclass
+class SelectCharacterReq(WireMessage):
+    """Opcode 2006: eEGS_SELECT_CHAR_REQ (request).
+
+    Live: ffffff7f + u64 character id.
+    """
+    OPCODE: ClassVar[int] = 2006
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    char_id: u64 = 0
+
+
+@dataclass
 class SelectCharacterAck(WireMessage):
     """Opcode 2007: eEGS_SELECT_CHAR_ACK (reply).
 
@@ -273,7 +289,7 @@ class SelectCharacterAck(WireMessage):
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     proficiencies: Array[f32] = field(default_factory=list)  # 0x00A1E840 (+0x395 -> JProficiencyMgr::Init 0x00AC9BD0, 10 floats)
-    character: Extern[Character, 'encode_world_details', False] = field(default_factory=Character)
+    character: CharacterWorldDetails = field(default_factory=default_world_details)
     depots: Map[i64, DepotInfo] = field(default_factory=dict)  # 0x00A40720 -> 0x00A40590 -> 0x00A40380, consumed by JDepotMgr 0x00942EE0
     bags: Vector[Extern[Bag, 'encode', False]] = field(default_factory=list)  # 0x00558010 (+0x293), consumed by 0x00837D60 -> 0x00836010
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9830 (+0x2A3), inserted by 0x00835990 after the bags
@@ -390,6 +406,32 @@ class SelectCharacterAck(WireMessage):
         'usage_limits',
         'insert_items',
     )
+
+
+@dataclass
+class JoinSquareReq(WireMessage):
+    """Opcode 5028: eERC_JOIN_SQUARE_REQ (request).
+
+    Live: ffffff7f + u64 square id.
+    """
+    OPCODE: ClassVar[int] = 5028
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    square_id: u64 = 1
+
+
+@dataclass
+class JoinLayerReq(WireMessage):
+    """Opcode 5030: eERC_JOIN_LAYER_REQ (request).
+
+    ffffff7f + u64 layer_net_id, then a bool "use waypoint" when travelling by
+    portal (absent in the server-built implied join, 5128).
+    """
+    OPCODE: ClassVar[int] = 5030
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    layer_net_id: u64 = 0
+    waypoint: rest = b''  # 1 byte: use waypoint; empty when not sent
 
 
 @dataclass

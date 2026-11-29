@@ -94,6 +94,7 @@ __all__ = [
     'UseItemLeaguePointAddAck',
     'RareAvatarChangeLookReq',
     'RareAvatarChangeLookAck',
+    'BagChangeSellEnableReq',
     'BagChangeSellEnableAck',
     'AvatarZamSeparateReq',
     'AvatarZamSeparateAck',
@@ -1177,6 +1178,17 @@ class RareAvatarChangeLookAck(WireMessage):
     result: i32 = 0
     target_item_uid: i64 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+
+
+@dataclass
+class BagChangeSellEnableReq(WireMessage):
+    """Opcode 2592: eEGS_BAG_CHANGE_SELL_ENABLE_REQ (request).
+
+    i64 bag id, bool selling enabled for the bag (no header word).
+    """
+    OPCODE: ClassVar[int] = 2592
+    bag_id: i64 = 0
+    enabled: bool = False
 
 
 @dataclass
