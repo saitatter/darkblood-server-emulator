@@ -376,6 +376,13 @@ for the host. The host's later 5049 acceptance still completes the original
   (`0x009666A5`..`0x009666C9`). Their meanings, and those of `+0x1EB`, `+0x1F3`
   and `+0x20F`, remain open.
 
+### Party stress revenue multiplier (2026-11-29)
+
+The native member-joined handler `0x00598D90` reads the float at
+`RoomMember.character +0x1C5` (`0x00598F9E`) and formats `CN_DEV_001`
+when the factor is below 1.0. Zero had advertised a 0% rate for unstressed
+players. The emulator applies no stress revenue reduction, so it sends 1.0.
+
 ### 5014 scalars and RoomMemberInfo stress (2026-11-26, static analysis + headless)
 
 - The 5014 u16 and u32 are read at `0x0078822A`/`0x00788231` into `[esp+0x54]` and

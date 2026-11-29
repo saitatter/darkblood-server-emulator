@@ -79,6 +79,7 @@ class CharacterWorldDetails(WireMessage):
     active_mark: bool = False  # +0x1C0 bActiveMark
     mark_base_count: u16 = 0  # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
     mark_bonus_count: u16 = 0  # +0x1C3 sBonusCnt
+    stress_revenue_factor: f32 = 1.0  # +0x1C5, party UI 0x00598F9E treats values below 1.0 as a reduction
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'body_sliders',
         'sp_values',
@@ -144,7 +145,7 @@ class CharacterWorldDetails(WireMessage):
         'active_mark',
         'mark_base_count',
         'mark_bonus_count',
-        Const(f32, 0.0),
+        'stress_revenue_factor',
         Const(bool, False),
         Const(u8, 0),
         Const(u16, 0),

@@ -33,6 +33,11 @@ class WireMessagesTest(unittest.TestCase):
                 self.assertIsNone(char.play_option)
                 self.assertEqual(char.encode_world_details(), defaults)
 
+    def test_world_details_report_the_neutral_stress_revenue_factor(self):
+        data = Character(name='PartyMember').encode_world_details()
+        # The scalar precedes six fixed tail bytes and the empty final wstring.
+        self.assertEqual(struct.unpack('<f', data[-11:-7]), (1.0,))
+
     def test_delete_character_messages(self):
         raw_req = bytes.fromhex('ffffff7f') + struct.pack('<q', 123456789)
         req = messages.DeleteCharacterReq.decode(raw_req)

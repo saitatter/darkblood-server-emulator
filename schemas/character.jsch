@@ -102,7 +102,7 @@ struct CharacterWorldDetails
   bool active_mark           # +0x1C0 bActiveMark
   u16 mark_base_count        # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
   u16 mark_bonus_count       # +0x1C3 sBonusCnt
-  f32 _                      # meaning unknown
+  f32 stress_revenue_factor = 1.0  # +0x1C5, party UI 0x00598F9E treats values below 1.0 as a reduction
   bool _                     # +0x1C9, meaning unknown
   u8 _                       # +0x1CA, meaning unknown
   u16 _                      # +0x1CB, meaning unknown
