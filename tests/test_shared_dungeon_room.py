@@ -125,7 +125,9 @@ class SharedDungeonRoomTest(ServerTestCase):
                 host.send_event(5049, struct.pack('<iq?q', 0x7fffffff, 1, False, guest_id))
                 correlation, joined = await guest.expect_event(5004)
                 self.assertEqual((correlation, struct.unpack_from('<Iq', joined)), (36, (0, gate_room_id)))
-                await host.expect_event(5035)
+                self.assertEqual(joined[-1], 1)  # same-server drop rate in the guest ACK
+                _, notice = await host.expect_event(5035)
+                self.assertEqual(notice[-1], 1)
                 guest.send_event(5005)
                 await guest.expect_event(5006)
                 await host.expect_event(5036)
@@ -153,9 +155,9 @@ class SharedDungeonRoomTest(ServerTestCase):
                 at = 8 + len(wide('Shared test')) + 2
                 joined_info = room_info[:at] + struct.pack('<h', 2) + room_info[at + 2:]
                 self.assertEqual(joined, (b'\0' * 4 + joined_info + struct.pack('<q', host_id) + b'\x10\x82'
-                                          + member_bytes(host_id) + member_bytes(guest_id) + relay + b'\x01\0'))  # free for all
+                                          + member_bytes(host_id) + member_bytes(guest_id) + relay + b'\x01\x01'))  # free for all, same rate
                 _, notice = await host.expect_event(5035)
-                self.assertEqual(notice, member_bytes(guest_id) + b'\0')
+                self.assertEqual(notice, member_bytes(guest_id) + b'\x01')
 
                 guest.send_event(5005)
                 await guest.expect_event(5006)

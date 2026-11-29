@@ -208,11 +208,14 @@ class DungeonRoomHandlers(DungeonServiceBase):
         room.members[self.session] = char
         self.room = room
         roster = [proto.RoomMember(Character.from_dict(record).world_details()) for record in room.members.values()]
-        ack = proto.JoinRoomAck(room=self._room_info(room), host_uid=room.info.host_uid, members=roster, relay=relay_address(),
-                         free_item_obtain=room.loot_mode == 1)
+        ack = proto.JoinRoomAck(room=self._room_info(room), host_uid=room.info.host_uid,
+                                members=roster, relay=relay_address(),
+                                free_item_obtain=room.loot_mode == 1, all_char_same_rate=True)
         await self.reply(ack, correlation, note='join room ack')
         if is_new and self.room is room:
-            joined = proto.RoomMemberJoinedNot(proto.RoomMember(Character.from_dict(char).world_details()))
+            joined = proto.RoomMemberJoinedNot(
+                proto.RoomMember(Character.from_dict(char).world_details()), all_char_same_rate=True,
+            )
             await self._notify_room(room, peers, event(5035, joined.encode()), 'room member joined')
 
 
