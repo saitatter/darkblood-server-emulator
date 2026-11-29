@@ -1667,9 +1667,11 @@ class DarkBloodLauncher(tk.Tk):
                     self._refresh_client_badge(),
                 ))
             except Exception as exc:
+                # Python deletes `exc` when the except block ends; the callback runs later.
+                error = str(exc)
                 self.after(0, lambda: (
-                    self.status_var.set(f'Client setup failed: {exc}'),
-                    messagebox.showerror('Client Setup Failed', str(exc)),
+                    self.status_var.set(f'Client setup failed: {error}'),
+                    messagebox.showerror('Client Setup Failed', error),
                 ))
 
         threading.Thread(target=run, daemon=True).start()
@@ -1705,8 +1707,9 @@ class DarkBloodLauncher(tk.Tk):
             try:
                 shutil.copy2(HOOK_BUILT_DLL, CLIENT_DLL)
             except OSError as exc:
+                error = str(exc)  # `exc` is gone when the callback runs
                 self.after(0, lambda: self._finish_build(
-                    False, f'Built DLL, but copy failed (close running game first): {exc}'))
+                    False, f'Built DLL, but copy failed (close running game first): {error}'))
                 return
             self.after(0, lambda: self._finish_build(True, f'Built and deployed {CLIENT_DLL}'))
 
