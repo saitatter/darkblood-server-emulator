@@ -1,6 +1,6 @@
 """Quest completion (2076): rewards, EXP and level-ups, roulette points and the class promotion."""
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.entities.character import mark_base_count, mark_base_wire
+from darkblood.games.entities.character import mark_base_count
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import char_level_stat, quest_rewards
 from darkblood.games.handlers.commerce.stores import add_roulette_points, contribute_roulette_jackpot
@@ -9,12 +9,10 @@ from darkblood.games.handlers.quests.wire import parse_quest_complete_body
 from darkblood.games.network import results
 from darkblood.games.network.messages import (
     ChangeExpNot,
-    MarkItemActiveNot,
-    MarkTabActiveNot,
     QuestCompleteAck,
     RoulettePointInsertNot,
 )
-from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not
+from darkblood.games.progression import MAX_LEVEL, advance_level, level_up_not, rune_slate_notices
 from darkblood.player_management.characters import add_reward_items, free_cells, gold_of, slots_needed
 
 
@@ -48,11 +46,8 @@ class QuestCompleteHandlers:
             if not char.get('mark_active') or new_base > int(char.get('mark_base_cnt', 0)):
                 char['mark_active'] = True
                 char['mark_base_cnt'] = new_base
-                await self.send_msg(MarkTabActiveNot(active_mark=True), note=f'mark tab active not (lv={level})')
-                await self.send_msg(
-                    MarkItemActiveNot(base_count=mark_base_wire(new_base), bonus_count=int(char.get('mark_bonus_cnt', 0))),
-                    note=f'mark item active not (base={new_base})',
-                )
+                for notice in rune_slate_notices(char, new_base):
+                    await self.send_msg(notice, note=f'rune slate {notice.OPCODE} (lv={level}, base={new_base})')
         # The client displays the gained XP from jGainExp +0x08.
         exp_ack = ChangeExpNot(exp_total=char_exp, total_gain_exp=exp)
         await self.send_msg(exp_ack, note=f'change exp not (+{exp}, total={char_exp})')

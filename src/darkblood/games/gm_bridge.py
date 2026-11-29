@@ -16,7 +16,7 @@ from typing import Awaitable, Callable, Dict, List
 
 from darkblood.core import options
 from darkblood.core.serialization.jser import event
-from darkblood.games.entities.character import Character, mark_base_wire
+from darkblood.games.entities.character import Character
 from darkblood.games.entities.items import EQUIPPED, UPDATE_OWNER
 from darkblood.games.gm_commands import (
     apply_ap_delta,
@@ -42,8 +42,6 @@ from darkblood.games.network.messages.gm import (
 )
 from darkblood.games.network.messages.inventory import (
     DragItemAck,
-    MarkItemActiveNot,
-    MarkTabActiveNot,
 )
 from darkblood.games.network.messages.skills import (
     InitSkillNot,
@@ -51,7 +49,7 @@ from darkblood.games.network.messages.skills import (
     LearnSkillListAck,
 )
 from darkblood.games.network.messages.system import RebirthCoinChangeNot
-from darkblood.games.progression import level_up_not
+from darkblood.games.progression import level_up_not, rune_slate_notices
 from darkblood.games.world import GameWorldManager
 from darkblood.player_management.characters import gold_of
 from darkblood.games.handlers.skills import learned_skill_map
@@ -166,11 +164,8 @@ async def _cmd_lv(ctx: _BridgeCtx, args: List[str]) -> dict:
     await ctx.send(CheatLevelUpAck(result=0, character=Character.from_dict(ctx.char)), f'gm bridge lv={target}')
     await ctx.send(level_up_not(ctx.char), f'gm bridge levelup not lv={target}')
     if mark_base is not None:
-        await ctx.send(MarkTabActiveNot(active_mark=True), f'gm bridge mark tab active lv={target}')
-        await ctx.send(
-            MarkItemActiveNot(base_count=mark_base_wire(mark_base), bonus_count=int(ctx.char.get('mark_bonus_cnt', 0))),
-            f'gm bridge mark item active base={mark_base}',
-        )
+        for notice in rune_slate_notices(ctx.char, mark_base):
+            await ctx.send(notice, f'gm bridge rune slate {notice.OPCODE} lv={target} base={mark_base}')
     return {'ok': True, 'message': f'{ctx.cname}: level set to {target}.'}
 
 

@@ -19,8 +19,6 @@ from darkblood.games.network.messages import (
     InsertApNot,
     ItemDecomposeAck,
     ItemDecomposeReq,
-    MarkItemActiveNot,
-    MarkTabActiveNot,
     MonsterCardChangeListNot,
     MonsterCardInfo,
     MonsterCardInsertAlbumNot,
@@ -45,8 +43,8 @@ from darkblood.player_management.characters import (
     slots_needed,
 )
 from darkblood.games.game_data import client_dict
-from darkblood.games.progression import clear_dungeon_penalty, life_water_cost, add_ap
-from darkblood.games.entities.character import mark_base_count, mark_base_wire
+from darkblood.games.progression import clear_dungeon_penalty, life_water_cost, add_ap, rune_slate_notices
+from darkblood.games.entities.character import mark_base_count
 
 # Dual Skill Activation Order items (Type=54 in item_cash.lua / item_disposable.lua): ItemID -> AdjValue (days).
 DUAL_SKILL_ITEM_DAYS = {
@@ -116,11 +114,8 @@ class ConsumableHandlersMixin:
             char['mark_base_cnt'] = base_cnt
             char['mark_bonus_cnt'] = bonus_cnt
             self.save_char()
-            await self.send_msg(MarkTabActiveNot(active_mark=True), note='mark tab active not (IAMk1R190)')
-            await self.send_msg(
-                MarkItemActiveNot(base_count=mark_base_wire(base_cnt), bonus_count=bonus_cnt),
-                note=f'mark item active not (base={base_cnt}, bonus={bonus_cnt})',
-            )
+            for notice in rune_slate_notices(char, base_cnt):
+                await self.send_msg(notice, note=f'rune slate {notice.OPCODE} (IAMk1R190 base={base_cnt}, bonus={bonus_cnt})')
         await self.session.pets.apply_pet_or_mount_item(char, item_str_code)
         await self.session.life.use_fishing_proficiency_item(char, item_str_code, use_count)
 

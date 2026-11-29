@@ -8,6 +8,8 @@ from darkblood.games.game_data.client_dict import (
     life_water_prices,
 )
 from darkblood.games.network.messages import (
+    MarkItemActiveNot,
+    MarkTabActiveNot,
     ChangeDungeonPenaltyNot,
     LevelUpNot,
     StressChangedNot,
@@ -55,6 +57,16 @@ def advance_level(char, level, exp):
     stats = char_level_stat(int(char.get('char_class', 0)), level)
     char.update(level=level, exp=exp, max_hp=stats['hp'], max_mp=stats['mp'],
                 sp=min(MAX_AP, char.get('sp', 0) + gain), total_ap=min(MAX_AP, total + gain))
+
+
+def rune_slate_notices(char, base_count):
+    """2621 MarkTabActiveNot + 2620 MarkItemActiveNot for `base_count` open Type 1
+    Rune Slate slots and the character's bonus slots."""
+    from darkblood.games.entities.character import mark_base_wire
+    return [
+        MarkTabActiveNot(active_mark=True),
+        MarkItemActiveNot(base_count=mark_base_wire(base_count), bonus_count=int(char.get('mark_bonus_cnt', 0))),
+    ]
 
 
 def level_up_not(char):
