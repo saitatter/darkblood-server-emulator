@@ -9,7 +9,7 @@ import random
 import struct
 
 from darkblood.core.serialization.jser import WireError, read_varuint
-from darkblood.games.entities.character import Character
+from darkblood.games.entities.character import Character, CharacterClass
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit, mark_item_types
 
@@ -43,6 +43,10 @@ EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)
 INVENTORY_BAG_CONTAINER = 3
 DEFAULT_BAG_CODE = 'Ibaga0004'
 DEFAULT_BAG_CAPACITY = 5
+
+
+# Stock Knight face and hair captured from the client's creation screen (2012).
+KNIGHT_APPEARANCE = {'face': 0x7E01BF4A, 'hair': 0xBC20C6CC}
 
 
 # Canonical defaults of stored character fields. The store fills them in when a
@@ -81,6 +85,12 @@ def normalize_character(char) -> bool:
         if key not in char:
             char[key] = copy.deepcopy(default)
             changed = True
+    # Promoted Knights retain the base class's appearance options.
+    if (int(char['char_class']) & 0x0F) == CharacterClass.KNIGHT:
+        for key, default in KNIGHT_APPEARANCE.items():
+            if not char.get(key):
+                char[key] = default
+                changed = True
     return changed
 
 

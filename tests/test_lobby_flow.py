@@ -78,6 +78,30 @@ class LobbyFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_saved_knight_without_appearance_renders_in_lobby_and_town(self):
+        async def scenario(client):
+            store = session.GameSession.store()
+            char = store.create('OfflinePlayer', {'name': 'LegacyKnight', 'char_class': 0x11})
+            char_id = char['id']
+            char.pop('face')
+            char['hair'] = 0
+            store.save_char('OfflinePlayer', char_id)
+            store._cache.pop(('OfflinePlayer', char_id))  # Load the legacy row from SQLite.
+
+            preview = await lobby_flow(client)
+            appearance = struct.pack('<II', 0x7E01BF4A, 0xBC20C6CC)
+            self.assertIn(appearance, preview[2009])
+
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
+            _, details = await client.expect_event(2007)
+            self.assertIn(appearance, details)
+
+            custom = store.create('OfflinePlayer', {'name': 'CustomKnight', 'char_class': 1,
+                                                    'face': 101, 'hair': 202})
+            self.assertEqual((custom['face'], custom['hair']), (101, 202))
+
+        self.run_async(self.with_server(scenario))
+
     def test_thief_creation_and_inventory(self):
         async def scenario(client):
             await lobby_flow(client)

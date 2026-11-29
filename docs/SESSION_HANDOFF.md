@@ -1,5 +1,16 @@
 # Session handoff — 2026-11-29
 
+## Missing Knight face and hair (2026-11-29)
+
+- The isolated LiveQA save had neither appearance ID and showed no head in
+  character select and town. KnightQA, created in the native client, had face
+  `0x7E01BF4A` and hair `0xBC20C6CC` in its 2012 request and rendered a head.
+- Stored Knights and their promotions now fill absent or zero appearance IDs
+  independently. Stored custom values remain in use. A headless regression
+  checks both the lobby (2009) and town details (2007). In the native client,
+  the same level-30 LiveQA save rendered its head after reconnecting, both in
+  character select and in Elwood Village. Other classes need their own IDs.
+
 ## Live fixes and guild founding (2026-11-29)
 
 - Party invite refusals use client JERI codes (49 already in a party, 3 full,
