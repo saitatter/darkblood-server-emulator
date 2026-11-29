@@ -51,12 +51,12 @@ def apply_client_completions(char, hashes, now=None):
 
 
 def division_totals(char):
-    return {int(k): v for k, v in char.get('achieve_divisions', {}).items()}
+    return {int(k): v for k, v in char['achieve_divisions'].items()}
 
 
 def completed_entries(char, ids=None):
     """(hash, completed_at) for the character's completed achievements."""
-    done = char.get('achievements', {})
+    done = char['achievements']
     return [(jhash(achieve_id), done[achieve_id]) for achieve_id in (ids if ids is not None else done)]
 
 

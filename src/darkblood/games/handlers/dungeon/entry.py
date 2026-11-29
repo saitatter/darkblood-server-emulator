@@ -141,7 +141,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
 
             limit = int(rule.get('enter_limit', 0))
             if limit > 0:
-                used = int(char.get('daily_dun_enter_counts', {}).get(map_code, 0))
+                used = int(char['daily_dun_enter_counts'].get(map_code, 0))
                 if used >= limit:
                     return (5222, cid)
 

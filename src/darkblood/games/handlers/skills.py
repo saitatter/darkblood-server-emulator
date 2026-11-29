@@ -387,7 +387,7 @@ class SkillHandlers(BaseDomainService):
         char = await self.require_char(correlation, proto.DualSkillChangeIndexAck)
         if char is None:
             return
-        old_idx = str(char.get('dual_skill_index', 0))
+        old_idx = str(char['dual_skill_index'])
         new_idx = str(req.dual_skill_index)
         sets = char.setdefault('dual_skill_sets', {})
         active_skills = char['skills']

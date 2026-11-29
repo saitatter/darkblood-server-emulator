@@ -48,7 +48,7 @@ class SquareHandlers(BaseDomainService):
         items = []
         granted = 0
         if char:
-            if not char.get('tutorial_cleared'):
+            if not char['tutorial_cleared']:
                 rewards = tutorial_rewards()['complete' if completed else 'skip']
                 granted = len(add_reward_items(char, rewards))
             char['tutorial_cleared'] = True

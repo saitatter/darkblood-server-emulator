@@ -44,7 +44,7 @@ class DungeonGateHandlers(DungeonServiceBase):
         written by _record_dungeon_clear as {'map': code, 'diff': difficulty}.
         """
         return {dungeon: proto.DungeonHistory(rec['map'], rec['diff'], 1)
-                for dungeon, rec in char.get('dungeon_history', {}).items()
+                for dungeon, rec in char['dungeon_history'].items()
                 if isinstance(rec, dict) and 'map' in rec and (dungeons is None or dungeon in dungeons)}
 
     @staticmethod

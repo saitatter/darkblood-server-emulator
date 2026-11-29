@@ -100,8 +100,8 @@ class GmWorldHandlers(BaseDomainService):
             writer.close()
 
     def _arena_info(self, char):
-        return proto.ArenaGradeInfo(exp=int(char.get('arena_exp', 0)), level=int(char.get('arena_level', 0)),
-                              pvp_point_total=int(char.get('pvp_points', 0)), pvp_point_used=0)
+        return proto.ArenaGradeInfo(exp=int(char['arena_exp']), level=int(char['arena_level']),
+                              pvp_point_total=int(char['pvp_points']), pvp_point_used=0)
 
     @packet_handler(proto.CheatArenaLevelUpReq)
     async def handle_cheat_arena_level_up(self, correlation: int, req: proto.CheatArenaLevelUpReq) -> None:
@@ -122,7 +122,7 @@ class GmWorldHandlers(BaseDomainService):
         char = self.current_char()
         total = 0
         if char is not None:
-            total = max(0, int(char.get('pvp_points', 0)) + int(req.points))
+            total = max(0, int(char['pvp_points']) + int(req.points))
             char['pvp_points'] = total
             self.save_char()
         await self.reply(proto.CheatInsertPvpPointAck(result=0, cur_pvp_point=total), correlation,

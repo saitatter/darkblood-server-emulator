@@ -59,7 +59,7 @@ ROULETTE_POINTS_CAP = 100.0
 def add_roulette_points(char: dict, point_type: int) -> float:
     """Increment char['roulette_points'] by roulette.lua SavingPointType value (capped at 100.0)."""
     gain = ROULETTE_POINT_VALUES.get(point_type, 0.0)
-    cur = float(char.get('roulette_points', 0.0))
+    cur = float(char['roulette_points'])
     new_pts = min(ROULETTE_POINTS_CAP, round(cur + gain, 2))
     char['roulette_points'] = new_pts
     return new_pts
@@ -164,8 +164,8 @@ class StoreHandlers(CommerceServiceBase):
                 items=wire_items,
                 item_id=jhash(item_code),
                 item_num=count,
-                pvp_point=char.get('pvp_points', 0),
-                league_point=char.get('league_points', 0),
+                pvp_point=char['pvp_points'],
+                league_point=char['league_points'],
             )
             await self.reply(ack, correlation, note=f'buy item ack (code={item_code} count={count} gold={char_gold})')
         else:
@@ -319,7 +319,7 @@ class StoreHandlers(CommerceServiceBase):
         await self.reply(ack, correlation, note=f'roulette manager info ack (jackpot={_ROULETTE_JACKPOT_AR})')
         char = self.current_char()
         if char is not None:
-            pts = float(char.get('roulette_points', _ROULETTE_SPIN_COST))
+            pts = float(char['roulette_points'])
             await self.send_msg(proto.RoulettePointInsertNot(roulette_points=pts),
                                 note=f'roulette point not (pts={pts:.1f})')
 
@@ -370,7 +370,7 @@ class StoreHandlers(CommerceServiceBase):
         if char is None:
             return
 
-        enabled = char.get('bag_sell_enabled', {})
+        enabled = char['bag_sell_enabled']
         selected_bags = {
             bag['bag_id'] for bag in char['bags']
             if bag['bag_id'] not in (EQUIPPED, DEPOT_CONTAINER) and enabled.get(str(bag['bag_id']))

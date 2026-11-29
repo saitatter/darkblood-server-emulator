@@ -59,7 +59,7 @@ def apply_ap_delta(char: 'StoredCharacter', delta: int) -> Tuple[int, int]:
 
 def apply_rebirth_coins_delta(char: 'StoredCharacter', delta: int) -> int:
     """Adjust rebirth coins by delta, clamped at 0."""
-    total = max(0, int(char.get('rebirth_coins', 3)) + int(delta))
+    total = max(0, int(char['rebirth_coins']) + int(delta))
     char['rebirth_coins'] = total
     return total
 
@@ -72,8 +72,8 @@ def apply_stress(
 ) -> proto.StressChangedNot:
     """Set character stress values (clamped 0..330) and return the wire notice."""
     s_daily = max(0, min(330, int(daily)))
-    s_pcb = max(0, min(330, int(pcbang))) if pcbang is not None else int(char.get('stress_pcb', 0))
-    s_week = max(0, min(330, int(weekly))) if weekly is not None else int(char.get('stress_week', 0))
+    s_pcb = max(0, min(330, int(pcbang))) if pcbang is not None else int(char['stress_pcb'])
+    s_week = max(0, min(330, int(weekly))) if weekly is not None else int(char['stress_week'])
     set_stress(char, s_daily, s_pcb, s_week)
     return stress_changed_not(char)
 
@@ -179,10 +179,10 @@ def apply_dual_skill(char: 'StoredCharacter', add_days: int = 30, now: Optional[
     """Extend Dual Skill expiration by ``add_days`` and return the activation notice."""
     days = max(1, int(add_days))
     ts = int(time.time()) if now is None else int(now)
-    base_exp = max(ts, int(char.get('dual_skill_expire', 0)))
+    base_exp = max(ts, int(char['dual_skill_expire']))
     char['dual_skill_expire'] = base_exp + days * 86400
     remain_sec = char['dual_skill_expire'] - ts
-    cur_idx = int(char.get('dual_skill_index', 0))
+    cur_idx = int(char['dual_skill_index'])
     return proto.DualSkillActiveNot(
         extend_time=remain_sec,
         add_day=days,

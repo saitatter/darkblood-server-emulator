@@ -158,7 +158,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
 
         coins = 0
         if char is not None:
-            coins = int(char.get('rebirth_coins', 3))
+            coins = int(char['rebirth_coins'])
             if not req.bDie and coins > 0:
                 coins -= 1
                 char['rebirth_coins'] = coins
@@ -203,8 +203,8 @@ class DungeonCombatHandlers(DungeonServiceBase):
                              note='daily rebirth coin fail (no char)')
             return
         refresh_daily_rebirth(char)
-        coins = int(char.get('rebirth_coins', 3))
-        received = int(char.get('daily_rebirth_recv', 0))
+        coins = int(char['rebirth_coins'])
+        received = int(char['daily_rebirth_recv'])
         granted = max(0, min(DAILY_REBIRTH_COINS - coins, DAILY_REBIRTH_COINS - received))
         coins += granted
         received += granted

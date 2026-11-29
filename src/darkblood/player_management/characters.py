@@ -69,6 +69,35 @@ CHARACTER_DEFAULTS = {
     'mark_base_cnt': 0,
     'mark_bonus_cnt': 0,
     'depot_extend_remain': [0, 0],
+    # Feature counters and collections (absence never meant anything else).
+    'tutorial_cleared': False,
+    'rebirth_coins': 3,              # free rebirth coins (refilled daily to 3)
+    'daily_rebirth_recv': 0,
+    'dual_skill_index': 0,
+    'dual_skill_expire': 0,
+    'today_cronos_stress': 0,
+    'stress_week': 0,
+    'stress_pcb': 0,
+    'pvp_points': 0,
+    'league_points': 0,
+    'arena_exp': 0,
+    'arena_level': 0,
+    'mounted_ride_id': 0,
+    # New characters start with one roulette spin (display and spin already assumed
+    # 100.0; earning used to start from 0.0 and dropped the shown points).
+    'roulette_points': 100.0,
+    'friends': [],
+    'friend_memos': {},
+    'blocked_friends': {},
+    'achievements': {},
+    'achieve_divisions': {},
+    'waypoints': [],
+    'ridings': {},
+    'dungeon_history': {},
+    'daily_dun_enter_counts': {},
+    'daily_dun_clear_counts': {},
+    'league_arena': {},
+    'bag_sell_enabled': {},
 }
 
 

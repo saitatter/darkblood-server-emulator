@@ -61,7 +61,7 @@ class QuestCompleteHandlers(QuestServiceBase):
         quest_id, select = parse_quest_complete_body(body)
         exp, gold, gp, items = quest_rewards(quest_id, select)
         char = self.store().get(self.account, self.char_id) or {}
-        already = quest_id in char.get('quests_done', ())  # char may be {} (no character)
+        already = quest_id in char.get('quests_done', [])  # char may be {} (no character)
         if already:
             exp = gold = gp = 0
         inventory = None

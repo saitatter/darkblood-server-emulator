@@ -200,7 +200,7 @@ class GmCharacterHandlers(BaseDomainService):
         # petlv <level> (2486 -> 2487 nPetUID >> ucLv >> nExp) on the summoned pet.
         char = self.current_char() or {}
         pet_uid = char.get('summoned_pet')
-        pet = find_by_uid(char.get('pets'), pet_uid)
+        pet = find_by_uid(char.get('pets'), pet_uid)  # char may be {} (no character)
         if pet is None:
             await self.reply(proto.CheatPetLevelAck(result=results.INVALID_STATE), correlation,
                              note='cheat pet level refused (no summoned pet)')

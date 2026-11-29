@@ -62,11 +62,11 @@ class ConsumableHandlersMixin(BaseDomainService):
         elif item_str_code in DUAL_SKILL_ITEM_DAYS:
             add_days = DUAL_SKILL_ITEM_DAYS[item_str_code] * max(1, int(use_count))
             now = int(time.time())
-            base_expire = max(now, int(char.get('dual_skill_expire', 0)))
+            base_expire = max(now, int(char['dual_skill_expire']))
             new_expire = base_expire + add_days * 86400
             char['dual_skill_expire'] = new_expire
             remain_sec = new_expire - now
-            cur_idx = int(char.get('dual_skill_index', 0))
+            cur_idx = int(char['dual_skill_index'])
             self.save_char()
             await self.send_msg(
                 proto.DualSkillActiveNot(
@@ -361,7 +361,7 @@ class ConsumableHandlersMixin(BaseDomainService):
             return
         update = take_from_stack(items, target)
         assert char is not None  # no character -> no items -> refused above
-        char['league_points'] = char.get('league_points', 0) + 100
+        char['league_points'] = char['league_points'] + 100
         self.save_char()
         await self.reply(
             proto.UseItemLeaguePointAddAck(result=0, items=[update], league_point=char['league_points']),

@@ -46,7 +46,7 @@ def build_ridings_map(char: Optional['StoredCharacter']) -> dict:
     if not char:
         return {}
     now = int(time.time())
-    ridings = char.get('ridings', {})
+    ridings = char['ridings']
     out = {}
     if isinstance(ridings, dict):
         for ride_code, info in ridings.items():
@@ -90,7 +90,7 @@ class MountHandlersMixin(PetServiceBase):
         char = await self.require_char(correlation, proto.RidingRideObjectAck)
         if char is None:
             return
-        current_mount = char.get('mounted_ride_id', 0)
+        current_mount = char['mounted_ride_id']
         new_state = 0 if current_mount == req.ride_object_id else req.ride_object_id
         char['mounted_ride_id'] = new_state
         self.save_char()

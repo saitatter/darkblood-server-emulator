@@ -55,7 +55,7 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_BLOCK_LIST_REQUEST_REQ -> 2570 (0x00772160, mapFriendBlockList).
         char = self.current_char() or {}
         block_list = {}
-        for uid_key, memo in char.get('blocked_friends', {}).items():
+        for uid_key, memo in char.get('blocked_friends', {}).items():  # char may be {} (no character)
             uid = int(uid_key)
             other = self.find_char(uid) or {}
             block_list[uid] = proto.FriendEntry(uid=uid, name=other.get('name', ''),
@@ -140,9 +140,9 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
         self.transport.record('friend-delete', req, char_uid=req.char_uid)
         char = self.current_char()
-        if char and req.char_uid in char.get('friends', []):
+        if char and req.char_uid in char['friends']:
             char['friends'].remove(req.char_uid)
-            char.get('friend_memos', {}).pop(str(req.char_uid), None)
+            char['friend_memos'].pop(str(req.char_uid), None)
             self.save_char()
         ack = proto.FriendListDeleteAck(result=0, char_uid=req.char_uid)
         await self.reply(ack, correlation, note=f'friend delete ack ({req.char_uid})')
@@ -375,7 +375,7 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
         self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
         char = self.current_char()
-        if char and str(req.char_uid) in char.get('blocked_friends', {}):
+        if char and str(req.char_uid) in char['blocked_friends']:
             del char['blocked_friends'][str(req.char_uid)]
             self.save_char()
         await self.reply(proto.FriendBlockListDeleteAck(result=0, char_uid=req.char_uid), correlation,

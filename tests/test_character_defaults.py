@@ -42,5 +42,15 @@ class CharacterDefaultsTest(unittest.TestCase):
                 self.assertEqual(loaded['mark_bonus_cnt'], 0)
 
 
+    def test_new_character_roulette_points_start_at_one_spin_and_grow(self):
+        # Display and spin assumed 100.0 for a missing value; earning started from 0.0,
+        # so the first kill dropped the shown points.
+        from darkblood.games.handlers.commerce.stores import add_roulette_points
+        char = {'id': 3}
+        normalize_character(char)
+        self.assertEqual(char['roulette_points'], 100.0)
+        self.assertGreaterEqual(add_roulette_points(char, 0), 100.0)
+
+
 if __name__ == '__main__':
     unittest.main()

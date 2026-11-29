@@ -236,7 +236,7 @@ def _build_ridings_map(char: 'StoredCharacter') -> dict:
 def _build_waypoints_map(char: dict) -> dict:
     """Build {layer_net_id: WaypointData} for 2007 SelectCharacterAck (0x00A3EA00)."""
     out = {}
-    for raw_lid in char.get('waypoints', []):
+    for raw_lid in char['waypoints']:
         lid = int(raw_lid)
         out[lid] = waypoint_data(lid)
     return out
