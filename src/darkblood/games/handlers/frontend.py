@@ -15,7 +15,7 @@ from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.core import options
 from darkblood.games.world import GameWorldManager
-from darkblood.player_management.characters import parse_create_request, roll_missing_random_attributes
+from darkblood.player_management.characters import roll_missing_random_attributes
 from darkblood.games.progression import active_penalty_notice, refresh_character_timers
 
 # Pending deletion delay: the client's own text says characters are held for
@@ -199,16 +199,17 @@ class FrontendHandlers(BaseDomainService):
         player.loading = True  # town load starts now; peers follow its 5124
         await world.broadcast_player_spawn(player)
 
-    @packet_handler(2012)
-    async def handle_create_character(self, correlation: int, body: bytes) -> None:
+    @packet_handler(proto.CreateCharacterReq)
+    async def handle_create_character(self, correlation: int, req: proto.CreateCharacterReq) -> None:
         """Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK).
 
         Client handler: 0x00758070.
         Validates unique name and custom sliders, creates character record, and assigns
         starter weapon and class armor set.
         """
-        request = parse_create_request(body)
-        self.transport.record('create-character', body, **{k: str(v) for k, v in request.items()})
+        request = dict(char_class=req.char_class, name=req.name, face=req.face, hair=req.hair,
+                       body=list(req.body_sliders), extra=req.extra)
+        self.transport.record('create-character', req, **{k: str(v) for k, v in request.items()})
         char = self.store().create(self.account, request)
         if char is None:
             ack = proto.CreateCharacterAck(result=results.NO_EXIST_CHAR)  # code 1: name already taken

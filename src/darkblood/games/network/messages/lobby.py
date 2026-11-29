@@ -24,6 +24,7 @@ __all__ = [
     'DbListAck',
     'SquareListAck',
     'CharListAck',
+    'CreateCharacterReq',
     'CreateCharacterAck',
     'DepotSlotInfo',
     'PetDepotSlotInfo',
@@ -172,6 +173,23 @@ class CharListAck(WireMessage):
         Const(EmptyMap),
         Const(EmptySet),
     )
+
+
+@dataclass
+class CreateCharacterReq(WireMessage):
+    """Opcode 2012: eEGS_CREATE_CHARACTER_REQ (request).
+
+    Native character creation request (observed in the local client).
+    """
+    OPCODE: ClassVar[int] = 2012
+    _WIRE_HEADER: ClassVar[str] = 'header'
+    header: i32 = REQUEST_HEADER
+    char_class: u8 = 0
+    name: wstr = ''
+    face: u32 = 0
+    hair: u32 = 0
+    body_sliders: Raw[5] = bytes(5)  # head, arms, chest, torso, legs
+    extra: u8 = 0  # trailing byte preserved with the character
 
 
 @dataclass

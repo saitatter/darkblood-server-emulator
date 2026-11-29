@@ -31,7 +31,7 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 2009 | `eEGS_GET_CHARLIST_ACK` | 0x0077CFA0 | — | `CharListAck` |  |
 | 2010 | `eEGS_GET_ROOMINFOLIST_REQ` | — | `dungeon/rooms.py` (`handle_get_room_info_list`) | `RoomInfoListReq` | eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as |
 | 2011 | `eEGS_GET_ROOMINFOLIST_ACK` | 0x0077A1F0 | — | `RoomInfoListAck` |  |
-| 2012 | `eEGS_CREATE_CHARACTER_REQ` | — | `frontend.py` (`handle_create_character`) | — | Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK). |
+| 2012 | `eEGS_CREATE_CHARACTER_REQ` | — | `frontend.py` (`handle_create_character`) | `CreateCharacterReq` | Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK). |
 | 2013 | `eEGS_CREATE_CHARACTER_ACK` | 0x00758070 | — | `CreateCharacterAck` |  |
 | 2014 | `eEGS_DELETE_CHARACTER_REQ` | — | `frontend.py` (`handle_delete_character`) | `DeleteCharacterReq` | Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK). |
 | 2015 | `eEGS_DELETE_CHARACTER_ACK` | 0x00758370 | — | `DeleteCharacterAck` |  |

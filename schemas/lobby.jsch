@@ -92,6 +92,16 @@ message 2009 CharListAck
   set<?> _                   # layout unknown, sent empty
 end
 
+message 2012 CreateCharacterReq header
+  ## Native character creation request (observed in the local client).
+  u8 char_class
+  wstr name
+  u32 face
+  u32 hair
+  raw[5] body_sliders         # head, arms, chest, torso, legs
+  u8 extra                   # trailing byte preserved with the character
+end
+
 message 2013 CreateCharacterAck ok_only
   ## On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
   u32 result

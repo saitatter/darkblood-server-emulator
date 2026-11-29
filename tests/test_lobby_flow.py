@@ -17,8 +17,10 @@ class LobbyFlowTest(ServerTestCase):
                 self.assertIn(opcode, out)
                 self.assertEqual(struct.unpack_from('<I', out[opcode])[0], 0)
 
-            # Create character (class 1: Warrior)
-            client.send_event(2012, create_request('LobbyWarrior', char_class=1), correlation=42)
+            # Distinct slider values and trailing byte from the native 2012 layout.
+            sliders = bytes([11, 22, 33, 44, 55])
+            request = create_request('LobbyWarrior', char_class=1)[:-6] + sliders + b'\x07'
+            client.send_event(2012, request, correlation=42)
             correlation, ack2013 = await client.expect_event(2013)
             self.assertEqual(correlation, 42)
             self.assertEqual(struct.unpack_from('<I', ack2013)[0], 0)
@@ -35,6 +37,7 @@ class LobbyFlowTest(ServerTestCase):
 
             # Select a character that already used yesterday's free coins.
             char = store.get('OfflinePlayer', char_id)
+            self.assertEqual((char['body'], char['extra']), (list(sliders), 7))
             char.update(daily_rebirth_day='2000-01-01', daily_rebirth_recv=3, rebirth_coins=1)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)

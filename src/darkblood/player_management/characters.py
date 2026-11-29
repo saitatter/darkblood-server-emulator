@@ -7,35 +7,10 @@ or on screen; the rest are named by offset and sent as zero.
 from typing import Any, Dict, List, Set
 import copy
 import random
-import struct
 
-from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.entities.character import CharacterClass
 from darkblood.games.entities.character import mark_base_count
 from darkblood.games.game_data.client_dict import default_equipment, item_max_durability, item_stack_limit, mark_item_types
-
-
-def read_wide(data, offset):
-    size, offset = read_varuint(data, offset)
-    if size % 2 or offset + size > len(data):
-        raise WireError('Bad wide string')
-    return data[offset:offset + size].decode('utf-16le'), offset + size
-
-
-def parse_create_request(body):
-    """eEGS_CREATE_CHARACTER_REQ (2012), observed layout:
-    i32 (0x7FFFFFFF), u8 class, wstr name, u32 face, u32 hair,
-    5 x u8 body sliders (head, arms, chest, torso, legs), u8."""
-    if len(body) < 6:
-        raise WireError('Truncated create request')
-    char_class = body[4]
-    name, offset = read_wide(body, 5)
-    if offset + 14 > len(body):
-        raise WireError('Truncated create request tail')
-    face, hair = struct.unpack_from('<II', body, offset)
-    sliders = list(body[offset + 8:offset + 13])
-    trailing = body[offset + 13]
-    return dict(char_class=char_class, name=name, face=face, hair=hair, body=sliders, extra=trailing)
 
 
 EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)

@@ -140,7 +140,7 @@
 | `ItemDropEntry` | `u16` | inventory.jsch:21 | +0xC (ctor 0xFFFF) |
 | `AddedItemNotice` | `u32` | inventory.jsch:414 | +8 (u16 zero + 2 bytes struct padding) |
 
-## lobby (47 of 195 fields)
+## lobby (47 of 201 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
@@ -159,38 +159,38 @@
 | `2009 CharListAck` | `bool` | lobby.jsch:90 | meaning unknown |
 | `2009 CharListAck` | `map<?>` | lobby.jsch:91 | layout unknown, sent empty |
 | `2009 CharListAck` | `set<?>` | lobby.jsch:92 | layout unknown, sent empty |
-| `2013 CreateCharacterAck` | `u8` | lobby.jsch:99 | meaning unknown |
-| `PetDepotSlotInfo` | `u64` | lobby.jsch:120 |  |
-| `DepotInfo` | `i64` | lobby.jsch:131 | +0x54 unknown |
-| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:157 | 0x00A3ED30, max 3 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:160 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:161 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:162 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:163 |  |
-| `2007 SelectCharacterAck` | `u8` | lobby.jsch:164 |  |
-| `2007 SelectCharacterAck` | `u8` | lobby.jsch:165 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:170 | 0x00A3EEC0 |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:174 | 0x00A3E410 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:175 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:176 |  |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:177 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:182 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:183 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:184 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:186 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:187 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:188 | 0x004B1A60 |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:190 |  |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:191 |  |
+| `2013 CreateCharacterAck` | `u8` | lobby.jsch:109 | meaning unknown |
+| `PetDepotSlotInfo` | `u64` | lobby.jsch:130 |  |
+| `DepotInfo` | `i64` | lobby.jsch:141 | +0x54 unknown |
+| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:167 | 0x00A3ED30, max 3 |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:170 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:171 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:172 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:173 |  |
+| `2007 SelectCharacterAck` | `u8` | lobby.jsch:174 |  |
+| `2007 SelectCharacterAck` | `u8` | lobby.jsch:175 |  |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:180 | 0x00A3EEC0 |
+| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:184 | 0x00A3E410 |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:185 |  |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:186 |  |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:187 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:192 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:193 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:194 |  |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:200 | +0x403, read but unused by 0x00481760 (as in 2328) |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:202 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:209 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:215 | +0x15 unknown |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:217 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:218 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:219 |  |
-| `2007 SelectCharacterAck` | `u64` | lobby.jsch:220 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:196 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:197 |  |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:198 | 0x004B1A60 |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:200 |  |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:201 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:204 |  |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:210 | +0x403, read but unused by 0x00481760 (as in 2328) |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:212 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:219 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:225 | +0x15 unknown |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:227 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:228 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:229 |  |
+| `2007 SelectCharacterAck` | `u64` | lobby.jsch:230 |  |
 
 ## party (5 of 82 fields)
 
