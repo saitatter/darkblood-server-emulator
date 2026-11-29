@@ -71,6 +71,7 @@ purchased. The seller's list still allows retrieving an expired item
 | W7 | Gold goblin kill (`5366`) | Drop position uses the float `fX`/`fY` (earlier i16 layout was 4 bytes short). |
 | W8 | Trade / teaching requests (`5070`/`5352`) | The dialog shows the real target name, level and class. |
 | W9 | Arena relay change (`5135`) | 6-byte address (was 24 bytes); no read error. |
+| W25 | Town duel invitation and refusal (`5100`/ `5101`, `5112`/ `5113`) | **Seen live 2026-11-29:** a challenge from a headless peer on the same town layer reached the native client. It immediately returned `5112`, and the headless challenger received `5113` with the native player's name, class and level. A visible accept dialog and combat still need a two-native-client check. |
 | W10 | Duel start (`5098`) | Duel begins without a read error; both players' skills/levels are applied (layout was missing seven fields). |
 | W11 | Arena room join (`5146`) and invite list (`2309`) | Join succeeds (relay address now sent); the invite list shows candidates and the page number. After the host leaves, the room list shows the remaining member as host. |
 | W12 | League ranking (`2551`/`2472`) | Ranking pages and the season start date display. Character inspection shows the same rank as the ladder. |
