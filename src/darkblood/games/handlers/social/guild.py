@@ -7,9 +7,10 @@ from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of, spend_gold
 from darkblood.games.party import town_party
 from darkblood.games.world import GameWorldManager, town_character
+from darkblood.games.handlers.social.service_base import SocialServiceBase
 
 
-class GuildHandlers:
+class GuildHandlers(SocialServiceBase):
     # ------------------------------------------------------------ shared state
 
     def _guild_of(self, char):
@@ -102,7 +103,7 @@ class GuildHandlers:
     # ---------------------------------------------------------------- founding
 
     @packet_handler(proto.GuildCreateProposalReq)
-    async def handle_guild_create_proposal(self, correlation, req):
+    async def handle_guild_create_proposal(self, correlation: int, req: proto.GuildCreateProposalReq) -> None:
         """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0,
         sent by the founding window after TryCreateGuild 0x005A5450 passes 0x00929C50).
 
@@ -114,6 +115,7 @@ class GuildHandlers:
         char = self.current_char()
         result, others = self._founding_party(char)
         if not result:
+            assert char is not None  # _founding_party refuses a missing character
             result = guilds.found_refusal(char, [c for _, c, _ in others], name, self.store())
         if not result:
             result = await self._found_guild(name, char, others, correlation, guilds.FOUND_COST)
@@ -144,7 +146,7 @@ class GuildHandlers:
         return 0, others
 
     @packet_handler(proto.GuildCreateReq)
-    async def handle_guild_create(self, correlation, req):
+    async def handle_guild_create(self, correlation: int, req: proto.GuildCreateReq) -> None:
         """2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is
         recovered (the founding window sends 5121); kept as a solo, free founding."""
         name = req.guild_name.strip('\x00').strip()
@@ -164,7 +166,7 @@ class GuildHandlers:
     # -------------------------------------------------------------- membership
 
     @packet_handler(proto.GuildPersonJoinReq)
-    async def handle_guild_person_join(self, correlation, req):
+    async def handle_guild_person_join(self, correlation: int, req: proto.GuildPersonJoinReq) -> None:
         # eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
         self.transport.record('guild-join-req', req, guild_uid=req.guild_uid)
         char = self.current_char()
@@ -180,6 +182,7 @@ class GuildHandlers:
         if result:
             await self.reply(proto.GuildPersonJoinAck(result=result), correlation, note=f'guild join refused ({result})')
             return
+        assert guild is not None and char is not None  # result 0 above
         guilds.add_member(guild, char, guilds.GRADE_MEMBER)
         self.store().save_guild(guild)
         self.save_char()
@@ -188,7 +191,7 @@ class GuildHandlers:
         await self._refresh_peer_view(GameWorldManager.get().get_player(int(char['id'])))
 
     @packet_handler(proto.GuildInviteReq)
-    async def handle_guild_invite(self, correlation, req):
+    async def handle_guild_invite(self, correlation: int, req: proto.GuildInviteReq) -> None:
         # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK (0x00759870)
         # + 6015 eERT_GUILD_INVITE_REQ (0x00759AB0) delivered to online invitee.
         target_name = req.char_name.strip('\x00').strip()
@@ -207,6 +210,7 @@ class GuildHandlers:
         if result:
             await self.reply(proto.GuildInviteAck(result=result), correlation, note=f'guild invite refused ({result})')
             return
+        assert guild is not None and target is not None and char is not None  # result 0 above
         _, master, _ = self._member_context(guild['master_id'])
         notice = proto.GuildInviteNot(
             recv_char_nick=target.char_data.get('name', target_name),
@@ -221,7 +225,7 @@ class GuildHandlers:
         await self.reply(proto.GuildInviteAck(result=0), correlation, note=f'guild invite ack (target={target_name})')
 
     @packet_handler(proto.GuildPersonLeaveReq)
-    async def handle_guild_person_leave(self, correlation, req):
+    async def handle_guild_person_leave(self, correlation: int, req: proto.GuildPersonLeaveReq) -> None:
         # eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0).
         self.transport.record('guild-leave-req', req)
         char = self.current_char()
@@ -244,12 +248,12 @@ class GuildHandlers:
 
 
     @packet_handler(proto.GuildPersonExpulsionReq)
-    async def handle_guild_person_expulsion(self, correlation, req):
+    async def handle_guild_person_expulsion(self, correlation: int, req: proto.GuildPersonExpulsionReq) -> None:
         # eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830).
         self.transport.record('guild-person-expulsion-req', req, member_uids=req.member_uids)
         char = self.current_char()
         guild = self._guild_of(char)
-        if guild is None or int(guild['master_id']) != int(char['id']):
+        if char is None or guild is None or int(guild['master_id']) != int(char['id']):
             await self.reply(proto.GuildPersonExpulsionAck(result=results.INVALID_STATE), correlation,
                              note='guild expulsion refused (not the master)')
             return
@@ -277,7 +281,7 @@ class GuildHandlers:
 
 
     @packet_handler(proto.RefuseGuildInviteNot)
-    async def handle_refuse_guild_invite(self, correlation, req):
+    async def handle_refuse_guild_invite(self, correlation: int, req: proto.RefuseGuildInviteNot) -> None:
         # eEGS_REFUSE_GUILD_INVITE_NOT (0x00795000) -> forwards 6019 to online inviter.
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''

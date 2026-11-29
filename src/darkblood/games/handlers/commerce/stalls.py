@@ -2,6 +2,7 @@
 from darkblood.games.network import results
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.commerce.service_base import CommerceServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import messages as proto
 from darkblood.games.stalls import BrokerManager, PersonalShopManager
@@ -9,7 +10,7 @@ from darkblood.player_management.characters import gold_of
 from darkblood.games.world import GameWorldManager
 
 
-class StallHandlers:
+class StallHandlers(CommerceServiceBase):
     async def _broadcast_square(self, evt_data: bytes):
         """Broadcast an event to the other players on the seller's square layer."""
         world = GameWorldManager.get()
@@ -21,7 +22,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.PersonalShopOpenReq)
-    async def handle_personal_shop_open(self, correlation, req):
+    async def handle_personal_shop_open(self, correlation: int, req: proto.PersonalShopOpenReq) -> None:
         # eEGS_PERSONALSHOP_START_REQ -> 2341 eEGS_PERSONALSHOP_START_ACK (0x00601AA0)
         char = self.current_char()
         if not char:
@@ -52,7 +53,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.PersonalShopBuyReq)
-    async def handle_personal_shop_buy(self, correlation, req):
+    async def handle_personal_shop_buy(self, correlation: int, req: proto.PersonalShopBuyReq) -> None:
         # eERC_PERSONALSHOP_BUYITEM_REQ -> 5243 eERC_PERSONALSHOP_BUYITEM_ACK (0x006022AC)
         char = self.current_char()
         if not char:
@@ -89,7 +90,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.PersonalShopCloseReq, raw=True)
-    async def handle_personal_shop_close(self, correlation, body):
+    async def handle_personal_shop_close(self, correlation: int, body: bytes) -> None:
         # eEGS_PERSONALSHOP_CLOSE_REQ -> 2343 eEGS_PERSONALSHOP_CLOSE_ACK (0x00601F09)
         char = self.current_char()
         char_uid = char.get('id', self.char_id) if char else self.char_id
@@ -103,7 +104,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.PersonalShopGetProductsReq)
-    async def handle_personal_shop_get_products(self, correlation, req):
+    async def handle_personal_shop_get_products(self, correlation: int, req: proto.PersonalShopGetProductsReq) -> None:
         # eERT_PERSONALSHOP_GET_PRODUCTS_REQ -> 6022 eERT_PERSONALSHOP_GET_PRODUCTS_ACK (0x006029D6)
         mgr = PersonalShopManager.get()
         stall = mgr.get_stall(req.seller_uid)
@@ -121,7 +122,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerListReq)
-    async def handle_broker_list(self, correlation, req):
+    async def handle_broker_list(self, correlation: int, req: proto.BrokerListReq) -> None:
         # eEGS_BROKER_LIST_REQ -> 2263 eEGS_BROKER_LIST_ACK (0x005ADAC0)
         mgr = BrokerManager.get()
         products, total = mgr.get_listings(page=req.page, category=req.category, filter_name=req.filter_name)
@@ -130,7 +131,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerMyListReq, raw=True)
-    async def handle_broker_my_list(self, correlation, body):
+    async def handle_broker_my_list(self, correlation: int, body: bytes) -> None:
         # eEGS_BROKER_MYLIST_REQ -> 2265 eEGS_BROKER_MYLIST_ACK (0x005ADFF0)
         char = self.current_char()
         char_uid = char.get('id', self.char_id) if char else self.char_id
@@ -141,7 +142,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerRegistItemReq)
-    async def handle_broker_regist_item(self, correlation, req):
+    async def handle_broker_regist_item(self, correlation: int, req: proto.BrokerRegistItemReq) -> None:
         # eEGS_BROKER_REGIST_ITEM_REQ -> 2267 eEGS_BROKER_REGIST_ITEM_ACK (0x005B06A0 -> 0x00A40460)
         char = self.current_char()
         if not char:
@@ -168,7 +169,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerBuyItemReq)
-    async def handle_broker_buy_item(self, correlation, req):
+    async def handle_broker_buy_item(self, correlation: int, req: proto.BrokerBuyItemReq) -> None:
         # eEGS_BROKER_BUY_ITEM_REQ -> 2269 eEGS_BROKER_BUY_ITEM_ACK (0x005B0980 -> 0x00A1E7A0)
         char = self.current_char()
         if not char:
@@ -189,7 +190,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerCancelReq)
-    async def handle_broker_cancel(self, correlation, req):
+    async def handle_broker_cancel(self, correlation: int, req: proto.BrokerCancelReq) -> None:
         # eEGS_BROKER_CANCEL_REQ -> 2271 eEGS_BROKER_CANCEL_ACK (0x005AC9D0)
         char = self.current_char()
         if not char:
@@ -207,7 +208,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.BrokerPriceReq)
-    async def handle_broker_price(self, correlation, req):
+    async def handle_broker_price(self, correlation: int, req: proto.BrokerPriceReq) -> None:
         # eEGS_BROKER_PRICE_REQ -> 2273 eEGS_BROKER_PRICE_ACK
         mgr = BrokerManager.get()
         avg_price, min_price = mgr.get_price_stats(req.item_id)
@@ -216,7 +217,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.SaleByBulkOptionReq)
-    async def handle_sale_by_bulk_option(self, correlation, req):
+    async def handle_sale_by_bulk_option(self, correlation: int, req: proto.SaleByBulkOptionReq) -> None:
         # eEGS_SALEBYBULK_OPTION_REQ (0x007A4930) -> 2587 eEGS_SALEBYBULK_OPTION_ACK (0x0076CBD0).
         char = self.current_char()
         opts = {}
@@ -230,7 +231,7 @@ class StallHandlers:
 
 
     @packet_handler(proto.SaleByBulkRegistReq)
-    async def handle_sale_by_bulk_regist(self, correlation, req):
+    async def handle_sale_by_bulk_regist(self, correlation: int, req: proto.SaleByBulkRegistReq) -> None:
         # eEGS_SALEBYBULK_REGIST_REQ (0x007A4A70) -> 2589 eEGS_SALEBYBULK_REGIST_ACK (0x007725D0).
         char = self.current_char()
         custom = []

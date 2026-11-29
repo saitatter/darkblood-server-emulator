@@ -7,6 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import (
     DEPOT_CONTAINER,
     EQUIPPED,
@@ -19,6 +20,10 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.characters import gold_of, find_by_uid
 from darkblood.games.game_data import client_dict
 from darkblood.games.game_data.client_dict import char_level_stat
+from typing import Any, Dict, Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
 
 
 PET_DUNGEON_ENERGY_INTERVAL = 30.0
@@ -42,7 +47,7 @@ def pet_in_premium_burst(pet: dict) -> bool:
     return bool(pet.get('is_cash_food')) and         int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash'])
 
 
-def take_one_feed(char: dict, food: dict) -> Item:
+def take_one_feed(char: 'StoredCharacter', food: dict) -> Item:
     """Remove one feed from its stack; the 2481/2483 item update (zero-count tombstone when used up).
 
     Clears the auto-feed selection (2492) when the selected stack is used up.
@@ -52,7 +57,7 @@ def take_one_feed(char: dict, food: dict) -> Item:
     return take_from_stack(char['items'], food)
 
 
-def auto_feed_item(char: dict):
+def auto_feed_item(char: 'StoredCharacter'):
     """The special feed stack selected for auto-feeding (2492), or None.
 
     The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
@@ -70,7 +75,7 @@ def auto_feed_item(char: dict):
     return None if food.get('container') == DEPOT_CONTAINER else food
 
 
-async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
+async def auto_feed_pet(session, char: 'StoredCharacter', pet: dict) -> bool:
     """Eat one selected special feed when energy is below BurstCash (ItemTip_Ptfc1S65:
     "Auto Feeds when Energy is less than 110").
 
@@ -94,7 +99,7 @@ async def auto_feed_pet(session, char: dict, pet: dict) -> bool:
     return True
 
 
-async def consume_pet_energy(session, char: dict, amount: int = 1) -> bool:
+async def consume_pet_energy(session, char: 'StoredCharacter', amount: int = 1) -> bool:
     """Consume Energy (satiety) from the summoned pet and send 2479 PetConsumeSatietyNot.
 
     Client handler 0x0079F980 stores sConsumeSatiety as the remaining value and
@@ -185,13 +190,13 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     return True
 
 
-class PetCoreHandlersMixin:
+class PetCoreHandlersMixin(PetServiceBase):
     """Monster taming and pet hatching, summoning, feeding, evolution and storage."""
 
     # --- Monster Taming (2348, 2350) ---
 
     @packet_handler(proto.TameingMonsterInsertReq)
-    async def handle_taming_monster_insert(self, correlation, req):
+    async def handle_taming_monster_insert(self, correlation: int, req: proto.TameingMonsterInsertReq) -> None:
         # eEGS_TAMEING_MONSTER_INSERT_REQ (0x00799BA0) -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK (0x00771A00)
         char = await self.require_char(correlation, proto.TamingMonsterInsertAck)
         if char is None:
@@ -204,7 +209,7 @@ class PetCoreHandlersMixin:
                          note=f'tame monster insert ack (monster={req.monster_id}, slot={slot})')
 
     @packet_handler(proto.TameingMonsterDeleteReq)
-    async def handle_taming_monster_delete(self, correlation, req):
+    async def handle_taming_monster_delete(self, correlation: int, req: proto.TameingMonsterDeleteReq) -> None:
         # eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0)
         char = await self.require_char(correlation, proto.TamingMonsterDeleteAck)
         if char is None:
@@ -222,7 +227,7 @@ class PetCoreHandlersMixin:
     # --- Pets Lifecycle (2464..2511) ---
 
     @packet_handler(proto.PetCreateReq)
-    async def handle_pet_create(self, correlation, req):
+    async def handle_pet_create(self, correlation: int, req: proto.PetCreateReq) -> None:
         # eEGS_PET_CREATE_REQ (0x0079E090) -> 2465 eEGS_PET_CREATE_ACK (0x0079E620)
         char = await self.require_char(correlation, proto.PetCreateAck)
         if char is None:
@@ -252,7 +257,7 @@ class PetCoreHandlersMixin:
         occupied_slots = {pet.get('slot', -1) for pet in pets}
         slot = next(index for index in range(-1, len(pets) + 1) if index not in occupied_slots)
         pet_code = 'PetCall001'
-        new_pet = {
+        new_pet: Dict[str, Any] = {
             'uid': new_uid,
             'code': pet_code,
             'name': 'Pet',
@@ -284,7 +289,7 @@ class PetCoreHandlersMixin:
         )
 
     @packet_handler(proto.PetDeleteReq)
-    async def handle_pet_delete(self, correlation, req):
+    async def handle_pet_delete(self, correlation: int, req: proto.PetDeleteReq) -> None:
         # eEGS_PET_DELETE_REQ (0x0079E260) -> 2467 eEGS_PET_DELETE_ACK (0x0079EA50)
         char = await self.require_char(correlation, proto.PetDeleteAck)
         if char is None:
@@ -299,7 +304,7 @@ class PetCoreHandlersMixin:
         await self.reply(proto.PetDeleteAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet delete ack (uid={req.pet_uid})')
 
-    async def tick_dungeon_energy(self, char: dict, now: float = None) -> bool:
+    async def tick_dungeon_energy(self, char: dict, now: Optional[float] = None) -> bool:
         """Consume 1 Energy every 30 seconds while a pet is summoned in a dungeon."""
         if not char or not char.get('summoned_pet'):
             self.pet_energy_last_tick = None
@@ -319,7 +324,7 @@ class PetCoreHandlersMixin:
         return changed
 
     @packet_handler(proto.PetSummonReq)
-    async def handle_pet_summon(self, correlation, req):
+    async def handle_pet_summon(self, correlation: int, req: proto.PetSummonReq) -> None:
         # eEGS_PET_SUMMON_REQ (0x0079E3C0) -> 2469 eEGS_PET_SUMMON_ACK (0x0079ECF0)
         # 0x0079ECF0 reads u16 sNurturePoint (satiety) and writes it via 0x009524F0.
         # In a dungeon, summoning consumes 1 Energy immediately and 1 more every 30s.
@@ -346,7 +351,7 @@ class PetCoreHandlersMixin:
                          note=f'pet summon ack (satiety={satiety})')
 
     @packet_handler(proto.PetReleaseSummonReq, raw=True)
-    async def handle_pet_release_summon(self, correlation, body):
+    async def handle_pet_release_summon(self, correlation: int, body: bytes) -> None:
         # eEGS_PET_RELEASE_SUMMON_REQ (0x0079E510) -> 2471 eEGS_PET_RELEASE_SUMMON_ACK (0x0079EEE0)
         char = self.current_char()
         self.pet_energy_last_tick = None
@@ -356,13 +361,13 @@ class PetCoreHandlersMixin:
         await self.reply(proto.PetReleaseSummonAck(result=0), correlation, note='pet release summon ack')
 
     @packet_handler(proto.PetSaveReq)
-    async def handle_pet_save(self, correlation, req):
+    async def handle_pet_save(self, correlation: int, req: proto.PetSaveReq) -> None:
         # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK (0x007758B0)
         await self.reply(proto.PetSaveAck(result=0, slot_index=req.slot_index), correlation,
                          note='pet save ack')
 
     @packet_handler(proto.PetLoadReq)
-    async def handle_pet_load(self, correlation, req):
+    async def handle_pet_load(self, correlation: int, req: proto.PetLoadReq) -> None:
         # eEGS_PET_LOAD_REQ (0x0079F320) -> 2476 eEGS_PET_LOAD_ACK (0x0079F560)
         char = self.current_char()
         if char and req.pet_uid:
@@ -372,7 +377,7 @@ class PetCoreHandlersMixin:
                          note=f'pet load ack (uid={req.pet_uid})')
 
     @packet_handler(proto.PetReplaceReq)
-    async def handle_pet_replace(self, correlation, req):
+    async def handle_pet_replace(self, correlation: int, req: proto.PetReplaceReq) -> None:
         # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770)
         char = self.current_char()
         if char and req.pet_uid:
@@ -383,7 +388,7 @@ class PetCoreHandlersMixin:
 
 
     @packet_handler(proto.PetEvolutionReq, raw=True)
-    async def handle_pet_evolution(self, correlation, body):
+    async def handle_pet_evolution(self, correlation: int, body: bytes) -> None:
         """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
 
         The client unsummons the pet (2470) before asking. The new form is one of the
@@ -419,6 +424,7 @@ class PetCoreHandlersMixin:
             await self.reply(proto.PetEvolutionAck(result=results.NOT_ENOUGH_AR), correlation,
                              note=f'pet evolution refused (need {form["demand_ar"]} AR, have {gold})')
             return
+        assert char is not None  # no character -> no pet -> refused above
         char['gold'] = gold - form['demand_ar']
         pet['code'] = new_code
         pet['skills'] = list(form['skills'])
@@ -431,7 +437,7 @@ class PetCoreHandlersMixin:
         )
 
     @packet_handler(proto.PetNickChangeReq)
-    async def handle_pet_nick_change(self, correlation, req):
+    async def handle_pet_nick_change(self, correlation: int, req: proto.PetNickChangeReq) -> None:
         # eEGS_PET_NICK_CHANGE_REQ (0x007A16DA) -> 2511 eEGS_PET_NICK_CHANGE_AKC (0x00781CD0)
         char = self.current_char()
         if char:

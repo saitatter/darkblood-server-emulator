@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-import tests.common  # adds the source and tool directories
+import tests.common  # noqa: F401 - adds the source and tool directories
 from launcher_app import client_ops, gm_channel
 
 

@@ -6,6 +6,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import JSerBufferReader, WireError, event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import (
     dungeon_maps,
@@ -98,7 +99,7 @@ def _parse_finish_game_tail(tail: bytes):
         return {}, 0
 
 
-class DungeonRewardsHandlers:
+class DungeonRewardsHandlers(DungeonServiceBase):
     async def _update_quest_dungeon_clear(self, map_code, char):
         """Advance dungeon-clear objectives (mission types 2 and 3) on 5017 clear."""
         if not map_code:
@@ -134,7 +135,7 @@ class DungeonRewardsHandlers:
                     )
 
     @packet_handler(proto.FinishGameReq)
-    async def handle_finish_game(self, correlation, req):
+    async def handle_finish_game(self, correlation: int, req: proto.FinishGameReq) -> None:
         # eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60).
         self.transport.record('finish-game-req', req, is_clear=req.is_clear)
         run_char_id = self.char_id if self.in_dungeon else None
@@ -272,7 +273,7 @@ class DungeonRewardsHandlers:
                            'drop item not (%s: %s)' % (monster['id'], ', '.join(codes)))
 
     @packet_handler(proto.ChoiceRewardPartyRankReq)
-    async def handle_choice_reward_party_rank(self, correlation, req):
+    async def handle_choice_reward_party_rank(self, correlation: int, req: proto.ChoiceRewardPartyRankReq) -> None:
         # eERC_CHOICE_REWARD_PARTYRANK_REQ (0x0078D5C0) -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK (0x0078D660).
         # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests (0x007208D0).
         char = self._current_char()
@@ -282,6 +283,7 @@ class DungeonRewardsHandlers:
             result, note = refusal
             await self.reply(proto.ChoiceRewardPartyRankAck(result=result), correlation, note=note)
             return
+        assert char is not None  # _reward_card_refusal refuses a missing character
 
         char_id, map_code, extra_boxes, extra_box_cost = self.reward_card
         cost = extra_box_cost if 2 <= idx < 2 + extra_boxes else 0
@@ -345,7 +347,7 @@ class DungeonRewardsHandlers:
         )
 
     @packet_handler(proto.PickUpItemReq)
-    async def handle_pick_up_item(self, correlation, req):
+    async def handle_pick_up_item(self, correlation: int, req: proto.PickUpItemReq) -> None:
         # eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client
         # handler; 5068 (global 0x0078AD80) removes the drop and prints the
         # message, and an unsolicited 2037 puts the item into the bag.

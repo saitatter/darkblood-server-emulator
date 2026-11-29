@@ -6,7 +6,7 @@ import re
 from functools import lru_cache
 from darkblood.games.game_data.loader import (
     bundled_asset,
-    ASSETS_DIR, NAME_RE, tsv_rows, _env_override, _section, _top_entries, data_root,
+    ASSETS_DIR, NAME_RE, tsv_rows, _env_override, _top_entries, data_root,
 )
 
 

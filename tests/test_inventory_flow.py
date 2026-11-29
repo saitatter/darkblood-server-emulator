@@ -304,7 +304,6 @@ class InventoryFlowTest(ServerTestCase):
 
             # 13. Store buy item (2067 -> 2068)
             from darkblood.core.hashing import jhash
-            from darkblood.games.network.messages import BuyItemAck
             client.send_event(2067, struct.pack('<IIH', 1, jhash('Ihppa0001'), 1))
             _, ack2068 = await client.expect_event(2068)
             self.assertEqual(struct.unpack_from('<i', ack2068)[0], 0)
@@ -1011,7 +1010,7 @@ class SkillCostTest(ServerTestCase):
         """2069 -> 2070 clears bag slot with empty cell, sets repurchase_price, and 2071 -> 2072 charges AR."""
         from darkblood.games.entities.items import Item, UPDATE_OWNER
         from darkblood.games.game_data.client_dict import item_field
-        from darkblood.games.network.messages import RepurchaseItemAck, RepurchaseItemReq, SellItemAck, SellItemReq
+        from darkblood.games.network.messages import RepurchaseItemReq, SellItemReq
 
         async def scenario(client):
             await lobby_flow(client)

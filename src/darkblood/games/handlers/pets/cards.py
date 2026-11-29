@@ -5,6 +5,7 @@ from functools import lru_cache
 from darkblood.core.hashing import jhash
 from darkblood.games.game_data.loader import bundled_asset
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
@@ -48,14 +49,14 @@ def _card_info_from_record(rec: dict) -> proto.MonsterCardInfo:
     )
 
 
-class MonsterCardHandlersMixin:
+class MonsterCardHandlersMixin(PetServiceBase):
     """Monster Card deck, account-shared collection/book, merge, slot extension and Card Lotto."""
 
     def _account_book(self) -> dict:
         return self.store().account_data(self.account)
 
     @packet_handler(2601)
-    async def handle_monster_card_list(self, correlation, body):
+    async def handle_monster_card_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2601 (eEGS_MONSTERCARD_GET_LIST_REQ) -> 2602."""
         char = self.current_char()
         acct = self._account_book()
@@ -71,7 +72,7 @@ class MonsterCardHandlersMixin:
         )
 
     @packet_handler(2608)
-    async def handle_monster_card_deck(self, correlation, body):
+    async def handle_monster_card_deck(self, correlation: int, body: bytes) -> None:
         """Opcode 2608 (eEGS_MONSTERCARD_GET_CHAR_DECK_REQ) -> 2609."""
         char = self.current_char()
         deck = list((char or {}).get('monster_card_deck', []))
@@ -82,7 +83,7 @@ class MonsterCardHandlersMixin:
         )
 
     @packet_handler(2617)
-    async def handle_monster_card_album(self, correlation, body):
+    async def handle_monster_card_album(self, correlation: int, body: bytes) -> None:
         """Opcode 2617 (eEGS_MONSTERCARD_GET_ALBUM_REQ) -> 2618."""
         acct = self._account_book()
         seen = []
@@ -104,7 +105,7 @@ class MonsterCardHandlersMixin:
         )
 
     @packet_handler(proto.MonsterCardInsertReq)
-    async def handle_monster_card_insert(self, correlation, req):
+    async def handle_monster_card_insert(self, correlation: int, req: proto.MonsterCardInsertReq) -> None:
         char = self.current_char()
         items = char['items'] if char else []
         target = find_by_uid(items, req.item_uid)
@@ -173,14 +174,14 @@ class MonsterCardHandlersMixin:
         return True
 
     @packet_handler(proto.MonsterCardMergeReq)
-    async def handle_monster_card_merge(self, correlation, req):
+    async def handle_monster_card_merge(self, correlation: int, req: proto.MonsterCardMergeReq) -> None:
         char = self.current_char()
         cur_ar = gold_of(char)
         await self.reply(proto.MonsterCardMergeAck(result=0, new_cards=[], del_cards=req.card_uids, cur_ar=cur_ar),
                          correlation, note=f'monster card merge ack (count={len(req.card_uids)})')
 
     @packet_handler(proto.MonsterCardSetCharDeckReq)
-    async def handle_monster_card_set_char_deck(self, correlation, req):
+    async def handle_monster_card_set_char_deck(self, correlation: int, req: proto.MonsterCardSetCharDeckReq) -> None:
         char = self.current_char()
         updated_cards = []
         if char is not None:
@@ -208,7 +209,7 @@ class MonsterCardHandlersMixin:
                          correlation, note=f'monster card set deck ack ({len(req.deck_uids)})')
 
     @packet_handler(proto.MonsterCardReleaseAllCharReq)
-    async def handle_monster_card_release_all_char(self, correlation, req):
+    async def handle_monster_card_release_all_char(self, correlation: int, req: proto.MonsterCardReleaseAllCharReq) -> None:
         char = self.current_char()
         acct = self._account_book()
         card_rec = next((c for c in acct.get('monster_cards', []) if int(c.get('uid', 0)) == req.card_uid), None)
@@ -232,7 +233,7 @@ class MonsterCardHandlersMixin:
         )
 
     @packet_handler(proto.MonsterCardExtendSlotReq)
-    async def handle_monster_card_extend_slot(self, correlation, req):
+    async def handle_monster_card_extend_slot(self, correlation: int, req: proto.MonsterCardExtendSlotReq) -> None:
         char = self.current_char()
         cur_ar = gold_of(char)
         acct = self._account_book()
@@ -263,7 +264,7 @@ class MonsterCardHandlersMixin:
                          correlation, note=f'monster card extend slot ack (max={max_cnt} ar={cur_ar})')
 
     @packet_handler(proto.MonsterCardLottoRegReq)
-    async def handle_monster_card_lotto_reg(self, correlation, req):
+    async def handle_monster_card_lotto_reg(self, correlation: int, req: proto.MonsterCardLottoRegReq) -> None:
         char = self.current_char()
         cur_ar = gold_of(char)
         entry = proto.MonsterCardLottoEntry(reg_uid=1, char_uid=self.char_id or 0, lotto_key=1, numbers=req.numbers)
@@ -271,14 +272,14 @@ class MonsterCardHandlersMixin:
                          correlation, note='monster card lotto reg ack')
 
     @packet_handler(proto.MonsterCardGetRewardLottoReq)
-    async def handle_monster_card_get_reward_lotto(self, correlation, req):
+    async def handle_monster_card_get_reward_lotto(self, correlation: int, req: proto.MonsterCardGetRewardLottoReq) -> None:
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(proto.MonsterCardGetRewardLottoAck(result=results.INVALID_STATE, lotto_reg_uid=req.lotto_reg_uid, rank=1, items=[]),
                          correlation, note=f'monster card lotto reward ack (uid={req.lotto_reg_uid})')
 
     @packet_handler(proto.MonsterCardGetRewardPointArrivalReq)
-    async def handle_monster_card_get_reward_point_arrival(self, correlation, req):
+    async def handle_monster_card_get_reward_point_arrival(self, correlation: int, req: proto.MonsterCardGetRewardPointArrivalReq) -> None:
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
         await self.reply(proto.MonsterCardGetRewardPointArrivalAck(result=results.INVALID_STATE, choice_point=req.choice_point, items=[]),

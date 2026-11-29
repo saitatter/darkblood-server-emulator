@@ -9,7 +9,6 @@ from launcher_app.theme import (
     BG_INPUT,
     BORDER,
     GOLD,
-    TEXT_DIM,
     TEXT_MAIN,
     TEXT_MUTED,
 )

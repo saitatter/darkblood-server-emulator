@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import time
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, TYPE_CHECKING, Tuple
 
 from darkblood.core.hashing import jhash
 from darkblood.games.entities.character import mark_base_count
@@ -20,13 +20,16 @@ from darkblood.games.progression import (
 )
 from darkblood.player_management.characters import add_reward_items, gold_of
 
+if TYPE_CHECKING:
+    from darkblood.player_management.character_record import StoredCharacter
+
 _RUNE_CODES = tuple(
     [f'MMrk{i:03d}' for i in range(181)]
     + ['IAMk1R190', 'IRor1R278', 'IRor1R325', 'IRpr1R277', 'IRpr1R324']
 )
 
 
-def apply_level_up(char: dict, target_level: int) -> Tuple[int, Optional[int]]:
+def apply_level_up(char: 'StoredCharacter', target_level: int) -> Tuple[int, Optional[int]]:
     """Set character level (1..MAX_LEVEL) and unlock Rune Slate at Lv 30+.
 
     Returns ``(clamped_level, mark_base_cnt_or_none)``.
@@ -41,20 +44,20 @@ def apply_level_up(char: dict, target_level: int) -> Tuple[int, Optional[int]]:
     return target, mark_base
 
 
-def apply_ar_delta(char: dict, delta: int) -> int:
+def apply_ar_delta(char: 'StoredCharacter', delta: int) -> int:
     """Adjust character AR (gold) by delta, clamped at 0."""
     cur_ar = max(0, gold_of(char) + int(delta))
     char['gold'] = cur_ar
     return cur_ar
 
 
-def apply_ap_delta(char: dict, delta: int) -> Tuple[int, int]:
+def apply_ap_delta(char: 'StoredCharacter', delta: int) -> Tuple[int, int]:
     """Add AP to character and return ``(current_sp, total_ap)``."""
     add_ap(char, int(delta))
     return int(char['sp']), int(char.get('total_ap', 0))
 
 
-def apply_rebirth_coins_delta(char: dict, delta: int) -> int:
+def apply_rebirth_coins_delta(char: 'StoredCharacter', delta: int) -> int:
     """Adjust rebirth coins by delta, clamped at 0."""
     total = max(0, int(char.get('rebirth_coins', 3)) + int(delta))
     char['rebirth_coins'] = total
@@ -62,7 +65,7 @@ def apply_rebirth_coins_delta(char: dict, delta: int) -> int:
 
 
 def apply_stress(
-    char: dict,
+    char: 'StoredCharacter',
     daily: int,
     pcbang: Optional[int] = None,
     weekly: Optional[int] = None,
@@ -92,13 +95,13 @@ def resolve_item_code_by_hash(item_id: int) -> Optional[str]:
     return None
 
 
-def apply_item_call(char: dict, code: str, count: int = 1, owner: int = UPDATE_OWNER) -> List[Item]:
+def apply_item_call(char: 'StoredCharacter', code: str, count: int = 1, owner: int = UPDATE_OWNER) -> List[Item]:
     """Grant ``code x count`` to ``char`` and return wire ``Item`` objects."""
     added = add_reward_items(char, [(code, max(1, int(count)))])
     return [Item(owner=owner, **entry) for entry in added]
 
 
-def apply_clear_bag(char: dict) -> List[Item]:
+def apply_clear_bag(char: 'StoredCharacter') -> List[Item]:
     """Delete all non-equipped items from ``char`` and return tombstone ``Item``s."""
     deleted: List[Item] = []
     kept = []
@@ -119,7 +122,7 @@ def apply_clear_bag(char: dict) -> List[Item]:
 
 
 def apply_equip_upgrade(
-    char: dict,
+    char: 'StoredCharacter',
     target_level: int,
     slot_filter: Callable[[dict], bool],
 ) -> List[Item]:
@@ -133,7 +136,7 @@ def apply_equip_upgrade(
     return changed
 
 
-def apply_equip_durability(char: dict, value: int) -> List[Item]:
+def apply_equip_durability(char: 'StoredCharacter', value: int) -> List[Item]:
     """Set durability on all equipped items and return wire updates."""
     val = max(0, int(value))
     changed: List[Item] = []
@@ -144,13 +147,13 @@ def apply_equip_durability(char: dict, value: int) -> List[Item]:
     return changed
 
 
-def apply_depot_expand(char: dict, days: int = 30) -> None:
+def apply_depot_expand(char: 'StoredCharacter', days: int = 30) -> None:
     """Extend personal depot rental timer to at least ``days`` days."""
 
     extend_depot_rental(char, 0, int(days) * 86400, minimum=True)
 
 
-def apply_learn_skill(char: dict, skill_id: int, skill_level: int) -> Tuple[int, int]:
+def apply_learn_skill(char: 'StoredCharacter', skill_id: int, skill_level: int) -> Tuple[int, int]:
     """Set a skill's learned level (minimum 1) and return ``(skill_id, level)``."""
     sidx = int(skill_id)
     slv = max(1, int(skill_level))
@@ -158,7 +161,7 @@ def apply_learn_skill(char: dict, skill_id: int, skill_level: int) -> Tuple[int,
     return sidx, slv
 
 
-def apply_skill_reset(char: dict) -> int:
+def apply_skill_reset(char: 'StoredCharacter') -> int:
     """Clear learned skills, refund total AP, and return refunded SP."""
     char['skills'] = {}
     sp = total_ap(char)
@@ -166,13 +169,13 @@ def apply_skill_reset(char: dict) -> int:
     return sp
 
 
-def apply_quest_reset(char: dict) -> None:
+def apply_quest_reset(char: 'StoredCharacter') -> None:
     """Clear all active quests on a character."""
     char['quests_active'] = {}
     char['quests'] = []
 
 
-def apply_dual_skill(char: dict, add_days: int = 30, now: Optional[int] = None) -> proto.DualSkillActiveNot:
+def apply_dual_skill(char: 'StoredCharacter', add_days: int = 30, now: Optional[int] = None) -> proto.DualSkillActiveNot:
     """Extend Dual Skill expiration by ``add_days`` and return the activation notice."""
     days = max(1, int(add_days))
     ts = int(time.time()) if now is None else int(now)

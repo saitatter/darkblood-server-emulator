@@ -36,15 +36,15 @@ import gamectl  # noqa: E402
 import updater  # noqa: E402
 
 from launcher_app.changelog import (  # noqa: E402
-    _current_release_tags,
-    _parse_github_commit_items,
-    _resolve_github_release_range,
-    _resolve_github_username,
+    _current_release_tags,  # noqa: F401 (re-exported: build_release, tests)
+    _parse_github_commit_items,  # noqa: F401 (re-exported: build_release, tests)
+    _resolve_github_release_range,  # noqa: F401 (re-exported: build_release, tests)
+    _resolve_github_username,  # noqa: F401 (re-exported: build_release, tests)
     fetch_recent_commits,
     parse_commit_prefix,
 )
 from launcher_app.client_ops import (  # noqa: E402
-    ensure_hook_deployed,
+    ensure_hook_deployed,  # noqa: F401 (re-exported: build_release, tests)
     extract_client_icon_bytes,
     launch_clients,
     parse_gm_commands_doc,
@@ -55,7 +55,7 @@ from launcher_app.client_ops import (  # noqa: E402
 )
 from launcher_app.theme import (  # noqa: E402
     ACCENT,
-    ACCENT_DARK,
+    ACCENT_DARK,  # noqa: F401 (re-exported: build_release, tests)
     ACCENT_HOVER,
     BG_CARD,
     BG_CARD_ALT,
@@ -68,7 +68,7 @@ from launcher_app.theme import (  # noqa: E402
     CLIENT_EXE,
     COMMIT_BADGES,
     ERR_RED,
-    GITHUB_COMMITS_API,
+    GITHUB_COMMITS_API,  # noqa: F401 (re-exported: build_release, tests)
     GOLD,
     HOOK_BUILD_BAT,
     HOOK_BUILT_DLL,
@@ -1297,7 +1297,7 @@ class DarkBloodLauncher(tk.Tk):
                         online_labels[cid] = target_lbl
                         sub.add_command(
                             label=f"● {cname} (Lv.{clv}, #{cid})  [Current]",
-                            command=lambda c=cid, l=target_lbl: self._select_gm_target(c, l),
+                            command=lambda c=cid, label=target_lbl: self._select_gm_target(c, label),
                         )
                     else:
                         sub.add_command(
@@ -1667,9 +1667,11 @@ class DarkBloodLauncher(tk.Tk):
                     self._refresh_client_badge(),
                 ))
             except Exception as exc:
+                # Python deletes `exc` when the except block ends; the callback runs later.
+                error = str(exc)
                 self.after(0, lambda: (
-                    self.status_var.set(f'Client setup failed: {exc}'),
-                    messagebox.showerror('Client Setup Failed', str(exc)),
+                    self.status_var.set(f'Client setup failed: {error}'),
+                    messagebox.showerror('Client Setup Failed', error),
                 ))
 
         threading.Thread(target=run, daemon=True).start()
@@ -1705,8 +1707,9 @@ class DarkBloodLauncher(tk.Tk):
             try:
                 shutil.copy2(HOOK_BUILT_DLL, CLIENT_DLL)
             except OSError as exc:
+                error = str(exc)  # `exc` is gone when the callback runs
                 self.after(0, lambda: self._finish_build(
-                    False, f'Built DLL, but copy failed (close running game first): {exc}'))
+                    False, f'Built DLL, but copy failed (close running game first): {error}'))
                 return
             self.after(0, lambda: self._finish_build(True, f'Built and deployed {CLIENT_DLL}'))
 
