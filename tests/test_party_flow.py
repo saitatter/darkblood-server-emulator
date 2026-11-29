@@ -90,7 +90,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
     def test_town_join_and_leave_notifications(self):
         """Verify the server announces peers joining and leaving a town square."""
         async def scenario(client1):
-            world = GameWorldManager._instance = GameWorldManager()
+            world = GameWorldManager.get()
 
             # Client 1 joins square as "Runner1"
             await lobby_flow(client1)
@@ -133,7 +133,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
     def test_party_lifecycle_invite_and_accept(self):
         """End-to-end party management flow across multiple connected clients."""
         async def scenario(client1):
-            world = GameWorldManager._instance = GameWorldManager()
+            world = GameWorldManager.get()
             pm = PartyManager.get()
             pm.parties.clear()
             pm.player_party.clear()

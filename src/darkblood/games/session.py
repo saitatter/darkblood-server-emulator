@@ -22,8 +22,8 @@ from darkblood.games.progression import (
     refresh_dungeon_penalty,
     refresh_stress,
     stress_changed_not,
-    refresh_character_timers,
 )
+from darkblood.games import services
 from darkblood.games.world import GameWorldManager
 from darkblood.player_management.character_record import StoredCharacter
 from darkblood.player_management.store import SqliteCharacterStore
@@ -187,13 +187,9 @@ class GameSession:
         else:
             self.transport.record('unauthenticated-event', body, opcode=opcode)
 
-    _store = None
-
-    @classmethod
-    def store(cls):
-        if cls._store is None:
-            cls._store = SqliteCharacterStore(timer_refresher=refresh_character_timers)
-        return cls._store
+    @staticmethod
+    def store() -> SqliteCharacterStore:
+        return services.current().store
 
 DISPATCHER = PacketDispatcher()
 DISPATCHER.register_controller(GameSession)

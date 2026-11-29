@@ -35,9 +35,7 @@ class Party:
 
 
 class PartyManager:
-    """Central singleton managing player parties, rosters, and invitations."""
-
-    _instance = None
+    """Player parties, rosters and invitations (one per game server, see services)."""
 
     def __init__(self) -> None:
         self.parties: Dict[int, Party] = {}        # party_id -> Party
@@ -46,9 +44,8 @@ class PartyManager:
 
     @classmethod
     def get(cls) -> 'PartyManager':
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().parties
 
     def create_party(self, leader_id: int, leader_name: str, leader_class: int = 0,
                      level: int = 1, session: Any = None) -> Party:

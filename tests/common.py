@@ -106,3 +106,12 @@ async def create_and_select(client, name: str, char_class: int = 1):
     client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
     _, details = await client.expect_event(2007)
     return char_id, details
+
+
+def fresh_services(test):
+    """Install new GameServices (world, parties, shops, broker) for a unit test that
+    runs without a server, restoring the previous ones afterwards."""
+    from darkblood.games import services
+    previous = services._current
+    test.addCleanup(setattr, services, '_current', previous)
+    return services.install(services.GameServices())

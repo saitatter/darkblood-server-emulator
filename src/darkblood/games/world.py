@@ -58,9 +58,7 @@ class WorldPlayer:
 
 
 class GameWorldManager:
-    """Central singleton managing active world instances and player presence."""
-
-    _instance = None
+    """World presence of the connected players (one per game server, see services)."""
 
     def __init__(self):
         self.players: Dict[int, WorldPlayer] = {}  # char_id -> WorldPlayer
@@ -68,9 +66,8 @@ class GameWorldManager:
 
     @classmethod
     def get(cls) -> 'GameWorldManager':
-        if cls._instance is None:
-            cls._instance = cls()
-        return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().world
 
     def register_player(self, session, char_id: int, char_data: 'StoredCharacter',
                         square_id: int = 1) -> WorldPlayer:

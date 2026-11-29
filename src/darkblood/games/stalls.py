@@ -78,9 +78,7 @@ def _find_char_by_id(store: 'SqliteCharacterStore', char_id: int) -> Optional['S
 
 
 class PersonalShopManager:
-    """Singleton managing active personal stalls in town."""
-    _instance = None
-    _lock = threading.Lock()
+    """Active personal stalls in town (one per game server, see services)."""
 
     def __init__(self):
         self.stalls: Dict[int, PersonalStall] = {}  # owner_uid -> PersonalStall
@@ -88,10 +86,8 @@ class PersonalShopManager:
 
     @classmethod
     def get(cls) -> 'PersonalShopManager':
-        with cls._lock:
-            if cls._instance is None:
-                cls._instance = cls()
-            return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().shops
 
     def open_stall(self, owner_uid: int, owner_name: str, title: str,
                    items_spec: list, char: 'StoredCharacter', square_id: int = 1) -> Tuple[bool, str, Optional[PersonalStall]]:
@@ -280,9 +276,7 @@ class BrokerListing:
 
 
 class BrokerManager:
-    """Singleton managing global marketplace listings."""
-    _instance = None
-    _lock = threading.Lock()
+    """Marketplace listings (one per game server, see services)."""
 
     def __init__(self):
         self.listings: Dict[int, BrokerListing] = {}  # listing_id -> BrokerListing
@@ -292,10 +286,8 @@ class BrokerManager:
 
     @classmethod
     def get(cls) -> 'BrokerManager':
-        with cls._lock:
-            if cls._instance is None:
-                cls._instance = cls()
-            return cls._instance
+        from darkblood.games import services  # services builds this class
+        return services.current().broker
 
     def register_item(self, char: 'StoredCharacter', item_uid: int, count: Optional[int],
                       price: int, period_hours: int, store: 'SqliteCharacterStore') -> Tuple[bool, str, Optional[BrokerListing]]:
