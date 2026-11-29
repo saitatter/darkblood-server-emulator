@@ -1,5 +1,6 @@
 """Architecture, layering, crypto KAT and storage index regression tests."""
 import ast
+import builtins
 import pathlib
 import tempfile
 import unittest
@@ -111,6 +112,36 @@ class ArchitectureLayeringTest(unittest.TestCase):
         dups = {k: v for k, v in defs.items() if len(v) > 1}
         self.assertEqual(dups, {}, f'Duplicate top-level definitions across handlers: {dups}')
         self.assertEqual(whole_saves, [], f'Whole-store save() found in handlers: {whole_saves}')
+
+
+    def test_sources_have_no_undefined_names(self):
+        """A name read but never imported, defined or assigned in its module is a
+        NameError waiting on an untested path (found twice in the 2026-11-29 cleanup).
+        Modules with star imports (the generated messages) are skipped."""
+        problems = {}
+        for f in sorted((ROOT / 'src').rglob('*.py')):
+            tree = ast.parse(f.read_text(encoding='utf-8'))
+            if any(isinstance(n, ast.ImportFrom) and any(a.name == '*' for a in n.names) for n in ast.walk(tree)):
+                continue
+            defined = set(dir(builtins)) | {'__file__', '__name__'}
+            for n in ast.walk(tree):
+                if isinstance(n, (ast.Import, ast.ImportFrom)):
+                    defined.update((a.asname or a.name).split('.')[0] for a in n.names)
+                elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    defined.add(n.name)
+                elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+                    defined.add(n.id)
+                elif isinstance(n, ast.arg):
+                    defined.add(n.arg)
+                elif isinstance(n, ast.ExceptHandler) and n.name:
+                    defined.add(n.name)
+                elif isinstance(n, (ast.Global, ast.Nonlocal)):
+                    defined.update(n.names)
+            missing = sorted({n.id for n in ast.walk(tree)
+                              if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in defined})
+            if missing:
+                problems[str(f.relative_to(ROOT))] = missing
+        self.assertEqual(problems, {})
 
 
 if __name__ == '__main__':
