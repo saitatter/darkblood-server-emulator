@@ -1,11 +1,10 @@
 """Party subsystem domain entities and PartyManager singleton."""
-import logging
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
+from darkblood.games.delivery import send_to
 from darkblood.games.network import results
 
-logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -190,12 +189,7 @@ class PartyManager:
         for cid, member in list(party.members.items()):
             if cid == exclude_char_id:
                 continue
-            sess = member.session
-            if sess and getattr(sess, 'transport', None):
-                try:
-                    await sess.transport.send_event(ev, note=note)
-                except (ConnectionError, OSError) as e:
-                    logger.debug("Failed party broadcast to char %d: %s", cid, e)
+            await send_to([member.session], ev, note=note)
 
 
 def town_party(session) -> Optional[Tuple[int, List[int]]]:

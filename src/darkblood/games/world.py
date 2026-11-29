@@ -8,6 +8,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 
+from darkblood.games.delivery import has_connection, send_to
 from darkblood.core.network.proudnet import SQUARE_UID_MASK, square_uid
 from darkblood.core.serialization.jser import event
 from darkblood.games.entities.character import Character, layer_net_id
@@ -45,6 +46,11 @@ class WorldPlayer:
     # 5027 only after 5124 (+10 s, after JoinGroup) was not shown either.
     # 2131 (+2 s, just before JoinGroup) ends the wait; 5124 is a fallback.
     loading: bool = False
+
+    @property
+    def online(self) -> bool:
+        """The player still has a live connection to send to."""
+        return has_connection(self.session)
 
 
 class GameWorldManager:
@@ -148,11 +154,7 @@ class GameWorldManager:
                 continue
             if p.loading:
                 continue
-            if p and p.session and getattr(p.session, 'transport', None):
-                try:
-                    await p.session.transport.send_event(ev, note=note)
-                except (ConnectionError, OSError) as e:
-                    logger.debug("Failed broadcast to char %d: %s", p.char_id, e)
+            await send_to([p.session], ev, note=note)
 
     async def broadcast_player_spawn(self, new_player: WorldPlayer):
         """Broadcast Opcode 5027 (eERC_JOIN_LAYER_NOT) and Opcode 5096 (eERC_UPDATE_CHAR_INFO_NOT)

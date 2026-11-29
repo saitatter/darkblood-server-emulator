@@ -2,7 +2,7 @@
 import struct
 
 from darkblood.games.network import results
-from darkblood.core.serialization.jser import WireError, event
+from darkblood.core.serialization.jser import WireError
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import messages as proto
 from darkblood.games.handlers.arena.league import league_arena_info, league_ladder, league_rank
@@ -418,14 +418,8 @@ class FriendsHandlers:
         kicked.dungeon.room = None
         ack_msg = proto.BanishUserAck(result=0, leave_user_uid=target_id)
         await self.reply(ack_msg, correlation, note=f'banish user ack (kicked={target_id})')
-        unsolicited = event(5008, ack_msg.encode())
-        for member in recipients:
-            if member is self.session or not getattr(member, 'transport', None):
-                continue
-            try:
-                await member.transport.send_event(unsolicited, note=f'banish user broadcast (kicked={target_id})')
-            except (ConnectionError, OSError):
-                pass
+        await self.send_to([m for m in recipients if m is not self.session], ack_msg,
+                           note=f'banish user broadcast (kicked={target_id})')
 
 
     @packet_handler(proto.RequestCharInfoByNickReq)

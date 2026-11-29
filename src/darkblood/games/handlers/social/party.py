@@ -96,7 +96,7 @@ class PartyHandlers:
 
         world = GameWorldManager.get()
         target = world.get_player(target_id)
-        if not target or not target.session or not getattr(target.session, 'transport', None):
+        if target is None or not target.online:
             return
         inviter = world.get_player(char_id)
         char = self.current_char() or {}
@@ -247,8 +247,6 @@ class PartyHandlers:
             result=0, nick=my_name, pos_x=req.pos_x, pos_y=req.pos_y,
             layer_net_id=cur_layer, channel=channel,
         )
-        if target.session and getattr(target.session, 'transport', None):
-            await target.session.transport.send_event(event(6033, ack.encode()),
-                                                      note=f'teaching summon forward to {req.target_nick}')
+        await self.send_to([target.session], ack, note=f'teaching summon forward to {req.target_nick}')
         await self.reply(ack, correlation, note=f'teaching summon request ack ({req.target_nick})')
 

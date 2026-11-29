@@ -198,7 +198,7 @@ class GuildHandlers:
         target = GameWorldManager.get().find_player_by_name(target_name)
         if guild is None:
             result = results.INVALID_STATE
-        elif target is None or not target.session or not getattr(target.session, 'transport', None):
+        elif target is None or not target.online:
             result = results.NO_EXIST_CHAR
         elif guilds.in_guild(target.char_data):
             result = guilds.MEMBER_IN_GUILD
@@ -264,11 +264,9 @@ class GuildHandlers:
             if member is not None:
                 guilds.remove_member(None, member)
                 self.store().save_char(account, cid)
-            if target and target.session and getattr(target.session, 'transport', None):
-                await target.session.transport.send_event(
-                    event(6017, proto.GuildPersonExpulsionCompleteNot().encode()),
-                    note=f'guild expulsion complete not ({uid})',
-                )
+            if target is not None:
+                await self.send_to([target.session], proto.GuildPersonExpulsionCompleteNot(),
+                                   note=f'guild expulsion complete not ({uid})')
                 await self._refresh_peer_view(target)
         self.store().save_guild(guild)
         if removed:
