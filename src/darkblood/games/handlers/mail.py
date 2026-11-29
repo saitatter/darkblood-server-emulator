@@ -124,8 +124,7 @@ class MailHandlers(BaseDomainService):
 
         _, recipient_char = self.store().get_by_name(req.recipient)
         if not recipient_char:
-            # 0xCE = player not found / offline
-            ack = PostSendAck(result=0xCE, remain_gold=current_gold)
+            ack = PostSendAck(result=results.ROUTER_NO_CHAR, remain_gold=current_gold)
             await self.reply(ack, correlation, note=f'post send fail ({req.recipient} not found)')
             return
 

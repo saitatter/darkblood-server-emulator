@@ -362,8 +362,7 @@ class GuildHandlers:
                              note='guild money out refused (no guild)')
             return
         if req.amount > int(guild.get('money', 0)):
-            # JERI_GUILD_40 "Exceeds the total amount of guild funds."
-            await self.reply(GuildMoneyOutAck(result=260), correlation,
+            await self.reply(GuildMoneyOutAck(result=results.GUILD_FUNDS_EXCEEDED), correlation,
                              note=f'guild money out refused ({req.amount} > {guild.get("money", 0)})')
             return
         withdraw = max(0, req.amount)

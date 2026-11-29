@@ -58,7 +58,8 @@ class DungeonEntryHandlers:
                 await self._notify_dungeon_entry_failure(participants, fail_opcode, fail_uid)
                 # 0x007880A0 skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
                 # because 5136/5222 already displayed the error and re-enabled the gate UI.
-                ack = StartGameAck(result=138 if fail_opcode == 5136 else 139)
+                ack = StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
+                                   else results.ROOM_ENTRY_LIMIT)
             else:
                 await self._consume_dungeon_entry(request.map_code, participants)
                 ack = self._start_game_ack(request.map_code, participants)

@@ -31,11 +31,10 @@ FOUND_MIN_LEVEL = 20
 FOUND_COST = 1_000_000
 NAME_MAX_LEN = 12
 
-# JERI_GUILD_* codes (assets/result_codes.tsv).
-ALREADY_IN_GUILD = 225   # JERI_GUILD_05 "You cannot create a guild if you are already in a guild."
-NAME_IN_USE = 226        # JERI_GUILD_06 "Guild name already in use."
-MEMBER_IN_GUILD = 228    # JERI_GUILD_08 "This character has been already joined in a guild"
-MASTER_CANNOT_LEAVE = 237  # JERI_GUILD_17 "Guild master cannot delete a character, disband guild, ..."
+ALREADY_IN_GUILD = results.GUILD_ALREADY_IN_GUILD
+NAME_IN_USE = results.GUILD_NAME_IN_USE
+MEMBER_IN_GUILD = results.GUILD_MEMBER_IN_GUILD
+MASTER_CANNOT_LEAVE = results.GUILD_MASTER_LOCKED
 
 
 def guild_uid_of(char: Optional[dict]) -> int:

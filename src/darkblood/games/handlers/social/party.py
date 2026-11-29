@@ -1,6 +1,7 @@
 """Party invites, joins, kicks and teaching/guide/summon handlers."""
 from darkblood.core.serialization.jser import WireError, event
 from darkblood.games.dispatcher import packet_handler
+from darkblood.games.network import results
 from darkblood.games.network.messages import (
     AcceptRequestTeachingAck,
     AcceptRequestTeachingReq,
@@ -355,7 +356,7 @@ class PartyHandlers:
         channel = getattr(self.session, 'channel_id', 1) or 1
         target = world.find_player_by_name(req.target_nick)
         if not target:
-            await self.reply(TeachingSummonRequestAck(result=0xCE), correlation,
+            await self.reply(TeachingSummonRequestAck(result=results.ROUTER_NO_CHAR), correlation,
                              note=f'teaching summon fail ({req.target_nick} offline)')
             return
         ack = TeachingSummonRequestAck(

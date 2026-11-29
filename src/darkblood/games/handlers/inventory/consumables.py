@@ -343,7 +343,7 @@ class ConsumableHandlersMixin:
         self.transport.record('buy-life-water-req', body, flag=req.flag)
         char = self.current_char()
         if char is None:
-            await self.reply(BuyLifeWaterAck(result=1, flag=req.flag, remain_currency=0),
+            await self.reply(BuyLifeWaterAck(result=results.NO_EXIST_CHAR, flag=req.flag, remain_currency=0),
                              correlation, note='buy life water ack (no char)')
             return
         penalty_type = 1 if req.flag else 0

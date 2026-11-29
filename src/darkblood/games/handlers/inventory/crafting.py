@@ -72,7 +72,7 @@ class CraftingHandlersMixin:
         self.transport.record('durability-repair-req', body, count=len(req.repair_items))
         char = self.current_char()
         if char is None:
-            await self.reply(DurabilityRepairAck(result=1, remain_gold=0), correlation,
+            await self.reply(DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
                              note='durability repair ack (no char)')
             return
         gold = gold_of(char)
@@ -116,7 +116,7 @@ class CraftingHandlersMixin:
                               count=len(req.repair_items), kit=req.repair_item_uid)
         char = self.current_char()
         if char is None:
-            await self.reply(DurabilityRepairAck(result=1, remain_gold=0), correlation,
+            await self.reply(DurabilityRepairAck(result=results.NO_EXIST_CHAR, remain_gold=0), correlation,
                              note='durability repair by item ack (no char)')
             return
         gold = gold_of(char)

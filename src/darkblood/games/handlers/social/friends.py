@@ -172,7 +172,7 @@ class FriendsHandlers:
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
-            await self.reply(FriendListAddAck(result=0xCE), correlation, note=f'friend add fail ({req.char_name} not found)')
+            await self.reply(FriendListAddAck(result=results.ROUTER_NO_CHAR), correlation, note=f'friend add fail ({req.char_name} not found)')
             return
         friends = char.setdefault('friends', [])
         if target['id'] not in friends:
@@ -332,7 +332,7 @@ class FriendsHandlers:
 
     def _build_char_info_ack(self, target, is_other=True):
         if target is None:
-            return RequestCharInfoAck(result=0xCE)
+            return RequestCharInfoAck(result=results.ROUTER_NO_CHAR)
         equipped = [Item(owner=target['id'], **item) for item in target.get('items', [])
                     if item.get('container') == EQUIPPED]
         passive_skills = list(learned_skill_map(
@@ -406,7 +406,7 @@ class FriendsHandlers:
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
         if not char or not target or target.get('id') == char.get('id'):
-            await self.reply(FriendBlockListAddAck(result=0xCF), correlation,
+            await self.reply(FriendBlockListAddAck(result=results.FRIEND_00), correlation,
                              note=f'friend block add fail ({req.char_name} not found)')
             return
         blocked = char.setdefault('blocked_friends', {})

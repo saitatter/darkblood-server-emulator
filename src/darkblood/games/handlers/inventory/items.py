@@ -254,7 +254,7 @@ class ItemHandlersMixin:
         req = DeleteItemReq.decode(body)
         char = self.current_char()
         if not char:
-            await self.reply(DeleteItemAck(result=1, item_uid=req.item_uid, del_amount=0),
+            await self.reply(DeleteItemAck(result=results.NO_EXIST_CHAR, item_uid=req.item_uid, del_amount=0),
                              correlation, note='delete item fail (no char)')
             return
         items = char.get('items', [])
