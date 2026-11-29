@@ -15,7 +15,9 @@
   2158; refusals go through 5122. The server pays 1,000,000 AR, gives grades
   (master 4, member 1), resends 2157/2158 after each town load and keeps bank,
   level, notice, join, leave and expulsion on the guild record. Headless:
-  `tests/test_guild_flow.py`. Not yet verified with the real client.
+  `tests/test_guild_flow.py`. Founding was verified live on 2026-11-29 with
+  four native clients and Alonzo in Elwood Village. See the guild founding
+  entry in [LIVE_CHECKS.md](LIVE_CHECKS.md).
 
 ## Cleanup pass (2026-11-29)
 
