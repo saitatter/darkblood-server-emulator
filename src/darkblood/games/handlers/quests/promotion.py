@@ -7,10 +7,10 @@ from darkblood.games.handlers.skills import LIFE_SKILL_TO_PROFICIENCY, learned_s
 from darkblood.games.network import messages as proto
 from darkblood.games.progression import total_ap
 from darkblood.player_management.characters import gold_of
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 
 
-class QuestPromotionHandlers(BaseDomainService):
+class QuestPromotionHandlers(QuestServiceBase):
     async def _grant_temp_skills(self, char, quest_id: int, target_class: int, skill_hashes) -> proto.QuestSpecialInfo:
         """Grant the two tempSkills chosen for a promotion trial (PromotionLv=1) at level 1.
 

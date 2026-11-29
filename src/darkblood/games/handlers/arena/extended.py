@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of
 
 
-class ArenaExtendedHandlers(BaseDomainService):
+class ArenaExtendedHandlers(ArenaServiceBase):
     # Extended Arena Room, Square, Team, League CharStat & Random Matching
 
     @packet_handler(proto.ArenaJoinLayerReq)

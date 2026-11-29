@@ -1,6 +1,6 @@
 """Quest objective counters: item collection (MissionType 1) and NPC missions (2113), reported with 2075."""
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.entities.items import DEPOT_CONTAINER
 from darkblood.games.game_data.client_dict import (
     quest_item_objectives,
@@ -31,7 +31,7 @@ def take_quest_items(char, quest_id):
             char['items'] = kept
 
 
-class QuestObjectiveHandlers(BaseDomainService):
+class QuestObjectiveHandlers(QuestServiceBase):
     async def check_quest_item_objectives(self, char=None):
         """Check active quests for item collection objectives (MissionType 1).
 

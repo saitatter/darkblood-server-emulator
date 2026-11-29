@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.quests.service_base import QuestServiceBase
 from darkblood.games.network import messages as proto
 
 
-class QuestJournalHandlers(BaseDomainService):
+class QuestJournalHandlers(QuestServiceBase):
     def _drop_active_quest(self, quest_id: int) -> tuple[proto.QuestSpecialInfo, list]:
         """Remove `quest_id` from the active quests, undo its promotion-trial skills and save.
 

@@ -1,11 +1,11 @@
 """Player-to-player trade request, item/gold staking and completion."""
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.commerce.service_base import CommerceServiceBase
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 
 
-class TradeHandlers(BaseDomainService):
+class TradeHandlers(CommerceServiceBase):
     @packet_handler(proto.RequestTradeReq)
     async def handle_request_trade(self, correlation: int, req: proto.RequestTradeReq) -> None:
         # eERC_REQUEST_TRADE_REQ -> 5070 eERC_REQUEST_TRADE_ACK (0x00770E50).

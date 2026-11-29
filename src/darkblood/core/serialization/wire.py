@@ -11,7 +11,7 @@ from __future__ import annotations
 import struct
 import sys
 from dataclasses import dataclass, fields as dc_fields
-from typing import TYPE_CHECKING, Type, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Dict, Optional, Type, TypeVar
 
 from darkblood.core.serialization.jser import (
     JSerBufferReader,
@@ -298,16 +298,16 @@ else:
     astr = _SimpleCodec('astr', JSerBufferWriter.write_astring,
                         lambda r: r.read_bytes(r.read_varuint()).decode('utf-8', errors='replace'))
     wrest = _SimpleCodec(
-    'wrest',
-    JSerBufferWriter.write_wrest,
-    lambda r: r.read_rest().decode('utf-16le', errors='replace').rstrip('\x00'),
-)
-ipv4 = _SimpleCodec(
-    'ipv4',
-    JSerBufferWriter.write_ipv4,
-    lambda r: '.'.join(str(o) for o in r.read_bytes(4)),
-)
-rest = _SimpleCodec('rest', JSerBufferWriter.write_rest, JSerBufferReader.read_rest)
+        'wrest',
+        JSerBufferWriter.write_wrest,
+        lambda r: r.read_rest().decode('utf-16le', errors='replace').rstrip('\x00'),
+    )
+    ipv4 = _SimpleCodec(
+        'ipv4',
+        JSerBufferWriter.write_ipv4,
+        lambda r: '.'.join(str(o) for o in r.read_bytes(4)),
+    )
+    rest = _SimpleCodec('rest', JSerBufferWriter.write_rest, JSerBufferReader.read_rest)
 
 Raw = _RawFactory()
 Vector = _SeqFactory('vector', 0x10)
@@ -316,6 +316,9 @@ Array = _SeqFactory('array', None)
 Pairs = _SeqFactory('pairs', 0x17)
 Map = _MapFactory()
 Extern = _ExternFactory()
+
+# The bool codec under its runtime name (type checkers see `boolean` as bool).
+BOOL_CODEC: WireCodec = boolean  # type: ignore[assignment]
 
 EmptyVector = _EmptyContainerCodec('vector<?>', 0x10)
 EmptySet = _EmptyContainerCodec('set<?>', 0x13)
@@ -328,7 +331,7 @@ def resolve_codec(annotation) -> WireCodec:
     if isinstance(annotation, WireCodec):
         return annotation
     if annotation is bool:
-        return boolean
+        return BOOL_CODEC
     if isinstance(annotation, type) and hasattr(annotation, 'encode'):
         return _StructCodec(annotation, readable=hasattr(annotation, 'read'))
     raise TypeError(f'Unsupported wire type annotation: {annotation!r}')
@@ -360,7 +363,7 @@ class LitStep:
 @dataclass(frozen=True)
 class ComputedStep:
     codec: WireCodec
-    fn: object
+    fn: Callable[[Any], Any]
     cond: str = ''
 
 
@@ -443,10 +446,10 @@ class WireMessage:
     are inferred automatically from those field types.
     """
 
-    _WIRE_HEADER: str = ''
-    _WIRE_OK_INDEX = None
-    _WIRE_LAYOUT = None
-    _WIRE_PLAN = None
+    _WIRE_HEADER: ClassVar[str] = ''
+    _WIRE_OK_INDEX: ClassVar[Optional[int]] = None
+    _WIRE_LAYOUT: ClassVar[Optional[tuple]] = None
+    _WIRE_PLAN: ClassVar[Optional[list]] = None
     _WIRE_READABLE: bool = True
 
     def encode(self) -> bytes:
@@ -469,7 +472,7 @@ class WireMessage:
                 step.codec.write(w, step.fn(self))
             else:
                 w.write_bytes(step.data)
-            if ok_index is not None and idx == ok_index - 1 and self.result != 0:
+            if ok_index is not None and idx == ok_index - 1 and getattr(self, 'result') != 0:
                 return w.to_bytes()
         return w.to_bytes()
 
@@ -480,7 +483,7 @@ class WireMessage:
             plan = _compile_plan(cls)
         if not cls._WIRE_READABLE:
             raise TypeError(f'{cls.__name__} contains non-readable extern fields')
-        kw = {}
+        kw: Dict[str, Any] = {}
         ok_index = cls.__dict__.get('_WIRE_OK_INDEX')
         for idx, step in enumerate(plan):
             if step.cond and not _cond_holds(step.cond, kw.__getitem__):

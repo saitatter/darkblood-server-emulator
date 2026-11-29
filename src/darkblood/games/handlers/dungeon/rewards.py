@@ -6,7 +6,7 @@ from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import JSerBufferReader, WireError, event
 from darkblood.games import loot
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.game_data.client_dict import (
     dungeon_maps,
@@ -99,7 +99,7 @@ def _parse_finish_game_tail(tail: bytes):
         return {}, 0
 
 
-class DungeonRewardsHandlers(BaseDomainService):
+class DungeonRewardsHandlers(DungeonServiceBase):
     async def _update_quest_dungeon_clear(self, map_code, char):
         """Advance dungeon-clear objectives (mission types 2 and 3) on 5017 clear."""
         if not map_code:

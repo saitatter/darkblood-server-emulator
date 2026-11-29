@@ -5,7 +5,7 @@ from typing import List
 
 from darkblood.games.config import OFFLINE_SERVER_ID
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.games.network import messages as proto
 
 # LeagueArenaCharInfo: win + lose + draw < 10 is the placement phase, and 2553
@@ -66,7 +66,7 @@ def league_rank(ladder, char_id):
     return next((entry.rank for entry in ladder if entry.char_uid == char_id), UNRANKED)
 
 
-class LeagueHandlers(BaseDomainService):
+class LeagueHandlers(ArenaServiceBase):
     # League Season Arena Rankings (Opcodes 2550 - 2553)
 
     def _league_ladder(self) -> List[proto.LeagueRankEntry]:

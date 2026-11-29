@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 
 
-class ArenaTeamHandlers(BaseDomainService):
+class ArenaTeamHandlers(ArenaServiceBase):
     # Arena Teams (Opcodes 5269 - 5275)
 
     @staticmethod

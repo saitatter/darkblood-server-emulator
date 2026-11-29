@@ -3,12 +3,12 @@ from __future__ import annotations
 
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.core.network.proudnet import relay_address
 from darkblood.games.handlers.skills import learned_skill_map, proficiency_values_for_char
 
 
-class DuelHandlers(BaseDomainService):
+class DuelHandlers(ArenaServiceBase):
     # 1v1 Town Duels (Opcodes 5097 - 5113)
 
     def _duel_peer_ack(self, ack_type, uid):

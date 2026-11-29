@@ -6,10 +6,10 @@ from darkblood.games.dispatcher import packet_handler
 from darkblood.games.network import messages as proto
 from darkblood.games.network import results
 from darkblood.player_management.characters import add_gold, gold_of, spend_gold
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.social.service_base import SocialServiceBase
 
 
-class GuildAdminHandlers(BaseDomainService):
+class GuildAdminHandlers(SocialServiceBase):
     @packet_handler(proto.GuildMoneyInReq)
     async def handle_guild_money_in(self, correlation: int, req: proto.GuildMoneyInReq) -> None:
         # eEGS_GUILD_MONEY_IN_REQ (0x00790000.c:3031) -> 2180 eEGS_GUILD_MONEY_IN_ACK (0x00794250).

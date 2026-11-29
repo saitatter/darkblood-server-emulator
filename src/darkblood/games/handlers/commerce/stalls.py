@@ -2,7 +2,7 @@
 from darkblood.games.network import results
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.commerce.service_base import CommerceServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER, vacated_slot
 from darkblood.games.network import messages as proto
 from darkblood.games.stalls import BrokerManager, PersonalShopManager
@@ -10,7 +10,7 @@ from darkblood.player_management.characters import gold_of
 from darkblood.games.world import GameWorldManager
 
 
-class StallHandlers(BaseDomainService):
+class StallHandlers(CommerceServiceBase):
     async def _broadcast_square(self, evt_data: bytes):
         """Broadcast an event to the other players on the seller's square layer."""
         world = GameWorldManager.get()

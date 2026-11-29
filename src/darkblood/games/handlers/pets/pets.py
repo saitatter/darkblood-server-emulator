@@ -7,7 +7,7 @@ from darkblood.games.network import results
 from darkblood.core.hashing import jhash
 from darkblood.core.serialization.jser import event
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import (
     DEPOT_CONTAINER,
     EQUIPPED,
@@ -186,7 +186,7 @@ async def grant_pet_exp(session, char: dict, exp_amount: int) -> bool:
     return True
 
 
-class PetCoreHandlersMixin(BaseDomainService):
+class PetCoreHandlersMixin(PetServiceBase):
     """Monster taming and pet hatching, summoning, feeding, evolution and storage."""
 
     # --- Monster Taming (2348, 2350) ---

@@ -7,10 +7,10 @@ from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of, spend_gold
 from darkblood.games.party import town_party
 from darkblood.games.world import GameWorldManager, town_character
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.social.service_base import SocialServiceBase
 
 
-class GuildHandlers(BaseDomainService):
+class GuildHandlers(SocialServiceBase):
     # ------------------------------------------------------------ shared state
 
     def _guild_of(self, char):

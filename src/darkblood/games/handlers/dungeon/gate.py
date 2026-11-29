@@ -1,12 +1,12 @@
 """Dungeon gate: gate selection (5043/5044), map code (5009/5010), reselection (5052/5053) and clear history."""
 from darkblood.core.serialization.jser import WireError, read_varuint
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.dungeon.service_base import DungeonServiceBase
 from darkblood.games.network import messages as proto
 from darkblood.games.game_data.client_dict import gate_dungeons, dungeon_map_copies, dungeon_maps
 
 
-class DungeonGateHandlers(BaseDomainService):
+class DungeonGateHandlers(DungeonServiceBase):
     @packet_handler(5043)
     async def handle_select_dungeon(self, correlation: int, body: bytes) -> None:
         # eERC_SELECT_DUNGEON_REQ (sender 0x7AC1C0), observed body:

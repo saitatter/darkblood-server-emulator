@@ -5,11 +5,11 @@ from __future__ import annotations
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
-from darkblood.games.handlers.base import BaseDomainService
+from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.core.network.proudnet import relay_address
 
 
-class ArenaRoomHandlers(BaseDomainService):
+class ArenaRoomHandlers(ArenaServiceBase):
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
     @packet_handler(proto.ArenaSquareListReq)
