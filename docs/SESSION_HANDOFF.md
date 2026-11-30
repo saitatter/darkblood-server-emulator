@@ -1,5 +1,23 @@
 # Session handoff — 2026-11-30
 
+## Fishing and Arena regression fixes (2026-11-30)
+
+- A fishing cast stops when its permit expires mid-cast. The server sends
+  `2542` before rolling a catch or consuming bait or boost items.
+  [PR #189](https://github.com/saitatter/darkblood-server-emulator/pull/189)
+- Arena applies one league result per accepted match start. A repeat finish
+  report replays the cached result to its sender. A failed database write
+  restores the prior standings so the report can be retried.
+  [PR #190](https://github.com/saitatter/darkblood-server-emulator/pull/190)
+- Each branch passed 370 tests with one skipped. Both fixes combined with
+  #156–#160 passed 372 tests with one skipped. The combined test kept both
+  the occupancy update and match cleanup in `leave_room` where #160 and #190
+  overlap. A server-only `gamectl` run on #190 verified local login and lobby.
+- The next Arena client check is still the in-room roster. Once it works,
+  verify two successive native matches and the league counters. The finish
+  request carries no match ID or winner and the emulator's winner rule is
+  provisional.
+
 ## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
 
 - **Reorganized `assets/` from 48 flat mixed TSV/JSON files (4.42 MB) into 65 domain-grouped files in 100% TSV format (3.17 MB)**:

@@ -50,7 +50,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Fishing cast loop from DictKairo:LoadFishing (live-verified 2026-11-27); town GTargets from the maps.
 - [x] Gathering nodes and `2177` seen live (W19); profession/recipe learning requirements (`DemandLv`, `DemandProficiency`, `DemandSkill`).
 - [x] Crafting (`DictKairo:LoadMaking`, 1947 recipes) through `2177`/`2496` (headless; W21 live check pending).
-- [ ] Fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`); `DictKairo:LoadRegenrevision` meaning; `2281` cheat init proficiency.
+- [x] Fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`).
+- [ ] Live-check fishing boosts and permits, including expiration during a cast (headless fix in #189).
+- [ ] Recover the meaning of `DictKairo:LoadRegenrevision` and the `2281` proficiency cheat.
 - [x] Constructor defaults in the 2007 details (24-byte options block) and non-zero `nAuthLevel` in 5020 (`gm_mode`).
 - [ ] Live-check the random-box success notification (`2196`) and confirm the expected learned-skill map after subclass promotion.
 - [ ] Monster AI aggro and damage calculation from the client property tables.
@@ -114,6 +116,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   journal, wire, npc), `stores.py` loaders on `bundled_asset`, no `except Exception: pass` around notifications
   (stall notices now reach the seller's own square/layer), and the league ladder built from stored characters.
 - [x] Record league results: `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` persists Elo rating, win/lose/draw, win streak and league points on `char['league_arena']` and populates the `2550`/`2552` ladder (headless-verified 2026-11-30).
+- [ ] Verify #190 with two successive native Arena matches. Confirm each accepted start produces one persisted result and the ladder matches both clients' results.
 - [ ] Reduce the unmapped fields shown in the README progress table (the number that matters most for fidelity).
 
 ### C# / .NET 8 port (P10, MHServerEmu layout)

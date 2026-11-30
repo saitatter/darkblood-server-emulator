@@ -1,5 +1,20 @@
 # Research status and handoff
 
+## Fishing permit and Arena match regressions — 2026-11-30
+
+The headless fishing test expired a permit while the cast timer was running.
+The earlier handler still rolled a catch and used bait. PR #189 moves the
+expiration check ahead of the catch resolution and verifies that `2542`
+arrives with the inventory intact.
+
+The two-client headless Arena test reported the same match from both
+participants and reproduced two league updates. PR #190 records one result
+per accepted start, replays it on repeat reports, and restores cached
+standings if the SQLite write fails. The regression covers a successful
+retry and subsequent matches in the same room. Both fixes were verified
+headlessly. The combined #156–#160 and #189–#190 build passed 372 tests with
+the external model fixture check skipped.
+
 ## Contributor QA resume — 2026-11-30
 
 Remote `main` was at `61476456` (`v0.7.0-alpha`). The working client matched
