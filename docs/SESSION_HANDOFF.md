@@ -1,4 +1,33 @@
-# Session handoff — 2026-11-30
+# Session handoff — 2026-12-01
+
+## Recurring gameplay defects (2026-12-01)
+
+- The audit of `61476456` identified 20 distinct defects. Eighteen were
+  reproduced with isolated headless or SQLite checks, and two were confirmed
+  by following the source paths. The local harness is
+  `research/recurrence_audit_20261201.py`.
+- Start with Broker inventory persistence and listing identity, interrupted
+  box opening, and stall sale rollback. The evidence and comparison with
+  existing PRs are in [STATUS.md](STATUS.md#recurring-gameplay-defects--2026-12-01).
+  The fixes remain open work.
+
+## Fishing and Arena regression fixes (2026-11-30)
+
+- A fishing cast stops when its permit expires mid-cast. The server sends
+  `2542` before rolling a catch or consuming bait or boost items.
+  [PR #189](https://github.com/saitatter/darkblood-server-emulator/pull/189)
+- Arena applies one league result per accepted match start. A repeat finish
+  report replays the cached result to its sender. A failed database write
+  restores the prior standings so the report can be retried.
+  [PR #190](https://github.com/saitatter/darkblood-server-emulator/pull/190)
+- Each branch passed 370 tests with one skipped. Both fixes combined with
+  #156–#160 passed 372 tests with one skipped. The combined test kept both
+  the occupancy update and match cleanup in `leave_room` where #160 and #190
+  overlap. A server-only `gamectl` run on #190 verified local login and lobby.
+- The next Arena client check is still the in-room roster. Once it works,
+  verify two successive native matches and the league counters. The finish
+  request carries no match ID or winner and the emulator's winner rule is
+  provisional.
 
 ## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
 
@@ -8,6 +37,52 @@
   - `assets/game/{character,economy,items,life_skills,pets,quests,skills,world}/*.tsv` — converted all 14 legacy JSON assets (`untradeable_items`, `dye_items`, `mount_items`, `random_attributes`, `random_boxes`, `dungeon_entry_rules`, `dungeon_rewards`, `looting`, `waypoints`, `pet_energy`/`pet_forms`/`pet_level_exp`, `life_targets`) to normalized relational TSV tables.
 - Updated all loaders in `src/darkblood/games/game_data/` (`items.py`, `cash_items.py`, `cash_shop.py`, `pets.py`, `world.py`, `life_skills.py`, `progression.py`, `quests.py`, `stores.py`), `handlers/pets/{mounts,cards}.py`, `tools/client_data/{export_assets,extract_gtargets}.py`, `tools/codegen/*`, `tools/automation/*`, `tools/launcher/*`, `tools/reverse/*`, and `docs/OPCODE_REGISTRY.md`.
 - Verified 371/371 headless tests, `ruff`, `mypy`, `extract_gtargets.py --check`, and all three codegen checks.
+
+## Resume from the contributor QA session (2026-11-30)
+
+- Remote `main` was verified at `61476456` (`v0.7.0-alpha`). PRs #153 through
+  #187 were still open at the resume check. PR #188 contains this handoff.
+  Fetch and check their current state before starting implementation. Submit
+  each fix in its own PR to `main`.
+  Keep captures, user saves and the short QA TODO outside tracked files.
+- **Arena and character checks (#153-#160):** the native client created and
+  displayed a Mage, recovered face and hair for all seven base classes,
+  reached Desert Duel Village, opened a room, and listed the host's room in
+  a second client. Headerless creation, duel settlement, room member preview
+  and room occupancy have headless coverage. The native follow-up below
+  records the room preview, guest entry, and remaining roster issue.
+- **Small fixes and follow-ups (#161-#187):** the first 20 PRs cover Arena,
+  inventory, pets, friends, mail and crafting. #181-#184 cover stale hotbar
+  drags, exclusive monster card ownership and AR balance limits. #185 and
+  #186 make attachment claim and send atomic. #187 preserves item attributes
+  in mail preview and claim replies. The local combined branch
+  `codex/local-qa-mail-attachments` includes #161-#187 and ran 374 headless
+  tests with one skipped. mypy passed. This is a local integration result.
+- **Main baseline on the contributor checkout:** the local client matched the
+  SHA-256 in [STATUS.md](STATUS.md). The Python 3.10 headless run reported 371
+  tests, with 368 passing and three skipped. All three codegen checks passed.
+- **Two-client Arena QA:** #156–#160 ran together on `61476456` with an
+  isolated database. The full suite passed 372 of 373 tests with one skipped.
+  Both native clients reached Desert Duel Village. The room list showed `1 / 2`,
+  `5156` showed the level-30 host in the preview, and `5146` opened the room
+  for the guest. Both room rosters stayed empty. The guest's Ready button
+  changed to Wait and the server sent `5183` to both connections.
+- **Next Arena investigation:** recover and populate `5146`'s `vecJoinChar`
+  so the guest receives the roster. Trace the existing-member update path
+  for the host. The host sent headerless `5170` after creation, which was
+  unhandled. Earlier static work traced the `5146` member reader to
+  `0x00A53FF0`, which reads the Arena character block before `RoomMemberInfo`.
+  The UI reads capacity at `+0x2C`, while the server uses the field at `+0x30`
+  for the join limit. Confirm the role of both before changing it. Regenerate
+  progress docs when combining overlapping schema PRs.
+  Local wire and screenshots are under
+  `research/live-qa-20261128/arena-resume-fe0010pf/`. The QA processes stopped.
+- **Local QA:** the short checklist is `research/live-qa-20261128/TODO.md`
+  where the local QA setup exists. Use the isolated database and stop only
+  processes owned by the test. A Windows taskbar pin to `DarkBlood.exe`
+  launches the client; the server must already be running. The launcher
+  controls servers it starts. The native tutorial confirms **X** for
+  picking up items and **A S D F G H** for skills.
 
 ## Client hook isolation, Steam vtables, typed handlers, store & launcher splits (2026-11-30)
 
@@ -593,7 +668,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite:** run `python -m unittest discover -s tests -v`, then `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`. See the dated resume summary for the results of the current contributor branches.
 
 ## Open targets / next investigations
 

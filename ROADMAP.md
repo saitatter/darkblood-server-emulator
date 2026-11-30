@@ -1,6 +1,6 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
-Updated **November 29, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
+Updated **December 1, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
 
 Final objective: launch without the original services, establish a local session, persist character and world
 state, enter maps and dungeons, and provide offline single-player and LAN multiplayer gameplay.
@@ -23,13 +23,20 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P5 Stability & Launcher** | Steam shim, `gamectl`, MCP, dashboard | Mostly done | Full network isolation, test-client staging, release build |
 | **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Movement desync, shared dungeon instances |
 | **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Native two-player trade and other live checks |
-| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
+| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena in-room roster, Ready display on the host, match flow, native duel checks, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
 | **P10 C# / .NET 8 port** | MHServerEmu-style server | Planned | Everything |
 
 ---
 
 ## Open work
+
+### Gameplay regressions
+
+- [ ] Fix the [20 verified defects](docs/STATUS.md#recurring-gameplay-defects--2026-12-01).
+  Start with Broker persistence and listing identity, interrupted box opening,
+  and stall rollback. Then address the inventory, quest, guild, and Arena
+  state issues listed in the audit.
 
 ### Protocol and transport (P1)
 - [ ] Investigate the `0x1D` control message and its official ACK (current `0x1F` reply is exploratory).
@@ -50,7 +57,9 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Fishing cast loop from DictKairo:LoadFishing (live-verified 2026-11-27); town GTargets from the maps.
 - [x] Gathering nodes and `2177` seen live (W19); profession/recipe learning requirements (`DemandLv`, `DemandProficiency`, `DemandSkill`).
 - [x] Crafting (`DictKairo:LoadMaking`, 1947 recipes) through `2177`/`2496` (headless; W21 live check pending).
-- [ ] Fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`); `DictKairo:LoadRegenrevision` meaning; `2281` cheat init proficiency.
+- [x] Fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`).
+- [ ] Live-check fishing boosts and permits, including expiration during a cast (headless fix in #189).
+- [ ] Recover the meaning of `DictKairo:LoadRegenrevision` and the `2281` proficiency cheat.
 - [x] Constructor defaults in the 2007 details (24-byte options block) and non-zero `nAuthLevel` in 5020 (`gm_mode`).
 - [ ] Live-check the random-box success notification (`2196`) and confirm the expected learned-skill map after subclass promotion.
 - [ ] Monster AI aggro and damage calculation from the client property tables.
@@ -114,6 +123,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   journal, wire, npc), `stores.py` loaders on `bundled_asset`, no `except Exception: pass` around notifications
   (stall notices now reach the seller's own square/layer), and the league ladder built from stored characters.
 - [x] Record league results: `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` persists Elo rating, win/lose/draw, win streak and league points on `char['league_arena']` and populates the `2550`/`2552` ladder (headless-verified 2026-11-30).
+- [ ] Verify #190 with two successive native Arena matches. Confirm each accepted start produces one persisted result and the ladder matches both clients' results.
 - [ ] Reduce the unmapped fields shown in the README progress table (the number that matters most for fidelity).
 
 ### C# / .NET 8 port (P10, MHServerEmu layout)

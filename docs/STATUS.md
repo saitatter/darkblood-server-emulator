@@ -1,5 +1,138 @@
 # Research status and handoff
 
+## Recurring gameplay defects — 2026-12-01
+
+Audited `main` at `61476456` against open PRs #153–#190 and the related merge
+history. Eighteen findings were reproduced with the local headless harness,
+manager calls, or SQLite fixtures. Findings 9 and 17 were verified by reading
+the source paths. The baseline suite passed 370 tests with one skipped for
+external model data. Native UI effects remain to be checked. The scratch
+harness is `research/recurrence_audit_20261201.py` on the contributor checkout.
+
+### Broker and personal stalls
+
+1. **Broker stock is lost on restart.** Registration removes the item from the
+   saved inventory, while the listing lives in memory. Reopening the SQLite
+   store alongside a new Broker manager left neither an item nor a listing.
+   This is the same transaction boundary pattern as #185 and #186.
+   [Registration](../src/darkblood/games/stalls.py#L286)
+2. **The Broker can resolve the wrong listing.** The client sends an item UID,
+   while lookup tries the listing ID first. When a listing ID matched a second
+   listing's item UID, lookup selected the first listing. This is separate
+   from the earlier item-hash price lookup fix.
+   [Lookup](../src/darkblood/games/stalls.py#L330), [request schema](../schemas/stalls.jsch#L152)
+3. **Broker cancellation loses dyes and regenerates random effects.** A
+   returned weapon kept its quality but lost its dye and received different
+   random effects. Purchases use the same restoration helper. This is the
+   market equivalent of the mail attribute loss in #187.
+   [Restoration](../src/darkblood/games/stalls.py#L337)
+4. **The Broker ignores category filters.** The handler forwards the category,
+   but the manager never reads it. Two different category selections returned
+   the same mixed listings.
+   [Market filters](../src/darkblood/games/stalls.py#L410)
+5. **A failed stall sale save leaves the cached sale applied.** An injected
+   SQLite failure left the buyer charged, the seller credited, and the listing
+   reduced in memory. The stall path needs the rollback used by the trade and
+   Arena paths. [Stall purchase](../src/darkblood/games/stalls.py#L221)
+6. **Expired stalls remain available.** A stall older than its advertised
+   lifetime could still be fetched and its products bought. The Broker
+   expiration checks from the earlier fix cover a separate manager.
+   [Stall lookup](../src/darkblood/games/stalls.py#L143), [purchase checks](../src/darkblood/games/stalls.py#L173)
+7. **Stall sales omit the seller's AR and bag updates.** The two-client check
+   saw the seller's stored balance and stock change. The seller received
+   `5250`, which carries listing information. The item and AR delta went to
+   the buyer. [Sale handler](../src/darkblood/games/handlers/commerce/stalls.py#L56)
+
+### Inventory and consumables
+
+8. **A shared-depot drag can select a different item with the same UID.** Item
+   UID counters are per character. The resolver searches the active character
+   first, so an identical UID in an alternate character's depot can resolve to
+   an item in the active bag. [Resolver](../src/darkblood/games/handlers/inventory/items.py#L35)
+9. **Drag can write an item into a closed bag or outside its capacity.** The
+   source path checks equipment fit and rune slots. It saves the bag cell
+   without the existence and capacity checks already used by stack splitting.
+   [Drag validation](../src/darkblood/games/handlers/inventory/items.py#L89), [stack split](../src/darkblood/games/handlers/inventory/items.py#L292)
+10. **Stack merging leaves a dead hotbar binding.** A full merge deletes its
+    source UID but leaves a quickslot bound to that UID. PR #181 covers the
+    separate action of dragging a stale hotbar binding.
+    [Stack merge](../src/darkblood/games/handlers/inventory/items.py#L97)
+11. **Character depot renewal leaves the voucher untouched.** An extension on
+    a valid page advances the expiry and returns an empty inventory update.
+    PR #179 bounds the page index and leaves voucher handling open.
+    [Rental handler](../src/darkblood/games/handlers/inventory/depot.py#L84)
+12. **Dyeing spends the dye after its target disappears.** The handler consumes
+    the dye before looking up the item to color, then reports success with no
+    target update. [Dye handler](../src/darkblood/games/handlers/inventory/consumables.py#L223)
+13. **Quality readjustment spends material without rolling quality.** The
+    successful reply contains an unchanged equipment record and the removed
+    material. The handler never assigns a new quality value.
+    [Quality handler](../src/darkblood/games/handlers/skills.py#L345)
+14. **Summoning falls back to a depot pet.** With an empty nurture slot and one
+    stored pet, the summon succeeded while the pet stayed in its depot slot.
+    PR #177 protects Load and Replace from stale selections.
+    [Summon handler](../src/darkblood/games/handlers/pets/pets.py#L327)
+15. **Batch use of ordinary random boxes loses rewards.** A two-box use
+    consumed both boxes and rolled one reward. The per-box loop covers only
+    the monster-card boosters from the earlier stack fix.
+    [Reward rolls](../src/darkblood/games/handlers/inventory/consumables.py#L269)
+16. **A disconnected box opening can spend the box without granting its loot.**
+    A simulated connection failure on the use acknowledgement left the box
+    gone after reopening the SQLite database. The box deduction is saved
+    before the acknowledgement, and granting contents comes after it.
+    [Box use handler](../src/darkblood/games/handlers/inventory/consumables.py#L183)
+
+### Quests, guilds and Arena
+
+17. **Quest turn-in can accept fewer collection items than required.** The
+    completion path simulates removal for capacity checks. Removal stops when
+    available items run out, and completion proceeds without validating the
+    shortage. This remains after the earlier turn-in capacity fix.
+    [Quest completion](../src/darkblood/games/handlers/quests/complete.py#L56), [item removal](../src/darkblood/games/handlers/quests/objectives.py#L16)
+18. **Guild rename saves the new name only on the caller.** The headless
+    acknowledgement succeeded, but the canonical guild record retained its old
+    name. The old character-level persistence fix in #48 predates the shared
+    guild store. [Guild rename](../src/darkblood/games/handlers/social/guild_admin.py#L111)
+19. **Arena room lists mix channels.** A guest in one channel sees a room
+    opened in another. PR #158 pages the same shared list. PR #160 maintains
+    per-room occupancy. [Room list](../src/darkblood/games/handlers/arena/rooms.py#L63)
+20. **Arena team count increases on reconnect.** One character created a team,
+    reconnected, and joined the same team. The count became two. PR #162
+    handles switching teams during creation. Disconnect cleanup still releases
+    only room membership. [Team join](../src/darkblood/games/handlers/arena/teams.py#L50), [disconnect](../src/darkblood/games/session.py#L170)
+
+## Fishing permit and Arena match regressions — 2026-11-30
+
+The headless fishing test expired a permit while the cast timer was running.
+The earlier handler still rolled a catch and used bait. PR #189 moves the
+expiration check ahead of the catch resolution and verifies that `2542`
+arrives with the inventory intact.
+
+The two-client headless Arena test reported the same match from both
+participants and reproduced two league updates. PR #190 records one result
+per accepted start, replays it on repeat reports, and restores cached
+standings if the SQLite write fails. The regression covers a successful
+retry and subsequent matches in the same room. Both fixes were verified
+headlessly. The combined #156–#160 and #189–#190 build passed 372 tests with
+the external model fixture check skipped.
+
+## Contributor QA resume — 2026-11-30
+
+Remote `main` was at `61476456` (`v0.7.0-alpha`). The working client matched
+the SHA-256 under Artifact identities. On Python 3.10, the baseline suite
+passed 368 of 371 tests, with three skipped because the extracted model test
+data, Ruff, and mypy were unavailable. The message, progress, and opcode
+registry generators reported no drift.
+
+On an isolated build combining the still-open Arena PRs #156–#160, the full
+suite passed 372 of 373 tests, with the extracted model-data check skipped.
+Both native clients entered Desert Duel Village. The guest saw `1 / 2` in
+the room list, saw the host by name and level in the member preview, and
+entered the room. Both in-room rosters stayed empty. Ready changed the guest's
+button to Wait, and the server sent the state to both connections. The host
+had no row to display it. See [PROTOCOL.md](PROTOCOL.md#arena-room-preview-and-join-2026-11-30)
+for the capture evidence and W26 in [LIVE_CHECKS.md](LIVE_CHECKS.md) for the retest.
+
 ## Guild, duel invitations and player trade — 2026-11-29
 
 Live reports captured the 54,976 AR deposit, repeated grade requests,
