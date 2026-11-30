@@ -370,9 +370,12 @@ class PetCoreHandlersMixin(PetServiceBase):
     async def handle_pet_load(self, correlation: int, req: proto.PetLoadReq) -> None:
         # eEGS_PET_LOAD_REQ (0x0079F320) -> 2476 eEGS_PET_LOAD_ACK (0x0079F560)
         char = self.current_char()
-        if char and req.pet_uid:
-            char['summoned_pet'] = req.pet_uid
-            self.save_char()
+        if char is None or find_by_uid(char['pets'], req.pet_uid) is None:
+            await self.reply(proto.PetLoadAck(result=results.INVALID_STATE), correlation,
+                             note='pet load refused (pet missing)')
+            return
+        char['summoned_pet'] = req.pet_uid
+        self.save_char()
         await self.reply(proto.PetLoadAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet load ack (uid={req.pet_uid})')
 
@@ -380,9 +383,12 @@ class PetCoreHandlersMixin(PetServiceBase):
     async def handle_pet_replace(self, correlation: int, req: proto.PetReplaceReq) -> None:
         # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770)
         char = self.current_char()
-        if char and req.pet_uid:
-            char['summoned_pet'] = req.pet_uid
-            self.save_char()
+        if char is None or find_by_uid(char['pets'], req.pet_uid) is None:
+            await self.reply(proto.PetReplaceAck(result=results.INVALID_STATE), correlation,
+                             note='pet replace refused (pet missing)')
+            return
+        char['summoned_pet'] = req.pet_uid
+        self.save_char()
         await self.reply(proto.PetReplaceAck(result=0, pet_uid=req.pet_uid), correlation,
                          note=f'pet replace ack (uid={req.pet_uid})')
 

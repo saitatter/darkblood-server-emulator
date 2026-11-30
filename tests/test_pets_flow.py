@@ -270,6 +270,18 @@ class PetsFlowTest(ServerTestCase):
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             self.assertEqual(char['pets'][0]['name'], 'Kittie')
 
+            from darkblood.games.network.messages import PetReplaceAck, PetReplaceReq
+
+            for send, receive, req, ack in ((2475, 2476, PetLoadReq, PetLoadAck),
+                                             (2477, 2478, PetReplaceReq, PetReplaceAck)):
+                client.send_event(send, req(pet_uid=10).encode())
+                _, valid = await client.expect_event(receive)
+                self.assertEqual(ack.decode(valid).result, 0)
+                client.send_event(send, req(pet_uid=9999).encode())
+                _, refused = await client.expect_event(receive)
+                self.assertNotEqual(ack.decode(refused).result, 0)
+                self.assertEqual(char['summoned_pet'], 10)
+
             # 8b. Relog (2006 -> 2007 SelectCharacterAck) persists pets map (0x00A1E8C0 -> 0x00A52CF0)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007_pet = await client.expect_event(2007)
