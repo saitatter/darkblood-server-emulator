@@ -194,8 +194,14 @@ class MonsterCardHandlersMixin(PetServiceBase):
             new_deck = list(req.deck_uids)
             new_set = set(new_deck)
             acct = self._account_book()
+            cards = acct.get('monster_cards', [])
+            if any(int(rec.get('uid', 0)) in new_set and int(rec.get('owner_uid', 0)) not in (0, owner_uid)
+                   for rec in cards):
+                await self.reply(proto.MonsterCardSetCharDeckAck(result=results.INVALID_STATE), correlation,
+                                 note='monster card deck refused (card assigned to another character)')
+                return
             acct_dirty = False
-            for rec in acct.get('monster_cards', []):
+            for rec in cards:
                 uid = int(rec.get('uid', 0))
                 prev_owner = int(rec.get('owner_uid', 0))
                 if uid in new_set and prev_owner != owner_uid:
