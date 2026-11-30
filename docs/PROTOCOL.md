@@ -221,7 +221,7 @@ Opcode names come from the client's table (`assets/opcodes.tsv`, `tools/codegen/
 | Party member joined | — | 5056 `eERC_ACCEPT_INVITE_NOT` | i32 party_id, i64 member_uid, bool is_leader, wstr member_name | Verified |
 Opcodes 2100-2107 are client cheat messages (`eEGS_CHEAT_*`); the party invite/join/leave/kick handlers once registered there were invented and removed on 2026-11-29. Leaving and kicking go through the party room (5005 leave, 5007/5008 banish).
 
-Create request (observed): `i32 0x7FFFFFFF, u8 class, wstr name, u32 face, u32 hair, 5 × u8 body sliders (head, arms, chest, torso, legs), u8`.
+Create request (observed): optional `i32 0x7FFFFFFF`, then `u8 class, wstr name, u32 face, u32 hair, 5 × u8 body sliders (head, arms, chest, torso, legs), u8`. The native client omitted the header in a compressed capture on 2026-11-28. The 2026-11-30 Mage creation check sent the header and preserved face `0x82AC9CCC` and hair `0x0D46FBF4` in the save and lobby. A headless regression covers the captured headerless layout.
 
 Character struct (reader `0x00A4AB30`, constructor `0x00737BD0`):
 

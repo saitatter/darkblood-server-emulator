@@ -92,8 +92,8 @@ message 2009 CharListAck
   set<?> _                   # layout unknown, sent empty
 end
 
-message 2012 CreateCharacterReq header
-  ## Native character creation request (observed in the local client).
+message 2012 CreateCharacterReq header?
+  ## The native client can omit the request header in a compressed event.
   u8 char_class
   wstr name
   u32 face

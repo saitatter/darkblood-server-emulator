@@ -179,10 +179,10 @@ class CharListAck(WireMessage):
 class CreateCharacterReq(WireMessage):
     """Opcode 2012: eEGS_CREATE_CHARACTER_REQ (request).
 
-    Native character creation request (observed in the local client).
+    The native client can omit the request header in a compressed event.
     """
     OPCODE: ClassVar[int] = 2012
-    _WIRE_HEADER: ClassVar[str] = 'header'
+    _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     char_class: u8 = 0
     name: wstr = ''
