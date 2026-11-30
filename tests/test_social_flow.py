@@ -396,6 +396,13 @@ class SocialFlowTest(ServerTestCase):
             ack = FriendBlockListDeleteAck.decode(r)
             self.assertEqual((ack.result, ack.char_uid), (0, char2_id))
 
+            client.send_event(2571, FriendBlockListUpdateReq(char_uid=char2_id, memo='late').encode())
+            _, r = await client.expect_event(2572)
+            self.assertNotEqual(FriendBlockListUpdateAck.decode(r).result, 0)
+            client.send_event(2569)
+            _, r = await client.expect_event(2570)
+            self.assertEqual(FriendBlockListRequestAck.decode(r).block_list, {})
+
             client.send_event(2693, WatchEventSeenReq().encode())
             _, r = await client.expect_event(2694)
             self.assertEqual(WatchEventSeenAck.decode(r).result, 0)

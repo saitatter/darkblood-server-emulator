@@ -179,8 +179,12 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (0x007A2F20) -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (0x00753C80).
         self.transport.record('friend-block-update', req, char_uid=req.char_uid, memo=req.memo)
         char = self.current_char()
-        if char is not None:
-            char.setdefault('blocked_friends', {})[str(req.char_uid)] = req.memo
-            self.save_char()
+        user_key = str(self.char_id_from_uid(req.char_uid))
+        if char is None or user_key not in char['blocked_friends']:
+            await self.reply(proto.FriendBlockListUpdateAck(result=results.INVALID_STATE), correlation,
+                             note='friend block update refused (entry missing)')
+            return
+        char['blocked_friends'][user_key] = req.memo
+        self.save_char()
         await self.reply(proto.FriendBlockListUpdateAck(result=0, char_uid=req.char_uid, memo=req.memo), correlation,
                          note=f'friend block update ack ({req.char_uid})')
