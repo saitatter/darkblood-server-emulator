@@ -38,6 +38,8 @@ __all__ = [
     'ArenaJoinRoomAck',
     'ArenaLeaveRoomReq',
     'ArenaLeaveRoomAck',
+    'ArenaRoomMemberInfoReq',
+    'ArenaRoomMemberInfoAck',
     'ArenaGetInviteListReq',
     'ArenaGetInviteListAck',
     'ArenaTeamInfo',
@@ -333,6 +335,22 @@ class ArenaLeaveRoomAck(WireMessage):
     leave_info: bytes = ...
     arena_info: Dict[int, ArenaGradeInfo] = ...
     league_info: Dict[int, LeagueArenaCharInfo] = ...
+
+
+@dataclass
+class ArenaRoomMemberInfoReq(WireMessage):
+    OPCODE: ClassVar[int]
+    header: int = ...
+    room_id: int = ...
+
+
+@dataclass
+class ArenaRoomMemberInfoAck(WireMessage):
+    OPCODE: ClassVar[int]
+    result: int = ...
+    room_id: int = ...
+    members: List[RoomMemberInfo] = ...
+    observers: List[int] = ...
 
 
 @dataclass

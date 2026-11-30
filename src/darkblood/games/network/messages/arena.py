@@ -42,6 +42,8 @@ __all__ = [
     'ArenaJoinRoomAck',
     'ArenaLeaveRoomReq',
     'ArenaLeaveRoomAck',
+    'ArenaRoomMemberInfoReq',
+    'ArenaRoomMemberInfoAck',
     'ArenaGetInviteListReq',
     'ArenaGetInviteListAck',
     'ArenaTeamInfo',
@@ -490,6 +492,39 @@ class ArenaLeaveRoomAck(WireMessage):
         Const(EmptyVector),
         'arena_info',
         'league_info',
+    )
+
+
+@dataclass
+class ArenaRoomMemberInfoReq(WireMessage):
+    """Opcode 5155: eERC_ARENA_ROOM_MEM_INFO_REQ (request).
+
+    Clicking an Arena room listing requests its member preview.
+    """
+    OPCODE: ClassVar[int] = 5155
+    _WIRE_HEADER: ClassVar[str] = 'header?'
+    header: i32 = REQUEST_HEADER
+    room_id: u64 = 0
+
+
+@dataclass
+class ArenaRoomMemberInfoAck(WireMessage):
+    """Opcode 5156: eERC_ARENA_ROOM_MEM_INFO_ACK (reply).
+
+    0x004AD2E0 -> 0x00A53B80; observers are 64-bit entries (0x004AFD30).
+    """
+    OPCODE: ClassVar[int] = 5156
+    _WIRE_OK_INDEX: ClassVar[int] = 1
+    result: u32 = 0
+    room_id: u64 = 0
+    members: Vector[RoomMemberInfo] = field(default_factory=list)
+    observers: Vector[u64] = field(default_factory=list)
+    _WIRE_LAYOUT: ClassVar[tuple] = (
+        'result',
+        Const(u32, 0),
+        'room_id',
+        'members',
+        'observers',
     )
 
 

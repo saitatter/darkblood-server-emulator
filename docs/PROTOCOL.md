@@ -1259,6 +1259,20 @@ The emulator sends zero Broker bonuses. Trade and enchant removal record their
 decoded fields and still send their existing stub acknowledgements. Evidence for
 these mappings is static.
 
+### Arena member preview (2026-11-30)
+
+**Observed:** selecting a room row in the native browser sends `5155` with
+the optional request header and an eight-byte room UID. Without `5156`,
+the guest stays on the room list.
+
+**Static:** `0x004AD2E0` reads a result and, on success, calls `0x00A53B80`.
+The payload starts with a dword of unknown purpose and a room UID. The first
+vector uses the shared `RoomMemberInfo` reader via `0x004B2720`. The second
+uses the 64-bit reader via `0x004AFD30`; the client labels it
+`jAck.m_vecObserver`. The emulator sends the current members with an empty
+observer vector. Headless verification covers the native request format and
+a room that closed while it was listed.
+
 ### Field audit continuation (2026-11-29)
 
 | Area | Static evidence |

@@ -595,6 +595,13 @@ both party rewards intact. Live party checks remain open.
 
 - **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
 
+## Arena member preview (2026-11-30)
+
+Clicking an Arena room sends 5155 before the native client offers the join.
+The response layout is recorded in PROTOCOL.md and tested with two
+headless connections. Check the preview and join path with two native
+clients when desktop input is available.
+
 ## Open targets / next investigations
 
 - **Party guest return (headless)**: A guest's 5045 leaves the host's run active

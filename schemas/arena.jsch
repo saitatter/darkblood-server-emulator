@@ -223,6 +223,20 @@ message 5149 ArenaLeaveRoomAck ok_only
   map<i64,LeagueArenaCharInfo> league_info  # 0x0048C050 -> 0x00478070 -> 0x00475D40 -> 0x004754D0
 end
 
+message 5155 ArenaRoomMemberInfoReq header?
+  ## Clicking an Arena room listing requests its member preview.
+  u64 room_id
+end
+
+message 5156 ArenaRoomMemberInfoAck ok_only
+  ## 0x004AD2E0 -> 0x00A53B80; observers are 64-bit entries (0x004AFD30).
+  u32 result
+  u32 _                      # leading dword of the nested acknowledgement, meaning unknown
+  u64 room_id
+  vector<RoomMemberInfo> members
+  vector<u64> observers
+end
+
 message 2308 ArenaGetInviteListReq header?
 end
 

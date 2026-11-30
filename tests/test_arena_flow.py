@@ -278,6 +278,40 @@ class ArenaFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_arena_room_member_preview(self):
+        from headless_client import HeadlessClient
+
+        async def scenario(host):
+            await lobby_flow(host)
+            host_id, _ = await create_and_select(host, 'PreviewHost')
+            room = messages.ArenaRoomInfo(room_id=42)
+            host.send_event(5153, messages.ArenaCreateRoomReq(room=room).encode())
+            await host.expect_event(5154)
+
+            guest = HeadlessClient(port=host.port)
+            try:
+                await lobby_flow(guest)
+                await create_and_select(guest, 'PreviewGuest')
+                guest.send_event(5155, struct.pack('<iQ', 0x7fffffff, 42), correlation=89, compressed=True)
+                correlation, raw = await guest.expect_event(5156)
+                ack = messages.ArenaRoomMemberInfoAck.decode(raw)
+                self.assertEqual((correlation, ack.result, ack.room_id), (89, 0, 42))
+                self.assertEqual([(m.char_uid, m.name, m.char_class) for m in ack.members],
+                                 [(host_id, 'PreviewHost', 1)])
+                self.assertEqual(raw[:16], struct.pack('<IIQ', 0, 0, 42))
+                self.assertEqual(raw[-2:], bytes.fromhex('1080'))
+                self.assertEqual(ack.observers, [])
+
+                host.send_event(5148, messages.ArenaLeaveRoomReq().encode())
+                await host.expect_event(5149)
+                guest.send_event(5155, struct.pack('<Q', 42), correlation=90)
+                correlation, raw = await guest.expect_event(5156)
+                self.assertEqual((correlation, raw), (90, struct.pack('<I', results.ROOM_NOT_EXISTS)))
+            finally:
+                await guest.close()
+
+        self.run_async(self.with_server(scenario))
+
     def test_joining_a_closed_room_does_not_recreate_it(self):
         async def scenario(client):
             await lobby_flow(client)
