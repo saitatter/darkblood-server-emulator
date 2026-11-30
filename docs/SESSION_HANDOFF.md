@@ -20,8 +20,8 @@
   displayed a Mage, recovered face and hair for all seven base classes,
   reached Desert Duel Village, opened a room, and listed the host's room in
   a second client. Headerless creation, duel settlement, room member preview
-  and room occupancy have headless coverage. The latest arena member
-  preview, guest join and Ready still need a two-client native check.
+  and room occupancy have headless coverage. The native follow-up below
+  records the room preview, guest entry, and remaining roster issue.
 - **Small fixes and follow-ups (#161-#187):** the first 20 PRs cover Arena,
   inventory, pets, friends, mail and crafting. #181-#184 cover stale hotbar
   drags, exclusive monster card ownership and AR balance limits. #185 and
@@ -32,15 +32,22 @@
 - **Main baseline on the contributor checkout:** the local client matched the
   SHA-256 in [STATUS.md](STATUS.md). The Python 3.10 headless run reported 371
   tests, with 368 passing and three skipped. All three codegen checks passed.
-  This check used the headless harness and left native QA pending.
-- **Next Arena check:** test #156-#160 together with an isolated database
-  and two native clients. Selecting the room sent `5155`; confirm the
-  `5156` preview and continue through join, roster and Ready. If the roster
-  stalls, `5146` reads member records via `0x00A53FF0`. Its first component
-  starts with `CharacterWorldDetails` via `0x00A533A0`. The second component
-  uses `RoomMemberInfo` via `0x00A49600`. The room UI reads capacity at
-  `+0x2C`; the current server field used for the join limit is at `+0x30`.
-  Regenerate progress docs after integrating overlapping Arena schema PRs.
+- **Two-client Arena QA:** #156–#160 ran together on `61476456` with an
+  isolated database. The full suite passed 372 of 373 tests with one skipped.
+  Both native clients reached Desert Duel Village. The room list showed `1 / 2`,
+  `5156` showed the level-30 host in the preview, and `5146` opened the room
+  for the guest. Both room rosters stayed empty. The guest's Ready button
+  changed to Wait and the server sent `5183` to both connections.
+- **Next Arena investigation:** recover and populate `5146`'s `vecJoinChar`
+  so the guest receives the roster. Trace the existing-member update path
+  for the host. The host sent headerless `5170` after creation, which was
+  unhandled. Earlier static work traced the `5146` member reader to
+  `0x00A53FF0`, which reads the Arena character block before `RoomMemberInfo`.
+  The UI reads capacity at `+0x2C`, while the server uses the field at `+0x30`
+  for the join limit. Confirm the role of both before changing it. Regenerate
+  progress docs when combining overlapping schema PRs.
+  Local wire and screenshots are under
+  `research/live-qa-20261128/arena-resume-fe0010pf/`. The QA processes stopped.
 - **Local QA:** the short checklist is `research/live-qa-20261128/TODO.md`
   where the local QA setup exists. Use the isolated database and stop only
   processes owned by the test. A Windows taskbar pin to `DarkBlood.exe`

@@ -4,6 +4,22 @@ Updated 2026-11-16 (second session: encrypted handshake through character creati
 
 Confidence labels: **observed** in a process/capture; **static** from assembly/decompilation; **experimental** for emulator choices not established as original-server behavior.
 
+## Arena room preview and join (2026-11-30)
+
+**Observed** with two native clients on the combined #156–#160 build.
+Selecting the room sent `5155` and `5156` displayed the host in the preview.
+Confirming the selection sent `5145`; `5146` opened the guest's room panel
+with empty roster rows. The host's rows stayed empty after the guest joined.
+The guest sent `5182`, received `5183`, and showed Wait. The host's connection
+also received `5183` for the guest. The host sent a headerless `5170`
+(`eERC_ARENA_CHANGE_ROOMINFO_REQ`) after room creation. The body started with
+the room ID, and the dispatcher logged it as unhandled.
+
+The emulator's `5146` uses an empty `vecJoinChar` and replies only to the
+joining connection. Earlier static work identifies `0x00A53FF0` as the vector
+element reader, with the Arena character block followed by `RoomMemberInfo`.
+The full roster layout and the native host update flow remain open.
+
 ## Arena channel selection (2026-11-29)
 
 **Observed:** the Arena button sends `2304` with an empty body. The client

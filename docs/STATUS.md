@@ -8,10 +8,14 @@ passed 368 of 371 tests, with three skipped because the extracted model test
 data, Ruff, and mypy were unavailable. The message, progress, and opcode
 registry generators reported no drift.
 
-During the preceding contributor QA, the native client reached Desert Duel
-Village and a second client saw the host's room in the room list. The Arena
-changes in #156–#160 remain open. The next native check is room member preview,
-guest join, and Ready. See W26 in [LIVE_CHECKS.md](LIVE_CHECKS.md).
+On an isolated build combining the still-open Arena PRs #156–#160, the full
+suite passed 372 of 373 tests, with the extracted model-data check skipped.
+Both native clients entered Desert Duel Village. The guest saw `1 / 2` in
+the room list, saw the host by name and level in the member preview, and
+entered the room. Both in-room rosters stayed empty. Ready changed the guest's
+button to Wait, and the server sent the state to both connections. The host
+had no row to display it. See [PROTOCOL.md](PROTOCOL.md#arena-room-preview-and-join-2026-11-30)
+for the capture evidence and W26 in [LIVE_CHECKS.md](LIVE_CHECKS.md) for the retest.
 
 ## Guild, duel invitations and player trade — 2026-11-29
 
