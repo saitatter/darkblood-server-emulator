@@ -335,9 +335,10 @@ class InventoryFlowTest(ServerTestCase):
 
             # 16. Change bag name (2032 -> 2033)
             bname = 'Storage'.encode('utf-16le') + b'\x00\x00'
-            client.send_event(2032, struct.pack('<q', 2) + bname)
+            equipped_bag_uid = char['bags'][0]['bag_id']
+            client.send_event(2032, struct.pack('<q', equipped_bag_uid) + bname)
             _, ack2033 = await client.expect_event(2033)
-            self.assertEqual(struct.unpack_from('<iq', ack2033), (0, 2))
+            self.assertEqual(struct.unpack_from('<iq', ack2033), (0, equipped_bag_uid))
 
             # 17. Update skill locked (2117 -> 2118)
             client.send_event(2117, struct.pack('<h?', 101, True))

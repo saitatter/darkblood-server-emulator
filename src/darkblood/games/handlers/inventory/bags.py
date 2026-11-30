@@ -91,12 +91,13 @@ class BagHandlersMixin(BaseDomainService):
         """Opcode 2032 (eEGS_CHANGE_BAG_NAME_REQ) -> 2033 (eEGS_CHANGE_BAG_NAME_ACK): rename an equipped bag."""
         self.transport.record('change-bag-name-req', req, bag_uid=req.bag_uid, name=req.name)
         char = self.current_char()
-        if char:
-            for b in char['bags']:
-                if b.get('bag_id') == req.bag_uid:
-                    b['name'] = req.name
-                    break
-            self.save_char()
+        bag = next((b for b in char['bags'] if b.get('bag_id') == req.bag_uid), None) if char else None
+        if bag is None:
+            await self.reply(proto.ChangeBagNameAck(result=results.INVALID_STATE, bag_uid=req.bag_uid),
+                             correlation, note='change bag name refused (bag missing)')
+            return
+        bag['name'] = req.name
+        self.save_char()
         await self.reply(proto.ChangeBagNameAck(result=0, bag_uid=req.bag_uid, name=req.name),
                          correlation, note=f'change bag name ack (bag={req.bag_uid} name={req.name})')
 
