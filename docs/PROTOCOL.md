@@ -1239,6 +1239,15 @@ Decompiled directly from `0x00A40760` (invoked by handler `0x007AA4B0`):
 33. `i16 + tag 0x10 vector + tag 0x17 map + i16 + tag 0x17 map`: mentorship links, guild permissions, second password status.
 34. `tag 0x10 vector (0x004B9210)`: trailing item updates vector.
 
+### Arena room occupancy (2026-11-30)
+
+The native room row at `0x004A4110` formats the displayed player count
+using the unsigned short at room record offset `+0x48`.
+The room record deserializer `0x00A50A70` reads it as the second
+extension short, after `+0x46`. The emulator derives the count from
+room membership on creation, join, and leave. Headless coverage checks
+the displayed value after a member joins, leaves, and reconnects.
+
 ### Unmapped-field audit (2026-11-28)
 
 The [generated schema inventory](UNMAPPED_FIELDS.md) lists 159 fields declared

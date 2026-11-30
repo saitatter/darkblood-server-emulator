@@ -340,7 +340,7 @@ class ArenaRoomInfo(WireMessage):
     min_level: u32 = 1
     field10: u16 = 0
     field11: u16 = 0
-    field12: u16 = 0
+    player_count: u16 = 0  # +0x48, displayed by the room browser row at 0x004A4110
     field13: u16 = 0
     field14: u32 = 0
     field15: u32 = 0
@@ -364,7 +364,7 @@ class ArenaRoomInfo(WireMessage):
         'min_level',
         'field10',
         'field11',
-        'field12',
+        'player_count',
         'field13',
         'field14',
         'field15',
