@@ -555,9 +555,18 @@ class ArenaFlowTest(ServerTestCase):
 
             client.send_event(5137, bytes.fromhex('ffffff7f6600000000000000'),
                               correlation=78, compressed=True)
+            _, relay_notice = await client.expect_event(5135)
+            self.assertEqual(len(relay_notice), 6)
             correlation, selected = await client.expect_event(5138)
             ack = messages.ArenaJoinSquareAck.decode(selected)
             self.assertEqual((correlation, ack.result, ack.square_id), (78, 0, 102))
+
+            correlation, layer = await client.expect_event(5143)
+            self.assertEqual(correlation, 0)
+            self.assertEqual(layer, struct.pack('<IQQQ', 0, 102, 0xDCE0474400000001, 102))
+            correlation, roster = await client.expect_event(5144)
+            self.assertEqual(correlation, 0)
+            self.assertEqual(messages.ArenaJoinLayerNot.decode(roster).players, [])
 
             client.send_event(5137, messages.ArenaJoinSquareReq(channel_uid=999).encode())
             _, refused = await client.expect_event(5138)
@@ -638,14 +647,17 @@ class ArenaFlowTest(ServerTestCase):
                 corr, sq_ack = await host.expect_event(5138)
                 self.assertEqual(corr, 81)
                 self.assertEqual(messages.ArenaJoinSquareAck.decode(sq_ack).square_id, 102)
+                await host.expect_event(5143)
+                await host.expect_event(5144)
 
                 # 5142 -> 5143 with selected square UID + 5144 layer roster notice
                 host.send_event(5142, messages.ArenaJoinLayerReq(layer_net_id=0).encode(), correlation=82)
                 corr, layer_ack = await host.expect_event(5143)
                 self.assertEqual(corr, 82)
                 parsed_layer = messages.ArenaJoinLayerAck.decode(layer_ack)
-                self.assertEqual((parsed_layer.result, parsed_layer.arena_square_uid, parsed_layer.join_square_uid),
-                                 (0, 102, 102))
+                self.assertEqual((parsed_layer.result, parsed_layer.arena_square_uid,
+                                  parsed_layer.join_layer_net_id, parsed_layer.join_square_uid),
+                                 (0, 102, 0, 102))
                 await host.expect_event(5144)
 
                 # Create & join an Arena room, then finish 10 matches to pass placement and populate ladder.
