@@ -1,10 +1,14 @@
 """Arena: Extended arena room, square, team, league stat and random matching handlers."""
 from __future__ import annotations
 
+from copy import deepcopy
+import sqlite3
+
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.league import league_arena_info, record_league_match_result
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
+from darkblood.games.handlers.arena.state import ArenaMatch
 from darkblood.games.network import results
 from darkblood.player_management.characters import gold_of
 
@@ -51,6 +55,20 @@ class ArenaExtendedHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaStartGameReq)
     async def handle_arena_start_game(self, correlation: int, req: proto.ArenaStartGameReq) -> None:
+        room_id = self._current_arena_room_id
+        room = self.arena.rooms.get(room_id) if room_id is not None else None
+        members = self.arena.room_members.get(room_id, []) if room_id is not None else []
+        if (room_id is None or room is None or room.host_uid != self.char_id
+                or not any(m['uid'] == self.char_id and m['session'] is self.session for m in members)):
+            await self.reply(proto.ArenaStartGameAck(result=results.INVALID_STATE), correlation,
+                             note='arena start refused (not the room host)')
+            return
+        match = self.arena.room_matches.get(room_id)
+        if match is not None and match.result is None:
+            await self.reply(proto.ArenaStartGameAck(result=results.ALREADY_PLAY_GAME), correlation,
+                             note='arena start refused (match active)')
+            return
+        self.arena.room_matches[room_id] = ArenaMatch(tuple((m['session'].account, m['uid']) for m in members))
         await self.reply(proto.ArenaStartGameAck(result=0, rand_sync=1, played_map_id=1), correlation,
                          note='arena start game ack')
 
@@ -58,48 +76,55 @@ class ArenaExtendedHandlers(ArenaServiceBase):
     async def handle_arena_finish_game(self, correlation: int, req: proto.ArenaFinishGameReq) -> None:
         """Opcode 5180 (eERC_ARENA_FINISH_GAME_REQ) -> 5179 (eERC_ARENA_FINISH_GAME_NOT).
 
-        Records the match outcome into `char['league_arena']` for all room members
-        and broadcasts updated `LeagueArenaCharInfo` snapshots.
+        Records one outcome for the participants at match start and broadcasts
+        their updated `LeagueArenaCharInfo` snapshots.
         """
         room_id = self._current_arena_room_id
         room = self.arena.rooms.get(room_id) if room_id is not None else None
         members = self.arena.room_members.get(room_id, []) if room_id is not None else []
+        match = self.arena.room_matches.get(room_id) if room_id is not None else None
         caller = self.current_char()
         if caller is None:
             await self.send_msg(proto.ArenaFinishGameNot(result=results.NO_EXIST_CHAR),
                                 note='arena finish game refused (no char)')
             return
 
-        # Resolve live character records for every participant in the arena room.
-        participants = []
-        for m in members:
-            sess = m.get('session')
-            if sess is not None:
-                c = sess.current_char()
-                if c is not None:
-                    participants.append((sess, c))
-        if not participants:
-            participants = [(self.session, caller)]
+        caller_key = (self.account, caller['id'])
+        if (room is None or match is None or caller_key not in match.participants
+                or not any(m['uid'] == caller['id'] and m['session'] is self.session for m in members)):
+            await self.send_msg(proto.ArenaFinishGameNot(result=results.INVALID_STATE),
+                                note='arena finish refused (no match for player)')
+            return
+        if match.result is not None:
+            await self.send_msg(match.result, note='arena finish repeated (settled result)')
+            return
 
-        # Reporter (or host) is treated as winner side vs opposing members; solo finish counts as a win.
-        winners = [c for sess, c in participants if sess is self.session]
-        losers = [c for sess, c in participants if sess is not self.session]
-        record_league_match_result(winners, losers, is_draw=False)
-        self.store().save_chars([(sess.account, sess.char_id) for sess, _ in participants if sess.char_id])
+        store = self.store()
+        participants = {key: char for key in match.participants if (char := store.get(*key)) is not None}
+        old_stats = {key: deepcopy(char['league_arena']) for key, char in participants.items()}
+        # The existing emulator policy treats the first reporter as the winner.
+        record_league_match_result([caller], [char for key, char in participants.items() if key != caller_key])
+        try:
+            store.save_chars(participants)
+        except sqlite3.Error:
+            for key, char in participants.items():
+                char['league_arena'] = old_stats[key]
+            await self.send_msg(proto.ArenaFinishGameNot(result=results.INVALID_STATE),
+                                note='arena finish refused (storage failure)')
+            return
 
-        league_map = {int(c['id']): league_arena_info(c) for _, c in participants}
-        arena_map = {int(c['id']): proto.ArenaGradeInfo() for _, c in participants}
-        streak = int((caller.get('league_arena') or {}).get('win_streak', 0))
+        league_map = {char['id']: league_arena_info(char) for char in participants.values()}
         notice = proto.ArenaFinishGameNot(
             result=0,
-            arena_info=arena_map,
+            arena_info={uid: proto.ArenaGradeInfo() for uid in league_map},
             league_info=league_map,
-            arena_type=int(room.game_mode) if room is not None else 1,
-            arena_mode=int(room.map_id) if room is not None else 1,
-            streak_win=streak,
+            arena_type=room.game_mode,
+            arena_mode=room.map_id,
+            streak_win=league_map[caller['id']].win_streak,
         )
+        match.result = notice
         await self.send_to(
-            [sess for sess, _ in participants],
+            [m['session'] for m in members if (m['session'].account, m['uid']) in participants],
             notice,
             f'arena finish game not (room={room_id}, players={len(participants)})',
         )

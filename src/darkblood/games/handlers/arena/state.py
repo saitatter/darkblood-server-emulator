@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import count
-from typing import Dict, List, TypedDict, TYPE_CHECKING
+from typing import Dict, List, Optional, TypedDict, TYPE_CHECKING
 
 from darkblood.games.network import messages as proto
 
@@ -29,6 +29,12 @@ class ActiveDuel:
     layer_id: int
 
 
+@dataclass
+class ArenaMatch:
+    participants: tuple[tuple[str, int], ...]
+    result: Optional[proto.ArenaFinishGameNot] = None
+
+
 class ArenaState:
     """Arena rooms, teams and active town duels for one server instance.
 
@@ -39,6 +45,7 @@ class ArenaState:
     def __init__(self) -> None:
         self.rooms: Dict[int, proto.ArenaRoomInfo] = {}
         self.room_members: Dict[int, List[ArenaRoomMember]] = {}
+        self.room_matches: Dict[int, ArenaMatch] = {}
         self.teams: Dict[int, proto.ArenaTeamInfo] = {}
         self.room_ids = count(1)
         self.team_ids = count(1)

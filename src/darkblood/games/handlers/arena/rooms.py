@@ -165,6 +165,9 @@ class ArenaRoomHandlers(ArenaServiceBase):
         if leaving is None:
             return
         members.remove(leaving)
+        match = self.arena.room_matches.get(room_id)
+        if match is not None and not any((m['session'].account, m['uid']) in match.participants for m in members):
+            self.arena.room_matches.pop(room_id, None)
         if not members:
             self.arena.rooms.pop(room_id, None)
             self.arena.room_members.pop(room_id, None)
