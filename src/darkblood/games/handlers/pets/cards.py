@@ -124,7 +124,11 @@ class MonsterCardHandlersMixin(PetServiceBase):
                              note='monster card insert refused (account book full)')
             return
         item_code = target.get('code', '')
-        card_code = item_code[1:] if item_code.startswith('MCard') else item_code
+        if not item_code.startswith('MCard'):
+            await self.reply(proto.MonsterCardInsertAck(result=results.INVALID_STATE), correlation,
+                             note='monster card insert refused (item is not a card)')
+            return
+        card_code = item_code[1:]
         count = int(target.get('count', 1)) - 1
         if count <= 0:
             items.remove(target)

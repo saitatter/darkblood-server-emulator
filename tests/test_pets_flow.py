@@ -567,6 +567,14 @@ class PetsFlowTest(ServerTestCase):
             char_id, _ = await create_and_select(client, 'CardMaster', char_class=1)
 
             # Monster Card
+            card_owner = session.GameSession.store().get('OfflinePlayer', char_id)
+            potion = dict(code='Ihppa0001', uid=901, container=3, slot=1, count=2)
+            card_owner['items'].append(potion)
+            client.send_event(2604, MonsterCardInsertReq(item_uid=901).encode())
+            _, refused = await client.expect_event(2605)
+            self.assertEqual(MonsterCardInsertAck.decode(refused).result, 12)
+            self.assertEqual(next(i['count'] for i in card_owner['items'] if i['uid'] == 901), 2)
+
             client.send_event(2604, MonsterCardInsertReq(item_uid=10).encode())
             _, r = await client.expect_event(2605)
             self.assertEqual(MonsterCardInsertAck.decode(r).result, 0)
