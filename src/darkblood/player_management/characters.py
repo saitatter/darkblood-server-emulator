@@ -22,8 +22,16 @@ DEFAULT_BAG_CODE = 'Ibaga0004'
 DEFAULT_BAG_CAPACITY = 5
 
 
-# Stock Knight face and hair captured from the client's creation screen (2012).
-KNIGHT_APPEARANCE = {'face': 0x7E01BF4A, 'hair': 0xBC20C6CC}
+# Default face and hair from each base class's native creation request (2012).
+DEFAULT_APPEARANCE: Dict[int, Tuple[int, int]] = {
+    CharacterClass.WARRIOR: (0x99FFA652, 0xD81E229C),
+    CharacterClass.KNIGHT: (0x7E01BF4A, 0xBC20C6CC),
+    CharacterClass.HUNTER: (0x7702D102, 0xB5214D4C),
+    CharacterClass.MAGE: (0x82AC9CCC, 0x0D46FBF4),
+    CharacterClass.THIEF: (0x4367D5DB, 0xD9B6476A),
+    CharacterClass.FIGHTER: (0x57CDA52C, 0x977B4376),
+    CharacterClass.WHUNTER: (0xFE132906, 0xDFA06950),
+}
 
 
 # Canonical defaults of stored character fields. The store fills them in when a
@@ -91,9 +99,10 @@ def normalize_character(char: Dict[str, Any]) -> bool:
         if key not in char:
             char[key] = copy.deepcopy(default)
             changed = True
-    # Promoted Knights retain the base class's appearance options.
-    if (int(char['char_class']) & 0x0F) == CharacterClass.KNIGHT:
-        for key, default in KNIGHT_APPEARANCE.items():
+    # Promotions use the appearance of their base class.
+    appearance = DEFAULT_APPEARANCE.get(int(char['char_class']) & 0x0F)
+    if appearance is not None:
+        for key, default in zip(('face', 'hair'), appearance):
             if not char.get(key):
                 char[key] = default
                 changed = True

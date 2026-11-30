@@ -1,5 +1,14 @@
 # Session handoff — 2026-11-30
 
+## Missing character appearance (2026-11-30)
+
+The native character creator sent a valid default face and hair for each of
+the seven playable classes. Server normalization now fills missing or zero
+appearance IDs for every base class and its promotions, preserving each
+explicit nonzero ID. The IDs come from local 2012 requests. A native lobby
+check displayed all seven models with their faces and hair after loading
+isolated saves that lacked face IDs and had zero hair IDs.
+
 ## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
 
 - **Reorganized `assets/` from 48 flat mixed TSV/JSON files (4.42 MB) into 65 domain-grouped files in 100% TSV format (3.17 MB)**:

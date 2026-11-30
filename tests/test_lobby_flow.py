@@ -111,6 +111,25 @@ class LobbyFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_each_class_recovers_missing_appearance_independently(self):
+        from darkblood.games.entities.character import CharacterClass
+        from darkblood.player_management.characters import normalize_character
+
+        for base_class in (0, 1, 2, 3, 4, 5, 6):
+            for promotion in (0, 0x10, 0x50):
+                with self.subTest(char_class=CharacterClass(base_class | promotion)):
+                    char = {'char_class': base_class | promotion, 'hair': 0}
+                    self.assertTrue(normalize_character(char))
+                    self.assertNotEqual(char.get('face', 0), 0)
+                    self.assertNotEqual(char['hair'], 0)
+                    if base_class == CharacterClass.MAGE:
+                        self.assertEqual((char['face'], char['hair']), (0x82AC9CCC, 0x0D46FBF4))
+                    char['face'] = 101
+                    char.pop('hair')
+                    normalize_character(char)
+                    self.assertEqual(char['face'], 101)
+                    self.assertNotEqual(char['hair'], 0)
+
     def test_thief_creation_and_inventory(self):
         async def scenario(client):
             await lobby_flow(client)
