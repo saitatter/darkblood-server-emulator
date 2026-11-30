@@ -130,6 +130,29 @@ class InventoryFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_depot_ar_transfer_preserves_balances_at_the_wire_limit(self):
+        async def scenario(client):
+            await lobby_flow(client)
+            char_id, _ = await create_and_select(client, 'DepotLimit')
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            maximum = (1 << 63) - 1
+            for request, reply, message, gold, depot in (
+                (2228, 2229, DepotSaveArReq, 2, maximum),
+                (2230, 2231, DepotLoadArReq, maximum, 2),
+            ):
+                char['gold'], char['depot_gold'] = gold, depot
+                client.send_event(request, message(depot_uid=char_id, gold=1).encode())
+                _, refused = await client.expect_event(reply)
+                self.assertEqual(struct.unpack('<i', refused), (12,))
+                self.assertEqual((char['gold'], char['depot_gold']), (gold, depot))
+
+            char['gold'], char['depot_gold'] = 2, maximum - 1
+            client.send_event(2228, DepotSaveArReq(depot_uid=char_id, gold=1).encode())
+            _, accepted = await client.expect_event(2229)
+            self.assertEqual(struct.unpack_from('<qqq', accepted, 7), (char_id, maximum, 1))
+
+        self.run_async(self.with_server(scenario))
+
     def test_shared_depot_ar_saves_both_balances_in_one_transaction(self):
         from unittest.mock import patch
 
