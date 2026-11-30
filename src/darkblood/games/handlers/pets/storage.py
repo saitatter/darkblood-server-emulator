@@ -4,7 +4,7 @@ import time
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.player_management.characters import find_by_uid
 
 
@@ -12,12 +12,16 @@ class PetStorageHandlersMixin(PetServiceBase):
     @packet_handler(proto.PetExtendDepotReq)
     async def handle_pet_extend_depot(self, correlation: int, req: proto.PetExtendDepotReq) -> None:
         # eEGS_PET_EXTEND_DEPOT_REQ (0x007A1030) -> 2499 eEGS_PET_EXTEND_DEPOT_ACK (0x00781990)
+        if not 0 <= req.depot_slot_index < 4:
+            await self.reply(proto.PetExtendDepotAck(result=results.INVALID_STATE), correlation,
+                             note='pet depot extension refused (invalid page)')
+            return
         extend_time = 30 * 86400
         wire_items = []
         char = self.current_char()
         if char is not None:
             pet_extend = list(char.get('pet_depot_extend', [0, 0, 0, 0]))
-            slot = max(0, int(req.depot_slot_index))
+            slot = req.depot_slot_index
             while len(pet_extend) <= slot:
                 pet_extend.append(0)
             now = int(time.time())

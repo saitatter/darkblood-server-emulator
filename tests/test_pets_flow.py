@@ -463,6 +463,11 @@ class PetsFlowTest(ServerTestCase):
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             self.assertIn('pet_depot_extend_expires', char)
             deadline = char['pet_depot_extend_expires']['1']
+            for invalid_page in (-1, 4):
+                client.send_event(2498, PetExtendDepotReq(item_uid=702, depot_slot_index=invalid_page).encode())
+                _, refused = await client.expect_event(2499)
+                self.assertEqual(struct.unpack('<I', refused), (12,))
+            self.assertEqual(char['pet_depot_extend_expires'], {'1': deadline})
             running = _build_pet_depot_slots(char, now=deadline - 60)[1]
             self.assertEqual((running.active, running.remain_sec), (True, 60))
             expired = _build_pet_depot_slots(char, now=deadline)[1]
