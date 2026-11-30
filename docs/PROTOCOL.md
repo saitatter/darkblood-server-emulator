@@ -555,6 +555,11 @@ which sends the refusal through `0x006B4080`. Duel dialogs now carry raw
 character IDs. The request reader reads level before job. The countdown
 and shared combat still require a native check and session field recovery.
 
+A town duel result (`5105`) must come from a participant in an active duel.
+For the observed native request without a duel UID, the server resolves the
+single active match that contains the sender and the supplied player IDs.
+Only that match can end, and the same report cannot settle it twice.
+
 ## Local serializer correction (2026-11-16)
 
 Ghidra 12.2 analysis of a mapped image from the matching client confirms that

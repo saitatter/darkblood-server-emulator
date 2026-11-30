@@ -128,19 +128,28 @@ class DuelHandlers(ArenaServiceBase):
         self.transport.record('duel-result-req', req, winner=winner_id, loser=loser_id,
                               end_type=incoming.end_type)
         arena = self.arena
-        active = arena.active_duels.get(incoming.duel_uid)
-        if active is None:
-            active = next(
-                (d for d in arena.active_duels.values()
-                 if self.char_id in (d.challenger_id, d.champion_id)
-                 or winner_id in (d.challenger_id, d.champion_id)),
-                None,
-            )
-        duel_uid = active.duel_uid if active is not None else incoming.duel_uid
-        if active is not None:
-            arena.active_duels.pop(active.duel_uid, None)
-            if loser_id < 0 and winner_id in (active.challenger_id, active.champion_id):
-                loser_id = active.champion_id if winner_id == active.challenger_id else active.challenger_id
+        reported_ids = {uid for uid in (self.char_id, winner_id, loser_id) if uid >= 0}
+        if incoming.duel_uid < 0:
+            # The native result can omit the duel UID. Only an unambiguous match
+            # involving the reporting player and any IDs supplied is eligible.
+            candidates = [
+                duel for duel in arena.active_duels.values()
+                if reported_ids <= {duel.challenger_id, duel.champion_id}
+            ]
+            active = candidates[0] if len(candidates) == 1 else None
+        else:
+            active = arena.active_duels.get(incoming.duel_uid)
+
+        if (active is None or not reported_ids <= {active.challenger_id, active.champion_id}
+                or (winner_id >= 0 and winner_id == loser_id)):
+            await self.reply(proto.DuelResultAck(result=results.INVALID_STATE), correlation,
+                             note='duel result refused (invalid match or participants)')
+            return
+
+        duel_uid = active.duel_uid
+        arena.active_duels.pop(duel_uid)
+        if loser_id < 0 and winner_id >= 0:
+            loser_id = active.champion_id if winner_id == active.challenger_id else active.challenger_id
         ack = proto.DuelResultAck(
             result=0,
             duel_result=proto.DuelResultInfo(
@@ -152,13 +161,11 @@ class DuelHandlers(ArenaServiceBase):
         )
         await self.reply(ack, correlation, note=f'duel result ack (duel={duel_uid})')
         world = self.transport.server.services.world
-        if active is not None:
-            others = [
-                p.session for p in world.get_players_in_square(active.square_id, layer_id=active.layer_id)
-                if p.online and p.session is not self.session
-            ]
-            if others:
-                await self.send_to(others, ack, note=f'duel result broadcast (duel={duel_uid})')
+        others = [
+            p.session for p in world.get_players_in_square(active.square_id, layer_id=active.layer_id)
+            if p.online and p.session is not self.session
+        ]
+        await self.send_to(others, ack, note=f'duel result broadcast (duel={duel_uid})')
 
     @packet_handler(proto.DuelRefuseReq)
     async def handle_duel_refuse(self, correlation: int, req: proto.DuelRefuseReq) -> None:
