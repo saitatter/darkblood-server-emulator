@@ -83,8 +83,12 @@ class TwoClientsTest(ServerTestCase):
 
                 first.send_event(2133, FriendListUpdateReq(char_uid=b, comment='Old memo').encode())
                 await first.expect_event(2134)
-                first.send_event(2135, struct.pack('<q', b))
-                await first.expect_event(2136)
+                from darkblood.core.network.proudnet import square_uid
+
+                qualified_uid = square_uid(b)
+                first.send_event(2135, struct.pack('<q', qualified_uid))
+                _, removed = await first.expect_event(2136)
+                self.assertEqual(struct.unpack('<iq', removed), (0, qualified_uid))
                 first.send_event(2139, bytes.fromhex('ffffff7f') + jser.wide_string('foxtrot'))
                 _, readded = await first.expect_event(2140)
                 self.assertEqual(FriendListAddAck.decode(readded).friend.memo, '')

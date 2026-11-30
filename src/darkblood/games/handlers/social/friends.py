@@ -120,9 +120,10 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
         self.transport.record('friend-delete', req, char_uid=req.char_uid)
         char = self.current_char()
-        if char and req.char_uid in char['friends']:
-            char['friends'].remove(req.char_uid)
-            char['friend_memos'].pop(str(req.char_uid), None)
+        friend_id = self.char_id_from_uid(req.char_uid)
+        if char and friend_id in char['friends']:
+            char['friends'].remove(friend_id)
+            char['friend_memos'].pop(str(friend_id), None)
             self.save_char()
         ack = proto.FriendListDeleteAck(result=0, char_uid=req.char_uid)
         await self.reply(ack, correlation, note=f'friend delete ack ({req.char_uid})')
