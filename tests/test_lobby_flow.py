@@ -111,6 +111,25 @@ class LobbyFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_bare_native_creation_preserves_appearance(self):
+        async def scenario(client):
+            await lobby_flow(client)
+            name = 'NativeKnight'.encode('utf-16le')
+            face, hair = 0x7E01BF4A, 0xBC20C6CC
+            sliders = bytes([100] * 5)
+            body = bytes([1, 0x80 | len(name)]) + name + struct.pack('<II', face, hair) + sliders + b'\x00'
+            client.send_event(2012, body, correlation=47, compressed=True)
+            correlation, ack = await client.expect_event(2013)
+            self.assertEqual((correlation, struct.unpack_from('<I', ack)[0]), (47, 0))
+            char_id = struct.unpack_from('<Q', ack, 10)[0]
+            _, roster = await client.expect_event(2009)
+            self.assertIn(struct.pack('<II', face, hair), roster)
+            char = session.GameSession.store().get('OfflinePlayer', char_id)
+            self.assertEqual((char['char_class'], char['face'], char['hair']), (1, face, hair))
+            self.assertEqual(char['body'], list(sliders))
+
+        self.run_async(self.with_server(scenario))
+
     def test_thief_creation_and_inventory(self):
         async def scenario(client):
             await lobby_flow(client)
