@@ -411,6 +411,11 @@ class DungeonFlowTest(ServerTestCase):
             _, r = await client.expect_event(2716)
             self.assertEqual(MinigameGbbStartAck.decode(r).result, 0)
 
+            for invalid in (-1, 3):
+                client.send_event(2717, GbbChallengeReq(choice=invalid).encode())
+                _, refused = await client.expect_event(2718)
+                self.assertEqual(GbbChallengeAck.decode(refused).result, 12)
+
             client.send_event(2717, GbbChallengeReq(choice=1).encode())
             _, r = await client.expect_event(2718)
             ack = GbbChallengeAck.decode(r)

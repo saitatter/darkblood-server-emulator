@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import random
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 
@@ -18,6 +18,10 @@ class GbbHandlers(ArenaServiceBase):
     @packet_handler(proto.GbbChallengeReq)
     async def handle_gbb_challenge(self, correlation: int, req: proto.GbbChallengeReq) -> None:
         """Opcode 2717 (eEGS_GBB_CHALLENGE_REQ, 0x007A8300) -> 2718."""
+        if not 0 <= req.choice <= 2:
+            await self.reply(proto.GbbChallengeAck(result=results.INVALID_STATE), correlation,
+                             note='gbb challenge refused (invalid choice)')
+            return
         server_choice = random.randint(0, 2)
         if req.choice == server_choice:
             outcome = 0  # draw
