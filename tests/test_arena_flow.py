@@ -157,6 +157,35 @@ class ArenaFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_room_membership_requires_a_selected_character(self):
+        from headless_client import HeadlessClient
+
+        async def scenario(host):
+            await lobby_flow(host)
+            create = messages.ArenaCreateRoomReq(room=messages.ArenaRoomInfo(room_id=68)).encode()
+            host.send_event(5153, create)
+            _, refused = await host.expect_event(5154)
+            self.assertEqual(struct.unpack_from('<I', refused)[0], results.NO_EXIST_CHAR)
+            host.send_event(2306, messages.ArenaGetRoomListReq().encode())
+            _, listing = await host.expect_event(2307)
+            self.assertEqual(messages.ArenaGetRoomListAck.decode(listing).rooms, [])
+
+            await create_and_select(host, 'SelectedHost')
+            host.send_event(5153, create)
+            _, created = await host.expect_event(5154)
+            self.assertEqual(messages.ArenaCreateRoomAck.decode(created).room.room_id, 68)
+
+            guest = HeadlessClient(port=host.port)
+            try:
+                await lobby_flow(guest)
+                guest.send_event(5145, messages.ArenaJoinRoomReq(room_id=68).encode())
+                _, refused = await guest.expect_event(5146)
+                self.assertEqual(struct.unpack_from('<I', refused)[0], results.NO_EXIST_CHAR)
+            finally:
+                await guest.close()
+
+        self.run_async(self.with_server(scenario))
+
     def test_arena_room_creation_and_membership_flow(self):
         """End-to-end room lifecycle: create room (5153), list rooms (2306), join (5145), leave (5148)."""
         async def scenario(client):

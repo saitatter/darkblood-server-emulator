@@ -80,6 +80,10 @@ class ArenaRoomHandlers(ArenaServiceBase):
         Creates an arena PvP match room.
         """
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
+        if not char_uid:
+            await self.reply(proto.ArenaCreateRoomAck(result=results.NO_EXIST_CHAR), correlation,
+                             note='arena create room refused (no character)')
+            return
         room = req.room
         while room.room_id <= 0 or room.room_id in self.arena.rooms:
             room.room_id = next(self.arena.room_ids)
@@ -110,6 +114,10 @@ class ArenaRoomHandlers(ArenaServiceBase):
         Joins an existing arena PvP match room.
         """
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
+        if not char_uid:
+            await self.reply(proto.ArenaJoinRoomAck(result=results.NO_EXIST_CHAR), correlation,
+                             note='arena join room refused (no character)')
+            return
         room = self.arena.rooms.get(req.room_id)
         if not room:
             await self.reply(proto.ArenaJoinRoomAck(result=results.ROOM_NOT_EXISTS), correlation,
