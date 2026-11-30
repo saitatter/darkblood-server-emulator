@@ -165,8 +165,8 @@ class MailHandlers(BaseDomainService):
     async def handle_post_read(self, correlation: int, req: proto.PostReadReq) -> None:
         # eEGS_POST_READ_REQ (0x007963C0) -> 2224 eEGS_POST_READ_ACK (0x0075A660).
         self.transport.record('post-read-req', req, mail_uid=req.mail_uid)
-        self.store().read_mail(req.mail_uid)
-        ack = proto.PostReadAck(result=0, mail_uid=req.mail_uid)
+        marked = bool(self.char_id and self.store().read_mail(req.mail_uid, self.char_id))
+        ack = proto.PostReadAck(result=results.OK if marked else results.INVALID_STATE, mail_uid=req.mail_uid)
         await self.reply(ack, correlation, note=f'post read ack (uid={req.mail_uid})')
 
     @packet_handler(proto.PostGetAppendItemReq)
