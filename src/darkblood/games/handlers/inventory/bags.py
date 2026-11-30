@@ -139,11 +139,12 @@ class BagHandlersMixin(BaseDomainService):
     async def handle_change_bag_property(self, correlation: int, req: proto.ChangeBagPropertyReq) -> None:
         """Opcode 2048 (eEGS_CHANGE_BAG_PROPERTY_REQ) -> 2049 (eEGS_CHANGE_BAG_PROPERTY_ACK): update bag filter property."""
         char = self.current_char()
-        if char:
-            for bag in char['bags']:
-                if bag.get('bag_id') == req.bag_uid:
-                    bag['b28'] = req.property
-                    break
-            self.save_char()
+        bag = next((b for b in char['bags'] if b.get('bag_id') == req.bag_uid), None) if char else None
+        if bag is None:
+            await self.reply(proto.ChangeBagPropertyAck(result=results.INVALID_STATE, bag_uid=req.bag_uid),
+                             correlation, note='change bag property refused (bag missing)')
+            return
+        bag['b28'] = req.property
+        self.save_char()
         await self.reply(proto.ChangeBagPropertyAck(result=0, bag_uid=req.bag_uid, property=req.property),
                          correlation, note=f'change bag property ack (bag={req.bag_uid} prop={req.property})')

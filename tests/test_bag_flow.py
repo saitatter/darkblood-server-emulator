@@ -75,6 +75,16 @@ class BagFlowTest(ServerTestCase):
             _, selected = await client.expect_event(2007)
             self.assertIn(Bag(**moved).encode(), selected)
 
+            from darkblood.games.network.messages import ChangeBagPropertyAck, ChangeBagPropertyReq
+
+            client.send_event(2048, ChangeBagPropertyReq(bag_uid=38, property=2).encode())
+            _, filter_ack = await client.expect_event(2049)
+            self.assertEqual(ChangeBagPropertyAck.decode(filter_ack).result, 0)
+            client.send_event(2048, ChangeBagPropertyReq(bag_uid=9999, property=3).encode())
+            _, refused = await client.expect_event(2049)
+            self.assertEqual(ChangeBagPropertyAck.decode(refused).result, 12)
+            self.assertEqual(moved['b28'], 2)
+
             # Equipping a bag from a stack leaves the other bags in inventory.
             stacked = dict(code='Ibaga0004', uid=87, container=bag, slot=17, count=3)
             char['next_item_uid'] = 100
