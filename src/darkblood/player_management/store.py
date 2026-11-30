@@ -523,13 +523,22 @@ class SqliteCharacterStore(ICharacterStore):
 
     def send_mail(self, sender_char_id: int, sender_name: str, recipient_char_id: int,
                   title: str, content: str = '', gold: int = 0, extra: int = 0,
-                  items: Optional[list] = None, post_type: int = 0) -> int:
+                  items: Optional[list] = None, post_type: int = 0, *,
+                  sender_update: Optional[Tuple[str, StoredCharacter]] = None) -> int:
+        """Deliver a message, optionally committing its staged sender inventory in the same transaction."""
         items_json = json.dumps(items or [])
         has_item = 1 if (items and len(items) > 0) or gold > 0 else 0
         send_time = int(time.time())
         can_return = int(sender_char_id > 0)
-        with self.lock:
-            conn = self._get_connection()
+        with self.lock, self._get_connection() as conn:
+            if sender_update is not None:
+                account, sender = sender_update
+                cur = conn.execute(
+                    'UPDATE characters SET data_json = ? WHERE account = ? AND id = ?',
+                    (json.dumps(sender), account, sender_char_id),
+                )
+                if not cur.rowcount:
+                    raise sqlite3.IntegrityError('Mail sender no longer exists')
             cur = conn.execute('''
                 INSERT INTO mailbox (
                     recipient_char_id, sender_char_id, sender_name, post_type,
@@ -538,7 +547,6 @@ class SqliteCharacterStore(ICharacterStore):
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 30, ?, ?, 0)
             ''', (recipient_char_id, sender_char_id, sender_name, post_type,
                   title, content, gold, extra, has_item, can_return, send_time, items_json))
-            conn.commit()
             return cast(int, cur.lastrowid)  # A successful INSERT sets lastrowid.
 
     def read_mail(self, mail_uid: int) -> bool:

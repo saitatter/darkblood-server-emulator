@@ -139,21 +139,27 @@ class MailHandlers(BaseDomainService):
             return
         assert recipient_char is not None  # refused above otherwise
 
+        sender = char.copy()
+        sender['items'] = list(char['items'])
         if req.gold > 0:
-            char['gold'] = gold_of(char) - req.gold
-        attached_items, cleared_slots = self._detach_attachments(char, req.items)
-        self.save_char()
-        self.store().send_mail(
-            sender_char_id=char.get('id', self.char_id),
-            sender_name=char.get('name', 'Sender'),
-            recipient_char_id=recipient_char['id'],
-            title=req.title,
-            content='',
-            gold=req.gold,
-            extra=req.extra,
-            items=attached_items,
-            post_type=0,
-        )
+            sender['gold'] = gold_of(char) - req.gold
+        attached_items, cleared_slots = self._detach_attachments(sender, req.items)
+        try:
+            self.store().send_mail(
+                sender_char_id=char['id'],
+                sender_name=char.get('name', 'Sender'),
+                recipient_char_id=recipient_char['id'],
+                title=req.title,
+                gold=req.gold,
+                extra=req.extra,
+                items=attached_items,
+                sender_update=(self.account, sender),
+            )
+        except sqlite3.Error:
+            await self.reply(proto.PostSendAck(result=results.INVALID_STATE), correlation,
+                             note='post send refused (storage failure)')
+            return
+        char.update(sender)
         recipient = GameWorldManager.get().players.get(recipient_char['id'])
         if recipient is not None:
             await self.send_to([recipient.session], proto.PostNewArrivalNot(),

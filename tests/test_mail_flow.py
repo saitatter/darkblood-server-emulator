@@ -307,6 +307,20 @@ class MailFlowTest(ServerTestCase):
                 items=[2001, 2002],
                 gold=20000,
             ).encode()
+            store = GameSession.store()
+            conn = store._get_connection()
+            conn.execute("""CREATE TEMP TRIGGER reject_mail_delivery BEFORE INSERT ON mailbox
+                            BEGIN SELECT RAISE(ABORT, 'delivery failed'); END""")
+            try:
+                client.send_event(2221, multi_send)
+                _, failed_delivery = await client.expect_event(2222)
+                self.assertEqual(struct.unpack('<i', failed_delivery), (12,))
+                self.assertEqual(tycoon['gold'], 100000)
+                self.assertEqual([item['uid'] for item in tycoon['items']], [2001, 2002, 2003])
+                self.assertFalse(store.get_mail_inbox(peasant_id))
+            finally:
+                conn.execute('DROP TRIGGER reject_mail_delivery')
+
             client.send_event(2221, multi_send)
             _, ack_multi = await client.expect_event(2222)
             self.assertEqual(struct.unpack_from('<i', ack_multi, 0)[0], 0)
