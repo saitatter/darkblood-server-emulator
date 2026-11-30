@@ -77,12 +77,15 @@ class BagHandlersMixin(BaseDomainService):
             bags_by_slot = {bag.get('w2a'): bag for bag in char['bags']}
             source = bags_by_slot.get(source_slot)
             target = bags_by_slot.get(target_slot)
-            if source is not None:
-                source['w2a'] = target_slot
+            if source is None:
+                await self.reply(proto.SwitchBagAck(result=results.INVALID_STATE,
+                                                    from_index=source_slot, to_index=target_slot), correlation,
+                                 note='switch bag refused (source slot empty)')
+                return
+            source['w2a'] = target_slot
             if target is not None:
                 target['w2a'] = source_slot
-            if source is not None or target is not None:
-                self.save_char()
+            self.save_char()
         await self.reply(proto.SwitchBagAck(result=0, from_index=req.from_index, to_index=req.to_index),
                          correlation, note=f'switch bag ack ({req.from_index} <-> {req.to_index})')
 

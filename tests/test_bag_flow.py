@@ -63,6 +63,11 @@ class BagFlowTest(ServerTestCase):
             await client.expect_event(2031)
             moved = next(b for b in char['bags'] if b['bag_id'] == 38)
             self.assertEqual(moved['w2a'], 4)
+            client.send_event(2030, SwitchBagReq(from_index=0, to_index=4).encode())
+            _, refused = await client.expect_event(2031)
+            self.assertEqual(SwitchBagAck.decode(refused).result, 12)
+            self.assertEqual(moved['w2a'], 4)
+
             from darkblood.games.network.messages import ChangeBagNameReq
 
             bag_name = 'Potions and gems'
