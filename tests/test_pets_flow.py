@@ -269,6 +269,10 @@ class PetsFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<I', ack2511, 0)[0], 0)
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             self.assertEqual(char['pets'][0]['name'], 'Kittie')
+            client.send_event(2510, PetNickChangeReq(pet_uid=9999, new_name='Stale').encode())
+            _, refused = await client.expect_event(2511)
+            self.assertEqual(struct.unpack('<I', refused), (12,))
+            self.assertEqual(char['pets'][0]['name'], 'Kittie')
 
             # 8b. Relog (2006 -> 2007 SelectCharacterAck) persists pets map (0x00A1E8C0 -> 0x00A52CF0)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
