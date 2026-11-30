@@ -4,7 +4,7 @@ import time
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.pets.service_base import PetServiceBase
 from darkblood.games.entities.items import Item, UPDATE_OWNER
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.player_management.characters import find_by_uid
 
 
@@ -60,12 +60,14 @@ class PetStorageHandlersMixin(PetServiceBase):
             pets_by_slot = {pet.get('slot', -1): pet for pet in char['pets']}
             source = pets_by_slot.get(source_slot)
             target = pets_by_slot.get(target_slot)
-            if source is not None:
-                source['slot'] = target_slot
+            if source is None:
+                await self.reply(proto.PetSwitchStorageAck(result=results.INVALID_STATE), correlation,
+                                 note='pet switch storage refused (source slot empty)')
+                return
+            source['slot'] = target_slot
             if target is not None:
                 target['slot'] = source_slot
-            if source is not None or target is not None:
-                self.save_char()
+            self.save_char()
 
         await self.reply(
             proto.PetSwitchStorageAck(result=0, move_slot_index=req.move_slot_index,

@@ -481,6 +481,11 @@ class PetsFlowTest(ServerTestCase):
             self.assertEqual({pet['uid']: pet['slot'] for pet in char['pets']}, {10: 1, 20: 0, 30: -1})
             self.assertEqual(char['summoned_pet'], 30)
 
+            client.send_event(2500, PetSwitchStorageReq(move_slot_index=2, target_slot_index=0).encode())
+            _, refused = await client.expect_event(2501)
+            self.assertNotEqual(PetSwitchStorageAck.decode(refused).result, 0)
+            self.assertEqual({pet['uid']: pet['slot'] for pet in char['pets']}, {10: 1, 20: 0, 30: -1})
+
             from darkblood.games.handlers.character_select import _build_pets_map
 
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
