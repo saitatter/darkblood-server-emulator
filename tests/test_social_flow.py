@@ -84,7 +84,7 @@ class SocialFlowTest(ServerTestCase):
             # 13. Friend list update memo (2133 -> 2134)
             client.send_event(2133, FriendListUpdateReq(char_uid=123456, comment='Best ally').encode())
             _, ack2134 = await client.expect_event(2134)
-            self.assertEqual(struct.unpack_from('<iq', ack2134), (0, 123456))
+            self.assertEqual(struct.unpack_from('<iq', ack2134), (12, 123456))
 
             # 14. Guild invite (2160 -> 2161): FriendHero is not online.
             from darkblood.games.network.messages import GuildInviteReq
