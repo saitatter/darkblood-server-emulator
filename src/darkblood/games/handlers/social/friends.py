@@ -132,9 +132,13 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_LIST_UPDATE_REQ (0x00790000.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK (0x00752E80).
         self.transport.record('friend-update-req', req, char_uid=req.char_uid, comment=req.comment)
         char = self.current_char()
-        if char is not None:
-            char.setdefault('friend_memos', {})[str(req.char_uid)] = req.comment
-            self.save_char()
+        friend_id = self.char_id_from_uid(req.char_uid)
+        if char is None or friend_id not in char['friends']:
+            await self.reply(proto.FriendListUpdateAck(result=results.INVALID_STATE, char_uid=req.char_uid),
+                             correlation, note='friend memo refused (entry missing)')
+            return
+        char.setdefault('friend_memos', {})[str(friend_id)] = req.comment
+        self.save_char()
         ack = proto.FriendListUpdateAck(result=0, char_uid=req.char_uid, comment=req.comment)
         await self.reply(ack, correlation, note=f'friend list update ack (uid={req.char_uid})')
 
