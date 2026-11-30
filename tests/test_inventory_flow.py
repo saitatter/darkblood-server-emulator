@@ -288,9 +288,10 @@ class InventoryFlowTest(ServerTestCase):
             self.assertEqual(char['skills']['41'], 4)
 
             # 10. Change bag property (2048 -> 2049)
-            client.send_event(2048, struct.pack('<qB', 2, 3))
+            filter_bag_uid = char['bags'][0]['bag_id']
+            client.send_event(2048, struct.pack('<qB', filter_bag_uid, 3))
             _, ack2049 = await client.expect_event(2049)
-            self.assertEqual(struct.unpack_from('<iqB', ack2049), (0, 2, 3))
+            self.assertEqual(struct.unpack_from('<iqB', ack2049), (0, filter_bag_uid, 3))
 
             # 11. Modify skill speech (2053 -> 2054)
             client.send_event(2053, ModifySkillSpeechReq(skill_index=101, speech='Die!').encode())
