@@ -17,12 +17,7 @@ from typing import TYPE_CHECKING, List, Optional, Tuple
 from darkblood.games.entities.items import Item, UPDATE_OWNER
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
-from darkblood.player_management.characters import (
-    add_gold,
-    free_cells,
-    gold_of,
-    next_item_uid,
-)
+from darkblood.player_management.characters import gold_of
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
 from darkblood.games.world import GameWorldManager
@@ -177,39 +172,32 @@ class MailHandlers(BaseDomainService):
         if char is None:
             return
 
-        cells = free_cells(char)
-        claim = self.store().claim_mail_append(
-            req.mail_uid, recipient_char_id=char['id'], available_slots=len(cells),
-        )
+        try:
+            claim = self.store().claim_mail_append(req.mail_uid, account=self.account, recipient_char_id=char['id'])
+        except (sqlite3.Error, OverflowError):
+            await self.reply(proto.PostGetAppendItemAck(result=results.INVALID_STATE), correlation,
+                             note='post get append refused (storage failure or AR balance limit)')
+            return
         if claim is None:
             await self.reply(proto.PostGetAppendItemAck(result=results.INVEN_FULL), correlation,
                              note='post get append fail (inventory full)')
             return
 
         claimed_gold, claimed_items = claim
-        if claimed_gold > 0:
-            add_gold(char, claimed_gold)
-
-        new_items = []
-        for it, (container, slot) in zip(claimed_items, cells):
-            it['uid'] = next_item_uid(char)
-            it.pop('owner', None)
-            it['container'] = container
-            it['slot'] = slot
-            char.setdefault('items', []).append(it)
-            new_items.append(Item(
+        new_items = [
+            Item(
                 code=it.get('code', ''),
                 uid=it['uid'],
                 owner=char['id'],
-                container=container,
-                slot=slot,
+                container=it['container'],
+                slot=it['slot'],
                 count=it.get('count', 1),
                 durability=it.get('durability'),
                 upgrade=it.get('upgrade'),
                 quality=it.get('quality', 0),
-            ))
-
-        self.save_char()
+            )
+            for it in claimed_items
+        ]
         ack = proto.PostGetAppendItemAck(result=0, mail_uid=req.mail_uid, gold=claimed_gold, items=new_items)
         await self.reply(ack, correlation, note=f'post get append item ack (uid={req.mail_uid}, gold={claimed_gold}, items={len(new_items)})')
 

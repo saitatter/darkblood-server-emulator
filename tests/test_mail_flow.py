@@ -353,6 +353,51 @@ class MailFlowTest(ServerTestCase):
 
         self.run_async(self.with_server(scenario))
 
+    def test_mixed_attachment_claim_retries_without_losing_items_or_ar(self):
+        from darkblood.games.session import GameSession
+
+        async def scenario(client):
+            await lobby_flow(client)
+            char_id, _ = await create_and_select(client, 'MixedLetter')
+            store = GameSession.store()
+            char = store.get('OfflinePlayer', char_id)
+            before = char.copy()
+            attachment = {'code': 'Ihppa0001', 'count': 2}
+            mail_uid = store.send_mail(0, 'System', char_id, 'Mixed Attachment', gold=25, items=[attachment])
+            request = PostGetAppendItemReq(mail_uid=mail_uid).encode()
+
+            async def claim():
+                client.send_event(2225, request)
+                _, payload = await client.expect_event(2226)
+                return payload
+
+            conn = store._get_connection()
+            conn.execute("""CREATE TEMP TRIGGER reject_mixed_claim BEFORE UPDATE OF data_json ON characters
+                            BEGIN SELECT RAISE(ABORT, 'write failed'); END""")
+            try:
+                self.assertNotEqual(struct.unpack('<i', await claim())[0], 0)
+            finally:
+                conn.execute('DROP TRIGGER reject_mixed_claim')
+            self.assertEqual(char, before)
+            self.assertEqual(store.get_mail_inbox(char_id)[0]['gold'], 25)
+            self.assertTrue(store.get_mail_inbox(char_id)[0]['has_item'])
+
+            char['gold'] = (1 << 63) - 1
+            self.assertNotEqual(struct.unpack('<i', await claim())[0], 0)
+            self.assertEqual(len(char['items']), len(before['items']))
+            self.assertEqual(store.get_mail_inbox(char_id)[0]['gold'], 25)
+            self.assertTrue(store.get_mail_inbox(char_id)[0]['has_item'])
+
+            char['gold'] = before['gold']
+            self.assertEqual(struct.unpack_from('<iqq', await claim()), (0, mail_uid, 25))
+            self.assertEqual((char['gold'], len(char['items'])), (before['gold'] + 25, len(before['items']) + 1))
+            self.assertEqual((char['items'][-1]['code'], char['items'][-1]['count']), ('Ihppa0001', 2))
+            self.assertFalse(store.get_mail_inbox(char_id)[0]['has_item'])
+            self.assertEqual(struct.unpack_from('<iqq', await claim()), (0, mail_uid, 0))
+            self.assertEqual((char['gold'], len(char['items'])), (before['gold'] + 25, len(before['items']) + 1))
+
+        self.run_async(self.with_server(scenario))
+
     def test_mail_claim_ar_and_save(self):
         """Test claiming attached AR only (2248 -> 2249) and saving/protecting mail (2252 -> 2253)."""
         from darkblood.games.network.messages.mail import (

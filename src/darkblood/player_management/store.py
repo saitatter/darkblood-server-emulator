@@ -10,7 +10,7 @@ from typing import Any, Dict, Iterable, List, Literal, Optional, Tuple, Type, Un
 
 from darkblood import DATA
 from darkblood.player_management.character_record import GuildRecord, StoredCharacter
-from darkblood.player_management.characters import CHARACTER_DEFAULTS, normalize_character
+from darkblood.player_management.characters import CHARACTER_DEFAULTS, free_cells, next_item_uid, normalize_character
 from darkblood.player_management.interfaces import ICharacterStore, TimerRefresher
 
 
@@ -548,24 +548,48 @@ class SqliteCharacterStore(ICharacterStore):
             conn.commit()
             return cur.rowcount > 0
 
-    def claim_mail_append(self, mail_uid: int, *, recipient_char_id: int,
-                          available_slots: int) -> Optional[tuple]:
-        """Claim the contents together, or return None if the items do not fit."""
+    def claim_mail_append(self, mail_uid: int, *, account: str, recipient_char_id: int
+                          ) -> Optional[Tuple[int, List[Dict[str, Any]]]]:
+        """Claim mixed attachments atomically, or return None when the items do not fit."""
         with self.lock:
-            conn = self._get_connection()
-            row = conn.execute(
-                'SELECT gold, items_json FROM mailbox '
-                'WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0',
-                (mail_uid, recipient_char_id),
-            ).fetchone()
-            if not row:
+            char = self._cache.get((account, recipient_char_id))
+            if char is None:
                 return 0, []
-            items = json.loads(row['items_json'])
-            if len(items) > available_slots:
-                return None
-            conn.execute('UPDATE mailbox SET gold = 0, items_json = "[]", has_item = 0 WHERE uid = ?', (mail_uid,))
-            conn.commit()
-            return int(row['gold']), items
+            with self._get_connection() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                row = conn.execute(
+                    'SELECT gold, items_json FROM mailbox '
+                    'WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0',
+                    (mail_uid, recipient_char_id),
+                ).fetchone()
+                if row is None:
+                    return 0, []
+                gold = int(row['gold'])
+                items = json.loads(row['items_json'])
+                if not gold and not items:
+                    return 0, []
+                cells = free_cells(char)
+                if len(items) > len(cells):
+                    return None
+
+                updated = char.copy()
+                updated['gold'] = int(char['gold']) + max(0, gold)
+                if updated['gold'] >= 1 << 63:
+                    raise OverflowError('Mail attachment would exceed the AR balance limit')
+                for item, (container, slot) in zip(items, cells):
+                    item.pop('owner', None)
+                    item.update(uid=next_item_uid(updated), container=container, slot=slot)
+                updated['items'] = char['items'] + items
+
+                conn.execute('UPDATE mailbox SET gold = 0, items_json = "[]", has_item = 0 WHERE uid = ?', (mail_uid,))
+                cursor = conn.execute(
+                    'UPDATE characters SET data_json = ? WHERE account = ? AND id = ?',
+                    (json.dumps(updated), account, recipient_char_id),
+                )
+                if not cursor.rowcount:
+                    raise sqlite3.IntegrityError('Mail recipient no longer exists')
+            char.update(updated)
+            return gold, items
 
     def claim_mail_gold(self, mail_uid: int, *, account: str, recipient_char_id: int) -> Optional[int]:
         """Commit the inbox attachment and recipient balance together."""
