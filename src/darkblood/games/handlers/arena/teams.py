@@ -27,6 +27,9 @@ class ArenaTeamHandlers(ArenaServiceBase):
         Creates an arena PvP team.
         """
         char_uid, char_name, _, _ = self._get_active_char_info()
+        previous = self.arena.teams.get(self._current_arena_team_id) if self._current_arena_team_id is not None else None
+        if previous is not None:
+            previous.member_count = max(0, previous.member_count - 1)
         team_id = next(self.arena.team_ids)
 
         team = proto.ArenaTeamInfo(

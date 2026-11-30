@@ -352,12 +352,7 @@ class ArenaFlowTest(ServerTestCase):
             self.assertEqual(team1_ack.member_count, 1)
             t1_id = team1_ack.team_id
 
-            # 2. Leave first team (5274 -> 5275)
-            client.send_event(5274, messages.ArenaTeamLeaveReq().encode())
-            _, ack5275 = await client.expect_event(5275)
-            self.assertEqual(struct.unpack_from('<i', ack5275[:4])[0], 0)
-
-            # 3. Create second team "ShadowLegion" (5269 -> 5270)
+            # Create a second team while still counted in the first one.
             client.send_event(5269, messages.ArenaTeamCreateReq(team_name="ShadowLegion", team_type=2).encode())
             _, ack5270_2 = await client.expect_event(5270)
             team2_ack = messages.ArenaTeamCreateAck.decode(ack5270_2)
