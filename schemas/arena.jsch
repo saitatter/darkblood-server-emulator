@@ -176,11 +176,12 @@ message 2306 ArenaGetRoomListReq header?
 end
 
 message 2307 ArenaGetRoomListAck
-  ## Case in 0x004C6080 -> 0x004B96D0, item 0x0049E9C0 -> 0x00A50A70.
+  ## Handler 0x004B96D0 reads the filter, current page, room vector and last page.
   u32 result
-  bool flag = true
-  i32 room_count             # sent equal to len(rooms)
+  bool waiting_only = true
+  i32 page
   vector<ArenaRoomInfo> rooms
+  i32 last_page
 end
 
 message 5153 ArenaCreateRoomReq header?

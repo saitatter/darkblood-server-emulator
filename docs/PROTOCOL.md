@@ -383,6 +383,18 @@ The native member-joined handler `0x00598D90` reads the float at
 when the factor is below 1.0. Zero had advertised a 0% rate for unstressed
 players. The emulator applies no stress revenue reduction, so it sends 1.0.
 
+### Arena room browser (2026-11-30)
+
+**Observed:** two native clients reached the Arena lobby. The guest's list
+stayed empty even with a room in the server reply. Adding the final dword
+to `2307` made the created room visible in the guest's list.
+
+**Static:** `0x004B96D0` reads the waiting-only flag, zero-based current page,
+room vector and zero-based last page. `0x004A8380` draws seven rows, enables
+Previous when the current page is above zero and enables Next when it is
+below the last page. Headless verification covers two pages and a stale
+page request.
+
 ### Arena Ready update (2026-11-29)
 
 The success branch of the `5183` handler (`0x004C3F40`) looks up the

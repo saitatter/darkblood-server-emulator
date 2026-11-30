@@ -4,18 +4,18 @@
 > as zero or a default because its meaning is not recovered. Fix it by recovering the client
 > reader/writer, naming the field in `schemas/<domain>.jsch`, and regenerating.
 
-## arena (8 of 234 fields)
+## arena (8 of 235 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `ArenaSquare` | `u32` | arena.jsch:121 |  |
 | `ArenaSquare` | `u32` | arena.jsch:123 |  |
 | `ArenaRoomInfo` | `map<?>` | arena.jsch:166 | custom map data (never sent) |
-| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:210 | vecJoinChar (0x004894D0), element layout not recovered |
-| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:221 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
-| `ArenaTeamInfo` | `map<?>` | arena.jsch:250 |  |
-| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:481 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
-| `5179 ArenaFinishGameNot` | `vector<?>` | arena.jsch:490 | vecResultInfo (0x0048E430 -> 0x00475B20 -> 0x00A52C50, same as 5149) |
+| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:211 | vecJoinChar (0x004894D0), element layout not recovered |
+| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:222 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
+| `ArenaTeamInfo` | `map<?>` | arena.jsch:251 |  |
+| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:482 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
+| `5179 ArenaFinishGameNot` | `vector<?>` | arena.jsch:491 | vecResultInfo (0x0048E430 -> 0x00475B20 -> 0x00A52C50, same as 5149) |
 
 ## character (21 of 109 fields)
 
