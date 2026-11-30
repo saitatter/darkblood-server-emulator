@@ -3,7 +3,7 @@
 from typing import Optional, Tuple
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
 from darkblood.player_management.character_record import StoredCharacter
@@ -84,11 +84,14 @@ class DepotHandlersMixin(BaseDomainService):
     async def handle_depot_slot_extend(self, correlation: int, req: proto.DepotSlotExtendReq) -> None:
         """Opcode 2461 (eEGS_DEPOT_SLOT_EXTEND_REQ) -> 2462 (eEGS_DEPOT_SLOT_EXTEND_ACK): expand depot storage slots."""
         self.transport.record('depot-slot-extend-req', req, item_uid=req.item_uid, slot_index=req.slot_index)
+        if not 0 <= req.slot_index < 2:
+            await self.reply(proto.DepotSlotExtendAck(result=results.INVALID_STATE), correlation,
+                             note='depot slot extension refused (invalid page)')
+            return
         remain_sec = 30 * 86400
         char = self.current_char()
         if char:
-            if 0 <= req.slot_index < 2:
-                remain_sec = extend_depot_rental(char, req.slot_index, remain_sec)
+            remain_sec = extend_depot_rental(char, req.slot_index, remain_sec)
             char['depot_slots'] = char.get('depot_slots', 20) + 20
             self.save_char()
         await self.reply(proto.DepotSlotExtendAck(result=0, slot_index=req.slot_index, expire_time=remain_sec, items=[]),
