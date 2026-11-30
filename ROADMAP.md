@@ -1,6 +1,6 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
-Updated **November 29, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
+Updated **November 30, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
 
 Final objective: launch without the original services, establish a local session, persist character and world
 state, enter maps and dungeons, and provide offline single-player and LAN multiplayer gameplay.
@@ -23,7 +23,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P5 Stability & Launcher** | Steam shim, `gamectl`, MCP, dashboard | Mostly done | Full network isolation, test-client staging, release build |
 | **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Movement desync, shared dungeon instances |
 | **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Native two-player trade and other live checks |
-| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
+| **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena room preview, guest join, Ready and match flow, native duel checks, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
 | **P10 C# / .NET 8 port** | MHServerEmu-style server | Planned | Everything |
 

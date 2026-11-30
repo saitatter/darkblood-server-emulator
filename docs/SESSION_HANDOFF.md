@@ -11,9 +11,10 @@
 
 ## Resume from the contributor QA session (2026-11-30)
 
-- `main` was at `61476456` at handoff. PRs #153 through #187 were open and
-  all had a passing GitHub Actions test job. Fetch and check their current
-  state before starting new work. Submit each fix in its own PR to `main`.
+- Remote `main` was verified at `61476456` (`v0.7.0-alpha`). PRs #153 through
+  #187 were still open at the resume check. PR #188 contains this handoff.
+  Fetch and check their current state before starting implementation. Submit
+  each fix in its own PR to `main`.
   Keep captures, user saves and the short QA TODO outside tracked files.
 - **Arena and character checks (#153-#160):** the native client created and
   displayed a Mage, recovered face and hair for all seven base classes,
@@ -28,6 +29,10 @@
   in mail preview and claim replies. The local combined branch
   `codex/local-qa-mail-attachments` includes #161-#187 and ran 374 headless
   tests with one skipped. mypy passed. This is a local integration result.
+- **Main baseline on the contributor checkout:** the local client matched the
+  SHA-256 in [STATUS.md](STATUS.md). The Python 3.10 headless run reported 371
+  tests, with 368 passing and three skipped. All three codegen checks passed.
+  This check used the headless harness and left native QA pending.
 - **Next Arena check:** test #156-#160 together with an isolated database
   and two native clients. Selecting the room sent `5155`; confirm the
   `5156` preview and continue through join, roster and Ready. If the roster

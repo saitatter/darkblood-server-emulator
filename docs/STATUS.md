@@ -1,5 +1,18 @@
 # Research status and handoff
 
+## Contributor QA resume — 2026-11-30
+
+Remote `main` was at `61476456` (`v0.7.0-alpha`). The working client matched
+the SHA-256 under Artifact identities. On Python 3.10, the baseline suite
+passed 368 of 371 tests, with three skipped because the extracted model test
+data, Ruff, and mypy were unavailable. The message, progress, and opcode
+registry generators reported no drift.
+
+During the preceding contributor QA, the native client reached Desert Duel
+Village and a second client saw the host's room in the room list. The Arena
+changes in #156–#160 remain open. The next native check is room member preview,
+guest join, and Ready. See W26 in [LIVE_CHECKS.md](LIVE_CHECKS.md).
+
 ## Guild, duel invitations and player trade — 2026-11-29
 
 Live reports captured the 54,976 AR deposit, repeated grade requests,
