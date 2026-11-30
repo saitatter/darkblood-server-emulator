@@ -500,6 +500,15 @@ class InventoryFlowTest(ServerTestCase):
             self.assertEqual(bag_item['container'], 3)
             self.assertEqual(bag_item['slot'], 2)
 
+            from darkblood.games.network.messages import DepotSlotExtendReq
+
+            previous_slots = char_for_depot.get('depot_slots', 20)
+            for invalid_page in (-1, 2):
+                client.send_event(2461, DepotSlotExtendReq(slot_index=invalid_page).encode())
+                _, refused = await client.expect_event(2462)
+                self.assertEqual(struct.unpack('<i', refused), (12,))
+            self.assertEqual(char_for_depot.get('depot_slots', 20), previous_slots)
+
             # 44. Depot share expire time get (2242 -> 2243)
             client.send_event(2242, b'')
             _, ack2243 = await client.expect_event(2243)
