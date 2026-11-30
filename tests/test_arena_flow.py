@@ -6,7 +6,7 @@ import unittest
 
 from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization.jser import varuint
-from darkblood.core.network.proudnet import square_uid
+from darkblood.core.network.proudnet import relay_address, square_uid
 from darkblood.games.handlers.arena.league import league_ladder
 from darkblood.games.network import messages, results
 from darkblood.games.session import GameSession
@@ -180,6 +180,8 @@ class ArenaFlowTest(ServerTestCase):
             self.assertEqual(created_ack.room.room_id, 10)
             self.assertEqual(created_ack.room.room_name, "Champion Colosseum")
             self.assertEqual(created_ack.room.host_uid, char_id)
+            self.assertEqual(ack5154[-10:], bytes(4) + relay_address())
+            self.assertEqual(created_ack.relay, relay_address())
 
             # 2. Get Room List (2306 -> 2307) and confirm created room appears
             client.send_event(2306, messages.ArenaGetRoomListReq(page=0).encode())
@@ -585,8 +587,9 @@ class ArenaFlowTest(ServerTestCase):
             third_client = HeadlessClient(port=client.port)
             try:
                 second_room = await create_room(second_client, 'SecondRoom', 1)
-                third_room = await create_room(third_client, 'ThirdRoom', 0)
+                third_room = await create_room(third_client, 'ThirdRoom', 0xFFFFFFFFFFFFFFFF)
                 self.assertEqual(first_room.room_id, 1)
+                self.assertNotEqual(third_room.room_id, 0xFFFFFFFFFFFFFFFF)
                 self.assertEqual(len({first_room.room_id, second_room.room_id, third_room.room_id}), 3)
 
                 client.send_event(2306, messages.ArenaGetRoomListReq().encode())

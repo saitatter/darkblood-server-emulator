@@ -1,5 +1,16 @@
 # Session handoff — 2026-11-30
 
+## Native Arena and character QA (2026-11-30)
+
+- The rebuilt client reached Desert Duel Village after receiving ArenaLobby
+  layer 1. The main-town layer 0 triggered a hidden missing-start-point dialog.
+  The lobby transition is in PR #156.
+- The native room-creation dialog opened the room with a complete 5154
+  response. The roster was empty. Test roster and Ready with two clients next.
+- Native lobby QA restored face and hair for all seven classes from
+  incomplete test saves in PR #154. PR #153 covers the headerless character
+  creation capture. PR #155 covers duel settlement headlessly.
+
 ## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
 
 - **Reorganized `assets/` from 48 flat mixed TSV/JSON files (4.42 MB) into 65 domain-grouped files in 100% TSV format (3.17 MB)**:

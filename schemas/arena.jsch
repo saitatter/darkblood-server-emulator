@@ -189,10 +189,11 @@ message 5153 ArenaCreateRoomReq header?
 end
 
 message 5154 ArenaCreateRoomAck
-  ## Case in 0x004C6080 -> 0x004BCCE0: result, room, 6-byte slot config.
+  ## Handler 0x004BCCE0 reads a dword (0x00B35300) and a relay address (0x00A48910).
   u32 result
   ArenaRoomInfo room = ArenaRoomInfo()
-  raw[6] slot_config
+  u32 slot_config
+  raw[6] relay
 end
 
 message 5145 ArenaJoinRoomReq header?

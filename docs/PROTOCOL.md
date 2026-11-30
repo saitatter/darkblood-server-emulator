@@ -1016,6 +1016,18 @@ opened. The card entries arrive together in `2603`.
 An arena room join (`5145`) returns `JOIN_FAIL_ROOM_FULL` if the advertised
 capacity is occupied. Retrying after a member leaves can use the freed seat.
 
+### Arena room creation (2026-11-30)
+
+**Observed:** the native `5153` create request sends the unallocated room ID
+`0xFFFFFFFFFFFFFFFF`. The emulator assigns a room ID. The native client
+opens the room once it receives the complete `5154` response. Room roster
+synchronization remains pending.
+
+**Static:** after the room record, `0x004BCCE0` reads one dword via
+`0x00B35300`, followed by the six-byte relay address via `0x00A48910`.
+The purpose of the dword is still provisional. The emulator sends zero
+for it and supplies its configured relay address.
+
 ## 7. App states and tutorial exit (static, 2026-11-16, saitatter machine)
 
 App-state enum (registered at `0x00705CD0` as `eAS_* = %d`): 0 SelectChar,

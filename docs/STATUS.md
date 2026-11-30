@@ -1,5 +1,14 @@
 # Research status and handoff
 
+## Arena lobby and room creation — 2026-11-30
+
+In the native client, the Arena button listed both channels on 2026-11-29.
+An isolated run on 2026-11-30 entered Desert Duel Village without a delay
+between channel and layer replies. Confirming Create opened
+the room panel after the server completed the `5154` response. The host
+roster remained empty. See [PROTOCOL.md](PROTOCOL.md#arena-room-creation-2026-11-30)
+for the static layout and the native room ID sentinel.
+
 ## Guild, duel invitations and player trade — 2026-11-29
 
 Live reports captured the 54,976 AR deposit, repeated grade requests,
