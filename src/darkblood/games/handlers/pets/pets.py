@@ -440,12 +440,13 @@ class PetCoreHandlersMixin(PetServiceBase):
     async def handle_pet_nick_change(self, correlation: int, req: proto.PetNickChangeReq) -> None:
         # eEGS_PET_NICK_CHANGE_REQ (0x007A16DA) -> 2511 eEGS_PET_NICK_CHANGE_AKC (0x00781CD0)
         char = self.current_char()
-        if char:
-            pets = char.setdefault('pets', [])
-            target = find_by_uid(pets, req.pet_uid)
-            if target:
-                target['name'] = req.new_name
-            self.save_char()
+        target = find_by_uid(char['pets'], req.pet_uid) if char else None
+        if target is None:
+            await self.reply(proto.PetNickChangeAck(result=results.INVALID_STATE), correlation,
+                             note='pet nickname refused (pet missing)')
+            return
+        target['name'] = req.new_name
+        self.save_char()
         await self.reply(proto.PetNickChangeAck(result=0, pet_uid=req.pet_uid, new_name=req.new_name), correlation,
                          note=f'pet nick change ack (uid={req.pet_uid}, name={req.new_name})')
 
