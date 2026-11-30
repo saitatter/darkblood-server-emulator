@@ -422,12 +422,13 @@ class ArenaCreateRoomReq(WireMessage):
 class ArenaCreateRoomAck(WireMessage):
     """Opcode 5154: eERC_ARENA_CREATE_ROOM_ACK (reply).
 
-    Case in 0x004C6080 -> 0x004BCCE0: result, room, 6-byte slot config.
+    Handler 0x004BCCE0 reads a dword (0x00B35300) and a relay address (0x00A48910).
     """
     OPCODE: ClassVar[int] = 5154
     result: u32 = 0
     room: ArenaRoomInfo = field(default_factory=ArenaRoomInfo)
-    slot_config: Raw[6] = bytes(6)
+    slot_config: u32 = 0
+    relay: Raw[6] = bytes(6)
 
 
 @dataclass

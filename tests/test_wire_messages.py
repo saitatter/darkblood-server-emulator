@@ -964,10 +964,14 @@ class WireMessagesTest(unittest.TestCase):
         dec_create_req = messages.ArenaCreateRoomReq.decode(create_req.encode())
         self.assertEqual(dec_create_req.room.room_id, 42)
 
-        create_ack = messages.ArenaCreateRoomAck(result=0, room=room)
-        dec_create_ack = messages.ArenaCreateRoomAck.decode(create_ack.encode())
+        relay = bytes.fromhex('7f000001b924')
+        create_ack = messages.ArenaCreateRoomAck(result=0, room=room, slot_config=2, relay=relay)
+        encoded_create_ack = create_ack.encode()
+        self.assertEqual(encoded_create_ack[-10:], bytes.fromhex('02000000') + relay)
+        dec_create_ack = messages.ArenaCreateRoomAck.decode(encoded_create_ack)
         self.assertEqual(dec_create_ack.result, 0)
         self.assertEqual(dec_create_ack.room.room_id, 42)
+        self.assertEqual((dec_create_ack.slot_config, dec_create_ack.relay), (2, relay))
 
         # Join room req/ack
         join_req = messages.ArenaJoinRoomReq(room_id=42, password="secret_pass")

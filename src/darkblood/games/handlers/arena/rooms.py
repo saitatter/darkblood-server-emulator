@@ -81,7 +81,8 @@ class ArenaRoomHandlers(ArenaServiceBase):
         """
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
         room = req.room
-        while room.room_id <= 0 or room.room_id in self.arena.rooms:
+        # The native creator sends -1 in the unsigned room ID field.
+        while room.room_id <= 0 or room.room_id == 0xFFFFFFFFFFFFFFFF or room.room_id in self.arena.rooms:
             room.room_id = next(self.arena.room_ids)
         if not room.room_name:
             room.room_name = f"{char_name}'s Colosseum"
@@ -99,7 +100,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
         self._current_arena_room_id = room.room_id
 
         self.transport.record('arena-create-room-req', req, room_id=room.room_id, name=room.room_name)
-        ack = proto.ArenaCreateRoomAck(result=0, room=room)
+        ack = proto.ArenaCreateRoomAck(result=0, room=room, relay=relay_address())
         await self.reply(ack, correlation, note=f'arena create room ack (id={room.room_id}, name={room.room_name})')
 
     @packet_handler(proto.ArenaJoinRoomReq)
