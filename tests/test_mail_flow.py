@@ -407,6 +407,15 @@ class MailFlowTest(ServerTestCase):
             self.assertEqual(ack2249.mail_uid, mail_uid)
             self.assertEqual(ack2249.current_ar, 12345)
 
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, sender_id))
+            await client.expect_event(2007)
+            client.send_event(2252, PostSaveReq(mail_uid=mail_uid).encode())
+            _, rejected_archive = await client.expect_event(2253)
+            self.assertNotEqual(PostSaveAck.decode(rejected_archive).result, 0)
+            self.assertEqual(store.get_mail_inbox(recv_id)[0]['remain_days'], 30)
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, recv_id))
+            await client.expect_event(2007)
+
             # Save mail (2252 -> 2253)
             client.send_event(2252, PostSaveReq(mail_uid=mail_uid).encode())
             _, raw2253 = await client.expect_event(2253)

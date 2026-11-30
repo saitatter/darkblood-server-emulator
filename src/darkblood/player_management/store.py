@@ -592,11 +592,12 @@ class SqliteCharacterStore(ICharacterStore):
             char['gold'] = new_balance
             return gold
 
-    def save_mail(self, mail_uid: int) -> bool:
+    def save_mail(self, mail_uid: int, recipient_char_id: int) -> bool:
         with self.lock:
             conn = self._get_connection()
             cur = conn.execute(
-                'UPDATE mailbox SET remain_days = 90, is_read = 1 WHERE uid = ? AND is_deleted = 0', (mail_uid,)
+                'UPDATE mailbox SET remain_days = 90, is_read = 1 '
+                'WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0', (mail_uid, recipient_char_id)
             )
             conn.commit()
             return cur.rowcount > 0

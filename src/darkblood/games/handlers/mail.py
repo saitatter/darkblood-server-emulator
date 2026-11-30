@@ -262,9 +262,9 @@ class MailHandlers(BaseDomainService):
     async def handle_post_save(self, correlation: int, req: proto.PostSaveReq) -> None:
         # eEGS_POST_SAVE_REQ (0x007969D0) -> 2253 eEGS_POST_SAVE_ACK (0x0075A780).
         self.transport.record('post-save-req', req, mail_uid=req.mail_uid)
-        self.store().save_mail(req.mail_uid)
+        saved = bool(self.char_id and self.store().save_mail(req.mail_uid, self.char_id))
         await self.reply(
-            proto.PostSaveAck(result=0, mail_uid=req.mail_uid),
+            proto.PostSaveAck(result=results.OK if saved else results.INVALID_STATE, mail_uid=req.mail_uid),
             correlation,
             note=f'post save ack (uid={req.mail_uid})',
         )
