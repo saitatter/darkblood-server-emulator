@@ -68,7 +68,7 @@ class ArenaFlowTest(ServerTestCase):
                 spectator = HeadlessClient(port=client.port)
                 try:
                     await lobby_flow(spectator)
-                    await create_and_select(spectator, 'DuelSpec', char_class=2)
+                    spectator_id, _ = await create_and_select(spectator, 'DuelSpec', char_class=2)
                     guest.send_event(5097, messages.DuelStartReq(
                         opponent_uid=char_id, center_x=1600.5, center_y=-2495.25).encode())
                     _, ack_champ = await guest.expect_event(5098)
@@ -89,11 +89,26 @@ class ArenaFlowTest(ServerTestCase):
 
                     # 4. 1v1 Duel Result (5105 -> 5106 to participants and spectators).
                     # The native client sends loser_uid=-1 and duel_uid=-1; the server fills both.
-                    client.send_event(5105, messages.DuelResultReq(
-                        duel_result=messages.DuelResultInfo(
-                            winner_uid=char_id, loser_uid=-1, end_type=1, duel_uid=-1,
-                        ),
-                    ).encode())
+                    result = messages.DuelResultReq(duel_result=messages.DuelResultInfo(
+                        winner_uid=char_id, loser_uid=-1, end_type=1, duel_uid=-1,
+                    ))
+                    for sender, request in (
+                        (spectator, result),
+                        (spectator, messages.DuelResultReq(duel_result=messages.DuelResultInfo(
+                            winner_uid=char_id, loser_uid=target_uid, end_type=1,
+                            duel_uid=start_champ.duel.duel_uid,
+                        ))),
+                        (client, messages.DuelResultReq(duel_result=messages.DuelResultInfo(
+                            winner_uid=char_id, loser_uid=spectator_id, end_type=1,
+                            duel_uid=start_champ.duel.duel_uid,
+                        ))),
+                    ):
+                        sender.send_event(5105, request.encode(), correlation=65)
+                        correlation, refused = await sender.expect_event(5106)
+                        self.assertEqual((correlation, messages.DuelResultAck.decode(refused).result),
+                                         (65, results.INVALID_STATE))
+
+                    client.send_event(5105, result.encode())
                     for peer in (client, guest, spectator):
                         _, ack5106 = await peer.expect_event(5106)
                         res = messages.DuelResultAck.decode(ack5106)
@@ -103,6 +118,10 @@ class ArenaFlowTest(ServerTestCase):
                              res.duel_result.end_type, res.duel_result.duel_uid),
                             (char_id, target_uid, 1, start_champ.duel.duel_uid),
                         )
+                    guest.send_event(5105, result.encode(), correlation=66)
+                    correlation, repeated = await guest.expect_event(5106)
+                    self.assertEqual((correlation, messages.DuelResultAck.decode(repeated).result),
+                                     (66, results.INVALID_STATE))
                 finally:
                     await spectator.close()
             finally:
