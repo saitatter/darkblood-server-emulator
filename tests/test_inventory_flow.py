@@ -672,7 +672,7 @@ class InventoryFlowTest(ServerTestCase):
 
             client.send_event(2496, NpcMakingKairoReq(kairo_id='MakingTest').encode())
             _, ack2497 = await client.expect_event(2497)
-            self.assertEqual(struct.unpack_from('<i', ack2497[:4])[0], 0)
+            self.assertEqual(struct.unpack('<i', ack2497), (12,))
 
             client.send_event(2728, NpcSealItemReq(item_uid=item_uid).encode())
             _, ack2729 = await client.expect_event(2729)

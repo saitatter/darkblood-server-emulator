@@ -33,12 +33,8 @@ class QuestNpcHandlers(QuestServiceBase):
         if req.kairo_id in making_kairo():
             await self.session.life.handle_making(correlation, req.kairo_id, proto.NpcMakingKairoAck)
             return
-        char = self.current_char()
-        gold = gold_of(char)
-        await self.reply(
-            proto.NpcMakingKairoAck(result=0, kairo=proto.KairoResult(kairo_id=req.kairo_id), remain_gold=gold),
-            correlation, note=f'npc making kairo ack ({req.kairo_id})',
-        )
+        await self.reply(proto.NpcMakingKairoAck(result=results.INVALID_STATE), correlation,
+                         note=f'npc making kairo refused (unknown recipe {req.kairo_id})')
 
     @packet_handler(proto.NpcSealItemReq)
     async def handle_npc_seal_item(self, correlation: int, req: proto.NpcSealItemReq) -> None:
