@@ -496,7 +496,10 @@ class PetsFlowTest(ServerTestCase):
 
     def test_releasing_a_card_from_another_character_keeps_its_details(self):
         from darkblood.core.hashing import jhash
-        from darkblood.games.network.messages.pets import MonsterCardReleaseAllCharAck, MonsterCardReleaseAllCharReq
+        from darkblood.games.network.messages.pets import (
+            MonsterCardReleaseAllCharAck, MonsterCardReleaseAllCharReq, MonsterCardSetCharDeckAck,
+            MonsterCardSetCharDeckReq,
+        )
 
         async def scenario(client):
             client.account = 'ReleaseCardBook'
@@ -522,6 +525,13 @@ class PetsFlowTest(ServerTestCase):
             store.save_chars([(client.account, cid) for cid in char_ids])
             store.save_account_data(client.account)
 
+            request = MonsterCardSetCharDeckReq(deck_uids=[3, 1]).encode()
+            client.send_event(2610, request)
+            _, refused = await client.expect_event(2611)
+            self.assertEqual(MonsterCardSetCharDeckAck.decode(refused).result, 12)
+            self.assertEqual((owner['monster_card_deck'], alt['monster_card_deck']), ([1, 2], [3]))
+            self.assertEqual(selected['owner_uid'], owner_id)
+
             client.send_event(2613, MonsterCardReleaseAllCharReq(card_uid=1).encode())
             _, body = await client.expect_event(2614)
             released = MonsterCardReleaseAllCharAck.decode(body)
@@ -535,6 +545,12 @@ class PetsFlowTest(ServerTestCase):
                 dict(uid=2, code='Card001', level=1, owner_uid=owner_id),
                 dict(uid=3, code='Card001', level=1, owner_uid=alt_id),
             ])
+
+            client.send_event(2610, request)
+            _, equipped = await client.expect_event(2611)
+            self.assertEqual(MonsterCardSetCharDeckAck.decode(equipped).result, 0)
+            self.assertEqual((owner['monster_card_deck'], alt['monster_card_deck']), ([2], [3, 1]))
+            self.assertEqual(selected['owner_uid'], alt_id)
 
         self.run_async(self.with_server(scenario))
 
