@@ -259,6 +259,13 @@ class InventoryFlowTest(ServerTestCase):
             self.assertNotIn('1:1', slots)
             self.assertIn('0:1', slots)  # the item bar is untouched
 
+            # A late repeat must not move the skill from its destination back to the source.
+            client.send_event(2046, bytes.fromhex('ffffff7f010102'))
+            _, stale_drag = await client.expect_event(2047)
+            self.assertEqual(struct.unpack('<iBBB', stale_drag), (12, 1, 1, 2))
+            self.assertEqual((slots['1:2']['slot'], slots['1:2']['ref_id']), (2, 0x19a))
+            self.assertNotIn('1:1', slots)
+
             # 9. Learn skill (2050 -> 2051)
             client.send_event(2050, struct.pack('<HB', 101, 2))
             _, ack2051 = await client.expect_event(2051)

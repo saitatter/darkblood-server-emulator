@@ -121,9 +121,15 @@ class BagHandlersMixin(BaseDomainService):
     async def handle_switch_quickslot(self, correlation: int, req: proto.SwitchQuickslotReq) -> None:
         """Opcode 2046 (eEGS_SWITCH_QUCIKSLOT_REQ) -> 2047 (eEGS_SWITCH_QUCIKSLOT_ACK): swap two hotbar quickslots."""
         char = self.current_char()
-        if char:
+        if char and req.from_slot != req.to_slot:
             qs = char.setdefault('quickslots', {})
-            a = qs.pop('%d:%d' % (req.slot_type, req.from_slot), None)
+            source_key = f'{req.slot_type}:{req.from_slot}'
+            if source_key not in qs:
+                await self.reply(proto.SwitchQuickslotAck(result=results.INVALID_STATE, slot_type=req.slot_type,
+                                                          from_slot=req.from_slot, to_slot=req.to_slot), correlation,
+                                 note='switch quickslot refused (source slot empty)')
+                return
+            a = qs.pop(source_key)
             b = qs.pop('%d:%d' % (req.slot_type, req.to_slot), None)
             if a:
                 qs['%d:%d' % (req.slot_type, req.to_slot)] = dict(a, slot=req.to_slot)
