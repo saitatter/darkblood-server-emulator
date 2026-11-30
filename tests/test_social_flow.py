@@ -391,10 +391,16 @@ class SocialFlowTest(ServerTestCase):
             self.assertEqual(list(blocked), [char2_id])
             self.assertEqual((blocked[char2_id].name, blocked[char2_id].memo), ('BlockTarget', 'noisy'))
 
-            client.send_event(2567, FriendBlockListDeleteReq(char_uid=char2_id).encode())
+            from darkblood.core.network.proudnet import square_uid
+
+            qualified_uid = square_uid(char2_id)
+            client.send_event(2567, FriendBlockListDeleteReq(char_uid=qualified_uid).encode())
             _, r = await client.expect_event(2568)
             ack = FriendBlockListDeleteAck.decode(r)
-            self.assertEqual((ack.result, ack.char_uid), (0, char2_id))
+            self.assertEqual((ack.result, ack.char_uid), (0, qualified_uid))
+            client.send_event(2569)
+            _, r = await client.expect_event(2570)
+            self.assertEqual(FriendBlockListRequestAck.decode(r).block_list, {})
 
             client.send_event(2693, WatchEventSeenReq().encode())
             _, r = await client.expect_event(2694)
