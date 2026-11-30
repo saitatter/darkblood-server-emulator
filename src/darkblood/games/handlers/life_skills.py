@@ -407,6 +407,19 @@ class LifeSkillHandlers(BaseDomainService):
         """End the cast loop (2525, disconnect)."""
         self._cancel_fishing()
 
+    async def _expire_fishing_permit(self, char: StoredCharacter, hole_id: str) -> bool:
+        if self.active_fishing_license_ms(char, hole_id) > 0:
+            return False
+        licenses = char.get('fishing_licenses')
+        if isinstance(licenses, dict) and hole_id in licenses:
+            del licenses[hole_id]
+            self.save_char()
+        await self.send_to(
+            [self.session], proto.FishingLicenseExpireNot(expire_fishing_hole_id=_i32_hash(hole_id)),
+            note=f'fishing license expired ({hole_id})',
+        )
+        return True
+
     async def _fish(
         self,
         kairo: FishingKairo,
@@ -421,16 +434,7 @@ class LifeSkillHandlers(BaseDomainService):
             char = self.current_char() if self.char_id == char_id else None
             if char is None:
                 return
-            if hole_req_item and self.active_fishing_license_ms(char, kairo['target']) <= 0:
-                licenses = char.get('fishing_licenses')
-                if isinstance(licenses, dict):
-                    licenses.pop(kairo['target'], None)
-                    self.save_char()
-                await self.send_to(
-                    [self.session],
-                    proto.FishingLicenseExpireNot(expire_fishing_hole_id=_i32_hash(kairo['target'])),
-                    note=f'fishing license expired ({kairo["target"]})',
-                )
+            if hole_req_item and await self._expire_fishing_permit(char, kairo['target']):
                 return
             bait = self._bait(char, bait_item_id)
             if bait is None:
@@ -438,7 +442,11 @@ class LifeSkillHandlers(BaseDomainService):
                                    note='fishing stopped (no bait)')
                 return
             await asyncio.sleep(self.cast_seconds(kairo, bait))
-            if self.char_id != char_id or not await self._finish_cast(kairo, bait_item_id, boost_item_id):
+            if self.char_id != char_id:
+                return
+            if hole_req_item and await self._expire_fishing_permit(char, kairo['target']):
+                return
+            if not await self._finish_cast(kairo, bait_item_id, boost_item_id):
                 return
 
     async def _finish_cast(self, kairo: FishingKairo, bait_item_id: int, boost_item_id: int = -1) -> bool:
