@@ -3,7 +3,7 @@
 from typing import Optional, Tuple
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
 from darkblood.player_management.character_record import StoredCharacter
@@ -17,9 +17,7 @@ class DepotHandlersMixin(BaseDomainService):
         if char is None:
             return None, None
         if depot_uid and depot_uid != char.get('id'):
-            other = self.store().get(self.account, depot_uid)
-            if other is not None:
-                return char, other
+            return char, self.store().get(self.account, depot_uid)
         return char, char
 
     def _save_depot_ar(self, char: StoredCharacter, target: StoredCharacter, previous_gold: int, previous_depot_gold: int) -> None:
@@ -38,6 +36,10 @@ class DepotHandlersMixin(BaseDomainService):
         """Opcode 2228 (eEGS_DEPOT_SAVE_AR_REQ) -> 2229 (eEGS_DEPOT_SAVE_AR_ACK): deposit AR into depot."""
         self.transport.record('depot-save-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
         char, target = self._depot_target_char(req.depot_uid)
+        if char is not None and target is None:
+            await self.reply(proto.DepotSaveArAck(result=results.INVALID_STATE), correlation,
+                             note='depot deposit refused (unknown owner)')
+            return
         depot_ar = {}
         if char and target:
             gold = gold_of(char)
@@ -59,6 +61,10 @@ class DepotHandlersMixin(BaseDomainService):
         """Opcode 2230 (eEGS_DEPOT_LOAD_AR_REQ) -> 2231 (eEGS_DEPOT_LOAD_AR_ACK): withdraw AR from depot."""
         self.transport.record('depot-load-ar-req', req, depot_uid=req.depot_uid, gold=req.gold)
         char, target = self._depot_target_char(req.depot_uid)
+        if char is not None and target is None:
+            await self.reply(proto.DepotLoadArAck(result=results.INVALID_STATE), correlation,
+                             note='depot withdrawal refused (unknown owner)')
+            return
         depot_ar = {}
         if char and target:
             gold = gold_of(char)
