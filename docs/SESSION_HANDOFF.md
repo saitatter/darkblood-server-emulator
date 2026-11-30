@@ -591,6 +591,13 @@ and finish handling. The next 5013 selects the next run's map. The two-client
 test checks that previews from both players leave the original 5018 map and
 both party rewards intact. Live party checks remain open.
 
+## Arena room occupancy (2026-11-30)
+
+The room browser receives the actual player count. Active membership was
+checked with two headless players joining, leaving, and reconnecting.
+The native lobby display is pending. See PROTOCOL.md for the reader and
+field offset.
+
 ## Verification status
 
 - **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.

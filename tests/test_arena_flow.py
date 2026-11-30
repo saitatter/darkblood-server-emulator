@@ -170,6 +170,7 @@ class ArenaFlowTest(ServerTestCase):
                 map_id=2,
                 game_mode=1,
                 max_players=8,
+                player_count=99,
                 password="secret",
                 notice="Ranked 1v1 Practice"
             )
@@ -186,7 +187,7 @@ class ArenaFlowTest(ServerTestCase):
             _, ack2307 = await client.expect_event(2307)
             room_list_ack = messages.ArenaGetRoomListAck.decode(ack2307)
             self.assertEqual(room_list_ack.result, 0)
-            self.assertTrue(any(r.room_id == 10 for r in room_list_ack.rooms))
+            self.assertEqual([(r.room_id, r.player_count) for r in room_list_ack.rooms], [(10, 1)])
 
             # 3. Join Match Room (5145 -> 5146)
             client.send_event(5145, messages.ArenaJoinRoomReq(room_id=10, password="secret").encode())
@@ -228,7 +229,7 @@ class ArenaFlowTest(ServerTestCase):
                 guest.send_event(2306, messages.ArenaGetRoomListReq().encode())
                 _, listing = await guest.expect_event(2307)
                 current = next(r for r in messages.ArenaGetRoomListAck.decode(listing).rooms if r.room_id == 10)
-                self.assertEqual(current.host_uid, guest_id)
+                self.assertEqual((current.host_uid, current.player_count), (guest_id, 2))
 
                 client.send_event(5148, messages.ArenaLeaveRoomReq().encode())
                 _, ack5149 = await client.expect_event(5149)
@@ -237,7 +238,7 @@ class ArenaFlowTest(ServerTestCase):
                 guest.send_event(2306, messages.ArenaGetRoomListReq(page=0).encode())
                 _, remaining = await guest.expect_event(2307)
                 room = next(r for r in messages.ArenaGetRoomListAck.decode(remaining).rooms if r.room_id == 10)
-                self.assertEqual(room.host_uid, guest_id)
+                self.assertEqual((room.host_uid, room.player_count), (guest_id, 1))
 
                 import asyncio
                 from darkblood.games.world import GameWorldManager
@@ -265,7 +266,8 @@ class ArenaFlowTest(ServerTestCase):
                     client.send_event(2306, messages.ArenaGetRoomListReq().encode())
                     _, after_reconnect = await client.expect_event(2307)
                     rooms = messages.ArenaGetRoomListAck.decode(after_reconnect).rooms
-                    self.assertEqual([(r.room_id, r.host_uid) for r in rooms], [(10, guest_id)])
+                    self.assertEqual([(r.room_id, r.host_uid, r.player_count) for r in rooms],
+                                     [(10, guest_id, 1)])
 
                     await close_connection(reconnected, current_session)
                     client.send_event(2306, messages.ArenaGetRoomListReq().encode())

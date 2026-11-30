@@ -88,6 +88,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
         self.leave_room()
         room.host_uid = char_uid
         room.team_id = self._current_arena_team_id or 1
+        room.player_count = 1
         self.arena.room_members[room.room_id] = [{
             'uid': char_uid,
             'name': char_name,
@@ -134,6 +135,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
             })
         else:
             existing['session'] = self.session
+        room.player_count = len(members)
         self._current_arena_room_id = room.room_id
 
         self.transport.record('arena-join-room-req', req, room_id=req.room_id)
@@ -165,6 +167,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
         if leaving is None:
             return
         members.remove(leaving)
+        room.player_count = len(members)
         if not members:
             self.arena.rooms.pop(room_id, None)
             self.arena.room_members.pop(room_id, None)
