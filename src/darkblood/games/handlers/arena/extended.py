@@ -15,16 +15,7 @@ class ArenaExtendedHandlers(ArenaServiceBase):
     @packet_handler(proto.ArenaJoinLayerReq)
     async def handle_arena_join_layer(self, correlation: int, req: proto.ArenaJoinLayerReq) -> None:
         square_id = self._current_arena_square_id or 101
-        await self.reply(
-            proto.ArenaJoinLayerAck(
-                result=0,
-                arena_square_uid=square_id,
-                join_layer_net_id=req.layer_net_id,
-                join_square_uid=square_id,
-            ),
-            correlation, note=f'arena join layer ack (square={square_id} layer={req.layer_net_id})',
-        )
-        await self.send_msg(proto.ArenaJoinLayerNot(players=[]), note='arena join layer roster')
+        await self._send_arena_layer(square_id, req.layer_net_id, correlation)
 
     @packet_handler(proto.ArenaBanishUserReq)
     async def handle_arena_banish_user(self, correlation: int, req: proto.ArenaBanishUserReq) -> None:

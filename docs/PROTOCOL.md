@@ -11,6 +11,17 @@ dispatches `2305` at `0x004B67F0` and renders both channels from the vector.
 Selecting the first channel sends compressed `5137` with body
 `ffffff7f 6500000000000000` (request header and channel UID 101).
 
+**Observed (2026-11-30):** the client starts loading the Arena lobby before
+sending any `5142` in this flow. The emulator sends relay address `5135`,
+channel confirmation `5138`, initial layer `5143`, and empty roster
+`5144` in that order. The lobby opens as Desert Duel Village with layer
+ID `0xDCE0474400000001` for `ArenaLobby` layer 1.
+
+**Static:** the native map loader at `0x008CD0B0` selects a start point
+by the low dword of the join layer ID. The map's object records use layer
+1. Sending layer 0 instead triggers the missing start point dialog on
+`ArenaLobby.map` and stalls loading.
+
 ## Offline Cash Shop purchases
 
 The client sends product IDs in 2712. The emulator resolves each ID to an

@@ -1,18 +1,22 @@
 """Arena: Arena channels (2304/2305) and room management (2306/2307, 5145-5154)."""
 from __future__ import annotations
 
-
 from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
 from darkblood.core.network.proudnet import relay_address
+from darkblood.games.entities.character import layer_net_id
 
 
 ARENA_CHANNELS = (
     (101, 'Colosseum Channel 1', 45),
     (102, 'Gladiator Channel 2', 20),
 )
+
+
+# ArenaLobby.map defines its entrance on layer 1. The Act1 default is layer 0.
+ARENA_LOBBY_LAYER_ID = layer_net_id('ArenaLobby', 1)
 
 
 class ArenaRoomHandlers(ArenaServiceBase):
@@ -35,7 +39,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
 
     @packet_handler(proto.ArenaJoinSquareReq)
     async def handle_arena_join_square(self, correlation: int, req: proto.ArenaJoinSquareReq) -> None:
-        """Confirm the selected Arena channel (5137 -> 5135 relay addr + 5138)."""
+        """Confirm the selected Arena channel and send the lobby's entry layer."""
         if await self.require_char(correlation, proto.ArenaJoinSquareAck) is None:
             return
         if not any(req.channel_uid == uid for uid, _, _ in ARENA_CHANNELS):
@@ -49,6 +53,10 @@ class ArenaRoomHandlers(ArenaServiceBase):
                             note=f'arena square relay address (uid={req.channel_uid})')
         await self.reply(proto.ArenaJoinSquareAck(square_id=req.channel_uid), correlation,
                          note=f'arena channel selected (uid={req.channel_uid})')
+        # The native client loads the lobby before sending any 5142 request.
+        # Preserve the u64 layer ID's bits in 5143's signed wire field.
+        arena_layer = int.from_bytes(ARENA_LOBBY_LAYER_ID.to_bytes(8, 'little'), 'little', signed=True)
+        await self._send_arena_layer(req.channel_uid, arena_layer)
 
     @packet_handler(proto.ArenaLeaveSquareReq)
     async def handle_arena_leave_square(self, correlation: int, req: proto.ArenaLeaveSquareReq) -> None:
