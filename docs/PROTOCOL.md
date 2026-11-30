@@ -1186,7 +1186,9 @@ covered headless with a stale draft containing a second, valid attachment.
   - `i64 mail_uid`
   - `i64 gold`: claimed AR credited to player
   - `tag 0x10 vector<Item>`: claimed items added into player inventory bags. The item owner is set on the wire and omitted from the saved inventory record.
-  Transfers attachments atomically, clears `gold = 0, items = [], has_item = 0` on the mail record.
+  Clears `gold = 0, items = [], has_item = 0` and persists the recipient's
+  inventory and AR in one SQLite transaction. A full bag, a balance above
+  the wire limit, or a failed write leaves the attachment available to retry.
 
 For the AR-only claim (2248), SQLite commits the recipient's balance and
 the inbox attachment in the same transaction. A failed balance write leaves
