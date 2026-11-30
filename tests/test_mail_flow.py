@@ -37,7 +37,8 @@ class MailFlowTest(ServerTestCase):
             from darkblood.games.entities.items import Item
 
             gear = dict(code='Wlsww0001', uid=1001, container=3, slot=0,
-                        upgrade=7, quality=3, durability=25.0)
+                        upgrade=7, quality=3, durability=25.0,
+                        dyes={'0': [1, 0x102030, 0]}, rand_attrs=[0x12345678])
             char1['items'] = [gear]
             GameSession.store().save()
 

@@ -52,6 +52,9 @@ class MailHandlers(BaseDomainService):
                     durability=it.get('durability'),
                     upgrade=it.get('upgrade'),
                     quality=it.get('quality', 0),
+                    dyes=it.get('dyes'),
+                    rand_attrs=it.get('rand_attrs'),
+                    mark=it.get('mark'),
                 ))
         return proto.PostEntry(
             uid=r['uid'],
@@ -207,6 +210,9 @@ class MailHandlers(BaseDomainService):
                 durability=it.get('durability'),
                 upgrade=it.get('upgrade'),
                 quality=it.get('quality', 0),
+                dyes=it.get('dyes'),
+                rand_attrs=it.get('rand_attrs'),
+                mark=it.get('mark'),
             ))
 
         self.save_char()

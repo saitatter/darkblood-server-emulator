@@ -1147,7 +1147,7 @@ Element tag `0x1E` preceding each mail record:
 ### Post List Request & Ack (2219 → 2220)
 
 The inbox preview and attachment claim reply include equipment durability,
-upgrade level and quality.
+upgrade level, quality, dye, random effects, and stored rune marks.
 - **Request 2219**: `i32 dummy` (observed `ffffff7f 00`).
 - **Ack 2220 (`0x007AEF70`)**:
   - `u32 result` (0 = success)
