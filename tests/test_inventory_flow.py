@@ -162,6 +162,13 @@ class InventoryFlowTest(ServerTestCase):
                 save_chars.assert_called_once_with(accounts)
             self.assertEqual((visitor['gold'], holder['depot_gold']), (700, 300))
 
+            visitor['depot_gold'] = 200
+            for request, reply, operation in ((2228, 2229, DepotSaveArReq), (2230, 2231, DepotLoadArReq)):
+                client.send_event(request, operation(depot_uid=999999, gold=100).encode())
+                _, refused = await client.expect_event(reply)
+                self.assertEqual(struct.unpack('<i', refused), (12,))
+            self.assertEqual((visitor['gold'], visitor['depot_gold']), (700, 200))
+
         self.run_async(self.with_server(scenario))
 
     def test_inventory_and_skill_operations(self):
