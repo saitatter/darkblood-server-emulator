@@ -9,6 +9,40 @@
 - Updated all loaders in `src/darkblood/games/game_data/` (`items.py`, `cash_items.py`, `cash_shop.py`, `pets.py`, `world.py`, `life_skills.py`, `progression.py`, `quests.py`, `stores.py`), `handlers/pets/{mounts,cards}.py`, `tools/client_data/{export_assets,extract_gtargets}.py`, `tools/codegen/*`, `tools/automation/*`, `tools/launcher/*`, `tools/reverse/*`, and `docs/OPCODE_REGISTRY.md`.
 - Verified 371/371 headless tests, `ruff`, `mypy`, `extract_gtargets.py --check`, and all three codegen checks.
 
+## Resume from the contributor QA session (2026-11-30)
+
+- `main` was at `61476456` at handoff. PRs #153 through #187 were open and
+  all had a passing GitHub Actions test job. Fetch and check their current
+  state before starting new work. Submit each fix in its own PR to `main`.
+  Keep captures, user saves and the short QA TODO outside tracked files.
+- **Arena and character checks (#153-#160):** the native client created and
+  displayed a Mage, recovered face and hair for all seven base classes,
+  reached Desert Duel Village, opened a room, and listed the host's room in
+  a second client. Headerless creation, duel settlement, room member preview
+  and room occupancy have headless coverage. The latest arena member
+  preview, guest join and Ready still need a two-client native check.
+- **Small fixes and follow-ups (#161-#187):** the first 20 PRs cover Arena,
+  inventory, pets, friends, mail and crafting. #181-#184 cover stale hotbar
+  drags, exclusive monster card ownership and AR balance limits. #185 and
+  #186 make attachment claim and send atomic. #187 preserves item attributes
+  in mail preview and claim replies. The local combined branch
+  `codex/local-qa-mail-attachments` includes #161-#187 and ran 374 headless
+  tests with one skipped. mypy passed. This is a local integration result.
+- **Next Arena check:** test #156-#160 together with an isolated database
+  and two native clients. Selecting the room sent `5155`; confirm the
+  `5156` preview and continue through join, roster and Ready. If the roster
+  stalls, `5146` reads member records via `0x00A53FF0`. Its first component
+  starts with `CharacterWorldDetails` via `0x00A533A0`. The second component
+  uses `RoomMemberInfo` via `0x00A49600`. The room UI reads capacity at
+  `+0x2C`; the current server field used for the join limit is at `+0x30`.
+  Regenerate progress docs after integrating overlapping Arena schema PRs.
+- **Local QA:** the short checklist is `research/live-qa-20261128/TODO.md`
+  where the local QA setup exists. Use the isolated database and stop only
+  processes owned by the test. A Windows taskbar pin to `DarkBlood.exe`
+  launches the client; the server must already be running. The launcher
+  controls servers it starts. The native tutorial confirms **X** for
+  picking up items and **A S D F G H** for skills.
+
 ## Client hook isolation, Steam vtables, typed handlers, store & launcher splits (2026-11-30)
 
 - **Complete offline network isolation (`client_hook/patches/network_redirect.c`)**:
@@ -593,7 +627,7 @@ both party rewards intact. Live party checks remain open.
 
 ## Verification status
 
-- **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Headless suite:** run `python -m unittest discover -s tests -v`, then `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`. See the dated resume summary for the results of the current contributor branches.
 
 ## Open targets / next investigations
 
