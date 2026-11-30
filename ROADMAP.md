@@ -1,6 +1,6 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
-Updated **November 30, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
+Updated **December 1, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
 
 Final objective: launch without the original services, establish a local session, persist character and world
 state, enter maps and dungeons, and provide offline single-player and LAN multiplayer gameplay.
@@ -30,6 +30,13 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ---
 
 ## Open work
+
+### Gameplay regressions
+
+- [ ] Fix the [20 verified defects](docs/STATUS.md#recurring-gameplay-defects--2026-12-01).
+  Start with Broker persistence and listing identity, interrupted box opening,
+  and stall rollback. Then address the inventory, quest, guild, and Arena
+  state issues listed in the audit.
 
 ### Protocol and transport (P1)
 - [ ] Investigate the `0x1D` control message and its official ACK (current `0x1F` reply is exploratory).

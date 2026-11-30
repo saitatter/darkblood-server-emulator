@@ -1,4 +1,15 @@
-# Session handoff — 2026-11-30
+# Session handoff — 2026-12-01
+
+## Recurring gameplay defects (2026-12-01)
+
+- The audit of `61476456` identified 20 distinct defects. Eighteen were
+  reproduced with isolated headless or SQLite checks, and two were confirmed
+  by following the source paths. The local harness is
+  `research/recurrence_audit_20261201.py`.
+- Start with Broker inventory persistence and listing identity, interrupted
+  box opening, and stall sale rollback. The evidence and comparison with
+  existing PRs are in [STATUS.md](STATUS.md#recurring-gameplay-defects--2026-12-01).
+  The fixes remain open work.
 
 ## Fishing and Arena regression fixes (2026-11-30)
 
