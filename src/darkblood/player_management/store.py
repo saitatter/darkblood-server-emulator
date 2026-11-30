@@ -541,10 +541,13 @@ class SqliteCharacterStore(ICharacterStore):
             conn.commit()
             return cast(int, cur.lastrowid)  # A successful INSERT sets lastrowid.
 
-    def read_mail(self, mail_uid: int) -> bool:
+    def read_mail(self, mail_uid: int, recipient_char_id: int) -> bool:
         with self.lock:
             conn = self._get_connection()
-            cur = conn.execute('UPDATE mailbox SET is_read = 1 WHERE uid = ?', (mail_uid,))
+            cur = conn.execute(
+                'UPDATE mailbox SET is_read = 1 WHERE uid = ? AND recipient_char_id = ? AND is_deleted = 0',
+                (mail_uid, recipient_char_id),
+            )
             conn.commit()
             return cur.rowcount > 0
 

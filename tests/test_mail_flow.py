@@ -99,6 +99,16 @@ class MailFlowTest(ServerTestCase):
             self.assertEqual(mail['has_item'], 1)
             self.assertEqual(mail['is_read'], 0)
 
+            # Opening the outbox copy leaves the recipient's message unread.
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char1_id))
+            await client.expect_event(2007)
+            client.send_event(2223, PostReadReq(mail_uid=mail_uid).encode())
+            _, unavailable = await client.expect_event(2224)
+            self.assertNotEqual(struct.unpack_from('<i', unavailable)[0], 0)
+            self.assertEqual(GameSession.store().get_mail_inbox(char2_id)[0]['is_read'], 0)
+            client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char2_id))
+            await client.expect_event(2007)
+
             # 5. Read mail
             client.send_event(2223, PostReadReq(mail_uid=mail_uid).encode())
             _, ack2224 = await client.expect_event(2224)

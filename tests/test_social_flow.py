@@ -153,7 +153,7 @@ class SocialFlowTest(ServerTestCase):
             # 24. Mailbox read (2223 -> 2224)
             client.send_event(2223, PostReadReq(mail_uid=888).encode())
             _, ack2224 = await client.expect_event(2224)
-            self.assertEqual(struct.unpack_from('<iq', ack2224), (0, 888))
+            self.assertEqual(struct.unpack_from('<iq', ack2224), (12, 888))
 
             # 25. Mailbox get append item (2225 -> 2226)
             client.send_event(2225, PostGetAppendItemReq(mail_uid=888).encode())
