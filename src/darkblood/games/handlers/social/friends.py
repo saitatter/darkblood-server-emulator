@@ -168,8 +168,9 @@ class FriendsHandlers(SocialServiceBase):
         # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
         self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
         char = self.current_char()
-        if char and str(req.char_uid) in char['blocked_friends']:
-            del char['blocked_friends'][str(req.char_uid)]
+        user_key = str(self.char_id_from_uid(req.char_uid))
+        if char and user_key in char['blocked_friends']:
+            del char['blocked_friends'][user_key]
             self.save_char()
         await self.reply(proto.FriendBlockListDeleteAck(result=0, char_uid=req.char_uid), correlation,
                          note=f'friend block delete ack ({req.char_uid})')
