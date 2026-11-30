@@ -249,7 +249,7 @@ class MailHandlers(BaseDomainService):
             return
         if claimed_gold is None:
             await self.reply(proto.PostGetAppendArAck(result=results.INVALID_STATE), correlation,
-                             note='post get append ar refused (mail unavailable)')
+                             note='post get append ar refused (mail unavailable or AR balance limit)')
             return
         cur_ar = gold_of(char)
         await self.reply(

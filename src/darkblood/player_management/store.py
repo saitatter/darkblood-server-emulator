@@ -585,6 +585,8 @@ class SqliteCharacterStore(ICharacterStore):
                 if gold <= 0:
                     return 0
                 new_balance = int(char['gold']) + gold
+                if new_balance >= 1 << 63:
+                    return None
                 conn.execute('UPDATE mailbox SET gold = 0, has_item = ? WHERE uid = ?',
                              (bool(json.loads(row['items_json'])), mail_uid))
                 conn.execute('UPDATE characters SET data_json = ? WHERE account = ? AND id = ?',

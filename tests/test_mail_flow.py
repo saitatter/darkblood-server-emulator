@@ -399,6 +399,15 @@ class MailFlowTest(ServerTestCase):
             finally:
                 conn.execute('DROP TRIGGER simulate_claim_failure')
 
+            wallet = store.get('OfflinePlayer', recv_id)
+            wallet['gold'] = (1 << 63) - 1
+            client.send_event(2248, request)
+            _, full_wallet = await client.expect_event(2249)
+            self.assertNotEqual(PostGetAppendArAck.decode(full_wallet).result, 0)
+            self.assertEqual(store.get_mail_inbox(recv_id)[0]['gold'], 12345)
+            self.assertEqual(wallet['gold'], (1 << 63) - 1)
+            wallet['gold'] = 0
+
             # Claim AR only after the failed write has been rolled back.
             client.send_event(2248, request)
             _, raw2249 = await client.expect_event(2249)
