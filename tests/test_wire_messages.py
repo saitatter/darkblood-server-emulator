@@ -912,7 +912,7 @@ class WireMessagesTest(unittest.TestCase):
         req_room = messages.ArenaGetRoomListReq.decode(struct.pack('<i?', 0, False))  # sender: 4 bytes + bool
         self.assertEqual(req_room.page, 0)
         ack_room = messages.ArenaGetRoomListAck(result=0).encode()
-        self.assertEqual(struct.unpack_from('<i', ack_room[:4]), (0,))
+        self.assertEqual(ack_room, bytes.fromhex('00000000 01 00000000 1080 00000000'))
 
         req_inv = messages.ArenaGetInviteListReq.decode(b'')
         self.assertIsInstance(req_inv, messages.ArenaGetInviteListReq)

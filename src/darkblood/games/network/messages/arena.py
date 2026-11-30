@@ -397,13 +397,14 @@ class ArenaGetRoomListReq(WireMessage):
 class ArenaGetRoomListAck(WireMessage):
     """Opcode 2307: eEGS_ARENA_GET_ROOMLIST_ACK (reply).
 
-    Case in 0x004C6080 -> 0x004B96D0, item 0x0049E9C0 -> 0x00A50A70.
+    Handler 0x004B96D0 reads the filter, current page, room vector and last page.
     """
     OPCODE: ClassVar[int] = 2307
     result: u32 = 0
-    flag: bool = True
-    room_count: i32 = 0  # sent equal to len(rooms)
+    waiting_only: bool = True
+    page: i32 = 0
     rooms: Vector[ArenaRoomInfo] = field(default_factory=list)
+    last_page: i32 = 0
 
 
 @dataclass

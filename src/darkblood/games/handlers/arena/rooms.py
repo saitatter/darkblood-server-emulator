@@ -15,6 +15,9 @@ ARENA_CHANNELS = (
 )
 
 
+ARENA_ROOMS_PER_PAGE = 7
+
+
 class ArenaRoomHandlers(ArenaServiceBase):
     # Arena Channels / Square (Opcodes 2304 / 2305)
 
@@ -69,7 +72,12 @@ class ArenaRoomHandlers(ArenaServiceBase):
         self.transport.record('arena-get-roomlist-req', req, page=req.page,
                               waiting_only=req.waiting_only)
         rooms = list(self.arena.rooms.values())
-        ack = proto.ArenaGetRoomListAck(result=0, flag=True, room_count=len(rooms), rooms=rooms)
+        last_page = max(0, (len(rooms) - 1) // ARENA_ROOMS_PER_PAGE)
+        page = min(max(0, req.page), last_page)
+        offset = page * ARENA_ROOMS_PER_PAGE
+        ack = proto.ArenaGetRoomListAck(waiting_only=req.waiting_only, page=page,
+                                        rooms=rooms[offset:offset + ARENA_ROOMS_PER_PAGE],
+                                        last_page=last_page)
         await self.reply(ack, correlation, note='arena get room list ack')
 
     @packet_handler(proto.ArenaCreateRoomReq)

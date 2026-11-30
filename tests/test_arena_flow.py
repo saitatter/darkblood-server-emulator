@@ -566,6 +566,35 @@ class ArenaFlowTest(ServerTestCase):
         from darkblood.games.network import results
         self.run_async(self.with_server(scenario))
 
+    def test_arena_room_list_pagination(self):
+        from headless_client import HeadlessClient
+
+        async def scenario(client):
+            await lobby_flow(client)
+            guests = [HeadlessClient(port=client.port) for _ in range(8)]
+            try:
+                for index, guest in enumerate(guests, 1):
+                    await lobby_flow(guest)
+                    await create_and_select(guest, f'PageRoom{index}')
+                    room = messages.ArenaRoomInfo(room_id=index)
+                    guest.send_event(5153, messages.ArenaCreateRoomReq(room=room).encode())
+                    await guest.expect_event(5154)
+
+                for requested, expected, ids in ((0, 0, list(range(1, 8))), (1, 1, [8]), (50, 1, [8])):
+                    req = messages.ArenaGetRoomListReq(page=requested, waiting_only=False)
+                    client.send_event(2306, req.encode())
+                    _, raw = await client.expect_event(2307)
+                    ack = messages.ArenaGetRoomListAck.decode(raw)
+                    self.assertEqual(raw[:9], struct.pack('<I?i', 0, False, expected))
+                    self.assertEqual(raw[-4:], struct.pack('<i', 1))
+                    self.assertEqual((ack.page, ack.last_page), (expected, 1))
+                    self.assertEqual([room.room_id for room in ack.rooms], ids)
+            finally:
+                for guest in guests:
+                    await guest.close()
+
+        self.run_async(self.with_server(scenario))
+
     def test_arena_room_creation_with_occupied_ids(self):
         from headless_client import HeadlessClient
 
