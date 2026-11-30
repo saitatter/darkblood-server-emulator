@@ -6,7 +6,7 @@ from darkblood.games.network import results
 from darkblood.games.network import messages as proto
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.arena.service_base import ArenaServiceBase
-from darkblood.core.network.proudnet import relay_address
+from darkblood.core.network.proudnet import relay_address, square_uid
 
 
 ARENA_CHANNELS = (
@@ -170,6 +170,27 @@ class ArenaRoomHandlers(ArenaServiceBase):
             self.arena.room_members.pop(room_id, None)
         elif room.host_uid == leaving['uid']:
             room.host_uid = members[0]['uid']
+
+    @packet_handler(proto.ArenaRoomMemberInfoReq)
+    async def handle_arena_room_member_info(self, correlation: int, req: proto.ArenaRoomMemberInfoReq) -> None:
+        members = self.arena.room_members.get(req.room_id)
+        if not members:
+            await self.reply(proto.ArenaRoomMemberInfoAck(result=results.ROOM_NOT_EXISTS), correlation,
+                             note=f'arena member preview refused (room={req.room_id})')
+            return
+
+        preview = [
+            proto.RoomMemberInfo(
+                square_uid=square_uid(member['session'].square_id or 1),
+                char_uid=member['uid'],
+                name=member['name'],
+                char_class=member['class'] & 0xFF,
+                level=min(member['level'], 0xFF),
+            )
+            for member in members
+        ]
+        await self.reply(proto.ArenaRoomMemberInfoAck(room_id=req.room_id, members=preview), correlation,
+                         note=f'arena member preview (room={req.room_id}, members={len(preview)})')
 
     @packet_handler(proto.ArenaGetInviteListReq)
     async def handle_arena_get_invite_list(self, correlation: int, req: proto.ArenaGetInviteListReq) -> None:

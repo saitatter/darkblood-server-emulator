@@ -4,9 +4,9 @@
 > from the client (`assets/protocol/opcodes.tsv`), client handler addresses from the shim's
 > `handler_map.txt` when present, server handlers from the startup dispatcher.
 
-**Tracked opcodes**: 871  
+**Tracked opcodes**: 873  
 **Client handlers mapped**: 298  
-**Server handlers**: 388  
+**Server handlers**: 389  
 
 Wire rules are in `docs/PROTOCOL.md`.
 
@@ -800,6 +800,8 @@ Wire rules are in `docs/PROTOCOL.md`.
 | 5150 | `eERC_ARENA_LEAVE_ROOM_NOT` | — | — | `ArenaLeaveRoomNot` |  |
 | 5153 | `eERC_ARENA_CREATE_ROOM_REQ` | — | `arena/rooms.py` (`handle_arena_create_room`) | `ArenaCreateRoomReq` | Opcode 5153 (eERC_ARENA_CREATE_ROOM_REQ) -> 5154 (eERC_ARENA_CREATE_ROOM_ACK). |
 | 5154 | `eERC_ARENA_CREATE_ROOM_ACK` | — | — | `ArenaCreateRoomAck` |  |
+| 5155 | `eERC_ARENA_ROOM_MEM_INFO_REQ` | — | `arena/rooms.py` (`handle_arena_room_member_info`) | `ArenaRoomMemberInfoReq` |  |
+| 5156 | `eERC_ARENA_ROOM_MEM_INFO_ACK` | — | — | `ArenaRoomMemberInfoAck` |  |
 | 5163 | `eERC_ARENA_BANISH_USER_REQ` | — | `arena/extended.py` (`handle_arena_banish_user`) | `ArenaBanishUserReq` |  |
 | 5164 | `eERC_ARENA_BANISH_USER_ACK` | — | — | `ArenaBanishUserAck` |  |
 | 5165 | `eERC_ARENA_BACK_TO_SQUARE_REQ` | — | `social/profile.py` (`handle_arena_back_to_square`) | `ArenaBackToSquareReq` | eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550). |
