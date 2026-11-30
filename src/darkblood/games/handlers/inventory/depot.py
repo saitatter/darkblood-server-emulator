@@ -3,7 +3,7 @@
 from typing import Optional, Tuple
 from darkblood.games.dispatcher import packet_handler
 from darkblood.games.handlers.base import BaseDomainService
-from darkblood.games.network import messages as proto
+from darkblood.games.network import messages as proto, results
 from darkblood.games.progression import extend_depot_rental
 from darkblood.player_management.characters import add_gold, gold_of
 from darkblood.player_management.character_record import StoredCharacter
@@ -42,8 +42,12 @@ class DepotHandlersMixin(BaseDomainService):
         if char and target:
             gold = gold_of(char)
             deposit = min(max(0, req.gold), gold) if gold > 0 else 0
-            char['gold'] = gold - deposit
             stored_gold = int(target.get('depot_gold', 0))
+            if stored_gold + deposit >= 1 << 63:
+                await self.reply(proto.DepotSaveArAck(result=results.INVALID_STATE), correlation,
+                                 note='depot deposit refused (AR balance limit)')
+                return
+            char['gold'] = gold - deposit
             target['depot_gold'] = stored_gold + deposit
             current_gold = char['gold']
             target_id = int(target.get('id', self.char_id))
@@ -64,6 +68,10 @@ class DepotHandlersMixin(BaseDomainService):
             gold = gold_of(char)
             stored_gold = int(target.get('depot_gold', 0))
             withdraw = min(max(0, req.gold), stored_gold)
+            if gold + withdraw >= 1 << 63:
+                await self.reply(proto.DepotLoadArAck(result=results.INVALID_STATE), correlation,
+                                 note='depot withdrawal refused (AR balance limit)')
+                return
             target['depot_gold'] = stored_gold - withdraw
             add_gold(char, withdraw)
             current_gold = char['gold']
