@@ -17,11 +17,11 @@ __all__ = [
 
 @dataclass
 class ArenaGradeInfo(WireMessage):
-    """jInfo, 0x4A raw bytes read by 0x00A48B40. 0x009447C0 copies it to the player
+    """jInfo, 0x4A raw bytes read. A client routine copies it to the player
     (+0x260..): +0x04 EXP, +0x10 level, +0x12 - +0x1A = current PvP points (+0x268).
-    JAppPageArenaResult::AdjustResult (0x00494780) logs the field names.
+    JAppPageArenaResult::AdjustResult logs the field names.
     """
-    total_pvp_exp: u32 = 0  # +0x00 m_nTotalPvPExp, 0x00494A0E
+    total_pvp_exp: u32 = 0  # +0x00 m_nTotalPvPExp, a client routine
     exp: u32 = 0
     level: i16 = 0
     pvp_point_total: i64 = 0
@@ -30,7 +30,7 @@ class ArenaGradeInfo(WireMessage):
     lose_count: u32 = 0  # +0x26 m_nLoseCount
     draw_count: u32 = 0  # +0x2A m_nDrawCount
     win_streak: u32 = 0  # +0x2E m_nWinStreak
-    rank: i64 = 0  # +0x36 m_nRank, 0x00494A4A
+    rank: i64 = 0  # +0x36 m_nRank, a client routine
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'total_pvp_exp',
         'exp',
@@ -50,7 +50,7 @@ class ArenaGradeInfo(WireMessage):
 
 @dataclass
 class LobbyCharacterEntry(WireMessage):
-    """Character select entry, reader 0x00A4AB30 (constructor 0x00737BD0)."""
+    """Character select entry, reader."""
     body_sliders: Array[u8] = field(default_factory=list)  # up to 5 slider values
     char_id: u64 = 0
     level: u8 = 0
@@ -69,8 +69,8 @@ class LobbyCharacterEntry(WireMessage):
     pending_delete: bool = False  # +0x5D: "Deleted in %s" (UI_1531)
     delete_seconds_left: u32 = 0  # +0x5E
     guild_uid: i64 = -1  # +0x3F (-1 = none)
-    guild_grade: u16 = 0  # +0x47; 4 = master (delete check 0x006F1DD0)
-    bonus_rate: f32 = 0.0  # +0x62: shown as (rate - 1.0) when bonus > 0 (0x007045B4)
+    guild_grade: u16 = 0  # +0x47; 4 = master (delete check)
+    bonus_rate: f32 = 0.0  # +0x62: shown as (rate - 1.0) when bonus > 0
     bonus: i64 = 0  # +0x66
     u6e: u32 = 0  # meaning unknown
     b72: bool = False  # meaning unknown
@@ -80,14 +80,14 @@ class LobbyCharacterEntry(WireMessage):
 
 @dataclass
 class CharacterWorldDetails(WireMessage):
-    """Character details, reader 0x00A52630 (2007 SelectCharacterAck, 5096, 2058).
-    0x0095A150 copies them into the player object.
+    """Character details, reader (2007 SelectCharacterAck, 5096, 2058).
+    A client routine copies them into the player object.
     """
-    body_sliders: Array[u8] = field(default_factory=list)  # 0x00A48DD0
-    sp_values: Array[u32] = field(default_factory=list)  # 0x00A48D50, max 2; both carry SP (player +0x8C)
+    body_sliders: Array[u8] = field(default_factory=list)  # A client routine
+    sp_values: Array[u32] = field(default_factory=list)  # A client routine, max 2; both carry SP (player +0x8C)
     name: wstr = ''
     char_id: u64 = 0  # +0x1C -> player UID (+0x10)
-    guild_uid: i64 = -1  # +0x24 -> player +0x210 (-1 = none; founding check 0x00929C50)
+    guild_uid: i64 = -1  # +0x24 -> player +0x210 (-1 = none; founding check)
     char_id_2c: u64 = 0  # +0x2C, the character id as before
     char_class: u8 = 0
     face: u32 = 0  # +0x35
@@ -101,17 +101,17 @@ class CharacterWorldDetails(WireMessage):
     stress_week: i16 = 0  # +0x7E
     stress_pcb: i16 = 0  # +0x80
     daily_post_send_count: i16 = 0  # +0x82 -> player +0x32C daily post send count
-    play_option: Raw[24] = bytes(24)  # 0x00A488F0 GameOption block, copied by 0x00470D10
-    join_layer_net_id: u64 = 0  # +0x5F -> player +0xF0 (CanEnter 0x006FA540)
-    tutorial_cleared: bool = False  # +0x9C -> player +0x80: 0 = tutorial (0x006F88C0)
+    play_option: Raw[24] = bytes(24)  # A client routine GameOption block, copied
+    join_layer_net_id: u64 = 0  # +0x5F -> player +0xF0 (CanEnter)
+    tutorial_cleared: bool = False  # +0x9C -> player +0x80: 0 = tutorial
     rebirth_coins: u16 = 0  # +0x59 -> player +0x7C
     daily_rebirth_recv: u16 = 0  # +0x5B -> player +0x7E
-    dun_leave_penalty_count: u16 = 0  # +0xA2 -> player +0x2EA (JDictDunPenalty 0x00A8EC50 type 1)
-    dun_wipeout_penalty_count: u16 = 0  # +0xA4 -> player +0x2E8 (JDictDunPenalty 0x00A8EC50 type 0)
-    dun_leave_penalty_remain_sec: i32 = -1  # +0xA6 -> 0x00A8F060 / 0x00A90540(1) -> player +0x2EB
-    dun_wipeout_penalty_remain_sec: i32 = -1  # +0xAA -> 0x00A8F090 / 0x00A90540(0) -> player +0x2E9
-    dun_bonus_exp_rate: f32 = 0.0  # +0xAE -> user_mgr +0xB0 (same consumer as 2301 0x007987D0)
-    dun_bonus_exp_remain_sec: u64 = 0  # +0xB2 -> 0x009465D0 (same consumer as 2301 0x007987D0)
+    dun_leave_penalty_count: u16 = 0  # +0xA2 -> player +0x2EA (JDictDunPenalty type 1)
+    dun_wipeout_penalty_count: u16 = 0  # +0xA4 -> player +0x2E8 (JDictDunPenalty type 0)
+    dun_leave_penalty_remain_sec: i32 = -1  # +0xA6 -> a client routine -> player +0x2EB
+    dun_wipeout_penalty_remain_sec: i32 = -1  # +0xAA -> a client routine -> player +0x2E9
+    dun_bonus_exp_rate: f32 = 0.0  # +0xAE -> user_mgr +0xB0 (same consumer as 2301)
+    dun_bonus_exp_remain_sec: u64 = 0  # +0xB2 -> a client routine (same consumer as 2301)
     bonus_stat_0: i16 = 0  # +0xBA -> player +0x110 (same 8 bonus stats as 2110 IncreasingStatusNot)
     bonus_stat_1: i16 = 0  # +0xBC -> player +0x112
     bonus_stat_2: i16 = 0  # +0xBE -> player +0x114
@@ -120,22 +120,22 @@ class CharacterWorldDetails(WireMessage):
     bonus_stat_5: i16 = 0  # +0xC4 -> player +0x11C (float)
     bonus_stat_6: i16 = 0  # +0xC6 -> player +0x124 (float)
     bonus_stat_7: i16 = 0  # +0xC8 -> player +0x120 (float)
-    hair_dye: DyeBlock = field(default_factory=lambda: DyeBlock(0, 0, 0))  # +0x67 (alpha 0 = undyed, 0x00825CD0)
+    hair_dye: DyeBlock = field(default_factory=lambda: DyeBlock(0, 0, 0))  # +0x67 (alpha 0 = undyed)
     skin_dye: DyeBlock = field(default_factory=lambda: DyeBlock(0, 0, 0))  # +0x71
-    arena_grade: ArenaGradeInfo = field(default_factory=ArenaGradeInfo)  # +0xCB -> 0x00A48B40 (74 bytes) -> 0x009447C0
-    guide_donelist: Vector[u32] = field(default_factory=list)  # +0x139 (0x004D9610 -> JGuideManager 0x00476460 -> 0x00922970)
-    guide_waitlist: Vector[u32] = field(default_factory=list)  # +0x149 (0x004D9610 -> JGuideManager 0x00476460 -> 0x00922970)
-    roulette_points: f32 = 0.0  # +0x169 (0x00A48B60, 4 bytes -> player +0x328, same as 2391 0x0063C390)
+    arena_grade: ArenaGradeInfo = field(default_factory=ArenaGradeInfo)  # +0xCB -> a client routine (74 bytes) -> a client routine
+    guide_donelist: Vector[u32] = field(default_factory=list)  # +0x139 (-> JGuideManager)
+    guide_waitlist: Vector[u32] = field(default_factory=list)  # +0x149 (-> JGuideManager)
+    roulette_points: f32 = 0.0  # +0x169 (4 bytes -> player +0x328, same as 2391)
     dual_skill_index: u16 = 0  # +0x18A -> skill_mgr +0x18
-    dual_skill_remain_sec: u64 = 0  # +0x194 -> 0x00945C60
-    cash_paint_remain_sec: i64 = 0  # +0x1A4 -> 0x005DE5D0 (as in 2623)
+    dual_skill_remain_sec: u64 = 0  # +0x194 -> a client routine
+    cash_paint_remain_sec: i64 = 0  # +0x1A4 -> a client routine (as in 2623)
     main_spirit_stone_item_id: u32 = 0  # +0x1AC -> player +0x134 (nMainSpiritStoneItemID, same as 2582)
-    monster_card_deck: Vector[u64] = field(default_factory=list)  # +0x1B0 (0x004AFD30 -> AppPage(0x93) 0x005FD220 -> player +0x358)
+    monster_card_deck: Vector[u64] = field(default_factory=list)  # +0x1B0 (-> AppPage(0x93) -> player +0x358)
     active_mark: bool = False  # +0x1C0 bActiveMark
-    mark_base_count: u16 = 0  # +0x1C1 sBaseCnt (open Type 1 slots - 2, 0x00723E20)
+    mark_base_count: u16 = 0  # +0x1C1 sBaseCnt (open Type 1 slots - 2)
     mark_bonus_count: u16 = 0  # +0x1C3 sBonusCnt
-    stress_revenue_factor: f32 = 1.0  # +0x1C5, party UI 0x00598F9E treats values below 1.0 as a reduction
-    greeting: wstr = ''  # +0x1CF, logged as "인사말 : " ("Greeting : ") in 0x007AAB5E
+    stress_revenue_factor: f32 = 1.0  # +0x1C5, party UI a client routine treats values below 1.0 as a reduction
+    greeting: wstr = ''  # +0x1CF, logged as "인사말: " ("Greeting: ")
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'body_sliders',
         'sp_values',

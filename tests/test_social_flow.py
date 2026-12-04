@@ -104,7 +104,7 @@ class SocialFlowTest(ServerTestCase):
 
             # 17. Guild money deposit (2179 -> 2180): a new character (0 AR) is refused
             # with JERI_NOT_ENOUGH_AR; with AR, the deposit leaves the player's AR in the ack
-            # (0x00794250 writes it to player +0x70).
+            # (writes it to player +0x70).
             from darkblood.games.session import GameSession
             char = GameSession.store().get('OfflinePlayer', char_id)
             client.send_event(2179, struct.pack('<q', 500))

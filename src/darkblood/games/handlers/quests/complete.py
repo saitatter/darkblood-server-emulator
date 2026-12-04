@@ -56,7 +56,7 @@ class QuestCompleteHandlers(QuestServiceBase):
     async def handle_quest_complete(self, correlation: int, body: bytes) -> None:
         """Opcode 2076 (eEGS_QUEST_COMPLETE_REQ) -> 2077 (eEGS_QUEST_COMPLETE_ACK).
 
-        Client handler: 0x0065A1A0.
+        Client handler: A client routine.
         Calculates quest rewards (experience, gold, game points, reward items) from client
         dictionaries, applies level-up progression if EXP threshold reached, moves quest
         from active to completed set, and saves state.

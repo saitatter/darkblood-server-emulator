@@ -5,7 +5,7 @@ member's character keeps guild_uid / guild_name / guild_grade, which the
 character details (+0x24 guild UID), the lobby entry (+0x3F UID, +0x47 grade)
 and 5027 / 5096 carry to the client.
 
-Founding rules mirror the client's own check 0x00929C50 (TryCreateGuild) and
+Founding rules mirror the client's own check (TryCreateGuild) and
 DictGuild:LoadLvData level 1 (data/dict/guild.lua): a party of 4 on the same
 server, everyone level >= ClassDemandLv 20 and in no guild, the party leader
 founds it and pays DemandMoney 1,000,000 AR.
@@ -20,15 +20,15 @@ from darkblood.games.network import messages as proto
 if TYPE_CHECKING:
     from darkblood.player_management.character_record import GuildMemberRecord, GuildRecord, StoredCharacter
 
-# Grades: 4 master (lobby delete check 0x006F1DD0), 3 assistant master (at most one,
-# Lua_TryChangeGrade 0x005A5C30), 2 leader (LeaderMemberMax per guild level).
+# Grades: 4 master (lobby delete check), 3 assistant master (at most one,
+# Lua_TryChangeGrade a client routine), 2 leader (LeaderMemberMax per guild level).
 # 1 for ordinary members is inferred (the lowest grade TryChangeGrade does not limit).
 GRADE_MASTER = 4
 GRADE_ASSISTANT = 3
 GRADE_LEADER = 2
 GRADE_MEMBER = 1
 NO_GUILD = -1
-# 0x0092B490 removes a roster entry whose grade is -1.
+# A client routine removes a roster entry whose grade is -1.
 GRADE_REMOVED = 0xFFFF
 
 FOUND_PARTY_SIZE = 4
@@ -107,7 +107,7 @@ def remove_member(guild: Optional['GuildRecord'], char: 'StoredCharacter') -> No
 
 
 def guild_info(guild: 'GuildRecord') -> proto.GuildInfo:
-    """2157 jGuild: state 1 keeps the leader UID (0x0092A2A0)."""
+    """2157 jGuild: state 1 keeps the leader UID."""
     return proto.GuildInfo(
         guild_uid=int(guild['uid']),
         name=guild['name'],
@@ -129,7 +129,7 @@ def roster_entry(char: 'StoredCharacter', record: 'GuildMemberRecord', online_sq
         char_class=int(char['char_class']) & 0xFF,
         level=min(level, 0xFF),
         join_time=int(record.get('join_time', 0)),
-        # The list uses the channel ID advertised in 2022 (0x0062D540).
+        # The list uses the channel ID advertised in 2022.
         square_uid=online_square & SQUARE_UID_MASK if online_square is not None else -1,
         memo=char.get('guild_memo', '') or '',
     )

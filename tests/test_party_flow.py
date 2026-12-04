@@ -174,7 +174,7 @@ class MultiplayerAndPartyFlowTest(ServerTestCase):
 
                 # 1. Leader invites Client 2 by nickname (5092, prefix + J-wstring; the
                 # length is a byte-count varint whose bit 7 ends it). Errors reply 5050;
-                # success sends 5051 only (0x00758700 prints result=0 as an error).
+                # success sends 5051 only (prints result=0 as an error).
                 client1.send_event(5092, bytes.fromhex('ffffff7f') + bytes([0x86]) + 'Hero3'[:3].encode('utf-16le'))
                 _, unknown = await client1.expect_event(5050)
                 self.assertNotEqual(PartyInviteAck.decode(unknown).result, 0)  # "Her" is no character

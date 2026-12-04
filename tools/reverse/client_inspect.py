@@ -4,10 +4,10 @@ Works on research/unpacked.analysis.exe (static fixture, never run it) and on th
 extracted client data (../darkblood-client-data). Needs pefile and capstone.
 
 Usage:
-    python tools/reverse/client_inspect.py strings 0xC95B88 0xCF6C48
+    python tools/reverse/client_inspect.py strings <VA> <VA>
     python tools/reverse/client_inspect.py text UI_2933 JERI_FISHING_05
-    python tools/reverse/client_inspect.py callers 0x7A1FF0
-    python tools/reverse/client_inspect.py decompile 0x00776400 [0x...]
+    python tools/reverse/client_inspect.py callers
+    python tools/reverse/client_inspect.py decompile a client routine [0x...]
 """
 import argparse
 import struct

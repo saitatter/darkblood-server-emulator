@@ -1,1 +1,1 @@
-"""Shared infrastructure: networking, crypto, serialization (C#: DarkBlood.Core)."""
+"""Shared infrastructure: networking, crypto, serialization (Rust port: crates/core)."""

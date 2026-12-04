@@ -53,7 +53,7 @@ class ItemHandlersMixin(BaseDomainService):
     @staticmethod
     def _resolve_drag_destination(char: StoredCharacter, account_chars: Dict[int, StoredCharacter],
                                   to_container: int) -> Tuple[StoredCharacter, int]:
-        # JAppPageStorage::OnDragItem (0x00650D00) sends to_container = pjDepot->m_nCharUID
+        # JAppPageStorage::OnDragItem sends to_container = pjDepot->m_nCharUID
         # (whereas JAppPageInven sends bag_id and equipment uses 2042 EquipItemReq).
         bag_ids = {
             b.get('bag_id') for b in char['bags']
@@ -272,8 +272,8 @@ class ItemHandlersMixin(BaseDomainService):
                 proto.AssignQuickslotAck(result=0, slot_type=0, slot_num=slot_num, ref_id=-1, ref_uid=-1),
                 note=f'clear deleted item quickslot (slot={slot_num})',
             )
-        # Client 0x00557420 (2041 DeleteItemAck) only refreshes UI 0 (Inventory) and omits
-        # UI 7 (Quickslot); an empty 2037 DragItemAck triggers 0x0077F570 to refresh [0, 7, 2, 0xc, 0xe].
+        # Client a client routine (2041 DeleteItemAck) only refreshes UI 0 (Inventory) and omits
+        # UI 7 (Quickslot); an empty 2037 DragItemAck triggers a client routine to refresh [0, 7, 2, 0xc, 0xe].
         await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after delete')
 
 

@@ -26,8 +26,8 @@ __all__ = [
 class FishingStartReq(WireMessage):
     """Opcode 2523: eEGS_FISHING_START_REQ (request).
 
-    Sender 0x007A1FF0 (struct writer 0x00A1EE20), called from the fishing page
-    start 0x005421C0 with the target's id string (+8 of the page's target, e.g.
+    Sender, called from the fishing page
+    start a client routine with the target's id string (+8 of the page's target, e.g.
     "Fish_ACT1_N0") and the ItemID of the page's slots 4 and 5. Before sending, the
     page refuses outside a town (UI_2950), without the hole's license (UI_2952) and
     with a full inventory (UI_227).
@@ -45,7 +45,7 @@ class FishingStartReq(WireMessage):
 class FishingStartAck(WireMessage):
     """Opcode 2524: eEGS_FISHING_START_ACK (reply).
 
-    Handler 0x0075B0B0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2524
     result: i32 = 0
@@ -55,7 +55,7 @@ class FishingStartAck(WireMessage):
 class FishingStopReq(WireMessage):
     """Opcode 2525: eEGS_FISHING_STOP_REQ (request).
 
-    Sender 0x007A21E0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2525
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -66,7 +66,7 @@ class FishingStopReq(WireMessage):
 class FishingStopAck(WireMessage):
     """Opcode 2526: eEGS_FISHING_STOP_ACK (reply).
 
-    Handler 0x0075B1C0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2526
     result: i32 = 0
@@ -76,10 +76,10 @@ class FishingStopAck(WireMessage):
 class FishingResultNot(WireMessage):
     """Opcode 2527: eEGS_FISHING_RESULT_NOT (reply).
 
-    Handler 0x00782020 (assert: vecItemOut >> bLicenseTime). Both fields are read
+    Handler (assert: vecItemOut >> bLicenseTime). Both fields are read
     whatever the result (not ok_only), so a miss still carries the bait update. result 0 plays the catch
     motion 0x41; nonzero plays 0x40 and shows JERI_FISHING_05 "You didn't catch anything."
-    The items go to the fishing page (0x00542570).
+    The items go to the fishing page.
     """
     OPCODE: ClassVar[int] = 2527
     result: i32 = 0
@@ -91,7 +91,7 @@ class FishingResultNot(WireMessage):
 class FishingFailedNot(WireMessage):
     """Opcode 2528: eEGS_FISHING_FAILED_NOT (reply).
 
-    Handler 0x00776310 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2528
     result: i32 = 0
@@ -101,7 +101,7 @@ class FishingFailedNot(WireMessage):
 class FishingProficiencyNot(WireMessage):
     """Opcode 2529: eEGS_FISHING_PROFICIENCY_NOT (reply).
 
-    Handler 0x00776400 (assert: fProficiency >> iProficiencyType).
+    Handler (assert: fProficiency >> iProficiencyType).
     """
     OPCODE: ClassVar[int] = 2529
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -114,7 +114,7 @@ class FishingProficiencyNot(WireMessage):
 class FishingLicenseChangeNot(WireMessage):
     """Opcode 2541: eEGS_FISHING_LICENSE_CHANGE_NOT (reply).
 
-    Handler 0x0075B2E0 (assert: nFishingHoleID >> nRemainTime >> nItemID).
+    Handler (assert: nFishingHoleID >> nRemainTime >> nItemID).
     """
     OPCODE: ClassVar[int] = 2541
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -128,7 +128,7 @@ class FishingLicenseChangeNot(WireMessage):
 class FishingLicenseExpireNot(WireMessage):
     """Opcode 2542: eEGS_FISHING_LICENSE_EXPIRE_NOT (reply).
 
-    Handler 0x0075B480 (assert: nExpireFishingHoleID).
+    Handler (assert: nExpireFishingHoleID).
     """
     OPCODE: ClassVar[int] = 2542
     expire_fishing_hole_id: i32 = 0

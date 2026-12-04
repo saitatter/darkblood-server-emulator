@@ -11,7 +11,7 @@ from darkblood.games.network import messages as proto
 class DungeonEventsHandlers(DungeonServiceBase):
     @packet_handler(proto.ActiveWarFlagReq, raw=True)
     async def handle_active_war_flag(self, correlation: int, body: bytes) -> None:
-        # eEGS_ACTIVE_WARFLAG_REQ (sender 0x79C300): ffffff7f + u32 war_flag_id.
+        # eEGS_ACTIVE_WARFLAG_REQ: ffffff7f + u32 war_flag_id.
         try:
             msg = proto.ActiveWarFlagReq.decode(body)
             self.active_war_flag = msg.war_flag_id
@@ -30,7 +30,7 @@ class DungeonEventsHandlers(DungeonServiceBase):
 
     @packet_handler(proto.GuideBeginnerUpdateReq, raw=True)
     async def handle_guide_beginner_update(self, correlation: int, body: bytes) -> None:
-        # eEGS_GUIDE_BEGINNER_UPDATE_REQ (sender 0x79A3B0): ffffff7f + vector<u32> guide_ids.
+        # eEGS_GUIDE_BEGINNER_UPDATE_REQ: ffffff7f + vector<u32> guide_ids.
         try:
             msg = proto.GuideBeginnerUpdateReq.decode(body)
             self.transport.record('guide-beginner-update', body, guide_ids=msg.guide_ids)
@@ -96,12 +96,12 @@ class DungeonEventsHandlers(DungeonServiceBase):
 
     @packet_handler(proto.ExploreJoinReq)
     async def handle_explore_join(self, correlation: int, req: proto.ExploreJoinReq) -> None:
-        """Opcode 5358 (eERC_EXPLORE_JOIN_REQ) -> 5359 (0x006C35B0, Forest of Oblivion)."""
+        """Opcode 5358 (eERC_EXPLORE_JOIN_REQ) -> 5359 (Forest of Oblivion)."""
         await self.reply(proto.ExploreJoinAck(result=0), correlation, note='explore join ack (Forest of Oblivion)')
 
     @packet_handler(proto.ExploreLeaveReq)
     async def handle_explore_leave(self, correlation: int, req: proto.ExploreLeaveReq) -> None:
-        """Opcode 5360 (eERC_EXPLORE_LEAVE_REQ) -> 5361 (0x006B5F00, return to town)."""
+        """Opcode 5360 (eERC_EXPLORE_LEAVE_REQ) -> 5361 (return to town)."""
         await self.reply(proto.ExploreLeaveAck(result=0), correlation, note='explore leave ack')
 
 

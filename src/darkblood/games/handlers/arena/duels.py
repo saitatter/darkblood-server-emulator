@@ -49,7 +49,7 @@ class DuelHandlers(ArenaServiceBase):
     async def handle_duel_request(self, correlation: int, req: proto.DuelRequestReq) -> None:
         """Opcode 5100 (eERC_DUEL_REQUEST_REQ) -> 5101 (eERC_DUEL_REQUEST_ACK).
 
-        Client table case: 0x006D2610 -> 0x006C0A10.
+        Client table case: A client routine.
         Opens the challenge dialog in the challenged player's client.
         """
         self.transport.record('duel-request-req', req, target_uid=req.target_uid)
@@ -59,8 +59,8 @@ class DuelHandlers(ArenaServiceBase):
     async def handle_duel_start(self, correlation: int, req: proto.DuelStartReq) -> None:
         """Opcode 5097 (eERC_DUEL_START_REQ) -> 5098 (eERC_DUEL_START_ACK) & 5099 (DuelStartNot).
 
-        Client table case: 0x006D2610 -> 0x006CBE60 (5098 for participants) and
-        0x006CCDF0 (5099 for spectators in the same square/layer).
+        Client table case: A client routine (5098 for participants) and
+        a client routine (5099 for spectators in the same square/layer).
         """
         self.transport.record('duel-start-req', req, opponent_uid=req.opponent_uid)
         world = self.transport.server.services.world
@@ -119,7 +119,7 @@ class DuelHandlers(ArenaServiceBase):
     async def handle_duel_result(self, correlation: int, req: proto.DuelResultReq) -> None:
         """Opcode 5105 (eERC_DUEL_RESULT_REQ) -> 5106 (eERC_DUEL_RESULT_ACK).
 
-        Client table case: 0x006D2610 -> 0x006CC6B0.
+        Client table case: A client routine.
         Records duel winner/loser and broadcasts the 21-byte result to participants and spectators.
         """
         incoming = req.duel_result
@@ -164,7 +164,7 @@ class DuelHandlers(ArenaServiceBase):
     async def handle_duel_refuse(self, correlation: int, req: proto.DuelRefuseReq) -> None:
         """Opcode 5112 (eERC_DUEL_REFUSE_REQ) -> 5113 (eERC_DUEL_REFUSE_ACK).
 
-        Client table case: 0x006D2610 -> 0x006B4120.
+        Client table case: A client routine.
         Notifies challenger that the challenge was declined.
         """
         self.transport.record('duel-refuse-req', req, challenger_uid=req.challenger_uid)

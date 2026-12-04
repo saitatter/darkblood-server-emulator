@@ -110,7 +110,7 @@ class SharedDungeonRoomTest(ServerTestCase):
                 name = wide('RoomHost')
                 self.assertEqual(member[20:20 + len(name)], name)
                 self.assertEqual(len(member), 20 + len(name) + 1 + 2 + 1 + 16 + 74 + 1)
-                # +0x31 is the stress shown in the row's gauge (0x00756F40).
+                # +0x31 is the stress shown in the row's gauge.
                 host_stress = GameSession.store().get('OfflinePlayer', host_id).get('stress', 0)
                 self.assertEqual(struct.unpack_from('<h', member, 20 + len(name) + 1)[0], host_stress)
                 self.assertEqual(info[-2:], bytes.fromhex('1080'))
@@ -279,7 +279,7 @@ class SharedDungeonRoomTest(ServerTestCase):
                 host.send_event(5013, start, correlation=156)
                 self.assertEqual(await host.expect_event(5014),
                                  (156, struct.pack('<I', results.ALREADY_PLAY_GAME)))
-                # 5017 (0x007AD380): bVictory << mapPartyScoreList << mapPartyDPS << nTotalMosterHP.
+                # 5017: bVictory << mapPartyScoreList << mapPartyDPS << nTotalMosterHP.
                 # Verify rank comes from score / total_monster_hp (dungeonrank.lua), NOT mapPartyDPS:
                 # host 4000/10000 = 0.40 -> A (3), guest 2500/10000 = 0.25 -> B (2),
                 # party 6500/10000 = 0.65 -> S (4), even though DPS values are > 200.

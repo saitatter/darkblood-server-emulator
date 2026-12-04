@@ -1,19 +1,19 @@
 """Extract the client's ACK result-code table (code -> JERI_* key -> English text).
 
-A nonzero ACK result is shown through 0x00AB29C0: 0x00AB2980 looks the code up
-in the std::map at 0x00F4BBBC (end sentinel 0x00F4BBC0) and the JERI_* key is
+A nonzero ACK result is shown: A client routine looks the code up
+in the std::map (end sentinel) and the JERI_* key is
 then resolved to text from Data/Localization_ST/error_st.dat. The initialiser
-at 0x00AB3450 fills that map (and a sibling at 0x00F4BBB0) with repeated
+ fills that map (and a sibling) with repeated
 
     push <wchar* JERI_name>; lea reg, [esp+N]; push reg;
-    mov ecx, 0x00F4BBBC; mov dword ptr [esp+0x14], <code reg/imm>;
-    call 0x005D0D10 (operator[]); ... assign
+    mov ecx, a client routine; mov dword ptr [esp+0x14], <code reg/imm>;
+     (operator[]);... assign
 
 The code is usually held in a register (esi/edi/ebx/...), so register
 constants are tracked through mov/xor/or/inc/dec/lea.
 
 Usage: python tools/codegen/extract_result_codes.py research/unpacked.analysis.exe \
-           ../darkblood-client-data/files/data/localization_st/error_st.dat \
+../darkblood-client-data/files/data/localization_st/error_st.dat \
            assets/protocol/result_codes.tsv
 Requires pefile and capstone. Checked against code 206 = JERI_ROUTER_00
 ("cannot find this character."), which mail/friend handlers already use.
@@ -26,9 +26,13 @@ import capstone
 import pefile
 
 BASE = 0x400000
-INIT, INIT_SIZE = 0xAB3450, 0x9000  # inserts end near 0xABBA50
-CODE_MAP = 0xF4BBBC
-MAP_INSERT = 0x5D0D10
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from client_addresses import load_addresses  # noqa: E402
+
+_ADDRESSES = load_addresses('extract_result_codes')
+INIT, INIT_SIZE = _ADDRESSES['init'], _ADDRESSES['init_size']
+CODE_MAP = _ADDRESSES['code_map']
+MAP_INSERT = _ADDRESSES['map_insert']
 REG = r'(e[a-d]x|esi|edi|ebp)'
 
 
@@ -89,7 +93,7 @@ def main(exe_path, text_path, out_path):
             k, v = line.split('\t', 1)
             texts[k.strip()] = v.strip()
 
-    lines = ['# code\tkey\ttext  (client result-code map 0x00F4BBBC, '
+    lines = ['# code\tkey\ttext  (client result-code map, '
              'texts from error_st.dat; see tools/codegen/extract_result_codes.py)']
     for code in sorted(codes):
         lines.append('%d\t%s\t%s' % (code, codes[code], texts.get(codes[code], '')))

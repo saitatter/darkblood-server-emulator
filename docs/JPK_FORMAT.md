@@ -45,7 +45,7 @@ zlib headers in `.j` entries, DDS/`xof `/XML/Lua/`EFFECT` magics.)
 The blob is `size` bytes at `data base + offset`. When the archive flag is set,
 the **whole blob** is deciphered first with the 73-byte cipher (see
 [CRYPTO_KEYS.md](CRYPTO_KEYS.md)); the client tests the flag at archive object
-`+0x5E` (`0x0041DC2E`, `0x0041DD34`) before calling `0x00411F90`. This applies
+`+0x5E` before calling a client routine. This applies
 to every file type (textures, `.eff`, models), not only XML/Lua. The earlier
 extractor deciphered only `.xml/.lua/.txt/.ini`, so older extractions of
 encrypted archives contain still-encrypted binaries and failed `.j` entries.

@@ -1,4 +1,4 @@
-"""tools/client_data/dbmesh.py: Dark Blood .x/.prt/.ani layout (client loader 0x00B1DDB0)."""
+"""tools/client_data/dbmesh.py: Dark Blood.x/.prt/.ani layout (client loader)."""
 import os
 import struct
 import sys

@@ -13,8 +13,8 @@ from darkblood.games.world import GameWorldManager, SQUARE_UID_MASK, square_uid
 class FriendsHandlers(SocialServiceBase):
     @packet_handler(2131)
     async def handle_friend_list(self, correlation: int, body: bytes) -> None:
-        # eEGS_FRIEND_LIST_REQUEST_REQ -> eEGS_FRIEND_LIST_REQUEST_ACK (2132), handler 0x7712E0:
-        # u32 result (0), tag 0x17 map (0x76AE20). Empty map is b'\x17\x00'.
+        # eEGS_FRIEND_LIST_REQUEST_REQ -> eEGS_FRIEND_LIST_REQUEST_ACK (2132), handler:
+        # u32 result (0), tag 0x17 map. Empty map is b'\x17\x00'.
         char = self.current_char()
         friends = [self._friend_entry(uid) for uid in (char or {}).get('friends', [])]
         roster = {entry.uid: entry for entry in friends if entry is not None}
@@ -46,7 +46,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(2569)
     async def handle_friend_block_list_request(self, correlation: int, body: bytes) -> None:
-        # eEGS_FRIEND_BLOCK_LIST_REQUEST_REQ -> 2570 (0x00772160, mapFriendBlockList).
+        # eEGS_FRIEND_BLOCK_LIST_REQUEST_REQ -> 2570 (mapFriendBlockList).
         char = self.current_char() or {}
         block_list = {}
         for uid_key, memo in char.get('blocked_friends', {}).items():  # char may be {} (no character)
@@ -64,7 +64,7 @@ class FriendsHandlers(SocialServiceBase):
     @packet_handler(proto.GetInviteListReq, raw=True)
     async def handle_get_invite_list(self, correlation: int, body: bytes) -> None:
         # eEGS_GET_INVITELIST_REQ (Find user) -> 2025 eEGS_GET_INVITELIST_ACK
-        # (0x006A2E10): the other online players that match the search.
+        #: the other online players that match the search.
         try:
             req = proto.GetInviteListReq.decode(body)
         except (WireError, struct.error):
@@ -98,7 +98,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendListAddReq)
     async def handle_friend_list_add(self, correlation: int, req: proto.FriendListAddReq) -> None:
-        # eEGS_FRIEND_LIST_ADD_REQ (0x00790000.c:1595) -> 2140 eEGS_FRIEND_LIST_ADD_ACK (0x007591A0).
+        # eEGS_FRIEND_LIST_ADD_REQ (.c:1595) -> 2140 eEGS_FRIEND_LIST_ADD_ACK.
         self.transport.record('friend-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
@@ -117,7 +117,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendListDeleteReq)
     async def handle_friend_list_delete(self, correlation: int, req: proto.FriendListDeleteReq) -> None:
-        # eEGS_FRIEND_LIST_DELETE_REQ (0x00790000.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK (0x00759560).
+        # eEGS_FRIEND_LIST_DELETE_REQ (.c:1824) -> 2136 eEGS_FRIEND_LIST_DELETE_ACK.
         self.transport.record('friend-delete', req, char_uid=req.char_uid)
         char = self.current_char()
         if char and req.char_uid in char['friends']:
@@ -129,7 +129,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendListUpdateReq)
     async def handle_friend_list_update(self, correlation: int, req: proto.FriendListUpdateReq) -> None:
-        # eEGS_FRIEND_LIST_UPDATE_REQ (0x00790000.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK (0x00752E80).
+        # eEGS_FRIEND_LIST_UPDATE_REQ (.c:1735) -> 2134 eEGS_FRIEND_LIST_UPDATE_ACK.
         self.transport.record('friend-update-req', req, char_uid=req.char_uid, comment=req.comment)
         char = self.current_char()
         if char is not None:
@@ -140,7 +140,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendBlockListAddReq)
     async def handle_friend_block_list_add(self, correlation: int, req: proto.FriendBlockListAddReq) -> None:
-        # eEGS_FRIEND_BLOCK_LIST_ADD_REQ (0x007A2930) -> 2566 eEGS_FRIEND_BLOCK_LIST_ADD_ACK (0x0075B640).
+        # eEGS_FRIEND_BLOCK_LIST_ADD_REQ -> 2566 eEGS_FRIEND_BLOCK_LIST_ADD_ACK.
         self.transport.record('friend-block-add', req, name=req.char_name)
         char = self.current_char()
         _, target = self.store().get_by_name(req.char_name)
@@ -165,7 +165,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendBlockListDeleteReq)
     async def handle_friend_block_list_delete(self, correlation: int, req: proto.FriendBlockListDeleteReq) -> None:
-        # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (0x007A2C70) -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (0x0075B9B0).
+        # eEGS_FRIEND_BLOCK_LIST_DELETE_REQ -> 2568 eEGS_FRIEND_BLOCK_LIST_DELETE_ACK.
         self.transport.record('friend-block-delete', req, char_uid=req.char_uid)
         char = self.current_char()
         if char and str(req.char_uid) in char['blocked_friends']:
@@ -176,7 +176,7 @@ class FriendsHandlers(SocialServiceBase):
 
     @packet_handler(proto.FriendBlockListUpdateReq)
     async def handle_friend_block_list_update(self, correlation: int, req: proto.FriendBlockListUpdateReq) -> None:
-        # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (0x007A2F20) -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (0x00753C80).
+        # eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ -> 2572 eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK.
         self.transport.record('friend-block-update', req, char_uid=req.char_uid, memo=req.memo)
         char = self.current_char()
         if char is not None:

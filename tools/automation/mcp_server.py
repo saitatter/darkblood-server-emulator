@@ -223,7 +223,7 @@ TOOLS = {
     ),
     'client_strings': (
         'Read ASCII/UTF-16 strings at virtual addresses of the client (static fixture).',
-        {'addresses': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Hex VAs, e.g. ["0xC95B88"]'}},
+        {'addresses': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Hex VAs, e.g. ["0x..."]'}},
         ['addresses'],
     ),
     'client_text': (

@@ -38,12 +38,12 @@ if TYPE_CHECKING:
 _RANK_EXP_BONUS = {0: 0.065, 1: 0.07, 2: 0.075, 3: 0.10, 4: 0.13, 5: 0.17, 6: 0.20}
 # DictDungeonReward:LoadDungeonReward BoxGrade: D/C/B->0, A->1, S->2, SS->3, SSS->4.
 _RANK_BOX_GRADE = {0: 0, 1: 0, 2: 0, 3: 1, 4: 2, 5: 3, 6: 4}
-# DictDungeonReward:LoadDungeonReward ItemBoxNum (extra chests shown in 0x0071FB90): D->0, C/B/A->1, S/SS->2, SSS->3.
+# DictDungeonReward:LoadDungeonReward ItemBoxNum (extra chests shown): D->0, C/B/A->1, S/SS->2, SSS->3.
 _RANK_EXTRA_BOXES = {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3}
 
 
 def _ratio_to_rank(ratio: float) -> int:
-    # Client rank enum (0x007101F0 / 0x00720000:530 Lua_OnChecked_5) and
+    # Client rank enum (530 Lua_OnChecked_5) and
     # DictMap:LoadDungeonRank (dungeonrank.lua):
     # 0=D (0.0), 1=C (0.1), 2=B (0.225), 3=A (0.375), 4=S (0.625), 5=SS (0.75), 6=SSS (0.9).
     if ratio >= 0.9:
@@ -142,7 +142,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
 
     @packet_handler(proto.FinishGameReq)
     async def handle_finish_game(self, correlation: int, req: proto.FinishGameReq) -> None:
-        # eERC_FINISH_GAME_REQ (sender 0x007AD380) -> 5018 eERC_FINISH_GAME_ACK (handler 0x007ADB60).
+        # eERC_FINISH_GAME_REQ -> 5018 eERC_FINISH_GAME_ACK.
         self.transport.record('finish-game-req', req, is_clear=req.is_clear)
         run_char_id = self.char_id if self.in_dungeon else None
         if run_char_id and self._finish_game_reply is not None:
@@ -158,7 +158,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         fallback_rank = _fallback_rank_from_stats(self.dungeon_score, self.dungeon_kill_count)
 
         # The player's UID is the character id (2007 details +0x1C, copied to
-        # player +0x10 by 0x0095A150). Characters have no 'char_uid' key, so
+        # player +0x10). Characters have no 'char_uid' key, so
         # mapSingleReward used to go out empty and the result screen froze.
         rewards, member_ranks, extra_box_cost = {}, [], 0
         for member, char in members:
@@ -236,7 +236,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
 
     async def _count_daily_clear(self, member: 'GameSession', char: StoredCharacter, map_code: str) -> None:
         """Clear-limited dungeons (rule clear_limit > 0) count today's clears and push
-        the whole map with 2443 (handler 0x0079D0A0 -> 0x00964A00, the map 2007 fills at
+        the whole map with 2443 (handler, the map 2007 fills at
         +0x3DD). Daily reset: progression.refresh_dungeon_entry_limits."""
         rule = dungeon_entry_rule(map_code)
         if not rule or int(rule.get('clear_limit', 0)) <= 0:
@@ -251,8 +251,8 @@ class DungeonRewardsHandlers(DungeonServiceBase):
     async def _drop_loot(self, source_id: int, monster: Monster, char: StoredCharacter) -> None:
         """Roll itemlooting.lua drops for a kill and announce them with 5064.
 
-        source_id is the 5063 instance id: 0x0078A870 looks the monster up by
-        it (0x00859C60) and spawns the drops there. In a party run the drops
+        source_id is the 5063 instance id: A client routine looks the monster up by
+        it and spawns the drops there. In a party run the drops
         are rolled once, kept in the room and shown to every member; the first
         to pick one up gets it (free for all; random looting is not applied yet).
         """
@@ -270,7 +270,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
             money = money_drops().get(code)
             if money:
                 # Roll the AR now so the floor label (count, passed to
-                # 0x004C8CA0 as the amount) matches what 5114 awards.
+                # A client routine as the amount) matches what 5114 awards.
                 low = int(money[0])
                 count = min(0xFFFF, random.randint(low, max(low, int(money[1]))))
                 holder.floor_gold[uid] = count
@@ -281,8 +281,8 @@ class DungeonRewardsHandlers(DungeonServiceBase):
 
     @packet_handler(proto.ChoiceRewardPartyRankReq)
     async def handle_choice_reward_party_rank(self, correlation: int, req: proto.ChoiceRewardPartyRankReq) -> None:
-        # eERC_CHOICE_REWARD_PARTYRANK_REQ (0x0078D5C0) -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK (0x0078D660).
-        # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests (0x007208D0).
+        # eERC_CHOICE_REWARD_PARTYRANK_REQ -> 5091 eERC_CHOICE_REWARD_PARTYRANK_ACK.
+        # card_index: 0 = basic free chest, 1 = VIP/PC-bang chest, 2..(2 + extra_boxes - 1) = extra chests.
         char = self._current_char()
         idx = int(req.card_index)
         refusal = self._reward_card_refusal(char, idx)
@@ -330,14 +330,14 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         if not bag_full:
             await self.reply(ack, correlation, note=note)
         else:
-            # 0x0078D660 accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
+            # A client routine accepts result 0x126 (294 JERI_DUN_REWARD_00) with the full chest payload,
             # opens the chest visually, and shows UI_3329 ("Send via mail as there is not enough
             # space in the inventory."); the schema keeps the body for that result (full=294).
             ack.result = results.DUN_REWARD_SENT_MAIL
             await self.reply(ack, correlation, note=note + ' -> mail')
             await self.send_msg(proto.PostNewArrivalNot(), note='dungeon reward mail arrival')
         if peers:
-            # 0x0078D660 skips items/gold when char_uid != local UID and calls 0x00560A20
+            # A client routine skips items/gold when char_uid != local UID and
             # to reveal the picked chest for every party member on the result screen.
             await self.send_to(peers, peer_ack, f'choice reward partyrank (party sync, card={idx})')
 
@@ -345,7 +345,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
         """(result, note) when card `idx` cannot be claimed now, else None.
 
         card_index: 0 = basic free chest, 1 = VIP/PC-bang chest,
-        2..(2 + extra_boxes - 1) = paid extra chests (0x007208D0).
+        2..(2 + extra_boxes - 1) = paid extra chests.
         """
         card = self.reward_card
         if (char is None or card is None or card[0] != char['id']
@@ -372,7 +372,7 @@ class DungeonRewardsHandlers(DungeonServiceBase):
     @packet_handler(proto.PickUpItemReq)
     async def handle_pick_up_item(self, correlation: int, req: proto.PickUpItemReq) -> None:
         # eERC_PICK_UP_ITEM_REQ (prefix + u32 drop uid). 5066 has no client
-        # handler; 5068 (global 0x0078AD80) removes the drop and prints the
+        # handler; 5068 removes the drop and prints the
         # message, and an unsolicited 2037 puts the item into the bag.
         holder = self._loot_holder()
         drops = holder.floor_drops
@@ -392,8 +392,8 @@ class DungeonRewardsHandlers(DungeonServiceBase):
 
     async def _pickup_gold_drop(self, drop_uid: int, code: str, money: Tuple[float, float],
                                 holder: Union['DungeonRoom', DungeonServiceBase], drops: Dict[int, str], run: List[DungeonRunMember], is_random: bool, char: StoredCharacter) -> None:
-        # AR drop: 5114 eERC_GET_DROP_AR_NOT (0x00792700) removes the drop
-        # (0x0086AFF0) and plays the picker's pickup before it checks the
+        # AR drop: 5114 eERC_GET_DROP_AR_NOT removes the drop
+        # and plays the picker's pickup before it checks the
         # result; only result 0 adds the amount to the *local* player +0x70.
         # The other members get the same notice with a nonzero result.
         if is_random:

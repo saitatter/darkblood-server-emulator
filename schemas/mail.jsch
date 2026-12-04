@@ -5,7 +5,7 @@ domain mail Mailbox wire messages (eEGS_POST_*).
 extern Item from darkblood.games.entities.items
 
 struct PostEntry
-  ## Mail header and payload (deserializer 0x00A55920, 0x8C bytes in memory).
+  ## Mail header and payload (deserializer, 0x8C bytes in memory).
   ## The 0x1E struct check in the reader consumes no wire byte, so no tag is written.
   i64 uid                    # +0x00
   u8 post_type               # +0x08: 0 normal, 1 system, 2 returned
@@ -23,31 +23,31 @@ struct PostEntry
 end
 
 message 2219 PostListReq header
-  ## Sender 0x00796270. Observed live body: ffffff7f 00.
-  bool flag                  # open the mail window on reply; 0 from the login request (0x007AAC52)
+  ## Sender. Observed live body: ffffff7f 00.
+  bool flag                  # open the mail window on reply; 0 from the login request
 end
 
 message 2220 PostListAck ok_only
-  ## Handler 0x007AEF70. Map values are read by 0x00784F30.
+  ## Handler. Map values are read.
   u32 result
   map<i64,PostEntry> inbox   # key = mail uid
   map<i64,PostEntry> outbox  # key = mail uid
   u32 unread_count
-  bool notify                # echo of PostListReq.flag: 1 opens the mail page 0x44 (0x006EC020)
+  bool notify                # echo of PostListReq.flag: 1 opens the mail page 0x44
 end
 
 message 2221 PostSendReq header?
-  ## Sender 0x00795D40.
+  ## Sender.
   wstr recipient
   wstr title
-  vector<i64> items          # attached item uids (0x004CB5E0)
+  vector<i64> items          # attached item uids
   i64 gold                   # attached gold
   i64 extra                  # COD price
   bool is_cod
 end
 
 message 2222 PostSendAck ok_only
-  ## Handler 0x00795F40.
+  ## Handler.
   i32 result
   vector<Item> items         # updated inventory items
   i64 remain_gold
@@ -56,24 +56,24 @@ message 2222 PostSendAck ok_only
 end
 
 message 2223 PostReadReq header?
-  ## Sender 0x00796390.
+  ## Sender.
   i64 mail_uid
 end
 
 message 2224 PostReadAck
-  ## Handler 0x0075A660.
+  ## Handler.
   i32 result
   i64 mail_uid
 end
 
 message 2225 PostGetAppendItemReq header?
-  ## Sender 0x007965F0.
+  ## Sender.
   i64 mail_uid
-  rest item_record           # item record written by 0x00A4FAA0; not decoded
+  rest item_record           # item record written; not decoded
 end
 
 message 2226 PostGetAppendItemAck ok_only
-  ## Handler 0x0077F8E0.
+  ## Handler.
   i32 result
   i64 mail_uid
   i64 gold
@@ -81,57 +81,57 @@ message 2226 PostGetAppendItemAck ok_only
 end
 
 message 2227 PostNewArrivalNot bare
-  ## Handler 0x007965B0. Sent as an empty body; whether the handler reads a
+  ## Handler. Sent as an empty body; whether the handler reads a
   ## result word is unverified.
 end
 
 message 2234 PostReturnReq header?
-  ## No sender recovered in research/opcode_xrefs.tsv (call site near 0x00A33907).
+  ## No sender recovered in research/opcode_xrefs.tsv.
   i64 mail_id
 end
 
 message 2235 PostReturnAck ok_only
-  ## Handler 0x00771470.
+  ## Handler.
   i32 result
   vector<i64> mail_uids
 end
 
 message 2236 PostDeleteReq header?
-  ## Sender 0x00796470: header, then tag 0x10 vector (0x004CB5E0).
+  ## Sender: header, then tag 0x10 vector.
   vector<i64> mail_uids
 end
 
 message 2237 PostDeleteAck ok_only
-  ## Handler 0x007715F0.
+  ## Handler.
   i32 result
   vector<i64> mail_uids
 end
 
 message 2248 PostGetAppendArReq header?
-  ## Sender 0x00796700.
+  ## Sender.
   i64 mail_uid
 end
 
 message 2249 PostGetAppendArAck ok_only
-  ## Handler 0x007967E0 (assert: nPostUID >> nCurrentAr). Updates player +0x70 gold.
+  ## Handler (assert: nPostUID >> nCurrentAr). Updates player +0x70 gold.
   i32 result
   i64 mail_uid
   i64 current_ar
 end
 
 message 2252 PostSaveReq header?
-  ## Sender 0x007969D0.
+  ## Sender.
   i64 mail_uid
 end
 
 message 2253 PostSaveAck ok_only
-  ## Handler 0x0075A780 (assert: nPostUID).
+  ## Handler (assert: nPostUID).
   i32 result
   i64 mail_uid
 end
 
 message 2399 PostDailySendRecoverNot
-  ## Handler 0x0079A880: writes player +0x32C and +0x32E.
+  ## Handler: writes player +0x32C and +0x32E.
   i16 daily_send_count
   i16 max_daily_send_count = 30
 end

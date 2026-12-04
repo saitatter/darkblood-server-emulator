@@ -39,7 +39,7 @@ class DungeonRoom:
 class DungeonRoomHandlers(DungeonServiceBase):
     @packet_handler(proto.RoomInfoListReq, raw=True)
     async def handle_get_room_info_list(self, correlation: int, body: bytes) -> None:
-        # eEGS_GET_ROOMINFOLIST_REQ (sender 0x7AB140), written as
+        # eEGS_GET_ROOMINFOLIST_REQ, written as
         # "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
         # wait 0/1, the gate hash, -1, -1) -> 2011 with the open rooms.
         req = proto.RoomInfoListReq.try_decode(body) or proto.RoomInfoListReq()
@@ -108,10 +108,10 @@ class DungeonRoomHandlers(DungeonServiceBase):
         info.name = req.name
         if len(room.members) <= req.max_users <= 4:
             info.max_users = req.max_users
-        # The host's client applies gate/map/diff itself before sending (0x0063BAC3);
+        # The host's client applies gate/map/diff itself before sending;
         # keep them for the room list (2011) and later joiners (5004).
         info.gate_id, info.map_id, info.diff = req.gate_id, req.map_id, req.diff
-        # 5012 on a member updates only the title and max users (0x0058432D);
+        # 5012 on a member updates only the title and max users;
         # no recovered message pushes gate/map/diff to members already in the room.
         await self._reply_and_sync(proto.ChangeRoomInfoAck(result=0, room=self._room_info(room)), correlation,
                                    'change room info ack (%s, max %d)' % (info.name, info.max_users),
@@ -140,7 +140,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         # eERC_REQUEST_JOIN_ROOM_REQ (View party info "Join"). The request goes
         # to the room host as 5048 (requester's member entry); the host's
         # confirmation popup continues the flow: its Accept sends 5049 for the
-        # requester (AcceptJoinRoomREQ, 0x0063A6CD), which joins it directly.
+        # requester (AcceptJoinRoomREQ), which joins it directly.
         try:
             room_uid = proto.RequestJoinRoomReq.decode(body).room_uid
         except (WireError, struct.error):
@@ -158,7 +158,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
 
     @packet_handler(proto.CreateRoomReq, raw=True)
     async def handle_create_room(self, correlation: int, body: bytes) -> None:
-        # eERC_CREATE_ROOM_REQ (sender 0x0058B060) -> 5002 CREATE_ROOM_ACK.
+        # eERC_CREATE_ROOM_REQ -> 5002 CREATE_ROOM_ACK.
         char = await self.require_char(correlation, proto.CreateRoomAck)
         if char is None:
             return
@@ -263,7 +263,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
 
     @packet_handler(proto.ChangeRoomHostReq, raw=True)
     async def handle_change_room_host(self, correlation: int, body: bytes) -> None:
-        # eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ 0x0058D4C0) -> 5022
+        # eERC_CHANGE_ROOMHOST_REQ (JAppPageGameRoom::ChangeHostREQ) -> 5022
         # to every member. Only the host of a room that has not started may hand over.
         try:
             new_host_uid = proto.ChangeRoomHostReq.decode(body).new_host_uid
@@ -297,7 +297,7 @@ class DungeonRoomHandlers(DungeonServiceBase):
         """jRoomInfo with the live member count and state.
 
         State 8 is a joinable waiting room: View party info enables Join only
-        when +0x30 == 8 (0x0062E422). 1 and 2 show "PLAY" (live), anything else
+        when +0x30 == 8. 1 and 2 show "PLAY" (live), anything else
         "FULL".
         """
         state = 1 if room.started else (8 if len(room.members) < room.info.max_users else 0)
@@ -311,9 +311,9 @@ class DungeonRoomHandlers(DungeonServiceBase):
 
     @packet_handler(proto.LeaveRoomReq)
     async def handle_leave_room(self, correlation: int, req: proto.LeaveRoomReq) -> None:
-        # eERC_LEAVE_ROOM_REQ (0x0058B240) -> 5006 eERC_LEAVE_ROOM_ACK (0x00598A00).
+        # eERC_LEAVE_ROOM_REQ -> 5006 eERC_LEAVE_ROOM_ACK.
         # In town/gate this only leaves the party room. Inside a dungeon (eAS_GamePlay,
-        # JAppStateGamePlay__OnBtn_GamePlayExit 0x006CE740), the client sends 5005
+        # JAppStateGamePlay__OnBtn_GamePlayExit a client routine), the client sends 5005
         # without 5045 and relies on 5046 (BackToSquareAck) to transition back to town,
         # plus 2085 (ChangeDungeonPenaltyNot) when abandoning before dungeon clear.
         was_in_dungeon = self.in_dungeon
@@ -352,14 +352,14 @@ class DungeonRoomHandlers(DungeonServiceBase):
 
     @packet_handler(proto.TrainingJoinRoomReq)
     async def handle_training_join_room(self, correlation: int, req: proto.TrainingJoinRoomReq) -> None:
-        # eERC_TRAINING_JOIN_ROOM_REQ (0x00798F80) -> 5237 eERC_TRAINING_JOIN_ROOM_ACK (0x0075AEC0).
+        # eERC_TRAINING_JOIN_ROOM_REQ -> 5237 eERC_TRAINING_JOIN_ROOM_ACK.
         await self.reply(proto.TrainingJoinRoomAck(result=0), correlation, note='training join room ack')
 
 
     @packet_handler(proto.TrainingLeaveRoomReq)
     async def handle_training_leave_room(self, correlation: int, req: proto.TrainingLeaveRoomReq) -> None:
-        # eERC_TRAINING_LEAVE_ROOM_REQ (0x007990D0) -> 5239 eERC_TRAINING_LEAVE_ROOM_ACK (0x0074B830).
-        # 0x0074B830 only reads result and returns 1 without transitioning back to town;
+        # eERC_TRAINING_LEAVE_ROOM_REQ -> 5239 eERC_TRAINING_LEAVE_ROOM_ACK.
+        # A client routine only reads result and returns 1 without transitioning back to town;
         # follow with 5046 BackToSquareAck (like 5005 dungeon exit) to return to town.
         await self.reply(proto.TrainingLeaveRoomAck(result=0), correlation, note='training leave room ack')
         back_ack = proto.BackToSquareAck(

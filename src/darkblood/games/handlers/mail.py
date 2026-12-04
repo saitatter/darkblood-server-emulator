@@ -1,12 +1,12 @@
 """Mailbox (Post) system handlers for Dark Blood Online.
 
 Opcodes handled:
-- 2219: eEGS_POST_REQUEST_LIST_REQ -> 2220 eEGS_POST_REQUEST_LIST_ACK (0x007AEF70)
-- 2221: eEGS_POST_SEND_REQ -> 2222 eEGS_POST_SEND_ACK (0x00795F40)
-- 2223: eEGS_POST_READ_REQ -> 2224 eEGS_POST_READ_ACK (0x0075A660)
-- 2225: eEGS_POST_GET_APPEND_ITEM_REQ -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK (0x0077F8E0)
-- 2234: eEGS_POST_RETURN_REQ -> 2235 eEGS_POST_RETURN_ACK (0x00771470)
-- 2236: eEGS_POST_DELETE_REQ -> 2237 eEGS_POST_DELETE_ACK (0x007715F0)
+- 2219: eEGS_POST_REQUEST_LIST_REQ -> 2220 eEGS_POST_REQUEST_LIST_ACK
+- 2221: eEGS_POST_SEND_REQ -> 2222 eEGS_POST_SEND_ACK
+- 2223: eEGS_POST_READ_REQ -> 2224 eEGS_POST_READ_ACK
+- 2225: eEGS_POST_GET_APPEND_ITEM_REQ -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK
+- 2234: eEGS_POST_RETURN_REQ -> 2235 eEGS_POST_RETURN_ACK
+- 2236: eEGS_POST_DELETE_REQ -> 2237 eEGS_POST_DELETE_ACK
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostListReq)
     async def handle_post_list(self, correlation: int, req: proto.PostListReq) -> None:
-        # eEGS_POST_REQUEST_LIST_REQ (0x007962F0) -> 2220 eEGS_POST_REQUEST_LIST_ACK (0x007AEF70).
+        # eEGS_POST_REQUEST_LIST_REQ -> 2220 eEGS_POST_REQUEST_LIST_ACK.
         self.transport.record('post-request-list-req', req, flag=req.flag)
         char = self.current_char()
         char_id = char.get('id', self.char_id) if char else self.char_id
@@ -83,9 +83,9 @@ class MailHandlers(BaseDomainService):
         outbox = {r['uid']: self._to_post_entry(r) for r in outbox_rows}
         unread_count = len([m for m in inbox.values() if not m.is_read])
         # The trailing bool is the request's "open the mail window" flag echoed back:
-        # with it set, 0x007AEF70 opens page 0x44 (0x006EC020). The login request
-        # (0x007AAC52, inside the 2007 handler) sends 0 while the town still loads;
-        # opening the page then dereferences a null control (0x006241E6) and crashes.
+        # with it set, a client routine opens page 0x44. The login request
+        # (inside the 2007 handler) sends 0 while the town still loads;
+        # opening the page then dereferences a null control and crashes.
         notify = bool(req.flag)
 
         ack = proto.PostListAck(result=0, inbox=inbox, outbox=outbox, unread_count=unread_count, notify=notify)
@@ -121,7 +121,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostSendReq)
     async def handle_post_send(self, correlation: int, req: proto.PostSendReq) -> None:
-        # eEGS_POST_SEND_REQ (0x00795D70) -> 2222 eEGS_POST_SEND_ACK (0x00795F40).
+        # eEGS_POST_SEND_REQ -> 2222 eEGS_POST_SEND_ACK.
         self.transport.record('post-send-req', req, recipient=req.recipient, title=req.title, gold=req.gold)
         char = await self.require_char(correlation, proto.PostSendAck)
         if char is None:
@@ -163,7 +163,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostReadReq)
     async def handle_post_read(self, correlation: int, req: proto.PostReadReq) -> None:
-        # eEGS_POST_READ_REQ (0x007963C0) -> 2224 eEGS_POST_READ_ACK (0x0075A660).
+        # eEGS_POST_READ_REQ -> 2224 eEGS_POST_READ_ACK.
         self.transport.record('post-read-req', req, mail_uid=req.mail_uid)
         self.store().read_mail(req.mail_uid)
         ack = proto.PostReadAck(result=0, mail_uid=req.mail_uid)
@@ -171,7 +171,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostGetAppendItemReq)
     async def handle_post_get_append_item(self, correlation: int, req: proto.PostGetAppendItemReq) -> None:
-        # eEGS_POST_GET_APPEND_ITEM_REQ (0x0079664C) -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK (0x0077F8E0).
+        # eEGS_POST_GET_APPEND_ITEM_REQ -> 2226 eEGS_POST_GET_APPEND_ITEM_ACK.
         self.transport.record('post-get-append-item-req', req, mail_uid=req.mail_uid)
         char = await self.require_char(correlation, proto.PostGetAppendItemAck)
         if char is None:
@@ -215,7 +215,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostReturnReq)
     async def handle_post_return(self, correlation: int, req: proto.PostReturnReq) -> None:
-        # eEGS_POST_RETURN_REQ (0x00A33907) -> 2235 eEGS_POST_RETURN_ACK (0x00771470).
+        # eEGS_POST_RETURN_REQ -> 2235 eEGS_POST_RETURN_ACK.
         self.transport.record('post-return-req', req, mail_id=req.mail_id)
         if not self.store().return_mail(req.mail_id, self.char_id):
             await self.reply(proto.PostReturnAck(result=results.INVALID_STATE), correlation,
@@ -226,7 +226,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostDeleteReq)
     async def handle_post_delete(self, correlation: int, req: proto.PostDeleteReq) -> None:
-        # eEGS_POST_DELETE_REQ (0x007964EC) -> 2237 eEGS_POST_DELETE_ACK (0x007715F0).
+        # eEGS_POST_DELETE_REQ -> 2237 eEGS_POST_DELETE_ACK.
         self.transport.record('post-delete-req', req, mail_uids=req.mail_uids)
         self.store().delete_mail(req.mail_uids)
         ack = proto.PostDeleteAck(result=0, mail_uids=req.mail_uids)
@@ -234,7 +234,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostGetAppendArReq)
     async def handle_post_get_append_ar(self, correlation: int, req: proto.PostGetAppendArReq) -> None:
-        # eEGS_POST_GET_APPEND_AR_REQ (0x00796700) -> 2249 eEGS_POST_GET_APPEND_AR_ACK (0x007967E0).
+        # eEGS_POST_GET_APPEND_AR_REQ -> 2249 eEGS_POST_GET_APPEND_AR_ACK.
         self.transport.record('post-get-append-ar-req', req, mail_uid=req.mail_uid)
         char = await self.require_char(correlation, proto.PostGetAppendArAck)
         if char is None:
@@ -260,7 +260,7 @@ class MailHandlers(BaseDomainService):
 
     @packet_handler(proto.PostSaveReq)
     async def handle_post_save(self, correlation: int, req: proto.PostSaveReq) -> None:
-        # eEGS_POST_SAVE_REQ (0x007969D0) -> 2253 eEGS_POST_SAVE_ACK (0x0075A780).
+        # eEGS_POST_SAVE_REQ -> 2253 eEGS_POST_SAVE_ACK.
         self.transport.record('post-save-req', req, mail_uid=req.mail_uid)
         self.store().save_mail(req.mail_uid)
         await self.reply(

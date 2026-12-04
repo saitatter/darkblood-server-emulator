@@ -1,15 +1,15 @@
 """ProudNet session crypto as recovered from the Dark Blood client.
 
 Static evidence (client hash in docs/STATUS.md):
-  0xB83CB0  libtomcrypt rsa_import + rsa_encrypt_key_ex(padding=2 OAEP,
-            hash "sha1" 0xD79E28, prng "fortuna" 0xD79E30)
-  0xB73740  CRijndael::MakeKey(key, keylen 16/24/32, block 16)
-  0xB74B30  block encrypt; mode 0 = ECB (used by 0xB74E00/0xB74E90)
-  0xB95F60  standard CRC-32 (table 0xE45D50)
+  A client routine libtomcrypt rsa_import + rsa_encrypt_key_ex(padding=2 OAEP,
+            hash "sha1", prng "fortuna")
+  a client routine CRijndael::MakeKey(key, keylen 16/24/32, block 16)
+  a client routine block encrypt; mode 0 = ECB
+  a client routine standard CRC-32
 
-Envelope written by 0xB74B30 before in-place ECB encryption:
+Envelope written before in-place ECB encryption:
   plaintext | pad filler (pad bytes) | u32 crc32(plaintext) | u8 pad
-  pad = block - (len + 5) % block   (1..block)
+  pad = block - (len + 5) % block (1..block)
 Only the standard library is used; this is research code, not hardened crypto.
 """
 import hashlib

@@ -32,8 +32,8 @@ __all__ = [
 class RouletteManagerInfoAck(WireMessage):
     """Opcode 2391: eEGS_ROULETTE_MANAGER_INFO_ACK (reply).
 
-    JAppPageRoulette::OneEGS_ROULETTE_MANAGER_INFO_ACK (0x0062CBC0):
-    No result u32; implicit struct 0x1E (no wire tag) + 0x0D raw bytes (0x00A1E7E0).
+    JAppPageRoulette::OneEGS_ROULETTE_MANAGER_INFO_ACK:
+    No result u32; implicit struct 0x1E (no wire tag) + 0x0D raw bytes.
     +0x00 i32 manager_id, +0x04 bool active, +0x05 i64 jackpot_ar (stored at +0x1C0).
     """
     OPCODE: ClassVar[int] = 2391
@@ -46,7 +46,7 @@ class RouletteManagerInfoAck(WireMessage):
 class NpcFirstMeetAck(WireMessage):
     """Opcode 2095: eEGS_NPC_FIRST_MEET_ACK (reply).
 
-    Reader 0x00752B60.
+    Reader.
     """
     OPCODE: ClassVar[int] = 2095
     result: u32 = 0
@@ -64,7 +64,7 @@ class RequestTeachingReq(WireMessage):
 class RequestTeachingAck(WireMessage):
     """Opcode 5352: eERC_REQUEST_TEACHING_ACK (reply).
 
-    Handler 0x0075C200 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >>
+    Handler (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >>
     ucJob >> bNovice).
     """
     OPCODE: ClassVar[int] = 5352
@@ -87,7 +87,7 @@ class AcceptRequestTeachingReq(WireMessage):
 class AcceptRequestTeachingAck(WireMessage):
     """Opcode 5354: eERC_ACCEPT_REQUEST_TEACHING_ACK (reply).
 
-    Handler 0x0075C430.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5354
     result: i32 = 0
@@ -100,7 +100,7 @@ class AcceptRequestTeachingAck(WireMessage):
 class TeachingGetInfoNot(WireMessage):
     """Opcode 5355: eERC_TEACHING_GET_INFO_NOT (reply).
 
-    Handler 0x007A5890. Layout not recovered; 32 zero bytes by default.
+    Handler. Layout not recovered; 32 zero bytes by default.
     """
     OPCODE: ClassVar[int] = 5355
     info_payload: Raw[32] = bytes(32)
@@ -110,7 +110,7 @@ class TeachingGetInfoNot(WireMessage):
 class TreasureStartNot(WireMessage):
     """Opcode 5344: eERC_TREASURE_START_NOT (reply).
 
-    Handler 0x007722F0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5344
     result: i32 = 0
@@ -120,7 +120,7 @@ class TreasureStartNot(WireMessage):
 class TreasureEndNot(WireMessage):
     """Opcode 5345: eERC_TREASURE_END_NOT (reply).
 
-    Handler 0x0075BC00.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5345
     result: i32 = 0
@@ -130,7 +130,7 @@ class TreasureEndNot(WireMessage):
 class CitadelRewardNot(WireMessage):
     """Opcode 5346: eERC_CITADEL_REWARD_NOT (reply).
 
-    Handler 0x007833F0 (assert: mapCitadelRewardItemUnit >> vecItem).
+    Handler (assert: mapCitadelRewardItemUnit >> vecItem).
     """
     OPCODE: ClassVar[int] = 5346
     result: i32 = 0
@@ -146,11 +146,11 @@ class CitadelRewardNot(WireMessage):
 class GoldGoblinAppearNot(WireMessage):
     """Opcode 5362: eERC_GOLDGOBLIEN_APPEAR_NOT (reply).
 
-    Handler 0x007A6D10 (assert: nWarflagSlotID >> vecMonID).
+    Handler (assert: nWarflagSlotID >> vecMonID).
     """
     OPCODE: ClassVar[int] = 5362
     goblin_id: i32 = 1  # nWarflagSlotID
-    monster_ids: Vector[u32] = field(default_factory=list)  # vecMonID (0x004D6E60, u32 elements)
+    monster_ids: Vector[u32] = field(default_factory=list)  # vecMonID (u32 elements)
 
 
 @dataclass
@@ -165,7 +165,7 @@ class GoldGoblinAttackReq(WireMessage):
 class GoldGoblinAttackAck(WireMessage):
     """Opcode 5364: eERC_GOLDGOBLIEN_ATTACK_ACK (reply).
 
-    Handler 0x00784A10.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5364
     result: i32 = 0
@@ -182,7 +182,7 @@ class GoldGoblinDeadReq(WireMessage):
 class GoldGoblinDeadAck(WireMessage):
     """Opcode 5366: eERC_GOLDGOBLIEN_DEAD_ACK (reply).
 
-    Handler 0x00784CA0 (assert: nDeadMobID >> iLayerID >> fX >> fY >> vecDropItem).
+    Handler (assert: nDeadMobID >> iLayerID >> fX >> fY >> vecDropItem).
     The earlier layout sent two i16 where the client reads two 4-byte floats.
     """
     OPCODE: ClassVar[int] = 5366
@@ -191,7 +191,7 @@ class GoldGoblinDeadAck(WireMessage):
     layer_id: i32 = 0  # iLayerID
     x: f32 = 0.0  # fX
     y: f32 = 0.0  # fY
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecDropItem (0x004D5C70; element layout not re-checked)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecDropItem (element layout not re-checked)
 
 
 @dataclass

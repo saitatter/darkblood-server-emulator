@@ -25,7 +25,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Native two-player trade and other live checks |
 | **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
-| **P10 C# / .NET 8 port** | MHServerEmu-style server | Planned | Everything |
+| **P10 Rust port** | Python to Rust, launcher first | In progress | Server, tools, tests |
 
 ---
 
@@ -75,8 +75,8 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Steam shim: replaced `(void*)1` placeholders on `SteamApps`, `SteamUtils`, `SteamNetworking`, and `SteamClient` with safe 48-slot stub vtables (`client_hook/steam_api_hook.c`).
 
 ### Multiplayer (P6)
-- [ ] Town send throttle (`0x87C0D0` limit 8/2 selects a 2000 ms per-peer branch) and remote-position drift handling
-  (`peer+0x108`, path request `0x810CA0`): see `docs/CLIENT_LEADS.md` lead 1.
+- [ ] Town send throttle (limit 8/2 selects a 2000 ms per-peer branch) and remote-position drift handling
+  (`peer+0x108`, path request): see `docs/CLIENT_LEADS.md` lead 1.
 - [ ] Town movement desync/latency (worst with world-map click-to-move): decode relayed P2P messages with the
   server-generated keys and compare against the peer view.
 - [x] Answer 5060 (room member info) and 5088 (party looting mode).
@@ -101,7 +101,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Enforce annotated function signatures throughout the server package with mypy.
 - [x] Remove the invented party opcodes (2100-2107), which the client names as cheat messages and does
   not handle (removed 2026-11-29). (The invented 5021/5022 square notices were removed on 2026-11-26; those opcodes are the room-host pair.)
-- [ ] C# backend for `tools/codegen/gen_messages.py` that emits the same schemas as C# classes.
+- [ ] Rust backend for `tools/codegen/gen_messages.py` that emits the same schemas as Rust types.
 - [x] Refactor backlog (surveys 2026-11-26/27), done 2026-11-27: `send_to`/`find_char`, `_reply_and_sync`,
   one quest mission table, `gold` as the only AR field plus `gold_of`/`add_gold`/`spend_gold`, named result codes
   instead of literal 1, arena state on the server (`ArenaState`), explicit session state, hoisted message imports,
@@ -116,12 +116,13 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Record league results: `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` persists Elo rating, win/lose/draw, win streak and league points on `char['league_arena']` and populates the `2550`/`2552` ladder (headless-verified 2026-11-30).
 - [ ] Reduce the unmapped fields shown in the README progress table (the number that matters most for fidelity).
 
-### C# / .NET 8 port (P10, MHServerEmu layout)
-- [ ] Solution scaffolding: `DarkBlood.Core` (binary primitives, JSerBuffer, crypto), `DarkBlood.Network`
-  (ProudNet framing, sessions), `DarkBlood.Database` (SQLite), `DarkBlood.GameServer` (dispatcher and domain services).
-- [ ] ProudNet RSA + AES key exchange and framing in C#; JSerBuffer varuint and wide strings.
-- [ ] Attribute-based routing (`[PacketHandler(Opcode.…)]`), the 2007 character payload builder, asset loaders.
-- [ ] xUnit replicas of the headless tests, then a live client against the C# server.
+### Rust port (P10)
+The project moves from Python to Rust, following `tera-server-emulator`. The earlier C#/.NET plan is retired.
+- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, reading the same `darkblood_options.ini` and `assets/launcher/options.json` schema as the Python tools.
+- [ ] Launcher parity before retiring `tools/launcher`: release self-updater, portable release packaging, GM catalog ID pickers and parameter hints.
+- [ ] Rust message codegen from `schemas/*.jsch`, then `crates/core` (JSerBuffer, ProudNet framing, RSA/AES session crypto).
+- [ ] `crates/frontend`, `crates/player_management` (SQLite) and `crates/games`, ported domain by domain with the headless tests replicated in Rust.
+- [ ] Live client against the Rust server, then retire the Python server and tools.
 
 ---
 

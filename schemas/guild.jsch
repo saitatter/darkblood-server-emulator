@@ -13,33 +13,33 @@ message 2150 GuildCreateReq header?
 end
 
 message 5121 GuildCreateProposalReq header?
-  ## Sender 0x007935F0 writes a J-wstring.
+  ## Sender writes a J-wstring.
   wstr guild_name
 end
 
 message 2151 GuildCreateAck ok_only
-  ## On_eEGS_GUILD_CREATE_ACK 0x00793720 (assert: nNewGuildUID >> strGuildName >> nCurAr).
+  ## On_eEGS_GUILD_CREATE_ACK a client routine (assert: nNewGuildUID >> strGuildName >> nCurAr).
   ## The UID is read and dropped; 2157 GuildInfoNot puts the player in the guild.
   i32 result
   i64 guild_uid = 1
-  wstr guild_name            # 0x00B35AB0
+  wstr guild_name            # A client routine
   i64 remain_gold            # nCurAr -> player +0x70 (AR)
 end
 
 message 5122 GuildCreateProposalAck
-  ## On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750: a nonzero result is shown through
-  ## 0x00AB29C0; result 0 only logs "Never get here~!". Success is answered with
+  ## On_eERC_GUILD_CREATE_PROPOSAL_ACK a client routine: a nonzero result is shown through
+  ## A client routine; result 0 only logs "Never get here~!". Success is answered with
   ## 2151 to the founder and 5123 to the other members instead.
   i32 result
 end
 
 message 2155 GuildPersonJoinReq header?
-  ## Sender 0x00793DF0.
+  ## Sender.
   i64 guild_uid
 end
 
 message 2156 GuildPersonJoinAck
-  ## On_eEGS_GUILD_PERSON_JOIN_ACK 0x0075A220.
+  ## On_eEGS_GUILD_PERSON_JOIN_ACK a client routine.
   i32 result
 end
 
@@ -49,58 +49,58 @@ message 2160 GuildInviteReq header?
 end
 
 message 2161 GuildInviteAck
-  ## On_eEGS_GUILD_INVITE_ACK 0x00759870.
+  ## On_eEGS_GUILD_INVITE_ACK a client routine.
   i32 result
 end
 
 message 2162 GuildPersonLeaveReq header?
-  ## Sender 0x00793C90 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2163 GuildPersonLeaveAck
-  ## On_eEGS_GUILD_PERSON_LEAVE_ACK 0x00759CA0.
+  ## On_eEGS_GUILD_PERSON_LEAVE_ACK a client routine.
   i32 result
 end
 
 message 2179 GuildMoneyInReq header?
-  ## Sender 0x007941A0.
+  ## Sender.
   i64 amount
 end
 
 message 2180 GuildMoneyInAck ok_only
-  ## On_eEGS_GUILD_MONEY_IN_ACK 0x00794250.
+  ## On_eEGS_GUILD_MONEY_IN_ACK a client routine.
   i32 result
   i64 remain_gold            # the player's AR after the transfer, written to player +0x70
 end
 
 message 2181 GuildMoneyOutReq header?
-  ## Sender 0x007943C0.
+  ## Sender.
   i64 amount
 end
 
 message 2182 GuildMoneyOutAck ok_only
-  ## On_eEGS_GUILD_MONEY_OUT_ACK 0x00794470.
+  ## On_eEGS_GUILD_MONEY_OUT_ACK a client routine.
   i32 result
   i64 remain_gold            # the player's AR after the transfer, written to player +0x70
 end
 
 message 2183 GuildLevelUpReq header?
-  ## Sender 0x007945E0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2184 GuildLevelUpAck ok_only
-  ## On_eEGS_GUILD_LEVEL_UP_ACK 0x00753380.
+  ## On_eEGS_GUILD_LEVEL_UP_ACK a client routine.
   i32 result
   i16 new_level = 1
 end
 
 message 2185 GuildNoticeModifyReq header?
-  ## Sender 0x00794660 writes a J-wstring.
+  ## Sender writes a J-wstring.
   wstr notice
 end
 
 message 2186 GuildNoticeModifyAck
-  ## On_eEGS_GUILD_NOTICE_MODIFY_ACK 0x0075A120.
+  ## On_eEGS_GUILD_NOTICE_MODIFY_ACK a client routine.
   i32 result
 end
 
@@ -109,7 +109,7 @@ message 2188 GuildNoticeDeleteReq header?
 end
 
 message 2189 GuildNoticeDeleteAck
-  ## On_eEGS_GUILD_NOTICE_DELETE_ACK 0x0074B830.
+  ## On_eEGS_GUILD_NOTICE_DELETE_ACK a client routine.
   i32 result
 end
 
@@ -118,44 +118,44 @@ message 2214 GuildAllSkillInitReq header?
 end
 
 message 2215 GuildAllSkillInitAck ok_only
-  ## Handler 0x00752D80.
+  ## Handler.
   i32 result
   i32 param                  # meaning unknown
 end
 
 message 2314 GuildNameChangeReq header?
-  ## Sender 0x00798A70: 0x00B353D0 then a J-wstring (the earlier decoder read the
+  ## Sender: A client routine then a J-wstring (the earlier decoder read the
   ## name first).
   i64 item_uid               # meaning of the i64 not confirmed
   wstr new_name
 end
 
 message 2315 GuildNameChangeAck
-  ## Handler 0x00780590.
+  ## Handler.
   i32 result
   vector<Item> items
   wstr new_name
 end
 
 struct GuildInfo
-  ## jGuild, reader 0x00A49A10 (variable length: two J-wstrings; the earlier raw[64]
-  ## could not match it). Consumed by JGuildManager::OnGuildInfoNot 0x0092A2A0, which
-  ## copies the whole struct (0x0091A150) and sets the player's +0x210 guild UID,
+  ## jGuild, reader (variable length: two J-wstrings; the earlier raw[64]
+  ## could not match it). Consumed by JGuildManager::OnGuildInfoNot a client routine, which
+  ## copies the whole struct and sets the player's +0x210 guild UID,
   ## a string from +0x0C and guild level (+0x234) from +0x29.
   i64 guild_uid              # +0x00 -> player +0x210
   wstr name                  # +0x0C, assigned to the player with the UID (assumed guild name)
-  u8 guild_state             # +0x28 -> JGuildManager +0x28; 0x0092A2A0 clears the leader UID unless 1 (active)
-  u16 level = 1              # +0x29 -> JGuildManager +0x38 guild level (0x005A5C30) and player +0x234
+  u8 guild_state             # +0x28 -> JGuildManager +0x28; A client routine clears the leader UID unless 1 (active)
+  u16 level = 1              # +0x29 -> JGuildManager +0x38 guild level and player +0x234
   u32 _                      # +0x2B
   u32 _                      # +0x2F
   u32 _                      # +0x33
   u32 _                      # +0x37
   u32 _                      # +0x3B
   u32 _                      # +0x3F
-  i64 funds                  # +0x43 -> JGuildManager +0x78, formatted as AR by 0x005169D0
-  wstr notice                # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
+  i64 funds                  # +0x43 -> JGuildManager +0x78, formatted as AR
+  wstr notice                # +0x4B -> JGuildManager +0x98, displayed
   u64 notice_time            # +0x67 -> JGuildManager +0xB4, date in the same notice view
-  i64 leader_uid             # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
+  i64 leader_uid             # +0x6F -> JGuildManager +0x30, compared to local char UID
   u64 _                      # +0x77
   u64 _                      # +0x7F
   u64 _                      # +0x87
@@ -163,12 +163,12 @@ struct GuildInfo
 end
 
 struct GuildMember
-  ## Element of 2158 vecModifyPersonList: 0x00763970 -> 0x0074CF70 -> 0x00A49950.
-  ## 0x00919FF0 maps the wire record to the roster rendered by 0x00508C40.
-  i64 char_uid               # +0x00 compared to local character UID in 0x0092B490
+  ## Element of 2158 vecModifyPersonList: A client routine.
+  ## A client routine maps the wire record to the roster rendered.
+  i64 char_uid               # +0x00 compared to local character UID
   i64 _                      # +0x08
   wstr name                  # +0x10 memberlist_nick
-  u16 grade                  # +0x2C roster +0x30; -1 is the removal sentinel in 0x0092B490
+  u16 grade                  # +0x2C roster +0x30; -1 is the removal sentinel
   u16 _                      # +0x2E
   u8 char_class              # +0x30 roster +0x2E; memberlist_class
   u8 level                   # +0x31 roster +0x2C; memberlist_lv
@@ -184,30 +184,30 @@ struct GuildMember
 end
 
 message 2157 GuildInfoNot
-  ## Handler 0x00752FF0 (assert: jGuild).
+  ## Handler (assert: jGuild).
   GuildInfo guild = GuildInfo()
 end
 
 message 2158 GuildPersonListNot
-  ## Handler 0x0077ABA0 (assert: vecModifyPersonList).
+  ## Handler (assert: vecModifyPersonList).
   vector<GuildMember> members  # vecModifyPersonList
 end
 
 message 2164 GuildPersonGradeModifyReq header?
-  ## Sender 0x00793D10: tag 0x10 vector (0x004CB5E0), then 0x00B35190.
+  ## Sender: tag 0x10 vector, then a client routine.
   vector<i64> member_uids
   i16 new_grade = 1
 end
 
 message 2165 GuildPersonGradeModifyAck ok_only
-  ## Handler 0x00753170.
+  ## Handler.
   i32 result
   i64 member_uid
   i16 new_grade = 1
 end
 
 struct GuildSkillEntry
-  ## Guild skill record, reader 0x00A48890 (16 raw bytes; ctor in 0x0076E9B0).
+  ## Guild skill record, reader (16 raw bytes; ctor).
   u16 skill_id = 0xFFFF
   u8 skill_level
   bool is_used
@@ -217,13 +217,13 @@ struct GuildSkillEntry
 end
 
 message 2205 GuildSkillNot
-  ## Handler 0x00779390.
+  ## Handler.
   bool flag
   vector<GuildSkillEntry> skills
 end
 
 struct GuildHistoryEntry
-  ## Guild history log entry, reader 0x00A49AE0 (2159).
+  ## Guild history log entry, reader (2159).
   i64 history_uid            # +0x00
   i64 guild_uid              # +0x08
   i16 history_type           # +0x10
@@ -236,118 +236,118 @@ struct GuildHistoryEntry
 end
 
 message 2159 GuildHistoryNot
-  ## Handler 0x0077AD40 (assert: bFullHistory >> vecNewHistory, reader 0x00773BC0).
+  ## Handler (assert: bFullHistory >> vecNewHistory, reader).
   bool full_history
   vector<GuildHistoryEntry> entries
 end
 
 message 2166 GuildFalloutStartReq header?
-  ## Sender 0x00793EA0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2167 GuildFalloutStartAck
-  ## Handler 0x00759D60 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2168 GuildFalloutStopReq header?
-  ## Sender 0x00793FA0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2169 GuildFalloutStopAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2172 GuildFalloutCompleteNot
-  ## Handler 0x00753280 (assert: nDelGuildUID).
+  ## Handler (assert: nDelGuildUID).
   i64 del_guild_uid
 end
 
 message 2173 GuildGradeDelegationReq header?
-  ## Sender 0x00794020.
+  ## Sender.
   i64 target_uid
 end
 
 message 2174 GuildGradeDelegationAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2175 GuildPersonExpulsionReq header?
-  ## Sender 0x007940D0: tag 0x10 vector<i64> (0x004CB5E0).
+  ## Sender: tag 0x10 vector<i64>.
   vector<i64> member_uids
 end
 
 message 2176 GuildPersonExpulsionAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2187 GuildViewedNoticeNot header?
-  ## Sender 0x00794700: i64 timestamp (fire-and-forget).
+  ## Sender: i64 timestamp (fire-and-forget).
   i64 notice_time
 end
 
 message 2190 GuildDismissalStartReq header?
-  ## Sender 0x007947A0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2191 GuildDismissalStartAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2192 GuildDismissalStopReq header?
-  ## Sender 0x00794820 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2193 GuildDismissalStopAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2206 GuildLearnSkillReq header?
-  ## Sender 0x00794B10.
+  ## Sender.
   i16 skill_id
   u8 skill_level
 end
 
 message 2207 GuildLearnSkillAck
-  ## Handler 0x0074B820 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2208 GuildSkillChangeUseStateReq header?
-  ## Sender 0x00794BC0.
+  ## Sender.
   i16 skill_id
 end
 
 message 2209 GuildSkillChangeUseStateAck
-  ## Handler 0x0074B820 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2218 RefuseGuildInviteNot header?
-  ## Sender 0x00795000.
+  ## Sender.
   wstr inviter_name
 end
 
 message 5123 GuildCreateCompleteNot
-  ## Handler 0x00759E10 (assert: nNewGuildUID >> strGuildName).
+  ## Handler (assert: nNewGuildUID >> strGuildName).
   i64 new_guild_uid
   wstr guild_name
 end
 
 message 5127 CurrentGuildSkillNot
-  ## Handler 0x00794CE0 (assert: nGuildUID >> nSendCharUID >> vecUseSkill).
+  ## Handler (assert: nGuildUID >> nSendCharUID >> vecUseSkill).
   i64 guild_uid
   i64 send_char_uid
   vector<GuildSkillEntry> use_skills
 end
 
 message 6015 GuildInviteNot
-  ## Handler 0x00759AB0 (eERT_GUILD_INVITE_REQ delivered to invitee).
+  ## Handler (eERT_GUILD_INVITE_REQ delivered to invitee).
   ## Assert: strRecvCharNick >> jInfo.m_uidGuild >> jInfo.m_strGuildName >>
   ## jInfo.m_strInviteName >> jInfo.m_strMasterName >> jInfo.m_sGuildLv >> jInfo.m_sMemberCount.
   wstr recv_char_nick
@@ -360,35 +360,35 @@ message 6015 GuildInviteNot
 end
 
 message 6016 GuildInviteResultAck
-  ## Handler 0x00759990 (eERT_GUILD_INVITE_ACK; reads u32 result only).
+  ## Handler (eERT_GUILD_INVITE_ACK; reads u32 result only).
   i32 result
 end
 
 message 6017 GuildPersonExpulsionCompleteNot bare
-  ## Handler 0x0075A000 (empty body; clears client guild state and shows GAME_281).
+  ## Handler (empty body; clears client guild state and shows GAME_281).
 end
 
 message 6019 RefuseGuildInviteForwardNot
-  ## Handler 0x0075A420 (assert: strMyNick >> strRefuserNick).
+  ## Handler (assert: strMyNick >> strRefuserNick).
   wstr my_nick
   wstr refuser_nick
 end
 
 message 2674 GuildPersonIntroductionReq header?
-  ## Sender 0x007A67D0.
+  ## Sender.
   wstr greeting
   wstr memo
 end
 
 message 2675 GuildPersonIntroductionAck ok_only
-  ## Handler 0x0075CCA0 (assert: strGreeting >> strMemo).
+  ## Handler (assert: strGreeting >> strMemo).
   i32 result
   wstr greeting
   wstr memo
 end
 
 message 2677 GuildMissionNot
-  ## Handler 0x00753DF0 (assert: jGuildMission, reader 0x00A4A330).
+  ## Handler (assert: jGuildMission, reader).
   i64 guild_uid              # +0x00
   i64 mission_uid            # +0x08
   wstr mission_name          # +0x10
@@ -401,7 +401,7 @@ message 2677 GuildMissionNot
 end
 
 struct GuildBrokerEntry
-  ## Guild auction/broker item entry, reader 0x00A4A3A0 (2679).
+  ## Guild auction/broker item entry, reader (2679).
   i32 broker_id              # +0x00
   u8 state                   # +0x04
   i32 item_id                # +0x05
@@ -413,55 +413,55 @@ struct GuildBrokerEntry
 end
 
 message 2678 GuildBrokerListReq header?
-  ## Sender 0x007A6880 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2679 GuildBrokerListAck ok_only
-  ## Handler 0x00776950 (assert: mapGuildBroker >> nRemainSecond).
+  ## Handler (assert: mapGuildBroker >> nRemainSecond).
   i32 result
   map<i32,GuildBrokerEntry> brokers
   i64 remain_second
 end
 
 message 2680 GuildBrokerBidReq header?
-  ## Sender 0x007A6900.
+  ## Sender.
   i32 broker_id
   i32 bid_point
 end
 
 message 2681 GuildBrokerBidAck ok_only
-  ## Handler 0x0075D040 (assert: nID >> nBidPoint).
+  ## Handler (assert: nID >> nBidPoint).
   i32 result
   i32 broker_id
   i32 bid_point
 end
 
 message 2682 GuildBrokerReturnPointReq header?
-  ## Sender 0x007A6A50.
+  ## Sender.
   i32 broker_id
 end
 
 message 2683 GuildBrokerReturnPointAck ok_only
-  ## Handler 0x0075D180 (assert: nID >> nReturnPoint).
+  ## Handler (assert: nID >> nReturnPoint).
   i32 result
   i32 broker_id
   i32 return_point
 end
 
 message 2684 GuildSupplyGetRewardReq header?
-  ## Sender 0x007A6AF0.
+  ## Sender.
   i64 supply_reward_uid
 end
 
 message 2685 GuildSupplyGetRewardAck ok_only
-  ## Handler 0x00783F70 (assert: nSupplyRewardUID >> vecItemOut).
+  ## Handler (assert: nSupplyRewardUID >> vecItemOut).
   i32 result
   i64 supply_reward_uid
   vector<Item> items
 end
 
 message 2686 GuildSupplyListNot
-  ## Handler 0x00772920 (assert: mapRewardItem >> vecRewardBuff).
+  ## Handler (assert: mapRewardItem >> vecRewardBuff).
   map<i64,AddedItemNotice> reward_items
   vector<i32> reward_buffs
 end
@@ -473,14 +473,14 @@ message 2426 GuildPersonArenaGradeModifyReq header?
 end
 
 message 2427 GuildPersonArenaGradeModifyAck ok_only
-  ## Handler 0x00771D70 (assert: vecChangeCharUID >> sChangeArenaPermission).
+  ## Handler (assert: vecChangeCharUID >> sChangeArenaPermission).
   i32 result
   vector<i64> char_uids
   i16 arena_permission
 end
 
 struct SiegeTeamMembers
-  ## Value for map<i16, set<i64>> in 2454/2455/2456 (0x006BB6B0).
+  ## Value for map<i16, set<i64>> in 2454/2455/2456.
   set<i64> member_uids
 end
 
@@ -490,58 +490,58 @@ message 2450 GuildSiegeChangeOfficerReq header?
 end
 
 message 2451 GuildSiegeChangeOfficerAck ok_only
-  ## Handler 0x0076CA40 (assert: nChangeCharUID >> mapChangeCharUID).
+  ## Handler (assert: nChangeCharUID >> mapChangeCharUID).
   i32 result
   i64 change_char_uid
   map<i64,i16> changed_chars
 end
 
 message 2452 GuildSiegeChangeOfficerNot
-  ## Handler 0x00753B90 (assert: nNewOfficerUID).
+  ## Handler (assert: nNewOfficerUID).
   i64 new_officer_uid
 end
 
 message 2453 GuildPersonSiegeTeamIdxModifyReq header?
-  ## Sender 0x0079DE80 (writer 0x00760AF0: map<i64, i16>).
+  ## Sender (writer: map<i64, i16>).
   map<i64,i16> team_changes
 end
 
 message 2454 GuildPersonSiegeTeamIdxModifyAck ok_only
-  ## Handler 0x0077C550 (assert: mapTeamCharList, reader 0x0077BEC0).
+  ## Handler (assert: mapTeamCharList, reader).
   i32 result
   map<i16,SiegeTeamMembers> team_char_list
 end
 
 message 2455 GuildPersonSiegeTeamIdxModifyNot
-  ## Handler 0x0077C860 (assert: mapTeamCharList, reader 0x0077BEC0).
+  ## Handler (assert: mapTeamCharList, reader).
   map<i16,SiegeTeamMembers> team_char_list
 end
 
 message 2456 GuildUpdateSiegeInfoNot
-  ## Handler 0x0077C370 (assert: jNewGuildSiegeinfo, reader 0x00A54CC0).
+  ## Handler (assert: jNewGuildSiegeinfo, reader).
   i64 guild_uid
   i64 siege_officer_uid
   map<i16,SiegeTeamMembers> team_char_list
 end
 
 message 2599 CitadelRoundClearReq header?
-  ## Sender 0x007A4D80 (assert: nCurRound).
+  ## Sender (assert: nCurRound).
   i32 cur_round
 end
 
 message 2600 CitadelRoundClearAck ok_only
-  ## Handler 0x0075BF20 (assert: nNextRound).
+  ## Handler (assert: nNextRound).
   i32 result
   i32 next_round
 end
 
 message 2631 CitadelPlayCountUpdateNot
-  ## Handler 0x007A5580 (assert: sRemainCitadelPlayCount; writes player +0x304).
+  ## Handler (assert: sRemainCitadelPlayCount; writes player +0x304).
   i16 remain_play_count
 end
 
 message 2676 UpdateCitadelHistoryNot ok_only
-  ## Handler 0x0075CEF0 (assert: strDunID).
+  ## Handler (assert: strDunID).
   i32 result
   wstr dun_id
 end

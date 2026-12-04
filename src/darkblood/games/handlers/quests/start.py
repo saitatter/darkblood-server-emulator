@@ -17,7 +17,7 @@ class QuestStartHandlers(QuestServiceBase):
     async def handle_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2073 (eEGS_QUEST_START_REQ) -> 2074 (eEGS_QUEST_START_ACK).
 
-        Client dispatcher: 0x00659F00 -> 0x00659790.
+        Client dispatcher: A client routine.
         Decodes target quest ID hash, assigns new active quest UID, initializes
         objective counters, and persists in character's active quest list.
         For class-promotion trial quests (PromotionLv=1), resolves the 2 chosen
@@ -47,7 +47,7 @@ class QuestStartHandlers(QuestServiceBase):
     async def _give_offer_items(self, char: StoredCharacter, offered: Iterable[Tuple[str, int]]) -> None:
         """Hand over the quest's OfferItemG items (e.g. a letter to deliver).
 
-        2074's own item vector (reader 0x4B9210) is not recovered, so the items
+        2074's own item vector is not recovered, so the items
         go out as an unsolicited 2037 like floor pick-ups.
         """
         stored = add_reward_items(char, offered)
@@ -63,7 +63,7 @@ class QuestStartHandlers(QuestServiceBase):
         if str(quest_id) in quests:
             return quests[str(quest_id)].uid
         uid = max([0] + [q.uid for q in quests.values()]) + 1
-        tracked = sum(q.tracked for q in quests.values()) < 5  # 0x00A60960
+        tracked = sum(q.tracked for q in quests.values()) < 5  # A client routine
         num_missions = quest_mission_counts().get(quest_id, 2 if quest_id == 0x34c58e7c else 0)
         counters = [0] * num_missions
         active[str(quest_id)] = dict(uid=uid, tracked=tracked, counters=counters)
@@ -75,10 +75,10 @@ class QuestStartHandlers(QuestServiceBase):
     async def handle_tutorial_quest_start(self, correlation: int, body: bytes) -> None:
         """Opcode 2346 (eEGS_TUTORIAL_QUEST_START_REQ) -> 2347 (eEGS_TUTORIAL_QUEST_START_ACK).
 
-        Sender: JBehaviorQuestStart (0x0089B020 -> 0x00799A60), a map trigger,
+        Sender: JBehaviorQuestStart, a map trigger,
         writes J-wstring tag + u32 quest id (live: "2015-02-23 15:42:11, " +
-        jhash('Q0882S01')). The 2347 reader (TalkBox 0x006481E0) only checks
-        the result, and only the 2074 reader (0x00659790 -> 0x00A60960) adds
+        jhash('Q0882S01')). The 2347 reader (TalkBox) only checks
+        the result, and only the 2074 reader adds
         a quest to the client's active list. Without it the tutorial NPC
         (0mok01n2) never offered the closing talk SQ0882S01c1
         (CompleteQuest + On_Tutorial_Exit(true)). The server therefore also

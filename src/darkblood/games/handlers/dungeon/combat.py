@@ -25,7 +25,7 @@ DAILY_REBIRTH_COINS = 3
 class DungeonCombatHandlers(DungeonServiceBase):
     @packet_handler(proto.ChangeDungeonLayerNot, raw=True)
     async def handle_change_dungeon_layer(self, correlation: int, body: bytes) -> None:
-        # eERC_CHANGE_DUNGEON_LAYER_NOT (sender 0x7900B0): ffffff7f + i64 layer_net_id.
+        # eERC_CHANGE_DUNGEON_LAYER_NOT: ffffff7f + i64 layer_net_id.
         try:
             msg = proto.ChangeDungeonLayerNot.decode(body)
             # layer_net_id = (jhash(map_code) << 32) | layer_id
@@ -89,7 +89,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
 
     @packet_handler(proto.MonsterDeadReq, raw=True)
     async def handle_monster_dead(self, correlation: int, body: bytes) -> None:
-        # eERC_MONSTER_DEAD_REQ (sender 0x78A690): ffffff7f + u32 monster_id + u32 param.
+        # eERC_MONSTER_DEAD_REQ: ffffff7f + u32 monster_id + u32 param.
         try:
             msg = proto.MonsterDeadReq.decode(body)
         except (struct.error, ValueError):
@@ -150,13 +150,13 @@ class DungeonCombatHandlers(DungeonServiceBase):
 
     @packet_handler(proto.GameplayDieCharReq)
     async def handle_gameplay_die_char(self, correlation: int, req: proto.GameplayDieCharReq) -> None:
-        # eERC_GAMEPLAY_DIE_CHAR_REQ (writer 0x0078EDF0) -> 5094 (0x0078F090).
+        # eERC_GAMEPLAY_DIE_CHAR_REQ -> 5094.
         # bDie = 1: echo the client's own UID so the handler opens the revive
         # window (page 0x6B). bDie = 0: revive; spend one rebirth coin and
         # report the remaining count in the trailing u16.
         char = self._current_char()
-        # nFromCharUID is the coin spender (compared to local UID in 0x0078F090
-        # before reading rebirth_coin); nToCharUID is the revived unit (0x0055C354).
+        # nFromCharUID is the coin spender (compared to local UID
+        # before reading rebirth_coin); nToCharUID is the revived unit.
         # Preserve req.char_uid when self-dying/self-reviving (including 0 in solo tests).
         target_uid = req.char_uid
         if not req.bDie and char is not None and target_uid not in (0, int(char['id'])):
@@ -174,9 +174,9 @@ class DungeonCombatHandlers(DungeonServiceBase):
         self.die_count = self.die_count + (1 if req.bDie else 0)
 
         # On revive (bDie = False), other_uid (nToCharUID) must match the revived player UID
-        # (0x0055C354) to execute the revival routine (0x00548D80).
+        # to execute the revival routine.
         reviver_uid = target_uid if not req.bDie else 0
-        # nLayerID/nX/nY place the revived unit (0x0055BEF0). Echo the position
+        # nLayerID/nX/nY place the revived unit. Echo the position
         # the client reported; these fields were once sent as HP values, which
         # revived the player far from where they died.
         ack = proto.GameplayDieCharAck(
@@ -205,7 +205,7 @@ class DungeonCombatHandlers(DungeonServiceBase):
 
     @packet_handler(proto.DailyRebirthCoinUseReq)
     async def handle_daily_rebirth_coin_use(self, correlation: int, req: proto.DailyRebirthCoinUseReq) -> None:
-        # eEGS_DAILY_REBIRTH_COIN_USE_REQ -> 2449 (0x0079DC70) + 2286 (0x007983B0).
+        # eEGS_DAILY_REBIRTH_COIN_USE_REQ -> 2449 + 2286.
         # Daily claim of free rebirth coins: top the owned coins up to 3, count
         # them as received today, then announce the new total with 2286.
         char = self._current_char()
@@ -234,28 +234,28 @@ class DungeonCombatHandlers(DungeonServiceBase):
 
     @packet_handler(proto.GoldGoblinAttackReq)
     async def handle_gold_goblin_attack(self, correlation: int, req: proto.GoldGoblinAttackReq) -> None:
-        # eERC_GOLDGOBLIEN_ATTACK_REQ -> 5364 eERC_GOLDGOBLIEN_ATTACK_ACK (0x00784A10).
+        # eERC_GOLDGOBLIEN_ATTACK_REQ -> 5364 eERC_GOLDGOBLIEN_ATTACK_ACK.
         self.transport.record('gold-goblin-attack-req', req, goblin_id=req.goblin_id, damage=req.damage)
         await self.reply(proto.GoldGoblinAttackAck(result=0), correlation,
                          note=f'gold goblin attack ack (goblin={req.goblin_id})')
 
     @packet_handler(proto.GoldGoblinDeadReq)
     async def handle_gold_goblin_dead(self, correlation: int, req: proto.GoldGoblinDeadReq) -> None:
-        # eERC_GOLDGOBLIEN_DEAD_REQ -> 5366 eERC_GOLDGOBLIEN_DEAD_ACK (0x00784CA0).
+        # eERC_GOLDGOBLIEN_DEAD_REQ -> 5366 eERC_GOLDGOBLIEN_DEAD_ACK.
         self.transport.record('gold-goblin-dead-req', req, goblin_id=req.goblin_id)
         await self.reply(proto.GoldGoblinDeadAck(result=0, goblin_id=req.goblin_id, items=[]), correlation,
                          note=f'gold goblin dead ack (goblin={req.goblin_id})')
 
     @packet_handler(proto.MonsterRegenReq)
     async def handle_monster_regen(self, correlation: int, req: proto.MonsterRegenReq) -> None:
-        # eERC_MONSTER_REGEN_REQ (0x00799150) -> 5241 eERC_MONSTER_REGEN_ACK (0x0074B830).
+        # eERC_MONSTER_REGEN_REQ -> 5241 eERC_MONSTER_REGEN_ACK.
         self.transport.record('monster-regen-req', req, mob_id=req.regen_mob_id, slot_id=req.slot_id)
         await self.reply(proto.MonsterRegenAck(result=0), correlation,
                          note=f'monster regen ack (mob={req.regen_mob_id} slot={req.slot_id})')
 
     @packet_handler(proto.TreasureFindReq)
     async def handle_treasure_find(self, correlation: int, req: proto.TreasureFindReq) -> None:
-        # eERC_TREASURE_FIND_REQ (0x007A4580) -> 5343 eERC_TREASURE_FIND_ACK (0x00782A80).
+        # eERC_TREASURE_FIND_REQ -> 5343 eERC_TREASURE_FIND_ACK.
         self.transport.record('treasure-find-req', req, treasure_id=req.treasure_id)
         await self.reply(proto.TreasureFindAck(result=0, items=[], success=True), correlation,
                          note=f'treasure find ack (id={req.treasure_id})')

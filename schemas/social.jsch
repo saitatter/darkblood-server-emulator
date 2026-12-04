@@ -9,65 +9,65 @@ extern LearnedSkill from darkblood.games.network.messages.skills
 extern GuildSkillEntry from darkblood.games.network.messages.guild
 
 struct FriendEntry
-  ## Friend struct, reader 0x00A49450 (2140 and the 2132 map).
-  ## UI layout verified in Lua_OnUpdateFriendList (0x00500000.c:2026):
+  ## Friend struct, reader (2140 and the 2132 map).
+  ## UI layout verified in Lua_OnUpdateFriendList (.c:2026):
   ## +0x24 class, +0x25 level, +0x26 square_id (Page_SquareList lookup -> "Channel 1"),
   ## +0x2E memo, +0x52 is_online (gray "Offline" when false).
   i64 uid                    # +0x00 char uid
   wstr name                  # +0x08
   u8 char_class              # +0x24
   u8 level = 1               # +0x25
-  i64 location = -1          # +0x26: square_id looked up in Page_SquareList (0x0062D540); -1 offline
+  i64 location = -1          # +0x26: square_id looked up in Page_SquareList; -1 offline
   wstr memo                  # +0x2E: friend memo/comment
   i64 _                      # +0x4A
   bool is_online = true      # +0x52: online flag (filters "online only" & toggles "Offline")
 end
 
 message 2132 FriendListAck
-  ## Reader 0x007712E0: map 0x0076AE20, key i64 uid (0x0074D520).
+  ## Reader: map, key i64 uid.
   u32 result
   map<i64,FriendEntry> friends
 end
 
 message 2139 FriendListAddReq header
-  ## Sender 0x00791FA0. Live: ffffff7f + J-wstring name ("Mage1").
+  ## Sender. Live: ffffff7f + J-wstring name ("Mage1").
   wstr char_name
 end
 
 message 2140 FriendListAddAck ok_only
-  ## On_eEGS_FRIEND_LIST_ADD_ACK 0x007591A0. 0xCE: not found (0x00AB29C0); 0x1A5
-  ## another error. On success the client adds the entry to its list (0x00926800).
+  ## On_eEGS_FRIEND_LIST_ADD_ACK a client routine. 0xCE: not found; 0x1A5
+  ## another error. On success the client adds the entry to its list.
   i32 result = 0xCE
   FriendEntry friend = FriendEntry()
 end
 
 message 2135 FriendListDeleteReq header?
-  ## Sender 0x00792500.
+  ## Sender.
   i64 char_uid
 end
 
 message 2136 FriendListDeleteAck
-  ## On_eEGS_FRIEND_LIST_DELETE_ACK 0x00759560.
+  ## On_eEGS_FRIEND_LIST_DELETE_ACK a client routine.
   i32 result
   i64 char_uid
 end
 
 message 2133 FriendListUpdateReq header?
-  ## Sender 0x007922E0: 0x00B353D0 uid, J-wstring comment.
+  ## Sender: A client routine uid, J-wstring comment.
   i64 char_uid
   wstr comment
 end
 
 message 2134 FriendListUpdateAck
-  ## On_eEGS_FRIEND_LIST_UPDATE_ACK 0x00752E80: reads i32 result, i64 uid (0x00B35430),
-  ## J-wstring memo (0x00B35AB0), then updates JFriendMgr via 0x00926B00.
+  ## On_eEGS_FRIEND_LIST_UPDATE_ACK a client routine: reads i32 result, i64 uid,
+  ## J-wstring memo, then updates JFriendMgr.
   i32 result
   i64 char_uid
   wstr comment
 end
 
 message 5118 FriendMyConnectionNot
-  ## Handler 0x0077A8A0 (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
+  ## Handler (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
   i64 char_uid
   bool show_system_notice = true
   i64 square_uid
@@ -75,7 +75,7 @@ message 5118 FriendMyConnectionNot
 end
 
 message 5119 FriendMyDisconnectionNot
-  ## Handler 0x00758FA0.
+  ## Handler.
   i64 char_uid
   bool notify = true
 end
@@ -90,26 +90,26 @@ message 5016 ChangeTeamAck
 end
 
 struct ChatPaint
-  ## jChatInfo +0x55 sub-struct (reader 0x00A52BD0). Filled only by
-  ## JAppPagePaint::SendMsg (0x005FF4B0): page +0x165 flag, +0xD8 4-byte vector,
+  ## jChatInfo +0x55 sub-struct. Filled only by
+  ## JAppPagePaint::SendMsg: page +0x165 flag, +0xD8 4-byte vector,
   ## +0xE8 byte vector (drawn picture sent through chat).
   bool has_paint             # +0x55
-  vector<u32> paint_words    # +0x66 (0x005F17F0 -> 0x00B35390, 4-byte elements)
-  vector<u8> paint_bytes     # +0x56 (0x0095F9B0 -> 0x0095E700, u8 elements)
+  vector<u32> paint_words    # +0x66 (4-byte elements)
+  vector<u8> paint_bytes     # +0x56 (u8 elements)
 end
 
 message 5040 ChatReq
-  ## JUserClient::ChatREQ 0x007AC570 writes jChatInfo (0x00A4DC70; assert
+  ## JUserClient::ChatREQ a client routine writes jChatInfo (a client routine; assert
   ## "jEvt.Write() << jChatInfo"). Captures carry no header:
   ## normal: 01 80 80 8a "/bags" 00 1080 1080 01000000 ff...
   ## whisper: 02 90 "Warrior1" 80 8a "sadad" 00 1080 1080 01000000 ff...
-  ## Field order verified in 0x00544310: +0x01 is target, +0x1D is sender.
+  ## Field order verified: +0x01 is target, +0x1D is sender.
   u8 channel
   wstr target                # m_strNickTo
   wstr sender                # m_strNick
   wstr message               # m_strMsg
   ChatPaint paint = ChatPaint()
-  u32 server_key = 1         # +0x76, set from the server list page (0x007AC5E2)
+  u32 server_key = 1         # +0x76, set from the server list page
   i64 sender_square_uid = -1 # +0x7A, same jChatInfo field checked by 5041 display
   i64 link_char_uid = -1     # +0x82 item link CharUID (-1 from the client; the server fills it in 5041)
   i64 linked_item_uid = -1   # +0x8A UID of the linked item (live: 9 = Hunter2's Ihppa0000, "[HP Potion for training]")
@@ -117,8 +117,8 @@ message 5040 ChatReq
 end
 
 message 5041 ChatAck ok_only
-  ## Handler 0x007AC890 -> 0x00A53490 -> 0x00A52BD0 (bool + 2 vectors + 5 ints).
-  ## Display 0x00544310 reads sender from +0x1D and target from +0x01.
+  ## Handler (bool + 2 vectors + 5 ints).
+  ## Display a client routine reads sender from +0x1D and target from +0x01.
   i32 result
   u8 channel
   wstr target
@@ -126,27 +126,27 @@ message 5041 ChatAck ok_only
   wstr message
   ChatPaint paint = ChatPaint()  # +0x55 paint data, echoed from the 5040 request
   i32 server_key = 31        # +0x76; must match local player's server key (0x1F) for whispers
-  i64 sender_square_uid = 0x07C0000000000001 # +0x7A; bits 54-58 checked by 0x00544310 (else "(Other server)")
-  ## Item links (display 0x005402D0): when +0x92 != -1 the line gets the attributes
+  i64 sender_square_uid = 0x07C0000000000001 # +0x7A; bits 54-58 checked (else "(Other server)")
+  ## Item links (display): when +0x92 != -1 the line gets the attributes
   ## CharUID = +0x82 and ItemInfoID = +0x92; a click sends them as 6028
-  ## (0x0053D790 -> 0x007A4F20: nItemInfoID, nTargetCharUID).
+  ## (nItemInfoID, nTargetCharUID).
   i64 link_char_uid = -1     # +0x82
   i64 linked_item_uid = -1   # +0x8A (echoed)
   i32 item_info_id = -1      # +0x92 (-1 = no item link)
 end
 
 message 2128 UseSpeakerItemReq header?
-  ## Sender 0x00792960: 0x00B353D0, J-wstring, 0x00B353D0.
+  ## Sender: A client routine, J-wstring, a client routine.
   i64 speaker_uid
   wstr message
   i64 target_uid
 end
 
 message 2129 UseSpeakerItemAck ok_only
-  ## On_eEGS_USE_SPEAKER_ITEM_ACK 0x0077F320.
+  ## On_eEGS_USE_SPEAKER_ITEM_ACK a client routine.
   i32 result
   i64 speaker_uid            # nItemUID
-  vector<Item> items         # vecItem (assert 0x0077F320: nItemUID >> vecItem; 0x004B0C00 -> 0x004B9210)
+  vector<Item> items         # vecItem (assert: nItemUID >> vecItem)
 end
 
 message 2121 ContractUpdateReq header?
@@ -154,13 +154,13 @@ message 2121 ContractUpdateReq header?
 end
 
 message 2122 ContractUpdateAck
-  ## On_eEGS_CONTRACT_UPDATE_ACK 0x00752D80.
+  ## On_eEGS_CONTRACT_UPDATE_ACK a client routine.
   i32 result
   i32 contract_id
 end
 
 message 6011 RequestCharInfoReq header?
-  ## Sender 0x00790C80: bool is_other, i64 target_char_uid, i64 requester_uid.
+  ## Sender: bool is_other, i64 target_char_uid, i64 requester_uid.
   ## Live 2026-11-21 (View Info on Knight1 from Warrior1): 01 | 1 | 2.
   bool is_other
   i64 char_uid
@@ -168,10 +168,10 @@ message 6011 RequestCharInfoReq header?
 end
 
 struct LeagueArenaCharInfo
-  ## League Arena character record, reader 0x00A50B80 (ctor 0x00481550, consumer 0x00944810 + 0x00952D40).
-  ## Displayed by JAppPageArenaMatch::UpdateSeasonInfo (0x004925E0) and stat UI (0x00496620).
+  ## League Arena character record, reader (ctor, consumer +).
+  ## Displayed by JAppPageArenaMatch::UpdateSeasonInfo and stat UI.
   i32 rating = 1300              # +0x00 Elo rating (default 0x514 -> JUser+0x288)
-  f32 rating_float = 1300.0      # +0x04 float MMR (default 0x00C94A44 = 1300.0f)
+  f32 rating_float = 1300.0      # +0x04 float MMR (default = 1300.0f)
   i32 season_stat_exp            # +0x08 nLeagueArenaSeasonStatExp (100k/pt -> JUser+0x28C)
   i32 used_league_point          # +0x0C spent league points (cur = max(0, total - used) -> JUser+0x27C)
   i32 daily_league_point         # +0x10 daily league points earned (JUser+0x280)
@@ -179,29 +179,29 @@ struct LeagueArenaCharInfo
   i32 total_league_point         # +0x18 total league points earned
   i32 stat_reset_count           # +0x1C league stat reset count (MB_ArenaMatch_StatClear -> JUser+0x290)
   i32 rank = -1                  # +0x20 league rank (-1 = unranked -> JUser+0x278)
-  i32 win_count                  # 0x00A4A0C0 +0x00 (+0x24 -> JUser+0x2A4)
+  i32 win_count                  # A client routine +0x00 (+0x24 -> JUser+0x2A4)
   i32 lose_count                 # +0x04 (+0x28 -> JUser+0x2A8)
   i32 draw_count                 # +0x08 (+0x2C -> JUser+0x2AC; win+lose+draw < 10 = placement)
   i32 win_streak                 # +0x0C (+0x30 -> JUser+0x2B0)
-  raw[16] _                      # +0x10..+0x1C (4 x i32 parsed by 0x00A4A0C0, not copied by 0x00944810)
-  map<u32,u16> season_stats      # +0x44 (0x00481E90 -> 0x00475CB0; keys 0..14 -> JUser+0x2C8[15])
+  raw[16] _                      # +0x10..+0x1C (4 x i32 parsed, not copied)
+  map<u32,u16> season_stats      # +0x44 (keys 0..14 -> JUser+0x2C8[15])
 end
 
 message 6012 RequestCharInfoAck ok_only
-  ## Handler 0x00790FA0 (assert 0x00CFA8C0: bInfoUICall >> jInfo >> vecItemOut >>
+  ## Handler (assert a client routine: bInfoUICall >> jInfo >> vecItemOut >>
   ## vecPassiveSkillOut >> vecUseGuildSkill >> jLeagueArenaCharInfo >> vecProficiency).
   i32 result
   bool is_other = true                       # bInfoUICall
-  CharacterWorldDetails character = default_world_details()          # jInfo (0x00A52630)
-  vector<Item> items                         # vecItemOut (0x004B9210)
-  vector<LearnedSkill> passive_skills        # vecPassiveSkillOut (0x004DAE90 -> 0x00A491C0)
-  vector<GuildSkillEntry> guild_skills       # vecUseGuildSkill (0x0076E9B0 -> 0x00A48890)
-  LeagueArenaCharInfo league_arena = LeagueArenaCharInfo()  # jLeagueArenaCharInfo (0x00A50B80)
-  vector<f32> proficiencies                  # vecProficiency (0x004B13E0, 10 floats for SetProficiency)
+  CharacterWorldDetails character = default_world_details()          # jInfo
+  vector<Item> items                         # vecItemOut
+  vector<LearnedSkill> passive_skills        # vecPassiveSkillOut
+  vector<GuildSkillEntry> guild_skills       # vecUseGuildSkill
+  LeagueArenaCharInfo league_arena = LeagueArenaCharInfo()  # jLeagueArenaCharInfo
+  vector<f32> proficiencies                  # vecProficiency (10 floats for SetProficiency)
 end
 
 message 6028 RequestItemInfoReq header?
-  ## JUserClient::RequestItemInfoREQ 0x007A4F20 (assert: nItemInfoID << nTargetCharUID
+  ## JUserClient::RequestItemInfoREQ a client routine (assert: nItemInfoID << nTargetCharUID
   ## << GetMyCharUID()).
   u32 item_info_id           # nItemInfoID
   i64 target_char_uid        # nTargetCharUID
@@ -209,15 +209,15 @@ message 6028 RequestItemInfoReq header?
 end
 
 message 6029 RequestItemInfoAck ok_only
-  ## Handler 0x00766C20 (assert: nCharUID >> jIteminfo): result, char UID, then a
-  ## full item record (0x00A53F50). The earlier 16 zero bytes were too short.
+  ## Handler (assert: nCharUID >> jIteminfo): result, char UID, then a
+  ## full item record. The earlier 16 zero bytes were too short.
   i32 result
   i64 char_uid               # nCharUID
   Item item = Item('', 0)    # jIteminfo
 end
 
 message 2024 GetInviteListReq header?
-  ## Find user search. Sender 0x007AB560 (writer 0x0074BFF0); field names from its
+  ## Find user search. Sender; field names from its
   ## asserts: nHighLevel >= nLowLevel, nPageNum >= 0, ucJob <= eCK_Max and
   ## nSquareUID / iLayerNetID. Live 2026-11-21: 1, 2, 0, 7, -1, square 1.
   i32 low_level
@@ -229,28 +229,28 @@ message 2024 GetInviteListReq header?
 end
 
 message 2025 GetInviteListAck
-  ## Handler 0x006A2E10: i32 result, then vecInviteList (tag 0x10, elements read by
-  ## 0x004B1AD0, the 0xA6-byte member struct of 5061).
+  ## Handler: i32 result, then vecInviteList (tag 0x10, elements read by
+  ## A client routine, the 0xA6-byte member struct of 5061).
   i32 result
   vector<RoomMemberInfo> users
 end
 
 message 2119 AlarmUpdateReq header?
-  ## Sender 0x00791D40: 2-byte type (0x00B35190), then a tag 0x10 vector
-  ## (writer 0x004C7C40; elements assumed to match the ack's u32 reader).
+  ## Sender: 2-byte type, then a tag 0x10 vector
+  ## (writer; elements assumed to match the ack's u32 reader).
   i16 alarm_type
   vector<i32> values
 end
 
 message 2120 AlarmUpdateAck ok_only
-  ## Handler 0x00771150 (assert: sType >> vecValue; vector reader 0x004D6E60).
+  ## Handler (assert: sType >> vecValue; vector reader).
   i32 result
   i16 alarm_type
   vector<i32> values
 end
 
 message 2354 ChatNotifyReq header?
-  ## Sender 0x004E6D30 (struct writer 0x00A1EDD0): chat report/notification.
+  ## Sender: chat report/notification.
   i64 char_uid
   i32 category
   wstr target_name
@@ -264,15 +264,15 @@ message 2355 ChatNotifyAck
 end
 
 message 2570 FriendBlockListRequestAck
-  ## eEGS_FRIEND_BLOCK_LIST_REQUEST_ACK, handler 0x00772160 (assert: mapFriendBlockList).
-  ## Same map reader as 2132 (0x0076AE20 -> 0x0074D520 i64 key -> 0x00A49450 FriendEntry).
+  ## eEGS_FRIEND_BLOCK_LIST_REQUEST_ACK, handler (assert: mapFriendBlockList).
+  ## Same map reader as 2132 (i64 key -> FriendEntry).
   ## Earlier named GuildOrAttendanceAck in the guild schema.
   u32 result
   map<i64,FriendEntry> block_list  # mapFriendBlockList
 end
 
 struct FriendBlockEntry
-  ## Block list entry, reader 0x00A4A1A0 (2566).
+  ## Block list entry, reader (2566).
   i64 uid                    # +0x00 char uid
   wstr name                  # +0x08
   u8 char_class              # +0x24
@@ -281,35 +281,35 @@ struct FriendBlockEntry
 end
 
 message 2565 FriendBlockListAddReq header?
-  ## Sender 0x007A2930 (assert: strFriendBlockNick).
+  ## Sender (assert: strFriendBlockNick).
   wstr char_name
 end
 
 message 2566 FriendBlockListAddAck ok_only
-  ## Handler 0x0075B640 (assert: jFriendBlockInfo, reader 0x00A4A1A0).
+  ## Handler (assert: jFriendBlockInfo, reader).
   i32 result = 0xCF
   FriendBlockEntry block = FriendBlockEntry()
 end
 
 message 2567 FriendBlockListDeleteReq header?
-  ## Sender 0x007A2C70 (assert: nFriendBlockUID).
+  ## Sender (assert: nFriendBlockUID).
   i64 char_uid
 end
 
 message 2568 FriendBlockListDeleteAck ok_only
-  ## Handler 0x0075B9B0 (assert: nFriendBlockUID).
+  ## Handler (assert: nFriendBlockUID).
   i32 result
   i64 char_uid
 end
 
 message 2571 FriendBlockListUpdateReq header?
-  ## Sender 0x007A2F20 (assert: pjBlockInfo->m_nCharUID << strBlockMemo).
+  ## Sender (assert: pjBlockInfo->m_nCharUID << strBlockMemo).
   i64 char_uid
   wstr memo
 end
 
 message 2572 FriendBlockListUpdateAck ok_only
-  ## Handler 0x00753C80 (assert: nFriendBlockUID >> strBlockMemo).
+  ## Handler (assert: nFriendBlockUID >> strBlockMemo).
   i32 result
   i64 char_uid
   wstr memo
@@ -320,23 +320,23 @@ message 2693 WatchEventSeenReq header?
 end
 
 message 2694 WatchEventSeenAck
-  ## Handler 0x00655800 -> 0x00759D60 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 5007 BanishUserReq header?
-  ## Sender 0x005975D0 (assert: nForceLeaveUser). Room host kicks a member.
+  ## Sender (assert: nForceLeaveUser). Room host kicks a member.
   i64 target_uid
 end
 
 message 5008 BanishUserAck ok_only
-  ## Handler 0x005999A0 (assert: nLeaveUserUID). Broadcast to room and kicked user.
+  ## Handler (assert: nLeaveUserUID). Broadcast to room and kicked user.
   i32 result
   i64 leave_user_uid
 end
 
 message 6018 RequestCharInfoByNickReq header?
-  ## Sender 0x00790E10 (assert: strTargetNick << GetMyCharUID() << nDBUID).
+  ## Sender (assert: strTargetNick << GetMyCharUID << nDBUID).
   wstr target_nick
   i64 my_char_uid
   i64 db_uid

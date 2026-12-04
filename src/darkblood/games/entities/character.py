@@ -19,9 +19,9 @@ DEFAULT_SQUARE = 'Act1'
 
 
 # Low dword of nJoinLayerNetID: the town layer (zone) id. Entering SquarePlay,
-# 0x008EC230 takes it through 0x005DDD10 (returns the low dword) and asks
-# 0x008B59F0 for the start-point dood whose layer (0x008A0AB0) matches; after
-# GamePlay it looks up the layer's waypoint through 0x0098BE00 instead. Act1
+# A client routine takes it (returns the low dword) and asks
+# A client routine for the start-point dood whose layer matches; after
+# GamePlay it looks up the layer's waypoint instead. Act1
 # layers observed in client 5030 requests: 0, 2, 5, 7. The old default 1 put
 # every player on the same start point regardless of where they left town.
 # 0 (the first layer) is assumed to be the main town; live check pending.
@@ -31,15 +31,15 @@ DEFAULT_LAYER = 0
 def layer_net_id(square: str = DEFAULT_SQUARE, layer: int = DEFAULT_LAYER) -> int:
     """u64 nJoinLayerNetID: high dword = jhash(SquareID), low dword = layer id.
 
-    0x006FA540 converts it with 0x00A45380 (returns the high dword) and looks
-    it up in DictMap+0x3C through 0x00990030. The low dword selects the town
+    A client routine converts it with a client routine (returns the high dword) and looks
+    it up in DictMap+0x3C. The low dword selects the town
     layer and its start point (see DEFAULT_LAYER).
     """
     return (jhash(square) << 32) | (layer & 0xffffffff)
 
 
 class CharacterClass(IntEnum):
-    """Player character classes in Dark Blood Online (client lookup 0x00AC7130)."""
+    """Player character classes in Dark Blood Online (client lookup)."""
     WARRIOR = 0
     KNIGHT = 1
     HUNTER = 2
@@ -93,7 +93,7 @@ class CharacterVisuals:
 def mark_base_wire(open_count: int) -> int:
     """sBaseCnt to send (2007 +0x1C1, 2620) for `open_count` open Type 1 Rune Slate slots.
 
-    The slate (0x00723E20: player+0x384 + 2) opens sBaseCnt + 2 slots, so
+    The slate (player+0x384 + 2) opens sBaseCnt + 2 slots, so
     Lv 30/40/50 (3/4/5 slots, DictMark:LoadSlot ActiveValue) send 1/2/3.
     """
     return max(0, int(open_count) - 2)
@@ -108,23 +108,23 @@ class Character:
     visuals: CharacterVisuals = field(default_factory=CharacterVisuals)
     level: int = 1
 
-    # Low-level fields mapped by offset in client object 0x00A4AB30
+    # Low-level fields mapped by offset
     u09: int = 0
     u2e: int = 7
     # +0x37 nJoinLayerNetID: character select resolves its high dword through
-    # 0x00990030 (DictMap+0x3C) for "Text_Town"; unknown ids show "default town"
-    # (0x00704278).
+    # A client routine (DictMap+0x3C) for "Text_Town"; unknown ids show "default town"
+    #.
     join_layer_net_id: int = field(default_factory=layer_net_id)
     sp: int = 0  # remaining AP: details u32 array +0x51 -> player +0x8C
     total_ap: int = 0  # details +0x4D -> player +0x88
     s49: Tuple[int, int, int] = (23, 25, 27)
     s53: Tuple[int, int, int] = (29, 31, 33)
     # Lobby +0x5D / +0x5E: pending deletion and seconds left, shown by
-    # character select (0x00703EB0) as "Deleted in %s" (UI_1531, RemainTime).
+    # character select as "Deleted in %s" (UI_1531, RemainTime).
     b5d: bool = False
     u5e: int = 9
     # Lobby +0x3F guild UID (-1 = none) and +0x47 guild grade: the delete
-    # check 0x006F1DD0 refuses a guild master (grade 4) with
+    # check refuses a guild master (grade 4) with
     # MB_DeleteCharacter_GuildMaster. The old placeholders put every
     # character in guild 19.
     guild_uid: int = -1
@@ -135,7 +135,7 @@ class Character:
     exp: int = 0
     gold: int = 0              # +0x45 u64, stored as char['gold'] (single source of truth)
     # Lobby +0x62 f32 rate and +0x66 i64: when +0x66 > 0, character select
-    # shows a "bonus" of (rate - 1.0) (0x007045B4). Meaning of the amount
+    # shows a "bonus" of (rate - 1.0). Meaning of the amount
     # (rest EXP?) not recovered; sent as no bonus.
     lobby_bonus_rate: float = 1.0
     lobby_bonus: int = 0
@@ -144,30 +144,30 @@ class Character:
     b73: bool = False
     blocked: bool = False  # lobby +0x74: "Block Status" (UI_3087)
     tutorial_cleared: bool = False
-    # Details +0x59 / +0x5B, copied by 0x0095A150 to player +0x7C / +0x7E:
+    # Details +0x59 / +0x5B, copied to player +0x7C / +0x7E:
     # rebirth coins owned and daily rebirth coins already received (the
     # daily-claim sender refuses when either is >= 3).
     rebirth_coins: int = 3
     daily_rebirth_recv: int = 0
-    # Details +0x67 / +0x71 (2 x 0x00A49BB0: u16, i32, i32), copied by
-    # 0x0095A150 to the blocks behind player +0xCC / +0xD4. The 2211 apply
-    # (0x00515B40) writes hair dyes (stain Type 2) to +0xCC and skin dyes
+    # Details +0x67 / +0x71 (2 x: u16, i32, i32), copied by
+    # A client routine to the blocks behind player +0xCC / +0xD4. The 2211 apply
+    # writes hair dyes (stain Type 2) to +0xCC and skin dyes
     # (Type 3) to +0xD4. Values are the 2210 dye block; None = undyed.
     hair_dye: Optional[tuple] = None
     skin_dye: Optional[tuple] = None
-    # Details +0x7C / +0x7E / +0x80 (i16 x 3), applied by 0x0095A150 -> 0x009460A0 (SetStress).
+    # Details +0x7C / +0x7E / +0x80 (i16 x 3), applied (SetStress).
     stress: int = 0
     stress_week: int = 0
     stress_pcb: int = 0
-    # Details +0x18A (u16 cur_dual_skill_index -> skill_mgr+0x18) and +0x194 (u64 remain_sec -> 0x00945C60).
+    # Details +0x18A (u16 cur_dual_skill_index -> skill_mgr+0x18) and +0x194 (u64 remain_sec ->).
     dual_skill_index: int = 0
     dual_skill_remain_sec: int = 0
     mark_active: bool = False
     mark_base_cnt: int = 0
     mark_bonus_cnt: int = 0
-    # Details +0x84 (0x00A488F0): 24-byte PlayOption block persisted via 2216 PlayOptionUpdateReq.
+    # Details +0x84: 24-byte PlayOption block persisted via 2216 PlayOptionUpdateReq.
     play_option: Optional[bytes] = None
-    # Details +0x1A4: cash-paint duration passed to 0x005DE5D0, as in 2623.
+    # Details +0x1A4: cash-paint duration passed, as in 2623.
     cash_paint_remain_sec: int = 0
 
     @classmethod
@@ -210,8 +210,8 @@ class Character:
             s49=tuple(data.get('s49', (23, 25, 27))),
             s53=tuple(data.get('s53', (29, 31, 33))),
             # +0x5D / +0x5E: pending deletion flag and seconds left
-            # (0x006F02E0 sets both from 2015 / clears them on 2247; the
-            # list shows +0x5E through the duration formatter 0x0074F1D0
+            # (a client routine sets both from 2015 / clears them on 2247; the
+            # list shows +0x5E through the duration formatter a client routine
             # as "Deleted in %s"). Stored as an absolute Unix time.
             b5d=bool(data.get('delete_time')),
             u5e=(delete_seconds_left(data['delete_time']) if data.get('delete_time')
@@ -283,14 +283,14 @@ class Character:
             'stress_pcb': self.stress_pcb,
         }
 
-    # Character select default GameOption block (0x00A488F0), client constructor
-    # 0x0045FD50: +0xBE=1 AllowPartyInvite, +0xCB=1 AllowTrade/Guild, +0xCC=1
+    # Character select default GameOption block, client constructor
+    # A client routine: +0xBE=1 AllowPartyInvite, +0xCB=1 AllowTrade/Guild, +0xCC=1
     # AllowWhisper, +0xCD/+0xD1=0.5f, +0xD5=0 ShowHelmet. 24 zero bytes disabled
     # party invites (+0xBE==0) and the social options.
     DEFAULT_PLAY_OPTION = struct.pack('<15BffB', 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0.5, 0.5, 0)
 
     def lobby_entry(self) -> 'LobbyCharacterEntry':
-        """Character select entry (reader 0x00A4AB30; schemas/character.jsch)."""
+        """Character select entry (reader; schemas/character.jsch)."""
         from darkblood.games.network.messages.character import LobbyCharacterEntry  # messages import this module
         return LobbyCharacterEntry(
             body_sliders=list(self.visuals.body_sliders[:5]), char_id=self.id, level=self.level,
@@ -308,7 +308,7 @@ class Character:
         return self.lobby_entry().encode()
 
     def world_details(self) -> 'CharacterWorldDetails':
-        """Character details (reader 0x00A52630; schemas/character.jsch)."""
+        """Character details (reader; schemas/character.jsch)."""
         from darkblood.games.network.messages.character import CharacterWorldDetails  # messages import this module
         from darkblood.games.network.messages.inventory import DyeBlock
         # Rune Slate: open base slots by level, at least 3 once the tab is active.

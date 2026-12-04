@@ -83,7 +83,7 @@ class PetsWireMessagesTest(unittest.TestCase):
         self.assertEqual(decoded_ack_ride.ride_object_id, 5)
 
     def test_pet_lifecycle_messages_encoding_and_decoding(self):
-        # 2464 / 2465: Create (vecItem >> nItemID >> jNewPetInfo 0x00A52CF0)
+        # 2464 / 2465: Create (vecItem >> nItemID >> jNewPetInfo)
         from darkblood.games.network.messages.pets import PetInfo
         req_create = PetCreateReq(pet_uid=42)
         self.assertEqual(PetCreateReq.decode(req_create.encode()).pet_uid, 42)
@@ -103,7 +103,7 @@ class PetsWireMessagesTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<Iq', ack_delete, 0), (0, 42))
 
         # 2468 / 2469: Summon
-        self.assertEqual(PetSummonReq().encode(), b'')  # sender 0x0079E3C0 writes no fields
+        self.assertEqual(PetSummonReq().encode(), b'')  # sender writes no fields
         ack_summon = PetSummonAck(result=0, satiety=100).encode()
         self.assertEqual(struct.unpack_from('<IH', ack_summon, 0), (0, 100))
 
@@ -270,7 +270,7 @@ class PetsFlowTest(ServerTestCase):
             char = session.GameSession.store().get('OfflinePlayer', char_id)
             self.assertEqual(char['pets'][0]['name'], 'Kittie')
 
-            # 8b. Relog (2006 -> 2007 SelectCharacterAck) persists pets map (0x00A1E8C0 -> 0x00A52CF0)
+            # 8b. Relog (2006 -> 2007 SelectCharacterAck) persists pets map
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007_pet = await client.expect_event(2007)
             self.assertIn('Kittie'.encode('utf-16le'), ack2007_pet)
@@ -717,7 +717,7 @@ class PetsFlowTest(ServerTestCase):
             RidingInfo,
         )
 
-        # Round-trip RidingInfo wire layout (0x00A4BD80)
+        # Round-trip RidingInfo wire layout
         rid = jhash('ridecall2')
         info = RidingInfo(dye_colors=[], riding_id=rid, remain_sec=864000, expire_date=1800000000)
         decoded_info = RidingInfo.decode(info.encode())
@@ -794,7 +794,7 @@ class PetsFlowTest(ServerTestCase):
         self.run_async(self.with_server(scenario))
 
     def test_pet_depot_slot_wire_size_matches_client_reader(self):
-        """0x00A1E820 reads 0x1B (27) raw bytes per pet_depot_slots entry (unlike 0x00A1EBF0's 0x13 bytes)."""
+        """a client routine reads 0x1B (27) raw bytes per pet_depot_slots entry (unlike 's 0x13 bytes)."""
         from darkblood.games.network.messages import DepotSlotInfo, PetDepotSlotInfo
         self.assertEqual(len(DepotSlotInfo().encode()), 0x13)
         self.assertEqual(len(PetDepotSlotInfo().encode()), 0x1B)
@@ -953,7 +953,7 @@ class PetsFlowTest(ServerTestCase):
             session.GameSession.store().save_char('OfflinePlayer', char_id)
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)
-            # pets map, then i64 nurture pet UID and bool summoned (0x00A1E8C0 order).
+            # pets map, then i64 nurture pet UID and bool summoned (order).
             self.assertIn(struct.pack('<q?', 15, False), ack2007)
             self.assertEqual([(p['uid'], p['slot']) for p in char['pets']], [(15, -1), (18, 0)])
 

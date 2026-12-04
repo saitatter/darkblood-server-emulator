@@ -1,7 +1,6 @@
 """Dark Blood's observed ProudNet framing (x86 client 1.6.5#0).
 
-Evidence: frame writer 0xB7FBE0, reader 0xB7FD80, signed scalar writer
-0xB95CB0/reader 0xB95D90. See docs/PROTOCOL.md for remaining unknowns.
+Evidence: frame writer, reader, signed scalar writer/reader. See docs/PROTOCOL.md for remaining unknowns.
 """
 import struct
 from typing import Optional, Tuple, Union
@@ -9,7 +8,7 @@ from typing import Optional, Tuple, Union
 
 MAGIC = b'\x13\x57'
 MAX_FRAME = 1024 * 1024
-# The client's Fast cipher dispatch (0x00B82AE0) accepts 512, 1024 or 2048 bits.
+# The client's Fast cipher dispatch accepts 512, 1024 or 2048 bits.
 FAST_KEY_BITS = 512
 
 
@@ -71,14 +70,14 @@ def wide_string(text: str) -> bytes:
 
 
 def connection_success(host_id: int, server_guid: bytes, peer: Tuple[str, int]) -> bytes:
-    # Handler 0xB5ED30: host ID u32, GUID raw16, user data blob,
+    # Handler: host ID u32, GUID raw16, user data blob,
     # endpoint (UTF-16 address + little-endian u16 port).
     return (b'\x0b' + struct.pack('<I', host_id) + server_guid
             + blob(b'') + wide_string(peer[0]) + struct.pack('<H', peer[1]))
 
 
-# Square relay endpoint (opcode 5134). Reader 0xA48910 copies 6 raw bytes
-# into the buffer at [handler owner + 0x6C]; JP2PFactory::Connect (0x956A90)
+# Square relay endpoint (opcode 5134). Reader copies 6 raw bytes
+# into the buffer at [handler owner + 0x6C]; JP2PFactory::Connect
 # uses them as IPv4 address bytes in network order + u16 little-endian port.
 RELAY_PORT = 9401
 
@@ -87,8 +86,8 @@ def relay_address(port: int = RELAY_PORT) -> bytes:
     return bytes([127, 0, 0, 1]) + struct.pack('<H', port)
 
 
-# Square UIDs carry the server-list key in bits 54-58 (0x00A614A0).
-# 0x0087DBB0 omits the "(server)" name suffix when peer and own square UIDs
+# Square UIDs carry the server-list key in bits 54-58.
+# A client routine omits the "(server)" name suffix when peer and own square UIDs
 # share key 31.
 SQUARE_UID_KEY_BITS = 0x1F << 54
 SQUARE_UID_MASK = (1 << 54) - 1

@@ -1,14 +1,14 @@
 """Extract the client's JEvent opcode tables from an unpacked image.
 
-The client fills three std::maps in one initialiser (0xA20000-0xA40000 in the
+The client fills three std::maps in one initialiser (in the
 analysed build, hash a82ae3d7...). Every insert is anchored on
 ``mov ecx, <map>; [push]; call <operator[]>``; the key is the nearest preceding
 ``mov dword ptr [esp+N], imm32`` and, for the name map, the value is the
 nearest preceding valid ``push <wchar* name>``:
 
-  0x00F49CF8  opcode -> name       (operator[] 0x005D0D10, then assign)
-  0x00F49CE8  request -> response  (operator[] 0x005221E0, then mov [eax], imm)
-  0x00F49D04  opcode -> 1          (operator[] 0x005221E0, then mov [eax], 1;
+  A client routine opcode -> name (operator[], then assign)
+  a client routine request -> response (operator[], then mov [eax], imm)
+  a client routine opcode -> 1 (operator[], then mov [eax], 1;
                                     meaning not recovered)
 
 Earlier versions matched one fixed instruction order and dropped names whose
@@ -24,8 +24,12 @@ import sys
 from pathlib import Path
 
 BASE = 0x400000
-LO, HI = 0xA20000, 0xA40000
-NAME_MAP, PAIR_MAP, FLAG_MAP = 0xF49CF8, 0xF49CE8, 0xF49D04
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from client_addresses import load_addresses  # noqa: E402
+
+_ADDRESSES = load_addresses('extract_opcodes')
+LO, HI = _ADDRESSES['init_range']
+NAME_MAP, PAIR_MAP, FLAG_MAP = _ADDRESSES['name_map'], _ADDRESSES['pair_map'], _ADDRESSES['flag_map']
 NAME_RE = re.compile(r'(_NOUSE_)?e[A-Za-z0-9]*_[A-Za-z0-9_]+')
 STORE_KEY = re.compile(rb'\xc7\x44\x24(.)(....)', re.S)        # mov [esp+d8], imm32
 STORE_KEY32 = re.compile(rb'\xc7\x84\x24(....)(....)', re.S)   # mov [esp+d32], imm32
@@ -160,7 +164,7 @@ def main(source, output):
             stream.write('%d\t%d\t%s\t%s\n' % (key, pairs[key], names.get(key, ''),
                                              names.get(pairs[key], '')))
     with open(out.with_name('opcode_flags.tsv'), 'w', encoding='utf-8', newline='\n') as stream:
-        stream.write(header % 'opcode\tvalue\tname  (map 0xF49D04, meaning unknown)')
+        stream.write(header % 'opcode\tvalue\tname  (client flag map, meaning unknown)')
         for key in sorted(flags):
             stream.write('%d\t%d\t%s\n' % (key, flags[key], names.get(key, '')))
     print('%d names, %d request->response pairs, %d flags -> %s' % (

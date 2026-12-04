@@ -8,14 +8,14 @@ names/pairs from assets/protocol/opcodes.tsv and opcode_pairs.tsv, and the
 connect-time handler map (research/client/handler_map.txt) when present.
 
 Detected patterns (assembly level, per function):
-  send      push <opcode> followed within 4 instructions by a call to an event
-            constructor (0x00408C60 JEvent(opcode,-1,-1), 0x007AEE00).
-  dispatch  comparisons of an event id: `sub/add reg, imm` chains and
+  send push <opcode> followed within 4 instructions by a call to an event
+            constructor (JEvent(opcode,-1,-1)).
+  dispatch comparisons of an event id: `sub/add reg, imm` chains and
             `cmp reg, imm` (value = running offset + imm), plus jump tables
             `cmp reg, N; ja; jmp [reg*4+T]` (values off..off+N). Only values
             that are named opcodes count, and a function needs two such values
             unless the single one is an _ACK/_NOT.
-  register  `mov eax, fn ... mov edx, opcode ... call 0x0075F080` (static
+  register `mov eax, fn... mov edx, opcode... (static
             JUserClient handler registration) and the runtime handler map.
 
 Output: research/opcode_xrefs.tsv
@@ -23,6 +23,7 @@ Output: research/opcode_xrefs.tsv
 This is heuristic static evidence; confirm a handler before relying on it.
 """
 import argparse
+import sys
 import re
 import struct
 from collections import defaultdict
@@ -32,8 +33,12 @@ import capstone
 
 BASE = 0x400000
 ROOT = Path(__file__).resolve().parents[2]
-CONSTRUCTORS = {0x408C60, 0x7AEE00}
-REGISTER = 0x75F080
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from client_addresses import load_addresses  # noqa: E402
+
+_ADDRESSES = load_addresses('opcode_xrefs')
+CONSTRUCTORS = set(_ADDRESSES['constructors'])
+REGISTER = _ADDRESSES['register']
 REGS = ('eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp')
 
 

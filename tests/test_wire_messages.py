@@ -115,7 +115,7 @@ class WireMessagesTest(unittest.TestCase):
     def test_level_up_and_change_exp_not_messages(self):
         lvl = messages.LevelUpNot(ap_slots=[10, 10], char_uid=777, new_level=10, exp=25, total_ap=27, flag=True)
         enc_lvl = lvl.encode()
-        # No tag bytes: 0x1E / array tag are not on the wire (0x00B35010).
+        # No tag bytes: 0x1E / array tag are not on the wire.
         self.assertEqual(enc_lvl[0:1], bytes.fromhex('82'))
         self.assertEqual(struct.unpack_from('<IIqBII?', enc_lvl, 1), (10, 10, 777, 10, 25, 27, True))
 
@@ -125,7 +125,7 @@ class WireMessagesTest(unittest.TestCase):
         )
         enc_exp = exp.encode()
         self.assertEqual(struct.unpack_from('<i', enc_exp, 0)[0], 25000)
-        # 8 x i32 then an empty J-wstring (0x00A49E20 ends with 0x00B35AB0).
+        # 8 x i32 then an empty J-wstring (ends with).
         self.assertEqual(len(enc_exp), 4 + 32 + 1)
         self.assertEqual(struct.unpack_from('<8i', enc_exp, 4), (0, 100, 250, 50, 25, 40, 20, 15))
         self.assertEqual(enc_exp[-1:], b'\x80')
@@ -169,7 +169,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<q', ack_5018, entry)[0], 123)
         stats = struct.unpack_from('<10i', ack_5018, entry + 8)
         self.assertEqual(stats, (0, 300, 100, 100, 300, 0, 0, 0, 0, 0))
-        # +0x20 is the extra-box count the result screen loops over (0x0071FF0F).
+        # +0x20 is the extra-box count the result screen loops over.
         self.assertEqual(len(reward.encode()), 40)
 
         # SelectDungeonAck (5044): history (map id, ucDiff, cleared) and active quest ids
@@ -193,7 +193,7 @@ class WireMessagesTest(unittest.TestCase):
                                                     box_type=0, box_cost=0,
                                                     items=[reward_item], gold=12345).encode()
         self.assertEqual(struct.unpack_from('<iq', ack_5091[:12]), (0, 999))
-        # 0x00713AB0 reads the item code at +0 and the count at +6.
+        # A client routine reads the item code at +0 and the count at +6.
         self.assertEqual(struct.unpack_from('<IHHI', ack_5091, 12), (hashing.jhash('Ihppa0001') & 0xFFFFFFFF, 0, 1, 0))
         self.assertEqual(struct.unpack_from('<ii', ack_5091, 24), (0, 0))
         self.assertEqual(ack_5091[32:34], b'\x10\x81')  # tag 0x10 + 1 item
@@ -209,7 +209,7 @@ class WireMessagesTest(unittest.TestCase):
         ack = messages.StoreInfoAck(npc_id=1, records=[store_record('Ihppa0001', -1)]).encode()
         self.assertEqual(ack[8:10], b'\x10\x81')
         self.assertEqual(struct.unpack_from('<I', ack, 10)[0], hashing.jhash('Ihppa0001'))
-        # +0x18 stock (0 = "Not enough products", 0x0059A5DC), +0x1A -1.
+        # +0x18 stock (0 = "Not enough products"), +0x1A -1.
         self.assertEqual(struct.unpack_from('<hh', ack, 10 + 0x18), (-1, -1))
         record = store_record('Ihppa0001', 3, price=150).encode()
         self.assertEqual(struct.unpack_from('<IIIi', record), (hashing.jhash('Ihppa0001'), 150, 0, 0))
@@ -385,7 +385,7 @@ class WireMessagesTest(unittest.TestCase):
         ack_read = messages.PostReadAck(result=0, mail_uid=12345).encode()
         self.assertEqual(struct.unpack_from('<iq', ack_read), (0, 12345))
 
-        # 2225 carries an item record after the uid (0x00A4FAA0); it is kept raw.
+        # 2225 carries an item record after the uid; it is kept raw.
         raw_item = bytes.fromhex('ffffff7f') + struct.pack('<q', 54321) + b'\x01\x02'
         req_item = messages.PostGetAppendItemReq.decode(raw_item)
         self.assertEqual((req_item.mail_uid, req_item.item_record), (54321, b'\x01\x02'))
@@ -402,7 +402,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(messages.PostDeleteAck.decode(ack_del.encode()), ack_del)
 
     def test_mail_list_has_no_struct_tag(self):
-        # 0x00B35010 consumes no byte for tag 0x1E: the entry starts with its uid.
+        # A client routine consumes no byte for tag 0x1E: the entry starts with its uid.
         entry = messages.PostEntry(uid=0x1122334455667788, title='T')
         ack = messages.PostListAck(inbox={entry.uid: entry}).encode()
         self.assertEqual(ack[:7], b'\x00\x00\x00\x00\x17\x81\x0f')
@@ -479,7 +479,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<iB', ack_chat[:5]), (0, 0))
 
     def test_select_char_ack_carries_learned_skills(self):
-        # 2007 map 0x4B1240 shares the 2698 element reader 0x4ACB80.
+        # 2007 map shares the 2698 element reader.
         skills = learned_skill_map({'5': 2, '35': 1}, {'5': 'Hi'}, [35])
         smap = messages.LearnSkillListAck(skills=skills).encode()[4:-12]
         self.assertEqual(smap[:2], b'\x17\x82')
@@ -493,7 +493,7 @@ class WireMessagesTest(unittest.TestCase):
 
     def test_lobby_entry_town_is_join_layer(self):
         # Character select resolves the high dword of +0x37 as the town
-        # (0x00704278); 0 shows "default town".
+        #; 0 shows "default town".
         from darkblood.games.entities.character import Character
         char = Character(name='T')
         out = char.encode_lobby_entry()
@@ -754,10 +754,10 @@ class WireMessagesTest(unittest.TestCase):
         self.assertTrue(full_ack.endswith(expected_prof))
 
     def test_remote_inspection_item_info(self):
-        # 0x007A4F20: nItemInfoID << nTargetCharUID << own char UID.
+        # A client routine: nItemInfoID << nTargetCharUID << own char UID.
         req = messages.RequestItemInfoReq.decode(struct.pack('<Iqq', 7, 456, 9))
         self.assertEqual((req.item_info_id, req.target_char_uid, req.requester_uid), (7, 456, 9))
-        # 0x00766C20: result, nCharUID, then a full item record.
+        # A client routine: result, nCharUID, then a full item record.
         item = Item(code='Wdag1N', uid=7, owner=456)
         ack = messages.RequestItemInfoAck(result=0, char_uid=456, item=item).encode()
         self.assertEqual(ack, struct.pack('<iq', 0, 456) + item.encode())
@@ -797,7 +797,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(not_skill, b'\x01\x10\x80')
 
     def test_divide_item_stack(self):
-        # Live 2250: split 1 of item 9 into bag 3, free cell 3 (sender 0x007959F0 arg order).
+        # Live 2250: split 1 of item 9 into bag 3, free cell 3 (sender arg order).
         req = messages.DivideItemReq.decode(bytes.fromhex('09000000000000000300000000000000030000000100'))
         self.assertEqual((req.source_item_uid, req.dest_container, req.dest_slot, req.count), (9, 3, 3, 1))
         ack = messages.DivideItemAck(result=0, items=[]).encode()
@@ -1004,7 +1004,7 @@ class WireMessagesTest(unittest.TestCase):
         self.assertEqual(dec_rank.ranks[0].char_name, "GladiatorOne")
         self.assertEqual(dec_rank.ranks[1].char_name, "GladiatorTwo")
         self.assertEqual((dec_rank.ranks[0].rating, dec_rank.ranks[0].win_streak), (2400, 3))
-        # 0x00A4A120 reads 66 bytes per entry: u32 u64 wstr(len+UTF-16) u32 u8 u8 u32*5.
+        # A client routine reads 66 bytes per entry: u32 u64 wstr(len+UTF-16) u32 u8 u8 u32*5.
         name = 'GladiatorOne'.encode('utf-16le')
         self.assertEqual(len(entry1.encode()), 4 + 8 + 1 + len(name) + 4 + 1 + 1 + 4 * 5)
 
@@ -1027,8 +1027,8 @@ if __name__ == '__main__':
 class ItemDurabilityTest(unittest.TestCase):
     def test_item_durability_is_positive(self):
         # Item +0x07 f32 follows two empty arrays (2 bytes) and three u16.
-        # Durability <= 0 marks gear broken (0x00A49920) and its stats are
-        # skipped (0x009D89B0).
+        # Durability <= 0 marks gear broken and its stats are
+        # skipped.
         wire = Item(code='Wdag1N', uid=6, owner=1, container=1, slot=5).encode()
         self.assertGreater(struct.unpack_from('<f', wire, 8)[0], 0.0)
 
@@ -1039,7 +1039,7 @@ class ItemDurabilityTest(unittest.TestCase):
 
 class VipServiceInfoTest(unittest.TestCase):
     def test_default_vip_block_matches_constructor(self):
-        # 0x00A4AC80: two DateTime6 (2010-01-01 00:00:00, ctor 0x00486190) + i32 grade.
+        # A client routine: two DateTime6 (2010-01-01 00:00:00, ctor) + i32 grade.
         default = bytes.fromhex('da0701000100000000000000') * 2 + b'\x00' * 4
         self.assertEqual(messages.VipServiceInfoNot().encode(), default)
         self.assertTrue(messages.RoomMember().encode().endswith(default))
@@ -1050,7 +1050,7 @@ class VipServiceInfoTest(unittest.TestCase):
 
 class RoomMemberInfoTest(unittest.TestCase):
     def test_stress_follows_class(self):
-        # 0x00A49600: i64, i64, u32 flags, wstr, u8 class, i16 stress (+0x31), u8 level.
+        # A client routine: i64, i64, u32 flags, wstr, u8 class, i16 stress (+0x31), u8 level.
         wire = messages.RoomMemberInfo(char_uid=5, flags=2, name='A', char_class=3, stress=37, level=9).encode()
         name_end = 20 + 1 + 2
         self.assertEqual(struct.unpack_from('<I', wire, 16)[0], 2)

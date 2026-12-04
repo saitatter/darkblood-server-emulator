@@ -53,7 +53,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
 
     async def _start_party_members(self, ack: proto.StartGameAck, map_code: str) -> None:
         """Shared dungeon, step 1: the members sit in the same gate (5044 at the host's
-        5043), whose dispatcher handles 5014 (0x007880A0). Start them on the host's map
+        5043), whose dispatcher handles 5014. Start them on the host's map
         so all clients load it and meet in its relay group."""
         room = self.room
         if room is None or room.host is not self.session or room.info.name == '_singleplay':
@@ -88,7 +88,7 @@ class DungeonEntryHandlers(DungeonServiceBase):
         if entry_err is not None:
             fail_opcode, fail_uid = entry_err
             await self._notify_dungeon_entry_failure(participants, fail_opcode, fail_uid)
-            # 0x007880A0 skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
+            # A client routine skips duplicate chat output specifically for 0x8A (138, item) and 0x8B (139, limit)
             # because 5136/5222 already displayed the error and re-enabled the gate UI.
             ack = proto.StartGameAck(result=results.ROOM_ITEM_MISSING if fail_opcode == 5136
                                      else results.ROOM_ENTRY_LIMIT)

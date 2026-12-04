@@ -63,7 +63,7 @@ __all__ = [
 
 @dataclass
 class GameServer(WireMessage):
-    """Server List entry of 2403 (reader 0x00A496B0, constructor 0x0074DF70)."""
+    """Server List entry of 2403."""
     name: wstr = 'Offline'
     u16: u16 = 0  # meaning unknown
     u64: u64 = 0  # meaning unknown
@@ -74,7 +74,7 @@ class GameServer(WireMessage):
 
 @dataclass
 class ChannelSquare(WireMessage):
-    """Channel List entry of 2022 (reader 0x00A49700)."""
+    """Channel List entry of 2022."""
     square_id: u64 = 1
     name: wstr = 'Channel 1'
     a: u32 = 0  # meaning unknown
@@ -86,15 +86,15 @@ class ChannelSquare(WireMessage):
 class AuthenticateGameUserAck(WireMessage):
     """Opcode 5020: eERC_AUTHENTICATE_GAMEUSER_ACK (reply).
 
-    Welcome: handler 0x0096AF60, body reader 0x00A519A0; result 0 -> success (0x00640750).
+    Welcome: handler, body reader; result 0 -> success.
     """
     OPCODE: ClassVar[int] = 5020
     result: u32 = 0
     account_uid: u64 = 0
     account: wstr = ''
     account_id: u32 = 0  # nAccountID (sent 0)
-    auth_level: u32 = 0  # nAuthLevel: 1 unlocks the GM console (JAppPageCheat 0x004EF790)
-    adult_user: bool = False  # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C, 0x00577860)
+    auth_level: u32 = 0  # nAuthLevel: 1 unlocks the GM console (JAppPageCheat)
+    adult_user: bool = False  # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C)
     year: u16 = 0  # server local time
     month: u16 = 0
     day: u16 = 0
@@ -132,7 +132,7 @@ class AuthenticateGameUserAck(WireMessage):
 class DbListAck(WireMessage):
     """Opcode 2403: eEGS_DB_LIST_GET_ACK (reply).
 
-    On_eEGS_DB_LIST_GET_ACK 0x00775340: server list keyed by server id.
+    On_eEGS_DB_LIST_GET_ACK a client routine: server list keyed by server id.
     """
     OPCODE: ClassVar[int] = 2403
     result: u32 = 0
@@ -143,7 +143,7 @@ class DbListAck(WireMessage):
 class SquareListAck(WireMessage):
     """Opcode 2022: eEGS_SQUARELIST_ACK (reply).
 
-    On_eEGS_SQUARELIST_ACK 0x0077A550: channel list.
+    On_eEGS_SQUARELIST_ACK a client routine: channel list.
     """
     OPCODE: ClassVar[int] = 2022
     result: u32 = 0
@@ -154,8 +154,8 @@ class SquareListAck(WireMessage):
 class CharListAck(WireMessage):
     """Opcode 2009: eEGS_GET_CHARLIST_ACK (reply).
 
-    On_eEGS_GET_CHARLIST_ACK 0x0077CFA0. Characters (reader 0x00A4AB30), then the
-    worn Item records (0x004B94C0) copied by 0x00538DF0 into the character-select
+    On_eEGS_GET_CHARLIST_ACK a client routine. Characters, then the
+    worn Item records copied into the character-select
     models (owner = that character's id).
     """
     OPCODE: ClassVar[int] = 2009
@@ -196,7 +196,7 @@ class CreateCharacterReq(WireMessage):
 class CreateCharacterAck(WireMessage):
     """Opcode 2013: eEGS_CREATE_CHARACTER_ACK (reply).
 
-    On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
+    On_eEGS_CREATE_CHARACTER_ACK a client routine: the new lobby entry.
     """
     OPCODE: ClassVar[int] = 2013
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -211,8 +211,8 @@ class CreateCharacterAck(WireMessage):
 
 @dataclass
 class DepotSlotInfo(WireMessage):
-    """Extended storage tab info (reader 0x00A1EBF0, 0x13 bytes on wire, 0x1B in memory).
-    0x00942EE0 converts remain_sec to expiry ms; 0x00936990 indexes slots[0..1]
+    """Extended storage tab info (reader, 0x13 bytes on wire, 0x1B in memory).
+    A client routine converts remain_sec to expiry ms; A client routine indexes slots[0..1]
     for storage groups 2 and 3 (group 1 = slots 0..19 is always unlocked).
     """
     active: bool = False
@@ -223,8 +223,8 @@ class DepotSlotInfo(WireMessage):
 
 @dataclass
 class PetDepotSlotInfo(WireMessage):
-    """Extended pet-storage tab info in 2007 (reader 0x00A1E820 -> 0x00B35760(0x1B)).
-    Unlike 0x00A1EBF0 (field-by-field, 0x13 bytes), 0x00A1E820 reads the full
+    """Extended pet-storage tab info in 2007.
+    Unlike a client routine (field-by-field, 0x13 bytes), a client routine reads the full
     0x1B-byte (27-byte) packed struct verbatim after the 0x1E struct tag.
     """
     active: bool = False
@@ -242,7 +242,7 @@ class PetDepotSlotInfo(WireMessage):
 
 @dataclass
 class DepotInfo(WireMessage):
-    """Per-character depot record in 2007 map 0x00A40720 (reader 0x00A40380)."""
+    """Per-character depot record in 2007 map."""
     char_uid: i64 = 0  # +0x00 m_nCharUID (passed to 2036 DragItemReq on storage drop)
     gold: i64 = 0  # +0x08 m_nAr (displayed in Page_Storage depot_ar)
     char_name: wstr = ''  # +0x10 m_strCharName (shown in Page_Storage char_division)
@@ -264,7 +264,7 @@ class DepotInfo(WireMessage):
 class KnockSquareListAck(WireMessage):
     """Opcode 2002: eEGS_KNOCK_SQUARELIST_ACK (reply).
 
-    Handler 0x00757810 (reply to 2001); the server sends only the result.
+    Handler (reply to 2001); the server sends only the result.
     """
     OPCODE: ClassVar[int] = 2002
     result: u32 = 0
@@ -274,7 +274,7 @@ class KnockSquareListAck(WireMessage):
 class EnterMaptoolAck(WireMessage):
     """Opcode 2017: eEGS_ENTER_MAPTOOL_ACK (reply).
 
-    Handler 0x00757D20 (reply to 2016); the server sends only the result.
+    Handler (reply to 2016); the server sends only the result.
     """
     OPCODE: ClassVar[int] = 2017
     result: u32 = 0
@@ -296,9 +296,9 @@ class SelectCharacterReq(WireMessage):
 class SelectCharacterAck(WireMessage):
     """Opcode 2007: eEGS_SELECT_CHAR_ACK (reply).
 
-    Handler 0x007AA4B0: untagged struct 0x00A40760 starting with the result (the
-    handler peeks it with 0x00A1EA20(1) and the reader rereads the same word),
-    nested character details (0x00A52630), then the fields below. Field
+    Handler: untagged struct starting with the result (the
+    handler peeks it with a client routine and the reader rereads the same word),
+    nested character details, then the fields below. Field
     meanings are unknown unless commented; they are sent as zero or empty. +0xNNN are
     offsets in the reader's struct; consumers were traced in the handler's assembly
     (esp-tracked, checked against the bag/item/depot/count/waypoint/pet anchors).
@@ -306,49 +306,49 @@ class SelectCharacterAck(WireMessage):
     OPCODE: ClassVar[int] = 2007
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    proficiencies: Array[f32] = field(default_factory=list)  # 0x00A1E840 (+0x395 -> JProficiencyMgr::Init 0x00AC9BD0, 10 floats)
+    proficiencies: Array[f32] = field(default_factory=list)  # A client routine (+0x395 -> JProficiencyMgr::Init, 10 floats)
     character: CharacterWorldDetails = field(default_factory=default_world_details)
-    depots: Map[i64, DepotInfo] = field(default_factory=dict)  # 0x00A40720 -> 0x00A40590 -> 0x00A40380, consumed by JDepotMgr 0x00942EE0
-    bags: Vector[Extern[Bag, 'encode', False]] = field(default_factory=list)  # 0x00558010 (+0x293), consumed by 0x00837D60 -> 0x00836010
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9830 (+0x2A3), inserted by 0x00835990 after the bags
-    quickslots: Vector[Extern[QuickSlot, 'encode', False]] = field(default_factory=list)  # 0x004B2C30 (+0x2B3)
-    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # 0x004B1240, element reader 0x004ACB80 (as 2698)
-    dungeon_history: Map[wstr, DungeonHistory] = field(default_factory=dict)  # +0x2DF 0x0076E560 -> 0x0076AD10; 0x007AA731 applies it via 0x0090B0E0, also used by 3108
-    cleared_maps: Set[wstr] = field(default_factory=list)  # 0x0076A8C0 -> 0x00765450 (set of map codes)
-    active_quests: Pairs[Extern[ActiveQuest, 'encode_entry', False]] = field(default_factory=list)  # 0x00A3E450 (0x00A209B0); same map 2074 fills via 0x00A60960
-    u32_set_a: Set[u32] = field(default_factory=list)  # 0x005EE0F0
-    quest_special_info: Extern[QuestSpecialInfo, 'encode', False] = field(default_factory=QuestSpecialInfo)  # 0x00641E00 -> JQuestMgr::Init (restores TempSkillSet on relog)
-    u32_set_b: Set[u32] = field(default_factory=list)  # 0x005EE0F0
-    pcbang_coin_remain: u32 = 0  # +0x217 -> AppPage(0x12).0x0054A1E0, the same setter as 2449
-    guild_notice_viewed_at: u64 = 0  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4 in 0x0092A130
+    depots: Map[i64, DepotInfo] = field(default_factory=dict)  # A client routine, consumed by JDepotMgr a client routine
+    bags: Vector[Extern[Bag, 'encode', False]] = field(default_factory=list)  # A client routine (+0x293), consumed
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine (+0x2A3), inserted after the bags
+    quickslots: Vector[Extern[QuickSlot, 'encode', False]] = field(default_factory=list)  # A client routine (+0x2B3)
+    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # A client routine, element reader (as 2698)
+    dungeon_history: Map[wstr, DungeonHistory] = field(default_factory=dict)  # +0x2DF a client routine; A client routine applies it, also used by 3108
+    cleared_maps: Set[wstr] = field(default_factory=list)  # A client routine (set of map codes)
+    active_quests: Pairs[Extern[ActiveQuest, 'encode_entry', False]] = field(default_factory=list)  # A client routine; same map 2074 fills
+    u32_set_a: Set[u32] = field(default_factory=list)  # A client routine
+    quest_special_info: Extern[QuestSpecialInfo, 'encode', False] = field(default_factory=QuestSpecialInfo)  # A client routine -> JQuestMgr::Init (restores TempSkillSet on relog)
+    u32_set_b: Set[u32] = field(default_factory=list)  # A client routine
+    pcbang_coin_remain: u32 = 0  # +0x217 -> AppPage(0x12).a client routine, the same setter as 2449
+    guild_notice_viewed_at: u64 = 0  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4
     dungeon_bonus_exp_rate: f32 = 0.0  # +0x3BD -> +0xB0; same as fDunBonusExpRate in 2301
-    dungeon_bonus_exp_remain_sec: i64 = 0  # +0x3C1 -> 0x009465D0; same setter as 2301
-    daily_dun_enter_counts: Map[h32, i16] = field(default_factory=dict)  # 0x00485220 (+0x3D1 -> 0x009646F0)
-    daily_dun_clear_counts: Map[h32, i16] = field(default_factory=dict)  # 0x00485220 (+0x3DD -> 0x00964A00)
-    custom_keys: wstr = ''  # 0x00B35AB0 (+0x25D -> 0x0045FCF0 custom keyboard bindings)
-    achieve_divisions: Map[u32, i64] = field(default_factory=dict)  # +0x3EB jAchieveTotalInfo (0x0074C1D0 -> 0x00A3E760, as 2328) -> AppPage(0x6B).0x00481760
-    achieve_completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # +0x3F7 (0x00A3DC50)
-    waypoints: Map[u64, Extern[WaypointData, 'encode', False]] = field(default_factory=dict)  # 0x00A3EA00 -> 0x00A3E490 -> 0x00A1F4E0 (u64 + WaypointData)
-    personal_store_expire_sec: i64 = 0  # +0x40C JAppPagePersonalStore::SetExpire (0x00603130): expiry = _time64 + this
+    dungeon_bonus_exp_remain_sec: i64 = 0  # +0x3C1 -> a client routine; same setter as 2301
+    daily_dun_enter_counts: Map[h32, i16] = field(default_factory=dict)  # A client routine (+0x3D1 ->)
+    daily_dun_clear_counts: Map[h32, i16] = field(default_factory=dict)  # A client routine (+0x3DD ->)
+    custom_keys: wstr = ''  # A client routine (+0x25D -> custom keyboard bindings)
+    achieve_divisions: Map[u32, i64] = field(default_factory=dict)  # +0x3EB jAchieveTotalInfo (as 2328) -> AppPage(0x6B).a client routine
+    achieve_completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # +0x3F7
+    waypoints: Map[u64, Extern[WaypointData, 'encode', False]] = field(default_factory=dict)  # A client routine (u64 + WaypointData)
+    personal_store_expire_sec: i64 = 0  # +0x40C JAppPagePersonalStore::SetExpire: expiry = _time64 + this
     personal_store_open_item_id: h32 = 0  # +0x414 nOpenItemID, same SetExpireRemain argument as 2377
-    learned_proficiencies: Vector[u32] = field(default_factory=list)  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
-    cash_items: Vector[u32] = field(default_factory=list)  # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
-    broker_extra_listing_count: i16 = 0  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
-    broker_extra_listing_remain_sec: i64 = 0  # +0x43A nIncrBrokerRemainExpireTime (2398); 0x005A3FE0 adds _time64
-    server_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # 0x005F9190 -> 0x005F8020 -> 0x005F6640, applied to the same map as 2418/2419
-    ridings: Map[h32, Extern[RidingInfo, 'encode', False]] = field(default_factory=dict)  # 0x0076ABA0 -> 0x00768250 -> 0x007656E0 (unlocked mounts)
-    pets: Map[i64, Extern[PetInfo, 'encode', False]] = field(default_factory=dict)  # 0x00A1E8C0 -> 0x00A54E70 -> 0x0064EA00 -> 0x00643940 -> 0x00A52CF0
+    learned_proficiencies: Vector[u32] = field(default_factory=list)  # A client routine (+0x418 -> JProficiencyMgr::Init, max 2 chosen prof types 0..6)
+    cash_items: Vector[u32] = field(default_factory=list)  # +0x428 vecCashItemOut: Premium inventory ProductIDs, handler passes it
+    broker_extra_listing_count: i16 = 0  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120
+    broker_extra_listing_remain_sec: i64 = 0  # +0x43A nIncrBrokerRemainExpireTime (2398); A client routine adds _time64
+    server_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # A client routine, applied to the same map as 2418/2419
+    ridings: Map[h32, Extern[RidingInfo, 'encode', False]] = field(default_factory=dict)  # A client routine (unlocked mounts)
+    pets: Map[i64, Extern[PetInfo, 'encode', False]] = field(default_factory=dict)  # A client routine
     summoned_pet_uid: i64 = 0  # +0x0C active summoned pet UID (0 if none)
     pet_summoned: bool = False  # +0x14 whether a pet is currently summoned
-    pet_depot_slots: Vector[PetDepotSlotInfo] = field(default_factory=list)  # 0x00A3EDD0 -> 0x00A3E920 -> 0x00A1E820 (Page_Pet +0x23C, 0x1B bytes each)
+    pet_depot_slots: Vector[PetDepotSlotInfo] = field(default_factory=list)  # A client routine (Page_Pet +0x23C, 0x1B bytes each)
     bulk_sell_equipment: Map[i16, bool] = field(default_factory=dict)  # +0x303 mapSellEquipinfo (2587), page 0x2A +0x10C
     bulk_sell_items: Vector[i32] = field(default_factory=list)  # vecCustomItemList (2589), page 0x2A +0x118
-    monster_card_add_slots: u16 = 0  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
-    u32_vec_c: Vector[u32] = field(default_factory=list)  # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
-    monster_cards: Map[i64, Extern[MonsterCardInfo, 'encode', False]] = field(default_factory=dict)  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602
-    citadel_play_count: i16 = 0  # 0x00B351E0 (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
-    usage_limits: Map[h32, i16] = field(default_factory=dict)  # +0x4C9 -> 0x00F45E18; 2703 writes nGroupID -> sUsageCount, 2704 clears
-    insert_items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecInsertItem (assert 0x007AA4B0: jAck >> vecInsertItem; 0x004B9210)
+    monster_card_add_slots: u16 = 0  # +0x4AB -> AppPage(0x93).a client routine: BaseSlotCount(60) + this
+    u32_vec_c: Vector[u32] = field(default_factory=list)  # A client routine, copied to the Monster Card page
+    monster_cards: Map[i64, Extern[MonsterCardInfo, 'encode', False]] = field(default_factory=dict)  # A client routine; applied, as 2602
+    citadel_play_count: i16 = 0  # A client routine (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
+    usage_limits: Map[h32, i16] = field(default_factory=dict)  # +0x4C9 -> a client routine; 2703 writes nGroupID -> sUsageCount, 2704 clears
+    insert_items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecInsertItem (assert: jAck >> vecInsertItem)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         Const(EmptyArray),
@@ -456,7 +456,7 @@ class JoinLayerReq(WireMessage):
 class JoinSquareAck(WireMessage):
     """Opcode 5029: eERC_JOIN_SQUARE_ACK (reply).
 
-    Reader 0x00757AD0.
+    Reader.
     """
     OPCODE: ClassVar[int] = 5029
     result: u32 = 0
@@ -467,8 +467,8 @@ class JoinSquareAck(WireMessage):
 class RelayAddressNot(WireMessage):
     """Opcode 5134: eERC_SQUARE_CHANGE_RELAY_ADDRESS_NOT (reply).
 
-    Reader 0x0075AAE0: implicit 0x1E struct = 6 raw bytes (0x00A48910) written to
-    the relay buffer; the handler then calls JP2PClient::Connect (0x00956C80).
+    Reader: implicit 0x1E struct = 6 raw bytes written to
+    the relay buffer; the handler then calls JP2PClient::Connect.
     """
     OPCODE: ClassVar[int] = 5134
     ip: ipv4 = '127.0.0.1'  # network byte order
@@ -479,7 +479,7 @@ class RelayAddressNot(WireMessage):
 class BackToSquareAck(WireMessage):
     """Opcode 5046: eERC_BACK_TO_SQUARE_ACK (reply).
 
-    Handler 0x007897F0; names from "nJoinSquareUID >> nJoinLayerNetID >>
+    Handler; names from "nJoinSquareUID >> nJoinLayerNetID >>
     vecTargetState >> bUseWaypoint >> iCurAr". Outside SquarePlay the handler
     validates the layer id like CanEnter, stores it at player+0xF0, changes to
     eAS_SquarePlay and reconnects the relay.
@@ -488,7 +488,7 @@ class BackToSquareAck(WireMessage):
     result: u32 = 0
     square_uid: u64 = 1
     layer_net_id: u64 = field(default_factory=layer_net_id)
-    target_states: Vector[TargetState] = field(default_factory=list)  # vecTargetState (0x00773870 -> 0x0076E7A0 -> 0x0074CE10 -> 0x00A49B50)
+    target_states: Vector[TargetState] = field(default_factory=list)  # vecTargetState
     use_waypoint: bool = False
     cur_ar: i64 = 0  # iCurAr: current AR; 0 showed 0 AR in town until relog
 
@@ -506,7 +506,7 @@ class RelayJoinGroupAck(WireMessage):
 
 @dataclass
 class PageCharTemp(WireMessage):
-    """Player entry of 5027 (reader 0x00A494B0, writer 0x00A49530)."""
+    """Player entry of 5027."""
     char_id: i64 = 0
     x: f32 = 0.0
     y: f32 = 0.0
@@ -516,18 +516,18 @@ class PageCharTemp(WireMessage):
     level: i64 = 1
     guild_uid: i64 = 0
     guild_name: wstr = ''
-    server_bits: u64 = 0  # server-list key in bits 54-58 (0x00A614A0): key << 54
+    server_bits: u64 = 0  # server-list key in bits 54-58: key << 54
 
 
 @dataclass
 class JoinLayerNot(WireMessage):
     """Opcode 5027: eERC_JOIN_LAYER_NOT (reply).
 
-    Handler 0x00787790: vecPageCharTemp, vecDuel. Spawns players in the town layer.
+    Handler: vecPageCharTemp, vecDuel. Spawns players in the town layer.
     """
     OPCODE: ClassVar[int] = 5027
     players: Vector[PageCharTemp] = field(default_factory=list)
-    duels: Vector[Raw[36]] = field(default_factory=list)  # vecDuel (0x0076E6F0 -> 0x006AD1D0 -> 0x00A489F0)
+    duels: Vector[Raw[36]] = field(default_factory=list)  # vecDuel
 
 
 @dataclass
@@ -546,7 +546,7 @@ class DeleteCharacterReq(WireMessage):
 class DeleteCharacterAck(WireMessage):
     """Opcode 2015: eEGS_DELETE_CHARACTER_ACK (reply).
 
-    On_eEGS_DELETE_CHARACTER_ACK 0x00758370.
+    On_eEGS_DELETE_CHARACTER_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2015
     result: i32 = 0
@@ -570,7 +570,7 @@ class CheatSystemDeleteCharacterReq(WireMessage):
 class CheatSystemDeleteCharacterAck(WireMessage):
     """Opcode 2245: eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_ACK (reply).
 
-    Handler 0x0075A9C0: reads u32 result; if 0 reads i64 char_uid and removes slot immediately.
+    Handler: reads u32 result; if 0 reads i64 char_uid and removes slot immediately.
     """
     OPCODE: ClassVar[int] = 2245
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -582,8 +582,8 @@ class CheatSystemDeleteCharacterAck(WireMessage):
 class UndeleteCharacterAck(WireMessage):
     """Opcode 2247: eEGS_UNDELETE_CHARACTER_ACK (reply).
 
-    Handler 0x0075A8A0. Result 0 clears the pending deletion of that slot
-    (0x006F02E0 with flag 0, time 0). Request 2246 has the same body as 2014.
+    Handler. Result 0 clears the pending deletion of that slot
+    (with flag 0, time 0). Request 2246 has the same body as 2014.
     """
     OPCODE: ClassVar[int] = 2247
     result: i32 = 0
@@ -600,7 +600,7 @@ class ArenaBackToSquareReq(WireMessage):
 class ArenaBackToSquareAck(WireMessage):
     """Opcode 5166: eERC_ARENA_BACK_TO_SQUARE_ACK (reply).
 
-    Handler 0x00758550.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5166
     result: i32 = 0
@@ -610,7 +610,7 @@ class ArenaBackToSquareAck(WireMessage):
 class CharNickChangeByIntegrateReq(WireMessage):
     """Opcode 2323: eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ (request).
 
-    Sender 0x00798EC0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2323
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -624,7 +624,7 @@ class CharNickChangeByIntegrateReq(WireMessage):
 class CharNickChangeByIntegrateAck(WireMessage):
     """Opcode 2324: eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_ACK (reply).
 
-    Handler 0x0075AD10 (assert: nCharUID >> strNewNick).
+    Handler (assert: nCharUID >> strNewNick).
     """
     OPCODE: ClassVar[int] = 2324
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -637,7 +637,7 @@ class CharNickChangeByIntegrateAck(WireMessage):
 class EventDeleteCharacterReq(WireMessage):
     """Opcode 2404: eEGS_EVENT_DELETE_CHARACTER_REQ (request).
 
-    Sender 0x0079AAC0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2404
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -649,7 +649,7 @@ class EventDeleteCharacterReq(WireMessage):
 class EventDeleteCharacterAck(WireMessage):
     """Opcode 2405: eEGS_EVENT_DELETE_CHARACTER_ACK (reply).
 
-    Handler 0x0075AF00 (assert: nDeleteCharUID).
+    Handler (assert: nDeleteCharUID).
     """
     OPCODE: ClassVar[int] = 2405
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -661,7 +661,7 @@ class EventDeleteCharacterAck(WireMessage):
 class CharSlotExtendReq(WireMessage):
     """Opcode 2441: eEGS_CHARSLOT_EXTEND_REQ (request).
 
-    Sender 0x0079CF70.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2441
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -673,7 +673,7 @@ class CharSlotExtendReq(WireMessage):
 class CharSlotExtendAck(WireMessage):
     """Opcode 2442: eEGS_CHARSLOT_EXTEND_ACK (reply).
 
-    Handler 0x00781000 (assert: ucLimitCreateChar >> vecOutItem).
+    Handler (assert: ucLimitCreateChar >> vecOutItem).
     """
     OPCODE: ClassVar[int] = 2442
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -686,7 +686,7 @@ class CharSlotExtendAck(WireMessage):
 class ImpliedJoinLayerReq(WireMessage):
     """Opcode 5128: eERC_IMPLIED_JOIN_LAYER_REQ (request).
 
-    Sender 0x00797480 -> replies with 5031 JoinLayerAck.
+    Sender -> replies with 5031 JoinLayerAck.
     """
     OPCODE: ClassVar[int] = 5128
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -699,7 +699,7 @@ class ImpliedJoinLayerReq(WireMessage):
 class LeaveSquareAck(WireMessage):
     """Opcode 5033: eERC_LEAVE_SQUARE_ACK (reply).
 
-    Handler 0x00757960 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5033
     result: u32 = 0
@@ -709,7 +709,7 @@ class LeaveSquareAck(WireMessage):
 class LeaveLayerAck(WireMessage):
     """Opcode 5038: eERC_LEAVE_LAYER_ACK (reply).
 
-    Handler 0x007895C0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5038
     result: u32 = 0
@@ -719,7 +719,7 @@ class LeaveLayerAck(WireMessage):
 class LeaveLayerNot(WireMessage):
     """Opcode 5039: eERC_LEAVE_LAYER_NOT (reply).
 
-    Handler 0x00789450: u32 result, i64 char_uid.
+    Handler: u32 result, i64 char_uid.
     """
     OPCODE: ClassVar[int] = 5039
     result: u32 = 0

@@ -83,7 +83,7 @@ class GmFlowTest(ServerTestCase):
             self.assertEqual(parsed2089.cheat.int_arg1, 77)
 
             # 2099 -> 2074 (queststart), 2093 -> 2077 (questclear), 2096 -> 2097 (questreset)
-            # The console sends the quest's code (0x004C7950 / 0x00B35A40), not a hash.
+            # The console sends the quest's code, not a hash.
             quest_id = jhash('Q0001S01')
             store = session.GameSession.store()
             client.send_event(2099, messages.CheatQuestStartReq(quest_id=quest_id).encode())
@@ -200,7 +200,7 @@ class GmFlowTest(ServerTestCase):
 
         # Lv 60 character encodes bActiveMark=True, sBaseCnt=3 (5 open slots), sBonusCnt=0 in world details.
         details60 = Character.from_dict({'level': 60}).encode_world_details()
-        self.assertEqual(struct.unpack_from('<?HH', details60, len(details60) - 16), (True, 3, 0))  # 5 open slots: sBaseCnt + 2 (0x00723E20)
+        self.assertEqual(struct.unpack_from('<?HH', details60, len(details60) - 16), (True, 3, 0))  # 5 open slots: sBaseCnt + 2
 
         async def scenario(client):
             await lobby_flow(client)
@@ -344,7 +344,7 @@ class GmFlowTest(ServerTestCase):
         self.run_async(self.with_server(scenario))
 
     def test_recovered_console_cheats(self):
-        """Cheats of the client's command table that had no server handler (JAppPageCheat 0x004EF790)."""
+        """Cheats of the client's command table that had no server handler (JAppPageCheat)."""
         async def scenario(client):
             await lobby_flow(client)
             char_id, _ = await create_and_select(client, 'CheatTable')

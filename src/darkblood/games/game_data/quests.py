@@ -238,7 +238,7 @@ def quest_dungeon_objectives() -> Tuple[QuestObjectives, QuestObjectives]:
 def _promotion_target_class(base_class: int, promo_type: int) -> int:
     """Map (base_class 0..6, PromotionType 0|1) -> promoted class ID (0x10..0x16 / 0x50..0x56).
 
-    Verified against client class lookup 0x00AC7130 and skilltree.lua Demand1Class:
+    Verified against client class lookup a client routine and skilltree.lua Demand1Class:
     - For Hunter (2) and WHunter (6), PromotionType 0 is Trickster (0x52/0x56) and 1 is Shooter (0x12/0x16).
     - For all other base classes (0, 1, 3, 4, 5), PromotionType 0 is 0x10|base and 1 is 0x50|base.
     """

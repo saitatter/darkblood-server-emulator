@@ -1,5 +1,5 @@
 # Taming, riding and pet lifecycle. Format: schemas/README.md.
-# Senders without 0x00A1E620 and without writer calls (2468, 2470, 2484) send an
+# Senders without a client routine and without writer calls (2468, 2470, 2484) send an
 # empty body, like the captured 2131/2390/2402/5045 requests.
 # Replies whose element layout is unknown send empty containers. Earlier
 # encoders wrote the list length without elements, which is not valid JSer.
@@ -10,42 +10,42 @@ extern Item from darkblood.games.entities.items
 extern DateTime6 from darkblood.games.network.messages.commerce readable
 
 message 2348 TameingMonsterInsertReq header?
-  ## Sender 0x00799BA0 writes a struct (0x00A48AB0) and a 4-byte value; the two
+  ## Sender writes a struct and a 4-byte value; the two
   ## i32 below are the earlier guess and are not confirmed.
   i32 monster_id
   i32 slot
 end
 
 struct TamedMonster
-  ## 8-byte element of vecTameingList (0x0076AF20 -> 0x0083FDB0 -> 0x00A48AD0 raw 8),
-  ## the same struct the 2348 sender writes with 0x00A48AB0. The split into two i32
+  ## 8-byte element of vecTameingList (raw 8),
+  ## the same struct the 2348 sender writes with a client routine. The split into two i32
   ## follows the request's earlier guess and is not confirmed.
   i32 monster_id
   i32 slot
 end
 
 message 2349 TamingMonsterInsertAck
-  ## Handler 0x00771A00 (assert: vecTameingList).
+  ## Handler (assert: vecTameingList).
   u32 result
   vector<TamedMonster> tamed  # vecTameingList: the character's full list
 end
 
 message 2350 TameingMonsterDeleteReq header?
-  ## Sender 0x00799D30: two 4-byte values (0x00B352B0).
+  ## Sender: two 4-byte values.
   i32 monster_id
   i32 slot
 end
 
 message 2351 TamingMonsterDeleteAck
-  ## Handler 0x00771BB0 (assert: vecTameingList >> nMonsterID).
+  ## Handler (assert: vecTameingList >> nMonsterID).
   u32 result
   vector<TamedMonster> tamed  # vecTameingList: the list after the deletion
   u32 monster_id             # nMonsterID
 end
 
 struct RidingInfo
-  ## Mount record 0x00A4BD80 (40 bytes, used by 2007, 2435, 2436, 2647).
-  array<raw[10]> dye_colors  # +0x0C (0x00A4B250, up to 2 x 10-byte dye blocks)
+  ## Mount record a client routine (40 bytes, used by 2007, 2435, 2436, 2647).
+  array<raw[10]> dye_colors  # +0x0C (up to 2 x 10-byte dye blocks)
   h32 riding_id              # +0x00 (jhash("ridecall2"), matches riding.lua ID)
   i64 remain_sec             # +0x04 remaining seconds (> 0; 0 triggers dismount in 2436)
   u64 expire_date            # +0x20 expiration timestamp
@@ -56,175 +56,175 @@ message 2434 RidingGetListReq header?
 end
 
 message 2435 RidingGetListAck ok_only
-  ## Handler 0x0076C5A0 (reader 0x007656E0).
+  ## Handler.
   u32 result
-  map<h32,RidingInfo> ridings  # mapRidingInfo (0x007656E0)
+  map<h32,RidingInfo> ridings  # mapRidingInfo
 end
 
 message 2437 RidingRideObjectReq header?
-  ## Sender 0x0079CDE0: one 4-byte value.
+  ## Sender: one 4-byte value.
   u32 ride_object_id
 end
 
 message 2438 RidingRideObjectAck ok_only
-  ## Handler 0x00753A90.
+  ## Handler.
   u32 result
   u32 ride_object_id
 end
 
 struct PetInfo
-  ## Pet record 0x00A52CF0 (ctor 0x005014D0, used by 2465 PetCreateAck).
-  array<raw[10]> dye_colors  # +0x42 (0x00A4B250, up to 2 x 10-byte dye blocks)
+  ## Pet record a client routine (ctor, used by 2465 PetCreateAck).
+  array<raw[10]> dye_colors  # +0x42 (up to 2 x 10-byte dye blocks)
   i64 pet_uid = -1           # +0x00
   h32 pet_id = 0xFFFFFFFF    # +0x08 (jhash("PetCall001"))
   u8 level = 1               # +0x0C
   i32 exp                    # +0x0D
   i16 satiety = 100          # +0x11
   wstr name                  # +0x15
-  vector<u16> skills         # +0x31 pet skill indices (0x0076E600 -> 0x0076D610, u16 elements)
+  vector<u16> skills         # +0x31 pet skill indices (u16 elements)
   bool is_cash_food          # +0x41
   i16 slot = -1              # +0x13 (pet depot slot; -1 = active nurture slot)
 end
 
 message 2464 PetCreateReq header?
-  ## Sender 0x0079E090: item UID of the Pet Egg being hatched.
+  ## Sender: item UID of the Pet Egg being hatched.
   i64 pet_uid
 end
 
 message 2465 PetCreateAck ok_only
-  ## Handler 0x0079E620 (assert 0x00CFD628: vecItem >> nItemID >> jNewPetInfo).
-  ## Updates inventory (vecItem), registers jNewPetInfo (0x00A52CF0), refreshes
+  ## Handler (assert: vecItem >> nItemID >> jNewPetInfo).
+  ## Updates inventory (vecItem), registers jNewPetInfo, refreshes
   ## UI [0, 7, 0x15], and opens page 0x7C (Pet window).
   u32 result
   vector<Item> items         # vecItem (consumed Pet Egg tombstone)
   h32 item_id                # nItemID (jhash of consumed Pet Egg code)
-  PetInfo pet = PetInfo()    # jNewPetInfo (0x00A52CF0)
+  PetInfo pet = PetInfo()    # jNewPetInfo
 end
 
 message 2466 PetDeleteReq header?
-  ## Sender 0x0079E200.
+  ## Sender.
   i64 pet_uid
 end
 
 message 2467 PetDeleteAck ok_only
-  ## Handler 0x0079EA50.
+  ## Handler.
   u32 result
   i64 pet_uid
 end
 
 message 2468 PetSummonReq bare
-  ## Sender 0x0079E3C0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2469 PetSummonAck ok_only
-  ## Handler 0x0079ECF0 (assert 0x00CFD7A0: sNurturePoint).
-  ## Updates active pet's sNurturePoint (0x009524F0), sets user+0x31C = 1,
+  ## Handler (assert: sNurturePoint).
+  ## Updates active pet's sNurturePoint, sets user+0x31C = 1,
   ## and broadcasts UI/peer refresh [0x13].
   u32 result
-  u16 satiety = 100          # sNurturePoint (0x0079ECF0)
+  u16 satiety = 100          # sNurturePoint
 end
 
 message 2470 PetReleaseSummonReq bare
-  ## Sender 0x0079E4F0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2471 PetReleaseSummonAck
-  ## Handler 0x0079EEE0.
+  ## Handler.
   u32 result
 end
 
 message 2473 PetSaveReq header?
-  ## Sender 0x0079F1E0: one 2-byte value (0x00B35190).
+  ## Sender: one 2-byte value.
   u16 slot_index             # selected destination slot from the Pet page
 end
 
 message 2474 PetSaveAck ok_only
-  ## Handler 0x007758B0 (assert: sSlotIndex).
+  ## Handler (assert: sSlotIndex).
   u32 result
   u16 slot_index
 end
 
 message 2475 PetLoadReq header?
-  ## Sender 0x0079F300.
+  ## Sender.
   i64 pet_uid
 end
 
 message 2476 PetLoadAck ok_only
-  ## Handler 0x0079F560.
+  ## Handler.
   u32 result
   i64 pet_uid
 end
 
 message 2477 PetReplaceReq header?
-  ## Sender 0x0079F430.
+  ## Sender.
   i64 pet_uid
 end
 
 message 2478 PetReplaceAck ok_only
-  ## Handler 0x0079F770.
+  ## Handler.
   u32 result
   i64 pet_uid
 end
 
 message 2480 PetEatNormalReq header?
-  ## Sender 0x0079FB80.
+  ## Sender.
   i64 item_uid
 end
 
 message 2481 PetEatNormalAck ok_only
-  ## Handler 0x00781260 (assert 0x00CF6938: vecItem >> sNurturePetSatiety >> bCashFood).
+  ## Handler (assert: vecItem >> sNurturePetSatiety >> bCashFood).
   u32 result
-  vector<Item> items         # vecItem (0x004B9210): updated food item stacks
+  vector<Item> items         # vecItem: updated food item stacks
   u16 satiety = 100          # sNurturePetSatiety
   bool cash_food             # bCashFood
 end
 
 message 2484 PetEvolutionReq bare
-  ## Sender 0x0079FE00 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2485 PetEvolutionAck ok_only
-  ## Handler 0x0079FEF0 (assert 0x00CFDCA8: nPetUID >> nNewPetID >> vecSkill >> nCurAr).
+  ## Handler (assert: nPetUID >> nNewPetID >> vecSkill >> nCurAr).
   u32 result
   i64 old_pet_uid            # nPetUID
   u32 new_pet_id             # nNewPetID
-  vector<u16> skills         # vecSkill (0x0076D610, u16 skill indices)
+  vector<u16> skills         # vecSkill (u16 skill indices)
   i64 cur_ar                 # nCurAr: the player's AR after the evolution cost (was sent as a pet UID)
 end
 
 message 2510 PetNickChangeReq header?
-  ## Sender 0x007A16B0.
+  ## Sender.
   i64 pet_uid
   wstr new_name
 end
 
 message 2511 PetNickChangeAck ok_only
-  ## Handler 0x00781CD0 (client name eEGS_PET_NICK_CHANGE_AKC; assert 0x00CF6B70:
+  ## Handler (client name eEGS_PET_NICK_CHANGE_AKC; assert a client routine:
   ## vecItemOut >> nPetUID >> strNewNick).
   u32 result
-  vector<Item> items_out     # vecItemOut (0x004B9210): consumed rename item updates
+  vector<Item> items_out     # vecItemOut: consumed rename item updates
   i64 pet_uid
   wstr new_name
 end
 
 message 2436 RidingChangeListNot
-  ## Handler 0x0079C9A0 (assert: mapRidingInfo, reader 0x007656E0).
-  map<h32,RidingInfo> ridings  # mapRidingInfo (0x007656E0)
+  ## Handler (assert: mapRidingInfo, reader).
+  map<h32,RidingInfo> ridings  # mapRidingInfo
 end
 
 message 2479 PetConsumeSatietyNot
-  ## Handler 0x0079F980 (assert: nPetUID >> sConsumeSatiety).
+  ## Handler (assert: nPetUID >> sConsumeSatiety).
   i64 pet_uid
   i16 consume_satiety
 end
 
 message 2482 PetEatCashReq header?
-  ## Sender 0x0079FCC0.
+  ## Sender.
   i64 item_uid
 end
 
 message 2483 PetEatCashAck ok_only
-  ## Handler 0x007815F0 (assert: vecItem >> sNurturePetSatiety >> bCashFood).
+  ## Handler (assert: vecItem >> sNurturePetSatiety >> bCashFood).
   u32 result
   vector<Item> items
   i16 satiety = 100
@@ -232,33 +232,33 @@ message 2483 PetEatCashAck ok_only
 end
 
 message 2492 PetCashFoodEquipReq header?
-  ## Sender 0x007A07C0.
+  ## Sender.
   i64 cash_food_item_uid
 end
 
 message 2493 PetCashFoodEquipAck ok_only
-  ## Handler 0x007A0A20 (assert: nCashFoodItemUID).
+  ## Handler (assert: nCashFoodItemUID).
   u32 result
   i64 cash_food_item_uid
 end
 
 message 2494 PetCashFoodUnequipReq header?
-  ## Sender 0x007A0930 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2495 PetCashFoodUnequipAck
-  ## Handler 0x007A0C30 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 2498 PetExtendDepotReq header?
-  ## Sender 0x007A1030.
+  ## Sender.
   i64 item_uid
   i16 depot_slot_index
 end
 
 message 2499 PetExtendDepotAck ok_only
-  ## Handler 0x00781990 (assert: sDepotSlotIndex >> nExtendTime >> vecOutItem).
+  ## Handler (assert: sDepotSlotIndex >> nExtendTime >> vecOutItem).
   u32 result
   i16 depot_slot_index
   i64 extend_time
@@ -266,52 +266,52 @@ message 2499 PetExtendDepotAck ok_only
 end
 
 message 2500 PetSwitchStorageReq header?
-  ## Sender 0x007A0D00.
+  ## Sender.
   i16 move_slot_index
   i16 target_slot_index
 end
 
 message 2501 PetSwitchStorageAck ok_only
-  ## Handler 0x007A0E30 (assert: sMoveSlotIndex >> sTargetSlotIndex).
+  ## Handler (assert: sMoveSlotIndex >> sTargetSlotIndex).
   u32 result
   i16 move_slot_index
   i16 target_slot_index
 end
 
 message 2502 PetDepotExtendExpireNot
-  ## Handler 0x00775EA0 (assert: sPetDepotIndex).
+  ## Handler (assert: sPetDepotIndex).
   i16 pet_depot_index
 end
 
 message 2516 PetDyeingNot
-  ## Handler 0x00776080 (assert: jResultPetInfo, reader 0x00A52CF0).
-  array<raw[10]> dye_colors  # 0x00A4B250 (up to 2 x 10-byte dye blocks)
+  ## Handler (assert: jResultPetInfo, reader).
+  array<raw[10]> dye_colors  # A client routine (up to 2 x 10-byte dye blocks)
   i64 pet_uid
   i32 pet_id
   u8 level = 1
   i32 exp
   i16 satiety = 100
   wstr name
-  vector<u16> skills         # 0x0076E600 -> 0x0076D610: pet skill indices (u16)
+  vector<u16> skills         # A client routine: pet skill indices (u16)
   bool is_summoned
   i16 status
 end
 
 message 2646 RidingExpireUpdateReq header?
-  ## Sender 0x007A6530 (assert: nItemUID << iRidingID).
+  ## Sender (assert: nItemUID << iRidingID).
   i64 item_uid
   h32 riding_id
 end
 
 message 2647 RidingExpireUpdateAck ok_only
-  ## Handler 0x007839F0 (assert: mapRidinglist >> vecOutItem).
+  ## Handler (assert: mapRidinglist >> vecOutItem).
   u32 result
-  map<h32,RidingInfo> ridings  # mapRidinglist (0x007656E0)
+  map<h32,RidingInfo> ridings  # mapRidinglist
   vector<Item> items
 end
 
 struct PetLevelUpInfo
-  ## jNot of 5323, reader 0x00A48B80 (21 raw bytes) -> 0x00952300.
+  ## jNot of 5323, reader (21 raw bytes) -> a client routine.
   i64 char_uid
   i64 pet_uid
   u8 level
@@ -319,12 +319,12 @@ struct PetLevelUpInfo
 end
 
 message 5323 PetLevelUpNot
-  ## Handler 0x007754E0 (assert: jNot).
+  ## Handler (assert: jNot).
   PetLevelUpInfo level_up_info = PetLevelUpInfo()
 end
 
 message 5324 PetChangeExpNot
-  ## Handler 0x0079EFA0 (assert: nPetUID >> nChangeExp >> jGainExp, 0x00A49E20).
+  ## Handler (assert: nPetUID >> nChangeExp >> jGainExp).
   i64 pet_uid
   i32 change_exp
   i32 gain_0
@@ -339,33 +339,33 @@ message 5324 PetChangeExpNot
 end
 
 struct MonsterCardInfo
-  ## Monster card record, reader 0x00A52DB0 (2614).
+  ## Monster card record, reader (2614).
   i64 card_uid
   h32 card_id
   i16 level = 1
   i64 owner_uid
-  DateTime6 expire_time = DateTime6()  # 0x1E + 0x00A49110 (6 x u16)
-  vector<i64> options        # 0x004B0BB0 -> 0x004AFD30; eight-byte options
+  DateTime6 expire_time = DateTime6()  # 0x1E + a client routine (6 x u16)
+  vector<i64> options        # A client routine; eight-byte options
 end
 
 struct MonsterCardLottoEntry
-  ## Monster card lotto entry, reader 0x00A51C20 (2634).
+  ## Monster card lotto entry, reader (2634).
   i64 reg_uid
   i64 char_uid
   i32 lotto_key
-  vector<i32> numbers        # 0x004D9610
+  vector<i32> numbers        # A client routine
   bool rewarded
 end
 
 message 2602 MonsterCardListAck ok_only
-  ## Handler 0x00603C40 (assert: vecDeck >> mapMonCardList).
+  ## Handler (assert: vecDeck >> mapMonCardList).
   u32 result
-  vector<i64> deck_uids      # vecDeck (0x004AFD30)
-  map<i64,MonsterCardInfo> cards  # mapMonCardList (0x005F6540 -> 0x005DDB20)
+  vector<i64> deck_uids      # vecDeck
+  map<i64,MonsterCardInfo> cards  # mapMonCardList
 end
 
 message 2603 MonsterCardChangeListNot
-  ## Handler 0x00607BB0 (assert: vecNewCard >> vecDelCard >> bFromRandomCard).
+  ## Handler (assert: vecNewCard >> vecDelCard >> bFromRandomCard).
   vector<MonsterCardInfo> new_cards
   vector<i64> del_cards
   bool from_random_card
@@ -387,7 +387,7 @@ message 2606 MonsterCardMergeReq header?
 end
 
 message 2607 MonsterCardMergeAck ok_only
-  ## Handler 0x00603610 (assert: vecNewCard >> vecDelCard >> nCurAr).
+  ## Handler (assert: vecNewCard >> vecDelCard >> nCurAr).
   u32 result
   vector<MonsterCardInfo> new_cards
   vector<i64> del_cards
@@ -395,9 +395,9 @@ message 2607 MonsterCardMergeAck ok_only
 end
 
 message 2609 MonsterCardDeckAck ok_only
-  ## Handler 0x00603F10.
+  ## Handler.
   u32 result
-  vector<i64> card_uids      # cards (0x004AFD30)
+  vector<i64> card_uids      # cards
 end
 
 message 2610 MonsterCardSetCharDeckReq header?
@@ -406,7 +406,7 @@ message 2610 MonsterCardSetCharDeckReq header?
 end
 
 message 2611 MonsterCardSetCharDeckAck ok_only
-  ## Handler 0x00604100.
+  ## Handler.
   u32 result
   vector<i64> deck_uids
   vector<MonsterCardInfo> updated_cards
@@ -418,36 +418,36 @@ message 2613 MonsterCardReleaseAllCharReq header?
 end
 
 message 2614 MonsterCardReleaseAllCharAck ok_only
-  ## Handler 0x006043F0 (assert: vecDeck >> jCard).
+  ## Handler (assert: vecDeck >> jCard).
   u32 result
   vector<i64> deck_uids
   MonsterCardInfo card = MonsterCardInfo()
 end
 
 message 2615 MonsterCardExtendSlotReq bare
-  ## Sender 0x005FDD6B writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2616 MonsterCardExtendSlotAck ok_only
-  ## Handler 0x00604990 (assert: m_sMaxInvenCnt >> nCurAr).
+  ## Handler (assert: m_sMaxInvenCnt >> nCurAr).
   u32 result
   i16 max_inven_cnt = 60
   i64 cur_ar
 end
 
 message 2618 MonsterCardAlbumAck ok_only
-  ## Handler 0x006046A0 (assert: m_vecAlbum).
+  ## Handler (assert: m_vecAlbum).
   u32 result
-  vector<h32> album_ids      # m_vecAlbum (0x004D6E60)
+  vector<h32> album_ids      # m_vecAlbum
 end
 
 message 2619 MonsterCardInsertAlbumNot
-  ## Handler 0x00604850 (assert: nAlbumCardID).
+  ## Handler (assert: nAlbumCardID).
   h32 album_card_id
 end
 
 message 2632 MonsterCardChangeEventCardListNot
-  ## Handler 0x00604CA0 (assert: mapNewEventCard >> m_nEventPoint).
+  ## Handler (assert: mapNewEventCard >> m_nEventPoint).
   map<i32,i32> new_event_cards
   i32 event_point
 end
@@ -458,7 +458,7 @@ message 2633 MonsterCardLottoRegReq header?
 end
 
 message 2634 MonsterCardLottoRegAck ok_only
-  ## Handler 0x00604E90 (assert: jLottoEntry >> mapEventCardOut >> nCurAr).
+  ## Handler (assert: jLottoEntry >> mapEventCardOut >> nCurAr).
   u32 result
   MonsterCardLottoEntry entry = MonsterCardLottoEntry()
   map<i32,i32> event_cards_out
@@ -477,7 +477,7 @@ message 2636 MonsterCardGetRewardLottoReq header?
 end
 
 message 2637 MonsterCardGetRewardLottoAck ok_only
-  ## Handler 0x006052C0 (assert: nLottoRegUID >> nRank >> vecItemOut).
+  ## Handler (assert: nLottoRegUID >> nRank >> vecItemOut).
   u32 result
   i64 lotto_reg_uid
   i32 rank
@@ -490,20 +490,20 @@ message 2638 MonsterCardGetRewardPointArrivalReq header?
 end
 
 message 2639 MonsterCardGetRewardPointArrivalAck ok_only
-  ## Handler 0x005FB240 (assert: nChoicePoint >> vecOut).
+  ## Handler (assert: nChoicePoint >> vecOut).
   u32 result
   i32 choice_point
   vector<Item> items
 end
 
 message 2643 MonsterCardLottoInfoNot
-  ## Handler 0x005F9310 (assert: m_nCurLottoKey >> m_tEventStartDate >> m_tEventEndDate >> m_tLottoStartDate >> m_mapWinCardDeck >> m_mapWinCnt).
+  ## Handler (assert: m_nCurLottoKey >> m_tEventStartDate >> m_tEventEndDate >> m_tLottoStartDate >> m_mapWinCardDeck >> m_mapWinCnt).
   i32 cur_lotto_key
   raw[12] event_start_date
   raw[12] event_end_date
   raw[12] lotto_start_date
-  map<u32,set<u32>> win_card_decks  # m_mapWinCardDeck (0x005F6640)
-  map<u32,vector<u32>> win_counts  # m_mapWinCnt (0x005F6730 -> 0x005F42B0 -> 0x005F2830)
+  map<u32,set<u32>> win_card_decks  # m_mapWinCardDeck
+  map<u32,vector<u32>> win_counts  # m_mapWinCnt
 end
 
 message 2644 MonsterCardLottoNotifyNot
@@ -512,7 +512,7 @@ message 2644 MonsterCardLottoNotifyNot
 end
 
 message 2645 MonsterCardLottoInfoUpdateNot
-  ## Handler 0x006059C0 (assert: nNewLottoEntryTime >> setWinNum >> vecWinCount).
+  ## Handler (assert: nNewLottoEntryTime >> setWinNum >> vecWinCount).
   i32 new_lotto_entry_time
   set<i32> win_nums
   vector<i32> win_counts

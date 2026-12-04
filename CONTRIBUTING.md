@@ -76,7 +76,7 @@ The game communicates using ProudNet on TCP port 9400.
    - Frame header: `u32 opcode`, `u64 correlation`, `varuint length`, `u8 compressed_flag`, `bytes body`.
 
 ### JSerBuffer Serialization Tags
-The client's internal serializer (`0x00A40760`, `0x00A52630`, etc.) relies on tagged streams:
+The client's internal serializer (etc.) relies on tagged streams:
 - `b'\x10' + varuint(N)`: Vector (list of elements). Empty = `b'\x10\x80'`.
 - `b'\x17' + varuint(N)`: Map (dictionary / key-value pairs). Empty = `b'\x17\x80'`.
 - `b'\x13' + varuint(N)`: Set / container. Empty = `b'\x13\x80'`.

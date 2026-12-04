@@ -5,8 +5,8 @@ domain fishing Dark Blood protocol wire messages - Fishing domain.
 extern Item from darkblood.games.entities.items
 
 message 2523 FishingStartReq header?
-  ## Sender 0x007A1FF0 (struct writer 0x00A1EE20), called from the fishing page
-  ## start 0x005421C0 with the target's id string (+8 of the page's target, e.g.
+  ## Sender, called from the fishing page
+  ## start a client routine with the target's id string (+8 of the page's target, e.g.
   ## "Fish_ACT1_N0") and the ItemID of the page's slots 4 and 5. Before sending, the
   ## page refuses outside a town (UI_2950), without the hole's license (UI_2952) and
   ## with a full inventory (UI_227).
@@ -17,43 +17,43 @@ message 2523 FishingStartReq header?
 end
 
 message 2524 FishingStartAck
-  ## Handler 0x0075B0B0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2525 FishingStopReq header?
-  ## Sender 0x007A21E0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2526 FishingStopAck
-  ## Handler 0x0075B1C0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2527 FishingResultNot
-  ## Handler 0x00782020 (assert: vecItemOut >> bLicenseTime). Both fields are read
+  ## Handler (assert: vecItemOut >> bLicenseTime). Both fields are read
   ## whatever the result (not ok_only), so a miss still carries the bait update. result 0 plays the catch
   ## motion 0x41; nonzero plays 0x40 and shows JERI_FISHING_05 "You didn't catch anything."
-  ## The items go to the fishing page (0x00542570).
+  ## The items go to the fishing page.
   i32 result
   vector<Item> items
   bool license_time
 end
 
 message 2528 FishingFailedNot
-  ## Handler 0x00776310 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 2529 FishingProficiencyNot ok_only
-  ## Handler 0x00776400 (assert: fProficiency >> iProficiencyType).
+  ## Handler (assert: fProficiency >> iProficiencyType).
   i32 result
   f32 proficiency
   i32 proficiency_type
 end
 
 message 2541 FishingLicenseChangeNot ok_only
-  ## Handler 0x0075B2E0 (assert: nFishingHoleID >> nRemainTime >> nItemID).
+  ## Handler (assert: nFishingHoleID >> nRemainTime >> nItemID).
   i32 result
   i32 fishing_hole_id
   i64 remain_time
@@ -61,6 +61,6 @@ message 2541 FishingLicenseChangeNot ok_only
 end
 
 message 2542 FishingLicenseExpireNot
-  ## Handler 0x0075B480 (assert: nExpireFishingHoleID).
+  ## Handler (assert: nExpireFishingHoleID).
   i32 expire_fishing_hole_id
 end

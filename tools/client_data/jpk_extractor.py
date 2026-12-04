@@ -3,19 +3,19 @@
 Dark Blood Online — JPK archive reader / extractor.
 
 Layout (verified on all 176 JPK archives of the supplied client, 2026-11-16):
-  0x000  wchar magic "JPK\\0"
-  0x218  u32 head_size; data base = 0x218 + 4 + head_size
-  0x21C  u32 entry_count
-  0x220  u32 data_size
-  0x224  u8  unknown (1 on the last archive of several groups)
-  0x225  u8  unknown (observed 0)
-  0x226  u8  encrypted flag (1: every entry blob uses the 73-byte cipher)
-  0x227  u32 2 when encrypted, 0xFFFFFFFF otherwise (meaning unknown)
-  0x22B  entries: wstr name, wstr build alias, u32 crc?, u32 zsize?, u32 size,
+  0x000 wchar magic "JPK\\0"
+  0x218 u32 head_size; data base = 0x218 + 4 + head_size
+  0x21C u32 entry_count
+  0x220 u32 data_size
+  0x224 u8 unknown (1 on the last archive of several groups)
+  0x225 u8 unknown (observed 0)
+  0x226 u8 encrypted flag (1: every entry blob uses the 73-byte cipher)
+  0x227 u32 2 when encrypted, 0xFFFFFFFF otherwise (meaning unknown)
+  0x22B entries: wstr name, wstr build alias, u32 crc?, u32 zsize?, u32 size,
          u32 offset (from data base), u8 flags
 Entry blob = `size` bytes at base + offset. When the archive is encrypted the
 whole blob is deciphered first (client: flag at archive object +0x5E checked
-at 0x0041DC2E before 0x00411F90). Names ending in `.j` then hold
+at before). Names ending in `.j` then hold
 `varint length, u8 compressed, [u32 raw size], zlib data`.
 """
 

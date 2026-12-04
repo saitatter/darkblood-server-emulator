@@ -1,0 +1,91 @@
+{
+  "categories": [
+    { "id": "improvement", "title": "Fixes & Improvements (Client)" },
+    { "id": "hack", "title": "Client-side Cheats & Hacks (Client hooks)" },
+    { "id": "server_cheat", "title": "Server-side Cheats (Server)" },
+    { "id": "multiplier", "title": "Game Multipliers (Server, applied live)" },
+    { "id": "server", "title": "Server Behaviour" },
+    { "id": "diagnostic", "title": "Diagnostics & Dev Tools (Client)" }
+  ],
+  "toggles": [
+    {
+      "key": "borderless_fullscreen", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/borderless_fullscreen.c", "label": "Borderless fullscreen",
+      "description": "Converts exclusive fullscreen into a monitor-pinned borderless popup window."
+    },
+    {
+      "key": "auto_reconnect", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/auto_reconnect.c", "label": "Return to server list on disconnect",
+      "description": "Returns to the lobby on disconnect instead of exiting, with reconnect crash guards."
+    },
+    {
+      "key": "peer_update_interval", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/peer_update_interval.c", "label": "Faster town peer sync (100 ms)",
+      "description": "Lowers the town P2P position revision throttle from 2000 ms to 100 ms."
+    },
+    {
+      "key": "char_slots_14", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/char_slots.c", "label": "18 character slots counter (X / 18)",
+      "description": "Updates the character select slot label from \"X / 6\" to \"X / 18\"."
+    },
+    {
+      "key": "request_list_view_info", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/request_list_view_info.c", "label": "Fix View Info on Duel/Trade requests",
+      "description": "Fixes the off-by-one widget index of the request list's View Info button so it works on Duel, Trade and Party request popups."
+    },
+    {
+      "key": "rune_slot_swap", "section": "client", "default": true, "category": "improvement",
+      "source": "patches/rune_slot_swap.c", "label": "Swap equipped runes between slate slots",
+      "description": "Allows dragging an equipped rune directly to another Rune Slate slot without unequipping it to inventory first."
+    },
+    {
+      "key": "skip_logos", "section": "client", "default": true, "category": "hack",
+      "source": "patches/skip_logos.c", "label": "Skip start-up logos",
+      "description": "Ends the start-up logo clips at once."
+    },
+    {
+      "key": "skip_tutorial_always", "section": "client", "default": true, "category": "hack",
+      "source": "patches/skip_tutorial_always.c", "label": "Always allow tutorial skip (Esc)",
+      "description": "Allows skipping the tutorial even on an account's first character."
+    },
+    {
+      "key": "adult_content", "section": "server", "default": true, "category": "server",
+      "source": "server/frontend.py", "label": "Adult content (blood effect)",
+      "description": "Marks the account as adult in the welcome (5020), which unlocks the Blood Effect option."
+    },
+    {
+      "key": "gm_mode", "section": "server", "default": true, "category": "server_cheat",
+      "source": "server/gm.py", "label": "GM console & cheat commands",
+      "description": "Grants GM authority in the welcome (5020), unlocking the native in-game GM console."
+    },
+    {
+      "key": "wire_log", "section": "server", "default": true, "category": "server",
+      "source": "frontend/server.py", "label": "Wire packet capture (logs/wire.jsonl)",
+      "description": "Records game and relay traffic to logs/wire.jsonl. Disable for lower latency under load."
+    },
+    {
+      "key": "diagnostic_hooks", "section": "client", "default": true, "category": "diagnostic",
+      "source": "patches/diagnostic_hooks.c", "label": "Protocol & handler diagnostics",
+      "description": "Logs ProudNet join/welcome/messages and writes handler_map.txt on connect."
+    },
+    {
+      "key": "debug_tools", "section": "client", "default": true, "category": "diagnostic",
+      "source": "patches/debug_tools.c", "label": "Breakpoint tracer & sampler",
+      "description": "Enables the bp.txt breakpoint tracer and the sample.txt thread sampler when those files exist."
+    }
+  ],
+  "numbers": [
+    {
+      "key": "life_proficiency_rate", "section": "server", "default": 1.0, "min": 0.0, "max": 1000.0,
+      "category": "multiplier", "source": "games/handlers/life_skills.py", "label": "Life skill proficiency rate (x)",
+      "description": "Multiplies the proficiency gained per successful gather/mining (SuccessProficiencyUp in gathering.lua) and per used fishing proficiency item. Still capped by the skill level's MaxProficiency. 1 = original table values.",
+      "presets": [0.5, 1, 2, 5, 10]
+    },
+    {
+      "key": "gather_respawn_time", "section": "server", "default": 1.0, "min": 0.01, "max": 100.0,
+      "category": "multiplier", "source": "games/life_targets.py", "label": "Gathering node respawn time (x)",
+      "description": "Multiplies the RegenSecond delay of gathering/mining nodes (60 s in gathering.lua). 0.1 = respawn 10x faster, 2 = twice as slow. RegenProb and EnableRate still apply.",
+      "presets": [0.5, 1, 2, 5, 10]
+    }
+  ]
+}

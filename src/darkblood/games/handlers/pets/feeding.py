@@ -62,17 +62,17 @@ class PetFeedingHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetEatNormalReq)
     async def handle_pet_eat_normal(self, correlation: int, req: proto.PetEatNormalReq) -> None:
-        # eEGS_PET_EAT_NORMAL_REQ (0x0079FBA0) -> 2481 eEGS_PET_EAT_NORMAL_ACK (0x00781260)
+        # eEGS_PET_EAT_NORMAL_REQ -> 2481 eEGS_PET_EAT_NORMAL_ACK
         await self._feed_pet(correlation, req.item_uid, False, proto.PetEatNormalAck)
 
     @packet_handler(proto.PetEatCashReq)
     async def handle_pet_eat_cash(self, correlation: int, req: proto.PetEatCashReq) -> None:
-        # eEGS_PET_EAT_CASH_REQ (0x0079FCC0) -> 2483 eEGS_PET_EAT_CASH_ACK (0x007815F0)
+        # eEGS_PET_EAT_CASH_REQ -> 2483 eEGS_PET_EAT_CASH_ACK
         await self._feed_pet(correlation, req.item_uid, True, proto.PetEatCashAck)
 
     @packet_handler(proto.PetCashFoodEquipReq)
     async def handle_pet_cash_food_equip(self, correlation: int, req: proto.PetCashFoodEquipReq) -> None:
-        # eEGS_PET_CASH_FOOD_EQUIP_REQ (0x007A07C0) -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK (0x007A0A20)
+        # eEGS_PET_CASH_FOOD_EQUIP_REQ -> 2493 eEGS_PET_CASH_FOOD_EQUIP_ACK
         # Selects a special feed stack for auto-feeding; the stack stays in the bag.
         char = self.current_char()
         food = find_by_uid(char['items'], req.cash_food_item_uid) \
@@ -97,7 +97,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
         """Re-send the auto-feed selection after a town load (5124).
 
         The client clears player +0x31D on login and no login packet carries it;
-        only 2493 (0x007A0A20) sets it, after finding the uid in the bag.
+        only 2493 sets it, after finding the uid in the bag.
         """
         char = self.current_char()
         food = auto_feed_item(char) if char else None
@@ -108,7 +108,7 @@ class PetFeedingHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetCashFoodUnequipReq)
     async def handle_pet_cash_food_unequip(self, correlation: int, req: proto.PetCashFoodUnequipReq) -> None:
-        # eEGS_PET_CASH_FOOD_UNEQUIP_REQ (0x007A0930) -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK (0x007A0C30)
+        # eEGS_PET_CASH_FOOD_UNEQUIP_REQ -> 2495 eEGS_PET_CASH_FOOD_UNEQUIP_ACK
         char = self.current_char()
         if char is not None:
             char.pop('pet_cash_food_uid', None)

@@ -19,7 +19,7 @@ from darkblood.games.handlers.pets.cards import monster_card_code
 class GmItemHandlers(BaseDomainService):
     @packet_handler(proto.CheatItemDropReq)
     async def handle_cheat_item_drop(self, correlation: int, req: proto.CheatItemDropReq) -> None:
-        # 2059 -> 2060 (0x004EC5D0): itemdrop <item_id>
+        # 2059 -> 2060: itemdrop <item_id>
         await self.reply(
             proto.CheatItemDropAck(result=0, drop_char_uid=self.char_id or 0),
             correlation,
@@ -28,7 +28,7 @@ class GmItemHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatDeleteAllInvenItemReq)
     async def handle_cheat_delete_all_inven_item(self, correlation: int, req: proto.CheatDeleteAllInvenItemReq) -> None:
-        # 2107 -> 2108 (0x004E4430): clearbag
+        # 2107 -> 2108: clearbag
         char = self.current_char()
         deleted = []
         if char is not None:
@@ -51,7 +51,7 @@ class GmItemHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatItemCallReq)
     async def handle_cheat_item_call(self, correlation: int, req: proto.CheatItemCallReq) -> None:
-        # 2137 -> 2138 (0x004E3F90): itemcall <item_id> <count>
+        # 2137 -> 2138: itemcall <item_id> <count>
         char = await self.require_char(correlation, proto.CheatItemCallAck)
         if char is None:
             return
@@ -68,7 +68,7 @@ class GmItemHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatChangeItemQualityReq)
     async def handle_cheat_change_item_quality(self, correlation: int, req: proto.CheatChangeItemQualityReq) -> None:
-        # 2141 -> 2142 (0x004E46F0): quality
+        # 2141 -> 2142: quality
         char = self.current_char()
         updated = []
         if char is not None:

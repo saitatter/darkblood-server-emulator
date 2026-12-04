@@ -119,7 +119,7 @@ __all__ = [
 class CheatLevelUpReq(WireMessage):
     """Opcode 2057: eEGS_CHEAT_LEVEL_UP_REQ (request).
 
-    Sender 0x004D2510 (console: lv <level>).
+    Sender (console: lv <level>).
     """
     OPCODE: ClassVar[int] = 2057
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -131,7 +131,7 @@ class CheatLevelUpReq(WireMessage):
 class CheatLevelUpAck(WireMessage):
     """Opcode 2058: eEGS_CHEAT_LEVEL_UP_ACK (reply).
 
-    Handler 0x004EC120 (assert: jChar, 0x00A52630).
+    Handler (assert: jChar).
     """
     OPCODE: ClassVar[int] = 2058
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -143,7 +143,7 @@ class CheatLevelUpAck(WireMessage):
 class CheatInsertCoinAck(WireMessage):
     """Opcode 2102: eEGS_CHEAT_INSERT_COIN_ACK (reply).
 
-    Handler 0x004ECD30: u32 result, i16 sTotalRebirthCoin.
+    Handler: u32 result, i16 sTotalRebirthCoin.
     """
     OPCODE: ClassVar[int] = 2102
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -155,7 +155,7 @@ class CheatInsertCoinAck(WireMessage):
 class CheatInsertArAck(WireMessage):
     """Opcode 2104: eEGS_CHEAT_INSERT_AR_ACK (reply).
 
-    Handler 0x004ECEA0: u32 result, i64 nCurAr.
+    Handler: u32 result, i64 nCurAr.
     """
     OPCODE: ClassVar[int] = 2104
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -167,7 +167,7 @@ class CheatInsertArAck(WireMessage):
 class CheatInsertApAck(WireMessage):
     """Opcode 2106: eEGS_CHEAT_INSERT_AP_ACK (reply).
 
-    Handler 0x004CE620: u32 result.
+    Handler: u32 result.
     """
     OPCODE: ClassVar[int] = 2106
     result: u32 = 0
@@ -177,7 +177,7 @@ class CheatInsertApAck(WireMessage):
 class CheatItemDropReq(WireMessage):
     """Opcode 2059: eEGS_CHEAT_ITEM_DROP_REQ (request).
 
-    Sender 0x004D2AF0 (console: itemdrop <item_id>).
+    Sender (console: itemdrop <item_id>).
     """
     OPCODE: ClassVar[int] = 2059
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -189,20 +189,20 @@ class CheatItemDropReq(WireMessage):
 class CheatItemDropAck(WireMessage):
     """Opcode 2060: eEGS_CHEAT_ITEM_DROP_ACK (reply).
 
-    Handler 0x004EC5D0 (assert: nDropCharUID >> vecDropItem).
+    Handler (assert: nDropCharUID >> vecDropItem).
     """
     OPCODE: ClassVar[int] = 2060
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     drop_char_uid: i64 = 0
-    drops: Vector[ItemDropEntry] = field(default_factory=list)  # vecDropItem (0x004E3AD0 -> 0x004C7F80 -> 0x00A509E0, the 5064 drop record)
+    drops: Vector[ItemDropEntry] = field(default_factory=list)  # vecDropItem (the 5064 drop record)
 
 
 @dataclass
 class CheatLearnAllSkillReq(WireMessage):
     """Opcode 2061: eEGS_CHEAT_LEARN_ALL_SKILL_REQ (request).
 
-    Sender 0x004D2C60 (console: allskill).
+    Sender (console: allskill).
     """
     OPCODE: ClassVar[int] = 2061
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -214,19 +214,19 @@ class CheatLearnAllSkillReq(WireMessage):
 class CheatLearnAllSkillAck(WireMessage):
     """Opcode 2062: eEGS_CHEAT_LEARN_ALL_SKILL_ACK (reply).
 
-    Handler 0x004EC950 (assert: vecCheatSkill).
+    Handler (assert: vecCheatSkill).
     """
     OPCODE: ClassVar[int] = 2062
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    skills: Vector[LearnedSkill] = field(default_factory=list)  # vecCheatSkill (0x004DCC60 -> 0x004DAE90 -> 0x00A491C0, LearnedSkill layout)
+    skills: Vector[LearnedSkill] = field(default_factory=list)  # vecCheatSkill (LearnedSkill layout)
 
 
 @dataclass
 class CheatLearnSkillReq(WireMessage):
     """Opcode 2063: eEGS_CHEAT_LEARN_SKILL_REQ (request).
 
-    Sender 0x004D2D10 (console: skill <id> <lv>).
+    Sender (console: skill <id> <lv>).
     """
     OPCODE: ClassVar[int] = 2063
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -239,17 +239,17 @@ class CheatLearnSkillReq(WireMessage):
 class CheatLearnSkillAck(WireMessage):
     """Opcode 2064: eEGS_CHEAT_LEARN_SKILL_ACK (reply).
 
-    Handler 0x004EC950 (assert: vecCheatSkill).
+    Handler (assert: vecCheatSkill).
     """
     OPCODE: ClassVar[int] = 2064
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    skills: Vector[LearnedSkill] = field(default_factory=list)  # vecCheatSkill (0x004DCC60 -> 0x00A491C0, LearnedSkill layout)
+    skills: Vector[LearnedSkill] = field(default_factory=list)  # vecCheatSkill (LearnedSkill layout)
 
 
 @dataclass
 class CheatPleaseData(WireMessage):
-    """Shared struct for 2088/2089 (writer 0x00A497E0, reader 0x00A49860)."""
+    """Shared struct for 2088/2089."""
     char_uid: i64 = 0
     cheat_index: i16 = 0
     str_arg1: wstr = ''
@@ -264,7 +264,7 @@ class CheatPleaseData(WireMessage):
 class CheatPleaseReq(WireMessage):
     """Opcode 2088: eEGS_CHEAT_PLEASE_REQ (request).
 
-    Sender 0x004D25C0 (assert: jREQ.m_sCheatIndex >= 0 && < eCHI_MAX).
+    Sender (assert: jREQ.m_sCheatIndex >= 0 && < eCHI_MAX).
     """
     OPCODE: ClassVar[int] = 2088
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -276,7 +276,7 @@ class CheatPleaseReq(WireMessage):
 class CheatPleaseAck(WireMessage):
     """Opcode 2089: eEGS_CHEAT_PLEASE_ACK (reply).
 
-    Handler 0x004ED150 (assert: jAck, reader 0x00A49860).
+    Handler (assert: jAck, reader).
     """
     OPCODE: ClassVar[int] = 2089
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -289,8 +289,8 @@ class CheatQuestCompleteReq(WireMessage):
     """Opcode 2093: eEGS_CHEAT_QUEST_COMPLETE_REQ (request).
 
     Console: questclear <quest_id> (JAppPageCheat case 0x17). The quest reference
-    is written by 0x004C7950: implicit 0x1E struct (no wire byte) + wstr via
-    0x00A49740; the matching reader 0x00A497B0 hashes the code (JHashString).
+    is written: implicit 0x1E struct (no wire byte) + wstr via
+    A client routine; the matching reader hashes the code (JHashString).
     """
     OPCODE: ClassVar[int] = 2093
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -314,7 +314,7 @@ class CheatQuestResetReq(WireMessage):
 class CheatQuestResetAck(WireMessage):
     """Opcode 2097: eEGS_CHEAT_QUEST_RESET_ACK (reply).
 
-    JAppPageQuestDlg::OneEGS_CHEAT_QUEST_RESET_ACK 0x0061A8E0 (assert: iQuestID).
+    JAppPageQuestDlg::OneEGS_CHEAT_QUEST_RESET_ACK a client routine (assert: iQuestID).
     """
     OPCODE: ClassVar[int] = 2097
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -326,8 +326,8 @@ class CheatQuestResetAck(WireMessage):
 class CheatQuestStartReq(WireMessage):
     """Opcode 2099: eEGS_CHEAT_QUEST_START_REQ (request).
 
-    Console: queststart <quest_id> (case 0x19, 0x004F19C3): the dict entry's
-    +0x94 string via 0x00B35A40, then the entry's +0x20. Live (Q0001S01): no
+    Console: queststart <quest_id> (case 0x19): the dict entry's
+    +0x94 string, then the entry's +0x20. Live (Q0001S01): no
     header word, wstr "2015-02-23 15:42:11, " (meaning unknown), h32 0xA094458B
     = JHashString("Q0001S01").
     """
@@ -346,7 +346,7 @@ class CheatQuestStartReq(WireMessage):
 class CheatInsertCoinReq(WireMessage):
     """Opcode 2101: eEGS_CHEAT_INSERT_COIN_REQ (request).
 
-    Sender 0x004D2780 (console: coin <amount>; assert: sRebirthCoin > 0).
+    Sender (console: coin <amount>; assert: sRebirthCoin > 0).
     """
     OPCODE: ClassVar[int] = 2101
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -358,7 +358,7 @@ class CheatInsertCoinReq(WireMessage):
 class CheatInsertArReq(WireMessage):
     """Opcode 2103: eEGS_CHEAT_INSERT_AR_REQ (request).
 
-    Sender 0x004D28A0 (console: ar <amount>).
+    Sender (console: ar <amount>).
     """
     OPCODE: ClassVar[int] = 2103
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -370,7 +370,7 @@ class CheatInsertArReq(WireMessage):
 class CheatInsertApReq(WireMessage):
     """Opcode 2105: eEGS_CHEAT_INSERT_AP_REQ (request).
 
-    Sender 0x004D2950 (console: ap <amount>; assert: nInsertAP > 0).
+    Sender (console: ap <amount>; assert: nInsertAP > 0).
     """
     OPCODE: ClassVar[int] = 2105
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -382,7 +382,7 @@ class CheatInsertApReq(WireMessage):
 class CheatDeleteAllInvenItemReq(WireMessage):
     """Opcode 2107: eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_REQ (request).
 
-    Sender 0x004D2A70 (console: clearbag; empty body).
+    Sender (console: clearbag; empty body).
     """
     OPCODE: ClassVar[int] = 2107
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -393,7 +393,7 @@ class CheatDeleteAllInvenItemReq(WireMessage):
 class CheatDeleteAllInvenItemAck(WireMessage):
     """Opcode 2108: eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_ACK (reply).
 
-    Handler 0x004E4430 (assert: vecItem).
+    Handler (assert: vecItem).
     """
     OPCODE: ClassVar[int] = 2108
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -405,7 +405,7 @@ class CheatDeleteAllInvenItemAck(WireMessage):
 class CheatItemUpgradeReq(WireMessage):
     """Opcode 2123: eEGS_CHEAT_ITEM_UPGRADE_REQ (request).
 
-    Sender 0x00790860 (assert: nUpgItemUID << nUpgStoneUID << nSubItemUID).
+    Sender (assert: nUpgItemUID << nUpgStoneUID << nSubItemUID).
     """
     OPCODE: ClassVar[int] = 2123
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -431,7 +431,7 @@ class CheatPromotionReq(WireMessage):
 class CheatPromotionAck(WireMessage):
     """Opcode 2125: eEGS_CHEAT_PROMOTION_ACK (reply).
 
-    Handler 0x004ED2E0 (assert: ucJob).
+    Handler (assert: ucJob).
     """
     OPCODE: ClassVar[int] = 2125
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -443,7 +443,7 @@ class CheatPromotionAck(WireMessage):
 class CheatChangeStressReq(WireMessage):
     """Opcode 2130: eEGS_CHEAT_CHANGE_STRESS_REQ (request).
 
-    Sender 0x004D2DC0 (console: stress).
+    Sender (console: stress).
     """
     OPCODE: ClassVar[int] = 2130
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -458,7 +458,7 @@ class CheatChangeStressReq(WireMessage):
 class CheatItemCallReq(WireMessage):
     """Opcode 2137: eEGS_CHEAT_ITEM_CALL_REQ (request).
 
-    Sender 0x004D2BA0 (console: itemcall <item_id> <count>).
+    Sender (console: itemcall <item_id> <count>).
     """
     OPCODE: ClassVar[int] = 2137
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -472,7 +472,7 @@ class CheatItemCallReq(WireMessage):
 class CheatItemCallAck(WireMessage):
     """Opcode 2138: eEGS_CHEAT_ITEM_CALL_ACK (reply).
 
-    Handler 0x004E3F90 (assert: nCharUID >> vecCallItem).
+    Handler (assert: nCharUID >> vecCallItem).
     """
     OPCODE: ClassVar[int] = 2138
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -498,7 +498,7 @@ class CheatChangeItemQualityReq(WireMessage):
 class CheatChangeItemQualityAck(WireMessage):
     """Opcode 2142: eEGS_CHEAT_CHANGE_ITEM_QUALITY_ACK (reply).
 
-    Handler 0x004E46F0 (assert: vecItem).
+    Handler (assert: vecItem).
     """
     OPCODE: ClassVar[int] = 2142
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -510,7 +510,7 @@ class CheatChangeItemQualityAck(WireMessage):
 class CheatGuildFalloutFinishReq(WireMessage):
     """Opcode 2170: eEGS_CHEAT_GUILD_FALLOUT_FINISH_REQ (request).
 
-    Sender 0x00793F20 (console: falloutend).
+    Sender (console: falloutend).
     """
     OPCODE: ClassVar[int] = 2170
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -531,7 +531,7 @@ class CheatGuildFalloutFinishAck(WireMessage):
 class CheatGuildDismissalFinishReq(WireMessage):
     """Opcode 2194: eEGS_CHEAT_GUILD_DISMISSAL_FINISH_REQ (request).
 
-    Sender 0x007948A0 (console: dismissalend).
+    Sender (console: dismissalend).
     """
     OPCODE: ClassVar[int] = 2194
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -552,7 +552,7 @@ class CheatGuildDismissalFinishAck(WireMessage):
 class CheatGuildAddPointReq(WireMessage):
     """Opcode 2197: eEGS_CHEAT_GUILD_ADD_POINT_REQ (request).
 
-    Sender 0x00794920 (console: guildpoint <pts>).
+    Sender (console: guildpoint <pts>).
     """
     OPCODE: ClassVar[int] = 2197
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -564,7 +564,7 @@ class CheatGuildAddPointReq(WireMessage):
 class CheatGuildAddPointAck(WireMessage):
     """Opcode 2198: eEGS_CHEAT_GUILD_ADD_POINT_ACK (reply).
 
-    Handler 0x0074B820.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2198
     result: u32 = 0
@@ -574,7 +574,7 @@ class CheatGuildAddPointAck(WireMessage):
 class CheatGuildLevelReq(WireMessage):
     """Opcode 2199: eEGS_CHEAT_GUILD_LEVEL_REQ (request).
 
-    Sender 0x007949C0 (console: guildlv <lv>).
+    Sender (console: guildlv <lv>).
     """
     OPCODE: ClassVar[int] = 2199
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -586,7 +586,7 @@ class CheatGuildLevelReq(WireMessage):
 class CheatGuildLevelAck(WireMessage):
     """Opcode 2200: eEGS_CHEAT_GUILD_LEVEL_ACK (reply).
 
-    Handler 0x00753490 (assert: sLv).
+    Handler (assert: sLv).
     """
     OPCODE: ClassVar[int] = 2200
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -598,7 +598,7 @@ class CheatGuildLevelAck(WireMessage):
 class CheatGuildAllSkillInitReq(WireMessage):
     """Opcode 2212: eEGS_CHEAT_GUILD_ALL_SKILL_INIT_REQ (request).
 
-    Sender 0x00794C60 (console: guildskillinit).
+    Sender (console: guildskillinit).
     """
     OPCODE: ClassVar[int] = 2212
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -619,7 +619,7 @@ class CheatGuildAllSkillInitAck(WireMessage):
 class CheatDepotSizeIncreaseReq(WireMessage):
     """Opcode 2232: eEGS_CHEAT_DEPOT_SIZE_INCREASE_REQ (request).
 
-    Sender 0x00795CC0 (console: incdepot).
+    Sender (console: incdepot).
     """
     OPCODE: ClassVar[int] = 2232
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -653,7 +653,7 @@ class CheatProficiencyChangeReq(WireMessage):
 class CheatProficiencyChangeAck(WireMessage):
     """Opcode 2239: eEGS_CHEAT_PROFICIENCY_CHANGE_ACK (reply).
 
-    Handler 0x004DC510 (assert: iType >> fValue).
+    Handler (assert: iType >> fValue).
     """
     OPCODE: ClassVar[int] = 2239
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -666,7 +666,7 @@ class CheatProficiencyChangeAck(WireMessage):
 class CheatPetSatietyReq(WireMessage):
     """Opcode 2488: eEGS_CHEAT_PET_SATIETY_REQ (request).
 
-    Sender 0x004EBDA0 (console: petsatiety).
+    Sender (console: petsatiety).
     """
     OPCODE: ClassVar[int] = 2488
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -679,7 +679,7 @@ class CheatPetSatietyReq(WireMessage):
 class CheatPetSatietyAck(WireMessage):
     """Opcode 2489: eEGS_CHEAT_PET_SATIETY_ACK (reply).
 
-    Handler 0x007A0280 (assert: sSatiety >> bCashFood).
+    Handler (assert: sSatiety >> bCashFood).
     """
     OPCODE: ClassVar[int] = 2489
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -692,7 +692,7 @@ class CheatPetSatietyAck(WireMessage):
 class CheatPetEvolutionReq(WireMessage):
     """Opcode 2490: eEGS_CHEAT_PET_EVOLUTION_REQ (request).
 
-    Sender 0x004EBEB0 (console: petevolution).
+    Sender (console: petevolution).
     """
     OPCODE: ClassVar[int] = 2490
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -705,14 +705,14 @@ class CheatPetEvolutionReq(WireMessage):
 class CheatPetEvolutionAck(WireMessage):
     """Opcode 2491: eEGS_CHEAT_PET_EVOLUTION_ACK (reply).
 
-    Handler 0x007A0450 (assert: nPetUID >> nNewPetID >> vecSkill).
+    Handler (assert: nPetUID >> nNewPetID >> vecSkill).
     """
     OPCODE: ClassVar[int] = 2491
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     pet_uid: i64 = 0
     new_pet_id: i32 = 0
-    skills: Vector[u16] = field(default_factory=list)  # vecSkill (0x0076D610, u16 skill indices as 2485)
+    skills: Vector[u16] = field(default_factory=list)  # vecSkill (u16 skill indices as 2485)
 
 
 @dataclass
@@ -775,7 +775,7 @@ class CheatMonsterCardClearAck(WireMessage):
 class CheatIndulgenceTimeChangeReq(WireMessage):
     """Opcode 2627: eEGS_CHEAT_INDULGENCE_TIME_CHANGE_REQ (request).
 
-    Sender 0x007A5310 (assert: nTime).
+    Sender (assert: nTime).
     """
     OPCODE: ClassVar[int] = 2627
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -787,7 +787,7 @@ class CheatIndulgenceTimeChangeReq(WireMessage):
 class CheatExploreCompleteReq(WireMessage):
     """Opcode 2660: eEGS_CHEAT_EXPLORE_COMPLETE_REQ (request).
 
-    Console: exploreclear (case 0x9B): i64 then i32 (writers 0x00B353D0, 0x00B352B0).
+    Console: exploreclear (case 0x9B): i64 then i32.
     """
     OPCODE: ClassVar[int] = 2660
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -814,7 +814,7 @@ class CheatExploreCompleteAck(WireMessage):
 class CheatGuildBrokerExitReq(WireMessage):
     """Opcode 2687: eEGS_CHEAT_GUILD_BROKER_EXIT_REQ (request).
 
-    Sender 0x007A6C10.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2687
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -825,7 +825,7 @@ class CheatGuildBrokerExitReq(WireMessage):
 class CheatGuildBrokerExitAck(WireMessage):
     """Opcode 2688: eEGS_CHEAT_GUILD_BROKER_EXIT_ACK (reply).
 
-    Handler 0x00759D60.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2688
     result: u32 = 0
@@ -835,7 +835,7 @@ class CheatGuildBrokerExitAck(WireMessage):
 class CheatGuildBrokerRewardReq(WireMessage):
     """Opcode 2689: eEGS_CHEAT_GUILD_BROKER_REWARD_REQ (request).
 
-    Sender 0x007A6C90.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2689
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -846,7 +846,7 @@ class CheatGuildBrokerRewardReq(WireMessage):
 class CheatGuildBrokerRewardAck(WireMessage):
     """Opcode 2690: eEGS_CHEAT_GUILD_BROKER_REWARD_ACK (reply).
 
-    Handler 0x00759D60.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2690
     result: u32 = 0
@@ -856,7 +856,7 @@ class CheatGuildBrokerRewardAck(WireMessage):
 class CheatChangeValidGuildCountReq(WireMessage):
     """Opcode 2691: eEGS_CHEAT_CHANGE_VALIDGUILD_COUNT_REQ (request).
 
-    Sender 0x007A72B0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2691
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -868,7 +868,7 @@ class CheatChangeValidGuildCountReq(WireMessage):
 class CheatChangeValidGuildCountAck(WireMessage):
     """Opcode 2692: eEGS_CHEAT_CHANGE_VALIDGUILD_COUNT_ACK (reply).
 
-    Handler 0x00759D60.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2692
     result: u32 = 0
@@ -878,7 +878,7 @@ class CheatChangeValidGuildCountAck(WireMessage):
 class CheatViewItemDropLogNot(WireMessage):
     """Opcode 5117: eERC_CHEAT_VIEW_ITEM_DROP_LOG_NOT (reply).
 
-    Handler 0x00758E20 (assert: strLog).
+    Handler (assert: strLog).
     """
     OPCODE: ClassVar[int] = 5117
     log: wstr = ''
@@ -888,7 +888,7 @@ class CheatViewItemDropLogNot(WireMessage):
 class CheatSummonRequestNot(WireMessage):
     """Opcode 5129: eERC_CHEAT_SUMMON_REQUEST_NOT (reply).
 
-    Sender 0x004ED640 (console: usercall <nick> <x> <y>).
+    Sender (console: usercall <nick> <x> <y>).
     """
     OPCODE: ClassVar[int] = 5129
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -902,7 +902,7 @@ class CheatSummonRequestNot(WireMessage):
 class CheatForceItemDropNot(WireMessage):
     """Opcode 5252: eERC_CHEAT_FORCE_ITEM_DROP_NOT (reply).
 
-    Console: forcedrop (case 0x7C, 0x004F13FA): an empty event sent with 0x007874A0.
+    Console: forcedrop (case 0x7C): an empty event sent with a client routine.
     """
     OPCODE: ClassVar[int] = 5252
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -934,7 +934,7 @@ class CheatSecondPassDeleteAck(WireMessage):
 class CheatDepotShareExpireTimeAddReq(WireMessage):
     """Opcode 2240: eEGS_CHEAT_DEPOT_SHARE_EXPIRE_TIME_ADD_REQ (request).
 
-    Console: sharedepot <days> (case 0x3C) -> sender 0x00796A80. No ACK handler
+    Console: sharedepot <days> (case 0x3C) -> sender. No ACK handler
     in this build; the share expiry is announced with 2400.
     """
     OPCODE: ClassVar[int] = 2240
@@ -947,7 +947,7 @@ class CheatDepotShareExpireTimeAddReq(WireMessage):
 class CheatVisibleChangeReq(WireMessage):
     """Opcode 2260: eEGS_CHEAT_VISIBLE_CHANGE_REQ (request).
 
-    Console: showme (true) / hideme (false), sender 0x004D3120.
+    Console: showme (true) / hideme (false), sender.
     """
     OPCODE: ClassVar[int] = 2260
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -959,7 +959,7 @@ class CheatVisibleChangeReq(WireMessage):
 class CheatVisibleChangeAck(WireMessage):
     """Opcode 2261: eEGS_CHEAT_VISIBLE_CHANGE_ACK (reply).
 
-    JAppPageCheat::OneEGS_CHEAT_VISIBLE_CHANGE_ACK 0x004CA9A0 (assert: bIsHide).
+    JAppPageCheat::OneEGS_CHEAT_VISIBLE_CHANGE_ACK a client routine (assert: bIsHide).
     """
     OPCODE: ClassVar[int] = 2261
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -971,7 +971,7 @@ class CheatVisibleChangeAck(WireMessage):
 class CheatRequestTeleportNot(WireMessage):
     """Opcode 2274: eEGS_CHEAT_REQUEST_TELEPORT_NOT (reply).
 
-    Console: movetouser <name> (case 0x7B) -> sender 0x004ED960.
+    Console: movetouser <name> (case 0x7B) -> sender.
     """
     OPCODE: ClassVar[int] = 2274
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -983,7 +983,7 @@ class CheatRequestTeleportNot(WireMessage):
 class AcknowledgeTeleportNot(WireMessage):
     """Opcode 2275: eEGS_ACKNOWLEDGE_TELEPORT_NOT (reply).
 
-    JAppPageCheat::OneEGS_ACKNOWLEDGE_TELEPORT_NOT 0x004DAB80 (assert: nCharUID >>
+    JAppPageCheat::OneEGS_ACKNOWLEDGE_TELEPORT_NOT a client routine (assert: nCharUID >>
     fPosX >> fPosY >> nLayerNetID >> nSquareUID).
     """
     OPCODE: ClassVar[int] = 2275
@@ -1000,7 +1000,7 @@ class AcknowledgeTeleportNot(WireMessage):
 class CheatKickCharReq(WireMessage):
     """Opcode 2277: eEGS_CHEAT_KICK_CHAR_REQ (request).
 
-    Console: kick <name> (case 0x3F, 0x004F1076): wstr then bool. No ACK handler.
+    Console: kick <name> (case 0x3F): wstr then bool. No ACK handler.
     """
     OPCODE: ClassVar[int] = 2277
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1040,8 +1040,8 @@ class CheatInitProficiencyReq(WireMessage):
 class CheatInitProficiencyAck(WireMessage):
     """Opcode 2282: eEGS_CHEAT_INIT_PROFICIENCY_ACK (reply).
 
-    JAppPageCheat::OneEGS_CHEAT_INIT_PROFICIENCY_ACK 0x004EDC60 (assert: iPfIndex >>
-    mapSkill; elements 0x004ACB80 as 2698).
+    JAppPageCheat::OneEGS_CHEAT_INIT_PROFICIENCY_ACK a client routine (assert: iPfIndex >>
+    mapSkill; elements a client routine as 2698).
     """
     OPCODE: ClassVar[int] = 2282
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1067,7 +1067,7 @@ class CheatArenaLevelUpReq(WireMessage):
 class CheatArenaLevelUpAck(WireMessage):
     """Opcode 2313: eEGS_CHEAT_ARENA_LEVEL_UP_ACK (reply).
 
-    JAppPageCheat::OneEGS_CHEAT_ARENA_LEVEL_UP_ACK 0x004EDF00 (assert: jInfo).
+    JAppPageCheat::OneEGS_CHEAT_ARENA_LEVEL_UP_ACK a client routine (assert: jInfo).
     """
     OPCODE: ClassVar[int] = 2313
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1079,7 +1079,7 @@ class CheatArenaLevelUpAck(WireMessage):
 class CheatInsertPvpPointReq(WireMessage):
     """Opcode 2316: eEGS_CHEAT_INSERT_PVP_POINT_REQ (request).
 
-    Console: arenapoint <points> (case 0x45) -> sender 0x004D2E90.
+    Console: arenapoint <points> (case 0x45) -> sender.
     """
     OPCODE: ClassVar[int] = 2316
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1091,7 +1091,7 @@ class CheatInsertPvpPointReq(WireMessage):
 class CheatInsertPvpPointAck(WireMessage):
     """Opcode 2317: eEGS_CHEAT_INSERT_PVP_POINT_ACK (reply).
 
-    JAppPageCheat::OneEGS_CHEAT_INSERT_PVP_POINT_ACK 0x004EE320 (assert: nCurPVPPoint).
+    JAppPageCheat::OneEGS_CHEAT_INSERT_PVP_POINT_ACK a client routine (assert: nCurPVPPoint).
     """
     OPCODE: ClassVar[int] = 2317
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1149,7 +1149,7 @@ class CheatBillingCashChangeReq(WireMessage):
 class CheatBillingCashChangeAck(WireMessage):
     """Opcode 2397: eEGS_CHEAT_BILLING_CASH_CHANGE_ACK (reply).
 
-    JAppPageCashshop::OneEGS_CHEAT_BILLING_CASH_CHANGE_ACK 0x004CD250 (assert: nCurCash).
+    JAppPageCashshop::OneEGS_CHEAT_BILLING_CASH_CHANGE_ACK a client routine (assert: nCurCash).
     """
     OPCODE: ClassVar[int] = 2397
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1161,7 +1161,7 @@ class CheatBillingCashChangeAck(WireMessage):
 class CheatMissionCompleteReq(WireMessage):
     """Opcode 2412: eEGS_CHEAT_MISSION_COMPLETE_REQ (request).
 
-    Console: missionclear <quest>,<index> (case 0x81, 0x004F1E38): the mission's
+    Console: missionclear <quest>,<index> (case 0x81): the mission's
     reference (quest +0x2A4 missions, 0xA4 bytes each, +0x20) written like 2093.
     """
     OPCODE: ClassVar[int] = 2412
@@ -1174,7 +1174,7 @@ class CheatMissionCompleteReq(WireMessage):
 class CheatForceItemUpgradeReq(WireMessage):
     """Opcode 2414: eEGS_CHEAT_FORCE_ITEM_UPGRADE_REQ (request).
 
-    Console: forceupgrade <weapon|cloth>,<level> -> sender 0x0079B260 (one per item).
+    Console: forceupgrade <weapon|cloth>,<level> -> sender (one per item).
     """
     OPCODE: ClassVar[int] = 2414
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1187,7 +1187,7 @@ class CheatForceItemUpgradeReq(WireMessage):
 class CheatForceItemUpgradeAck(WireMessage):
     """Opcode 2415: eEGS_CHEAT_FORCE_ITEM_UPGRADE_ACK (reply).
 
-    JUserClient::OneEGS_CHEAT_FORCE_ITEM_UPGRADE_ACK 0x00780DD0 (assert: vecItemOut).
+    JUserClient::OneEGS_CHEAT_FORCE_ITEM_UPGRADE_ACK a client routine (assert: vecItemOut).
     """
     OPCODE: ClassVar[int] = 2415
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1199,7 +1199,7 @@ class CheatForceItemUpgradeAck(WireMessage):
 class CheatDungeonMasterReq(WireMessage):
     """Opcode 2430: eEGS_CHEAT_DUNGEON_MASTER_REQ (request).
 
-    Console: dungeonmaster (case 0x85): empty. 2431 has no reader (0x004CE980).
+    Console: dungeonmaster (case 0x85): empty. 2431 has no reader.
     """
     OPCODE: ClassVar[int] = 2430
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1210,7 +1210,7 @@ class CheatDungeonMasterReq(WireMessage):
 class CheatPetLevelReq(WireMessage):
     """Opcode 2486: eEGS_CHEAT_PET_LEVEL_REQ (request).
 
-    Console: petlv <level> -> sender 0x004EBCC0.
+    Console: petlv <level> -> sender.
     """
     OPCODE: ClassVar[int] = 2486
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1222,7 +1222,7 @@ class CheatPetLevelReq(WireMessage):
 class CheatPetLevelAck(WireMessage):
     """Opcode 2487: eEGS_CHEAT_PET_LEVEL_ACK (reply).
 
-    JUserClient::OneEGS_CHEAT_PET_LEVEL_ACK 0x00775AA0 (assert: nPetUID >> ucLv >> nExp).
+    JUserClient::OneEGS_CHEAT_PET_LEVEL_ACK a client routine (assert: nPetUID >> ucLv >> nExp).
     """
     OPCODE: ClassVar[int] = 2487
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1275,7 +1275,7 @@ class CheatTeachingChangeInfoReq(WireMessage):
 class CheatTeachingChangeInfoAck(WireMessage):
     """Opcode 2671: eEGS_CHEAT_TEACHING_CHANGEINFO_ACK (reply).
 
-    JAppPageCheat::OneEGS_CHEAT_TEACH_CHANGE_INFO_ACK 0x004EE570 (assert: bNovice >> bRequest).
+    JAppPageCheat::OneEGS_CHEAT_TEACH_CHANGE_INFO_ACK a client routine (assert: bNovice >> bRequest).
     """
     OPCODE: ClassVar[int] = 2671
     _WIRE_OK_INDEX: ClassVar[int] = 1

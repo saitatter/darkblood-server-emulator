@@ -19,9 +19,9 @@ from darkblood.player_management.characters import clear_item_quickslots, find_b
 if TYPE_CHECKING:
     from darkblood.games.session import GameSession
 
-TRADE_CONTAINER = 3  # 0x0059B7C0 and 0x0059B990
+TRADE_CONTAINER = 3  # A client routine
 TRADE_SLOTS = 21      # page_game_trade.xml
-INVITATION_SECONDS = 30  # 0x0063F000
+INVITATION_SECONDS = 30  # A client routine
 
 
 @dataclass

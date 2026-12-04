@@ -1,4 +1,4 @@
-"""Items and bag containers (client structs 0x00A53F50 / 0x00A1EC30)."""
+"""Items and bag containers (client structs)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,23 +10,23 @@ from darkblood.core.serialization.wire import *  # noqa: F403
 from darkblood.games.game_data.client_dict import item_max_durability, mark_items, mark_penalty_ids
 
 
-EQUIPPED = 1  # item container id treated as "worn" by 0x008354D0
-DEPOT_CONTAINER = 2  # item container id handled by JDepotMgr (0x009411A0) and skipped by inventory (0x008354D0)
+EQUIPPED = 1  # item container id treated as "worn"
+DEPOT_CONTAINER = 2  # item container id handled by JDepotMgr and skipped by inventory
 
 # Owner for item records in incremental updates (2037, 2039, 2043, rewards,
-# shop). Per-item apply 0x008354D0 ignores a record whose i64 owner (+0xAB)
-# differs from the inventory owner 0x007F9330 unless either is -1.
+# shop). Per-item apply a client routine ignores a record whose i64 owner (+0xAB)
+# differs from the inventory owner a client routine unless either is -1.
 UPDATE_OWNER = -1
 
 
-# Item dye block (10 bytes, reader 0x00A49BB0), same layout as DyeBlock of 2211:
+# Item dye block (10 bytes, reader), same layout as DyeBlock of 2211:
 # u16 part (0xFFFF = undyed), +2 ARGB colour, +6 effect id. AdjustDyeingToMesh
-# (0x00828CF0) colours the mesh from +2 through 0x00825CD0 (alpha 0 = no dye);
+# colours the mesh from +2 (alpha 0 = no dye);
 # the coloring page reads +6 for an already dyed part. The 2210 request carries
 # the effect and colour the other way round (see DyeInfo).
 # The item keeps two at +0x0C: Dyeing_out (position 0) and Dyeing_in (position 1)
-# (names from the Lua export 0x00785D00); +0x6B holds the same pair for LookItemID.
-# The constructor 0x004AAA00 fills unused blocks with 0xFF bytes.
+# (names from the Lua export); +0x6B holds the same pair for LookItemID.
+# The constructor fills unused blocks with 0xFF bytes.
 NO_DYE = (0xFFFF, 0xFFFFFFFF, 0xFFFFFFFF)
 ITEM_DYE_POSITIONS = 2
 
@@ -56,10 +56,10 @@ def item_dye_blocks(dyes: Optional[Mapping[Union[str, int], Sequence[int]]]) -> 
 def rune_options(code: str, uid: int, stored: Optional[Mapping[str, Any]] = None) -> Tuple[int, float, int, float]:
     """(MarkAdvanID, MarkAdvanRate, MarkPenalID, MarkPenalRate) of a rune, or the -1 defaults.
 
-    Field names from the Lua item builder (0x006741F0): +0x7F MarkAdvanID,
+    Field names from the Lua item builder: +0x7F MarkAdvanID,
     +0x83 MarkAdvanRate, +0x87 MarkPenalID, +0x8B MarkPenalRate; ids are
-    jhash of DictMark AdvantageID / PenaltyID (record type 0 / 1, 0x009D3050).
-    The Rune Slate draws each slot from both records (0x00723CD0), so a rune
+    jhash of DictMark AdvantageID / PenaltyID (record type 0 / 1).
+    The Rune Slate draws each slot from both records, so a rune
     with -1 ids shows an empty slot. The advantage is the item's AdjValue.
     HYPOTHESIS: the penalty is a per-item roll (stored as `mark`); without one
     it is picked by uid. The rate meaning is unrecovered; 1.0 is sent.
@@ -77,12 +77,12 @@ def rune_options(code: str, uid: int, stored: Optional[Mapping[str, Any]] = None
 
 @dataclass
 class Item(WireMessage):
-    """Item struct 0x00A53F50 (0xE4 bytes in memory), used by 2007, 2077, 2116...
+    """Item struct (0xE4 bytes in memory), used by 2007, 2077, 2116...
 
-    Base field names come from the Lua item builder 0x006741F0: +0 Amount,
+    Base field names come from the Lua item builder: +0 Amount,
     +2 UpgStep, +4 Quality (sent 0 = base tier), +6 RCHold, +7 Durability (f32).
     Empty cells (vacated slot in a move/equip diff) encode uid -1 / code -1
-    per the outer constructor 0x004AAB20.
+    per the outer constructor.
     """
     code: str
     uid: i64
@@ -94,25 +94,25 @@ class Item(WireMessage):
     upgrade: Optional[int] = None       # None -> 0xFFFF (un-upgraded); 0..20 -> UpgStep
     quality: u16 = 0          # 0 = base tier (+4 Quality)
     dyes: Optional[dict] = None         # {position: [part, color, effect]}; 0 Dyeing_out, 1 Dyeing_in
-    rand_attrs: Optional[list] = None   # rolled RandomAttribute effect hashes (+0x32, reader 0x004D6E60)
+    rand_attrs: Optional[list] = None   # rolled RandomAttribute effect hashes (+0x32, reader)
     mark: Optional[dict] = None         # rune options {adv, adv_rate, pnt, pnt_rate} (see rune_options)
 
     _WIRE_LAYOUT: ClassVar[tuple] = (
-        Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in (0x00A4B250)
-        Const(EmptyArray),                      # +0x6B Dyeing_out/in_Look (0x00A4B250)
+        Computed(Array[ItemDye], lambda s: item_dye_blocks(s.dyes)),  # +0x0C Dyeing_out/in
+        Const(EmptyArray),                      # +0x6B Dyeing_out/in_Look
         'count',                                # +0 Amount
         Computed(u16, lambda s: (int(s.upgrade) & 0xFFFF) if s.upgrade is not None else 0xFFFF),  # +2 UpgStep
         Computed(u16, lambda s: int(s.quality) & 0xFFFF),  # +4 Quality (0 = base tier)
         Computed(f32, lambda s: s.current_durability()),  # +7 Durability
         Const(boolean, False),                  # +6 RCHold
         Const(u16, 0xFFFF),                     # +0x20
-        Const(EmptyVector),                     # +0x22 (0x0084FC60)
+        Const(EmptyVector),                     # +0x22
         Computed(Vector[h32], lambda s: [int(v) & 0xFFFFFFFF for v in s.rand_attrs or []]),  # +0x32 random effects
         Const(u32, 0),                          # +0x97
         Const(i64, 0),                          # +0x9B
         Const(i64, 0),                          # +0xA3 time64
-        Const(boolean, False),                  # 0x00A53630.bool
-        Const(EmptyVector),                     # 0x00A53630.vector
+        Const(boolean, False),                  # A client routine.bool
+        Const(EmptyVector),                     # A client routine.vector
         Const(EmptyVector),                     # +0x53
         Const(i32, -1),                         # +0x63
         Const(i32, -1),                         # +0x67
@@ -142,7 +142,7 @@ class Item(WireMessage):
 
 @dataclass
 class Bag(WireMessage):
-    """Container entry of the 2007 bag vector (0x00558010 -> 0x005499F0 -> 0x00A1EC30, 0x2F bytes)."""
+    """Container entry of the 2007 bag vector (0x2F bytes)."""
     bag_id: i64 = -1
     code: int = -1  # int hash, or item id string (hashed)
     b28: u8 = 0

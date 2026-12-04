@@ -32,15 +32,6 @@ body:
     validations:
       required: false
 
-  - type: input
-    id: handler_addr
-    attributes:
-      label: Client Handler / Sender Address
-      description: The virtual address from `research/client/handler_map.txt` or Ghidra decompilation.
-      placeholder: "e.g. 0x0077E2F0"
-    validations:
-      required: false
-
   - type: textarea
     id: wire_payload
     attributes:
@@ -51,14 +42,14 @@ body:
       required: false
 
   - type: textarea
-    id: decompiled_snippet
+    id: field_layout
     attributes:
-      label: Decompiled Code / Struct Layout
-      description: Excerpt from decompiled code (`research/decompiled/*.c`) or Ghidra showing the field reads/writes.
+      label: Observed Field Layout
+      description: Field order, types and meanings as observed in captures or runtime traces. Do not paste client addresses or decompiled code; keep those in local notes.
       placeholder: |
-        FUN_00b352b0(store_id);
-        FUN_00b352b0(item_id);
-        FUN_00b35190(count);
+        u32 store_id
+        u32 item_id
+        u16 count
     validations:
       required: false
 

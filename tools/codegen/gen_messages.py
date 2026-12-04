@@ -8,7 +8,7 @@ by hand from the recovered client readers and writers; the opcode names come
 from the client's own table in assets/protocol/opcodes.tsv.
 
 Only a Python backend exists today. The parser produces a plain model
-(Schema/Struct/Field), so a C# backend for the port can be added next to
+(Schema/Struct/Field), so a Rust backend for the port can be added next to
 PythonBackend without touching the schemas.
 
     python tools/codegen/gen_messages.py           # rewrite generated modules

@@ -33,7 +33,7 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.CharNickChangeReq)
     async def handle_char_nick_change(self, correlation: int, req: proto.CharNickChangeReq) -> None:
-        # eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK (0x00780200).
+        # eEGS_CHAR_NICK_CHANGE_REQ -> 2311 eEGS_CHAR_NICK_CHANGE_ACK.
         new_name = req.new_name.strip()
         self.transport.record('char-nick-change-req', req, new_name=new_name)
         char = self.current_char()
@@ -50,7 +50,7 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.KeyboardSetCustomKeyReq)
     async def handle_keyboard_set_custom_key(self, correlation: int, req: proto.KeyboardSetCustomKeyReq) -> None:
-        # eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (0x0045FC10) -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (0x00753960).
+        # eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ -> 2320 eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK.
         self.transport.record('keyboard-set-custom-key-req', req, keys=req.keys)
         char = self.store().get(self.account, self.char_id)
         if char is not None:
@@ -61,14 +61,14 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.TitleChangeReq)
     async def handle_title_change(self, correlation: int, req: proto.TitleChangeReq) -> None:
-        # eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK (0x007751C0).
+        # eEGS_TITLE_CHANGE_REQ -> 2336 eEGS_TITLE_CHANGE_ACK.
         self.transport.record('title-change-req', req, title_id=req.title_id)
         ack = proto.TitleChangeAck(result=0, title_id=req.title_id)
         await self.reply(ack, correlation, note=f'title change ack (title={req.title_id})')
 
     @packet_handler(proto.AchieveGetListReq)
     async def handle_achieve_get_list(self, correlation: int, req: proto.AchieveGetListReq) -> None:
-        # eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK (0x0079D650).
+        # eEGS_ACHIEVE_GET_LIST_REQ -> 2328 eEGS_ACHIEVE_GET_LIST_ACK.
         char = self.current_char() or {}
         divisions, completed = achievements.total_info(char)
         ack = proto.AchieveGetListAck(divisions=divisions, completed=completed,
@@ -77,8 +77,8 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.AchieveUpdateReq, raw=True)
     async def handle_achieve_update(self, correlation: int, body: bytes) -> None:
-        # eEGS_ACHIEVE_UPDATE_REQ (sender 0x007992D0): vector of u32 achievement
-        # hashes completed client-side -> 2445 (u32 result, 0x0074B830), then 2330.
+        # eEGS_ACHIEVE_UPDATE_REQ: vector of u32 achievement
+        # hashes completed client-side -> 2445 (u32 result), then 2330.
         self.transport.record('achieve-update', body)
         char = self.current_char()
         completed = []
@@ -100,7 +100,7 @@ class ProfileHandlers(SocialServiceBase):
     @packet_handler(proto.AchieveDivUpdateReq, raw=True)
     async def handle_achieve_div_update(self, correlation: int, body: bytes) -> None:
         # eEGS_ACHIEVE_DIV_UPDATE_REQ (per-run division amounts) -> 2447
-        # (0x0074B830 reads only the u32 result), then 2330 for completions.
+        # (reads only the u32 result), then 2330 for completions.
         self.transport.record('achieve-div-update', body)
         char = self.current_char()
         completed = []
@@ -121,22 +121,22 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.ArenaBackToSquareReq)
     async def handle_arena_back_to_square(self, correlation: int, req: proto.ArenaBackToSquareReq) -> None:
-        # eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK (0x00758550).
+        # eERC_ARENA_BACK_TO_SQUARE_REQ -> 5166 eERC_ARENA_BACK_TO_SQUARE_ACK.
         await self.reply(proto.ArenaBackToSquareAck(result=0), correlation, note='arena back to square ack')
 
     @packet_handler(proto.SecondPassCreateReq, raw=True)
     async def handle_second_pass_create(self, correlation: int, body: bytes) -> None:
-        # eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK (0x0075B020).
+        # eERC_SECOND_PASS_CREATE_REQ -> 5257 eERC_SECOND_PASS_CREATE_ACK.
         await self.reply(proto.SecondPassCreateAck(result=0), correlation, note='second pass create ack')
 
     @packet_handler(proto.SecondPassModifyReq, raw=True)
     async def handle_second_pass_modify(self, correlation: int, body: bytes) -> None:
-        # eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK (0x0075B050).
+        # eERC_SECOND_PASS_MODIFY_REQ -> 5259 eERC_SECOND_PASS_MODIFY_ACK.
         await self.reply(proto.SecondPassModifyAck(result=0), correlation, note='second pass modify ack')
 
     @packet_handler(proto.SecondPassAuthReq, raw=True)
     async def handle_second_pass_auth(self, correlation: int, body: bytes) -> None:
-        # eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK (0x0075B080).
+        # eERC_SECOND_PASS_AUTH_REQ -> 5261 eERC_SECOND_PASS_AUTH_ACK.
         await self.reply(proto.SecondPassAuthAck(result=0), correlation, note='second pass auth ack')
 
     def _build_char_info_ack(self, target: Optional[StoredCharacter], is_other: bool = True) -> proto.RequestCharInfoAck:
@@ -179,7 +179,7 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.RequestCharInfoReq)
     async def handle_request_char_info(self, correlation: int, req: proto.RequestCharInfoReq) -> None:
-        # eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
+        # eERT_REQUEST_CHAR_INFO_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK.
         self.transport.record('request-char-info-req', req, char_uid=req.char_uid)
         target_id = self.char_id_from_uid(req.char_uid)
         _, target = self.store().get_by_id(target_id)
@@ -188,7 +188,7 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.RequestCharInfoByNickReq)
     async def handle_request_char_info_by_nick(self, correlation: int, req: proto.RequestCharInfoByNickReq) -> None:
-        # eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (0x00790E10) -> 6012 eERT_REQUEST_CHAR_INFO_ACK (0x00790FA0).
+        # eERT_REQUEST_CHAR_INFO_BY_NICK_REQ -> 6012 eERT_REQUEST_CHAR_INFO_ACK.
         self.transport.record('request-char-info-by-nick', req, target_nick=req.target_nick)
         _, target = self.store().get_by_name(req.target_nick)
         ack = self._build_char_info_ack(target, is_other=True)
@@ -197,7 +197,7 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.RequestItemInfoReq)
     async def handle_request_item_info(self, correlation: int, req: proto.RequestItemInfoReq) -> None:
-        # eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK (0x00766C20).
+        # eERT_REQUEST_ITEM_INFO_REQ -> 6029 eERT_REQUEST_ITEM_INFO_ACK.
         target_id = self.char_id_from_uid(req.target_char_uid)
         target = self.find_char(req.target_char_uid)
         # nItemInfoID is matched against the target's item UIDs (assumption: low 32 bits).
@@ -213,13 +213,13 @@ class ProfileHandlers(SocialServiceBase):
 
     @packet_handler(proto.WatchEventSeenReq)
     async def handle_watch_event_seen(self, correlation: int, req: proto.WatchEventSeenReq) -> None:
-        # eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK (0x00655800).
+        # eEGS_WATCH_EVENTSEEN_REQ -> 2694 eEGS_WATCH_EVENTSEEN_ACK.
         self.transport.record('watch-event-seen-req', req)
         await self.reply(proto.WatchEventSeenAck(result=0), correlation, note='watch event seen ack')
 
     @packet_handler(proto.BanishUserReq)
     async def handle_banish_user(self, correlation: int, req: proto.BanishUserReq) -> None:
-        # eERC_BANISH_USER_REQ (0x005975D0) -> 5008 eERC_BANISH_USER_ACK (0x005999A0).
+        # eERC_BANISH_USER_REQ -> 5008 eERC_BANISH_USER_ACK.
         target_id = self.char_id_from_uid(req.target_uid)
         self.transport.record('banish-user-req', req, target_uid=target_id)
         room = getattr(getattr(self.session, 'dungeon', None), 'room', None)

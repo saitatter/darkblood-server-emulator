@@ -59,7 +59,7 @@ class InventoryTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertIn('bags', char)
         self.assertIn('items', char)
-        # Inventory bag uses container 3 (2 is ignored by 0x008354D0), capacity 5
+        # Inventory bag uses container 3 (2 is ignored), capacity 5
         bag2 = next((b for b in char['bags'] if b.get('bag_id') == 3), None)
         self.assertIsNotNone(bag2)
         self.assertEqual(bag2['b29'], 5)

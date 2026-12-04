@@ -1,10 +1,10 @@
-"""JHashString (client 0x00B3B5A0)."""
+"""JHashString (client)."""
 
 def jhash(text: str) -> int:
-    """JHashString key (0x00B3B5A0 -> 0x00B3AD70).
+    """JHashString key.
 
     DJB2 (seed 5381, h = h * 33 + c) over the UTF-16LE bytes of the string,
-    each byte sign-extended. DictMap:LoadSquare (0x0098FD00) keys squares this
+    each byte sign-extended. DictMap:LoadSquare keys squares this
     way by their ``SquareID`` string from Data/Dict/maplist.lua.
     """
     h = 5381

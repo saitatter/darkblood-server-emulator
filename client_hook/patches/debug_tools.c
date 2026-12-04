@@ -194,7 +194,7 @@ static DWORD WINAPI SamplerThread(LPVOID unused) {
         ResumeThread(thread);
         len = wsprintfA(line, "[SAMPLE %d] eip=%08X esp=%08X:", round, c.Eip, c.Esp);
         for (i = 0; i < 256 && found < 40; i++) {
-            if (stack[i] >= 0x00401000 && stack[i] < 0x00C40000) {
+            if (stack[i] >= DB_IMAGE_CODE_START && stack[i] < DB_IMAGE_CODE_END) {
                 len += wsprintfA(line + len, " %X", stack[i]);
                 found++;
             }

@@ -9,15 +9,15 @@ extern ItemDropEntry from darkblood.games.network.messages.inventory
 extern LearnedSkill from darkblood.games.network.messages.skills
 
 struct QuestObjective
-  ## Element of 2075 (reader 0x00529010). Its 0x1E check consumes no byte.
+  ## Element of 2075. Its 0x1E check consumes no byte.
   h32 quest_id               # jhash, e.g. jhash('Q0882S01')
   i32 objective_index        # 0-based
   i32 count                  # current progress / kill count
 end
 
 struct QuestSpecialInfo
-  ## 18-byte jInfo block (raw copy 0x00A48A90) shared by 2074, 2077, 2079, 2081, 2091.
-  ## action_type: 1/2 = quest action (2 = class change), 3 = skill update (0x00622970).
+  ## 18-byte jInfo block (raw copy) shared by 2074, 2077, 2079, 2081, 2091.
+  ## action_type: 1/2 = quest action (2 = class change), 3 = skill update.
   i32 action_type = -1
   u16 skill_1_index = 0xFFFF
   i32 skill_1_value = -1
@@ -26,13 +26,13 @@ struct QuestSpecialInfo
 end
 
 struct KairoResult
-  ## Reader 0x00A55AD0, shared by 2178 (ActKairoAck) and 2497 (NpcMakingKairoAck).
-  wstr kairo_id              # DictKairo key (0x0098B860)
-  bool proficiency_changed   # +0x1C: 2178 (0x0080BC30) then sets +0x1E as the Kairo's ProficiencyType value
+  ## Reader, shared by 2178 (ActKairoAck) and 2497 (NpcMakingKairoAck).
+  wstr kairo_id              # DictKairo key
+  bool proficiency_changed   # +0x1C: 2178 then sets +0x1E as the Kairo's ProficiencyType value
   bool jackpot               # +0x1D: gathering only, effect + UI_2830 "Your Collection Jackpot has been triggered."
   f32 proficiency            # +0x1E: new proficiency value (applied when +0x1C is set)
-  vector<AddedItemNotice> notices  # +0x22 (0x007738C0, 12-byte item notices)
-  vector<Item> items         # +0x32 (0x004B94C0, inventory delta)
+  vector<AddedItemNotice> notices  # +0x22 (12-byte item notices)
+  vector<Item> items         # +0x32 (inventory delta)
 end
 
 message 2073 QuestStartReq
@@ -54,23 +54,23 @@ struct QuestStartSpecial
 end
 
 message 2074 QuestStartAck
-  ## JAppPageTalkBox, case 0x659F00 -> 0x659790. Field names from the read-failure
+  ## JAppPageTalkBox, case. Field names from the read-failure
   ## message "iQuestID >> iQuestUID >> jInfo >> vecItem". The quest UID is a local
-  ## counter. jInfo is 18 raw bytes (0x00A48A90), sent as the client's defaults.
+  ## counter. jInfo is 18 raw bytes, sent as the client's defaults.
   u32 result
   h32 quest_id               # jhash of the quest key, e.g. 'Q0001S01'
   i64 quest_uid = 1
   QuestSpecialInfo info = QuestSpecialInfo()
-  vector<Item> items         # vecItem (0x004B9210)
+  vector<Item> items         # vecItem
 end
 
 message 2075 QuestUpdateNot
-  ## JAppPageQuestDlg::On_eEGS_QUEST_UPDATE_NOT (0x0061C7E0).
+  ## JAppPageQuestDlg::On_eEGS_QUEST_UPDATE_NOT.
   vector<QuestObjective> updates
 end
 
 message 2410 QuestHistoryNot
-  ## Handler 0x0076C1E0; names from "setQuestHistory >> bWeekly".
+  ## Handler; names from "setQuestHistory >> bWeekly".
   set<h32> quest_ids         # jhash of 'Q....S..'
   bool weekly
 end
@@ -83,34 +83,34 @@ message 2076 QuestCompleteReq
 end
 
 message 2077 QuestCompleteAck
-  ## JAppPageTalkBox, case 0x659F00 -> 0x656870; implicit struct jAck (reader
-  ## 0x00A55B70). The consumer never writes the player's EXP; the server
+  ## JAppPageTalkBox, case; implicit struct jAck (reader
+  ## A client routine). The consumer never writes the player's EXP; the server
   ## persists it and the client sees it at the next selection.
   u32 result
-  h32 quest_id               # +0x00, 0x00A7B390 lookup
-  i32 select_index           # +0x04 index for 0x00A88560 (-1 skips its table; 0 observed safe)
+  h32 quest_id               # +0x00, a client routine lookup
+  i32 select_index           # +0x04 index for a client routine (-1 skips its table; 0 observed safe)
   QuestSpecialInfo info = QuestSpecialInfo()  # +0x08 jInfo (2 = class change)
   i32 _                      # +0x1A, not read by the consumer
   i64 total                  # +0x1E new gold total, diff with player +0x70 is announced
-  vector<Item> items         # +0x26 (0x004B94C0) -> inventory insert 0x007741D0
-  map<u16,LearnedSkill> skills  # +0x36 (0x004B0310 -> 0x004ACB80), granted/updated skills
+  vector<Item> items         # +0x26 -> inventory insert a client routine
+  map<u16,LearnedSkill> skills  # +0x36, granted/updated skills
   i32 exp                    # +0x42 reward EXP (floating number type 0xC)
   i32 gp                     # +0x46 reward GP (floating number type 0xE)
 end
 
 message 2346 TutorialQuestStartReq
-  ## Sender 0x00799A60: J-wstring tag + u32 quest id.
+  ## Sender: J-wstring tag + u32 quest id.
   wstr tag
   h32 quest_id
 end
 
 message 2347 TutorialQuestStartAck
-  ## Reader 0x006481E0.
+  ## Reader.
   u32 result
 end
 
 message 2353 TutorialMonsterDeadNot header?
-  ## Sender 0x00799E60: u32 monster template hash.
+  ## Sender: u32 monster template hash.
   h32 monster_hash
 end
 
@@ -121,7 +121,7 @@ message 2078 QuestGiveupReq
 end
 
 message 2079 QuestGiveupAck ok_only
-  ## Handler 0x006223B0 (reader 0x00A559F0).
+  ## Handler.
   i32 result
   vector<h32> quest_ids
   QuestSpecialInfo info = QuestSpecialInfo()
@@ -136,7 +136,7 @@ message 2080 QuestFailReq
 end
 
 message 2081 QuestFailAck ok_only
-  ## Handler 0x006223B0 (shared with 2079, reader 0x00A559F0).
+  ## Handler (shared with 2079, reader).
   i32 result
   vector<h32> quest_ids
   QuestSpecialInfo info = QuestSpecialInfo()
@@ -151,7 +151,7 @@ message 2090 QuestDiscardReq
 end
 
 message 2091 QuestDiscardAck ok_only
-  ## Handler 0x006223B0 (case 0x82B, shared with 2079/2081, reader 0x00A559F0).
+  ## Handler (case 0x82B, shared with 2079/2081, reader).
   i32 result
   vector<h32> quest_ids
   QuestSpecialInfo info = QuestSpecialInfo()
@@ -160,7 +160,7 @@ message 2091 QuestDiscardAck ok_only
 end
 
 message 2098 QuestAlimiChangeNot header?
-  ## Sender 0x0078DFF0 (0x00B352B0 quest_id, 0x00B35630 tracked).
+  ## Sender (quest_id, tracked).
   ## Fire-and-forget: persists quest tracker (Alimi) checkbox state.
   h32 quest_id
   bool tracked
@@ -172,9 +172,9 @@ message 2082 ClearTutorialReq header?
 end
 
 message 2083 ClearTutorialAck
-  ## Reader 0x0077EEB0. Moves the client to the town scene (0x006DBFA0(9)).
+  ## Reader. Moves the client to the town scene.
   u32 result
-  vector<Item> elements      # applied by 0x0077EEB0; the server resends the inventory
+  vector<Item> elements      # applied; the server resends the inventory
 end
 
 message 2094 NpcFirstMeetReq header?
@@ -188,37 +188,37 @@ message 2113 QuestUpdateMissionReq header?
 end
 
 message 2114 QuestUpdateMissionAck
-  ## JAppPageTalkBox case 0x842 -> 0x006481E0.
+  ## JAppPageTalkBox case 0x842 -> a client routine.
   u32 result
 end
 
 message 2126 GetQuestTagReq bare
-  ## Sender 0x004EA9B3 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2127 GetQuestTagAck ok_only
-  ## JAppPageTalkBox::OneEGS_GET_QUEST_TAG_ACK (0x006482A0).
+  ## JAppPageTalkBox::OneEGS_GET_QUEST_TAG_ACK.
   i32 result
   wstr tag
 end
 
 message 2177 ActKairoReq header?
-  ## Sender 0x00727551 / 0x007EB0DD: J-wstring kairo id + i32 param (-1 default).
+  ## Sender: J-wstring kairo id + i32 param (-1 default).
   wstr kairo_id
   i32 param = -1
 end
 
 message 2178 ActKairoAck ok_only
-  ## JMyUnitMgr::OneEGS_ACT_KAIRO_ACK (0x0080BC30).
+  ## JMyUnitMgr::OneEGS_ACT_KAIRO_ACK.
   i32 result
   KairoResult kairo = KairoResult()
   i64 remain_gold
 end
 
 struct WaypointData
-  ## Waypoint record 0x00A49700 (used by 2345 WaypointInsertAck and 2007).
-  ## JAppPageSquarePortal::UpdateList (0x0064FC60) extracts high_dword(layer_net_id)
-  ## as the SquareID hash and displays `name`; OnTeleportOK (0x00654D80) uses (x, y).
+  ## Waypoint record a client routine (used by 2345 WaypointInsertAck and 2007).
+  ## JAppPageSquarePortal::UpdateList extracts high_dword(layer_net_id)
+  ## as the SquareID hash and displays `name`; OnTeleportOK uses (x, y).
   u64 layer_net_id           # +0x00 (high dword = jhash(SquareID), low dword = layer idx)
   wstr name                  # +0x08 (localization key or display name)
   h32 waypoint_id            # +0x24 (e.g. jhash("act1_01") for DictSquarePortal::GetCost)
@@ -232,54 +232,54 @@ message 2344 WaypointInsertReq header?
 end
 
 message 2345 WaypointInsertAck ok_only
-  ## Handler 0x0064AE00 (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
-  ## Assert 0x00CCEBB8: nLayerNetID >> jData (0x00A49700).
+  ## Handler (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
+  ## Assert a client routine: nLayerNetID >> jData.
   u32 result
   u64 layer_net_id
   WaypointData waypoint = WaypointData()
 end
 
 message 2358 GuideBeginnerUpdateReq header
-  ## Sender 0x0079A3B0. Captures always carry the header.
+  ## Sender. Captures always carry the header.
   vector<u32> guide_ids
 end
 
 message 2445 AchieveUpdateAck
-  ## Handler 0x0074B830.
+  ## Handler.
   u32 result
 end
 
 message 2447 AchieveDivUpdateAck
-  ## Handler 0x0074B830.
+  ## Handler.
   u32 result
 end
 
 message 2496 NpcMakingKairoReq header?
-  ## Sender 0x00727510: J-wstring kairo id.
+  ## Sender: J-wstring kairo id.
   wstr kairo_id
 end
 
 message 2497 NpcMakingKairoAck ok_only
-  ## JAppPageMakingKairo::OneEGS_NPC_MAKING_KAIRO_ACK (0x005C60C0).
+  ## JAppPageMakingKairo::OneEGS_NPC_MAKING_KAIRO_ACK.
   i32 result
   KairoResult kairo = KairoResult()
   i64 remain_gold
 end
 
 message 2728 NpcSealItemReq header?
-  ## Sender 0x0062D1F0 (case 0xAA8): i64 item uid.
+  ## Sender (case 0xAA8): i64 item uid.
   i64 item_uid
 end
 
 message 2729 NpcSealItemAck ok_only
-  ## JAppPageSealing::OneEGS_NPC_SEAL_ITEM_ACK (0x0063D4B0).
+  ## JAppPageSealing::OneEGS_NPC_SEAL_ITEM_ACK.
   i32 result
-  vector<Item> items         # 0x004B9210 (must be non-empty on result 0)
+  vector<Item> items         # A client routine (must be non-empty on result 0)
   i64 remain_gold
 end
 
 message 5382 QuestItemDropReq header?
-  ## Sender 0x007A7710: nMissionID, nLayerID, fPosX, fPosY, bJump.
+  ## Sender: nMissionID, nLayerID, fPosX, fPosY, bJump.
   h32 mission_id
   i32 layer_id
   f32 pos_x
@@ -288,13 +288,13 @@ message 5382 QuestItemDropReq header?
 end
 
 message 5383 QuestItemDropAck ok_only
-  ## JUserClient::OneERC_QUESTITEM_DROP_ACK (0x007A78C0).
-  ## Assert 0x00CFFE70: nMissionID >> nLayerID >> fPosX >> fPosY >> bJump >> vecDropItem.
+  ## JUserClient::OneERC_QUESTITEM_DROP_ACK.
+  ## Assert a client routine: nMissionID >> nLayerID >> fPosX >> fPosY >> bJump >> vecDropItem.
   i32 result
   h32 mission_id
   i32 layer_id
   f32 pos_x
   f32 pos_y
   bool jump
-  vector<ItemDropEntry> drops  # 0x004E3AD0 (0x1A-byte drop entries)
+  vector<ItemDropEntry> drops  # A client routine (0x1A-byte drop entries)
 end

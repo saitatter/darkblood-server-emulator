@@ -1,4 +1,4 @@
-# opcode	value	name  (map 0xF49D04, meaning unknown)  (extracted from client hash a82ae3d7...; see tools/extract_opcodes.py)
+# opcode	value	name  (client flag map, meaning unknown)  (extracted from client hash a82ae3d7...; see tools/extract_opcodes.py)
 0	0	eE_HEART_BIT
 1001	0	eEIT_ACCEPT_NOT
 1002	0	eEIT_CONNECT_NOT

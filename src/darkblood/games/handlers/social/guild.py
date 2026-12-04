@@ -130,11 +130,11 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildCreateProposalReq)
     async def handle_guild_create_proposal(self, correlation: int, req: proto.GuildCreateProposalReq) -> None:
-        """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ 0x007935F0,
-        sent by the founding window after TryCreateGuild 0x005A5450 passes 0x00929C50).
+        """5121 eERC_GUILD_CREATE_PROPOSAL_REQ (JUserClient::CreateGuildREQ,
+        sent by the founding window after TryCreateGuild passes).
 
         Refusals answer 5122 with a JERI code; success answers 2151 / 5123 (5122 with
-        result 0 only logs "Never get here~!" in 0x00759750).
+        result 0 only logs "Never get here~!").
         """
         name = req.guild_name.strip()
         self.transport.record('guild-proposal-req', req, name=name)
@@ -154,7 +154,7 @@ class GuildHandlers(SocialServiceBase):
         if char is None:
             return results.NO_EXIST_CHAR, []
         my_id = int(char['id'])
-        # The client's party list (0x00929C50) is the town party room. Live
+        # The client's party list is the town party room. Live
         # 2026-11-29: Mage1 and Hunter1 joined Warr's room through 5003 and were
         # missing from the PartyManager party, so founding was refused.
         party = town_party(self.session)
@@ -173,7 +173,7 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildCreateReq)
     async def handle_guild_create(self, correlation: int, req: proto.GuildCreateReq) -> None:
-        """2150 eEGS_GUILD_CREATE_REQ -> 2151 (0x00793720). No client sender is
+        """2150 eEGS_GUILD_CREATE_REQ -> 2151. No client sender is
         recovered (the founding window sends 5121); kept as a solo, free founding."""
         name = req.guild_name.strip('\x00').strip()
         self.transport.record('guild-create-req', req, name=name)
@@ -193,7 +193,7 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildPersonJoinReq)
     async def handle_guild_person_join(self, correlation: int, req: proto.GuildPersonJoinReq) -> None:
-        # eEGS_GUILD_PERSON_JOIN_REQ (0x00793DF0) -> 2156 eEGS_GUILD_PERSON_JOIN_ACK (0x0075A220).
+        # eEGS_GUILD_PERSON_JOIN_REQ -> 2156 eEGS_GUILD_PERSON_JOIN_ACK.
         self.transport.record('guild-join-req', req, guild_uid=req.guild_uid)
         char = self.current_char()
         guild = self.store().guild(req.guild_uid) if req.guild_uid > 0 else None
@@ -219,8 +219,8 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildInviteReq)
     async def handle_guild_invite(self, correlation: int, req: proto.GuildInviteReq) -> None:
-        # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK (0x00759870)
-        # + 6015 eERT_GUILD_INVITE_REQ (0x00759AB0) delivered to online invitee.
+        # eEGS_GUILD_INVITE_REQ -> 2161 eEGS_GUILD_INVITE_ACK
+        # + 6015 eERT_GUILD_INVITE_REQ delivered to online invitee.
         target_name = req.char_name.strip('\x00').strip()
         self.transport.record('guild-invite-req', req, target=target_name)
         char = self.current_char()
@@ -253,7 +253,7 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildPersonLeaveReq)
     async def handle_guild_person_leave(self, correlation: int, req: proto.GuildPersonLeaveReq) -> None:
-        # eEGS_GUILD_PERSON_LEAVE_REQ (0x00790000.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK (0x00759CA0).
+        # eEGS_GUILD_PERSON_LEAVE_REQ (.c:2761) -> 2163 eEGS_GUILD_PERSON_LEAVE_ACK.
         self.transport.record('guild-leave-req', req)
         char = self.current_char()
         guild = self._guild_of(char)
@@ -277,7 +277,7 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildPersonExpulsionReq)
     async def handle_guild_person_expulsion(self, correlation: int, req: proto.GuildPersonExpulsionReq) -> None:
-        # eEGS_GUILD_PERSON_EXPULSION_REQ (0x007940D0) -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK (0x0074B830).
+        # eEGS_GUILD_PERSON_EXPULSION_REQ -> 2176 eEGS_GUILD_PERSON_EXPULSION_ACK.
         self.transport.record('guild-person-expulsion-req', req, member_uids=req.member_uids)
         char = self.current_char()
         guild = self._guild_of(char)
@@ -318,7 +318,7 @@ class GuildHandlers(SocialServiceBase):
 
     @packet_handler(proto.RefuseGuildInviteNot)
     async def handle_refuse_guild_invite(self, correlation: int, req: proto.RefuseGuildInviteNot) -> None:
-        # eEGS_REFUSE_GUILD_INVITE_NOT (0x00795000) -> forwards 6019 to online inviter.
+        # eEGS_REFUSE_GUILD_INVITE_NOT -> forwards 6019 to online inviter.
         char = self.current_char()
         my_nick = char.get('name', '') if char else ''
         inviter = GameWorldManager.get().find_player_by_name(req.inviter_name)

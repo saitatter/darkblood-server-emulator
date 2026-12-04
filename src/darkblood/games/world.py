@@ -162,8 +162,8 @@ class GameWorldManager:
         """Broadcast Opcode 5027 (eERC_JOIN_LAYER_NOT) and Opcode 5096 (eERC_UPDATE_CHAR_INFO_NOT)
         for mutual player visibility in the town square.
 
-        5027 instantiates the JUser entity (JNetUserMgr::SetPeerInfo_At via Reader 0x00A494B0).
-        5096 updates the 3D model, visual equipment (0x00A52630), and guild name.
+        5027 instantiates the JUser entity (JNetUserMgr::SetPeerInfo_At via Reader).
+        5096 updates the 3D model, visual equipment, and guild name.
         """
         new_char = town_character(new_player)
         new_p_data: Dict[str, Any] = dict(
@@ -284,7 +284,7 @@ class GameWorldManager:
 def town_character(player: 'WorldPlayer') -> Character:
     """Character details for peers, carrying the player's current town layer.
 
-    The details (0x00A52630) include nJoinLayerNetID (+0x5F). It used to
+    The details include nJoinLayerNetID (+0x5F). It used to
     carry the stored default layer, so after a 5030 layer change the peer's
     JUser reported a different layer than the viewer and stayed hidden.
     """

@@ -82,7 +82,7 @@ class JSerBufferWriter:
         self._buf.extend(wide_string(text))
 
     def write_astring(self, text: str) -> None:
-        """Narrow std::string (reader 0x00B359B0): J-varuint byte length + bytes."""
+        """Narrow std::string: J-varuint byte length + bytes."""
         data = (text or '').encode('utf-8')
         self.write_varuint(len(data))
         self.write_bytes(data)

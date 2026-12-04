@@ -23,7 +23,7 @@ class ArenaTeamHandlers(ArenaServiceBase):
     async def handle_arena_team_create(self, correlation: int, req: proto.ArenaTeamCreateReq) -> None:
         """Opcode 5269 / 2452 -> 5270 / 2453.
 
-        Client handler: 0x0049D180 -> 0x0049BEF0.
+        Client handler: A client routine.
         Creates an arena PvP team.
         """
         char_uid, char_name, _, _ = self._get_active_char_info()
@@ -50,7 +50,7 @@ class ArenaTeamHandlers(ArenaServiceBase):
     async def handle_arena_team_join(self, correlation: int, req: proto.ArenaTeamJoinReq) -> None:
         """Opcode 5271 / 2454 -> 5272 / 2455.
 
-        Client handler: 0x0049D180 -> 0x0049C4B0.
+        Client handler: A client routine.
         Joins an existing arena PvP team.
         """
         team = self.arena.teams.get(req.team_id)
@@ -81,7 +81,7 @@ class ArenaTeamHandlers(ArenaServiceBase):
     async def handle_arena_team_leave(self, correlation: int, req: proto.ArenaTeamLeaveReq) -> None:
         """Opcode 5274 / 2456 -> 5275 / 2457.
 
-        Client handler: 0x0049D180 -> 0x00490100.
+        Client handler: A client routine.
         Departs from current arena team.
         """
         curr_team = self._current_arena_team_id

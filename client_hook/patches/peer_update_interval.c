@@ -1,10 +1,10 @@
 /* Patch: Faster Town Peer Sync (peer_update_interval)
  * Config: [client] peer_update_interval = 1 (default: enabled)
  *
- * The budgeted P2P sender (0x00966B90) allows one position revision per peer
- * every 2000 ms (add eax, 0x7D0 at 0x00966C9C). Lowering it to 100 ms (0x64)
- * makes town peer movement substantially smoother on loopback/LAN while
- * preserving the per-update peer budget.
+ * The budgeted P2P sender allows one position revision per peer every
+ * 2000 ms. Lowering the interval to 100 ms makes town peer movement
+ * substantially smoother on loopback/LAN while preserving the per-update
+ * peer budget.
  */
 #include "patches.h"
 
@@ -16,5 +16,5 @@ void Patch_PeerUpdateInterval_Install(void) {
         RawLog("[PATCH] peer_update_interval disabled");
         return;
     }
-    ApplyBytePatch("peer_update_interval", 0x00966C9C, expected, patched, sizeof(expected));
+    ApplyBytePatch("peer_update_interval", DB_PEER_INTERVAL_ADD, expected, patched, sizeof(expected));
 }

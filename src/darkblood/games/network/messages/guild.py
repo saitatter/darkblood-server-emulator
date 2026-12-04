@@ -116,7 +116,7 @@ class GuildCreateReq(WireMessage):
 class GuildCreateProposalReq(WireMessage):
     """Opcode 5121: eERC_GUILD_CREATE_PROPOSAL_REQ (request).
 
-    Sender 0x007935F0 writes a J-wstring.
+    Sender writes a J-wstring.
     """
     OPCODE: ClassVar[int] = 5121
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -128,14 +128,14 @@ class GuildCreateProposalReq(WireMessage):
 class GuildCreateAck(WireMessage):
     """Opcode 2151: eEGS_GUILD_CREATE_ACK (reply).
 
-    On_eEGS_GUILD_CREATE_ACK 0x00793720 (assert: nNewGuildUID >> strGuildName >> nCurAr).
+    On_eEGS_GUILD_CREATE_ACK a client routine (assert: nNewGuildUID >> strGuildName >> nCurAr).
     The UID is read and dropped; 2157 GuildInfoNot puts the player in the guild.
     """
     OPCODE: ClassVar[int] = 2151
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     guild_uid: i64 = 1
-    guild_name: wstr = ''  # 0x00B35AB0
+    guild_name: wstr = ''  # A client routine
     remain_gold: i64 = 0  # nCurAr -> player +0x70 (AR)
 
 
@@ -143,8 +143,8 @@ class GuildCreateAck(WireMessage):
 class GuildCreateProposalAck(WireMessage):
     """Opcode 5122: eERC_GUILD_CREATE_PROPOSAL_ACK (reply).
 
-    On_eERC_GUILD_CREATE_PROPOSAL_ACK 0x00759750: a nonzero result is shown through
-    0x00AB29C0; result 0 only logs "Never get here~!". Success is answered with
+    On_eERC_GUILD_CREATE_PROPOSAL_ACK a client routine: a nonzero result is shown through
+    A client routine; result 0 only logs "Never get here~!". Success is answered with
     2151 to the founder and 5123 to the other members instead.
     """
     OPCODE: ClassVar[int] = 5122
@@ -155,7 +155,7 @@ class GuildCreateProposalAck(WireMessage):
 class GuildPersonJoinReq(WireMessage):
     """Opcode 2155: eEGS_GUILD_PERSON_JOIN_REQ (request).
 
-    Sender 0x00793DF0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2155
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -167,7 +167,7 @@ class GuildPersonJoinReq(WireMessage):
 class GuildPersonJoinAck(WireMessage):
     """Opcode 2156: eEGS_GUILD_PERSON_JOIN_ACK (reply).
 
-    On_eEGS_GUILD_PERSON_JOIN_ACK 0x0075A220.
+    On_eEGS_GUILD_PERSON_JOIN_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2156
     result: i32 = 0
@@ -189,7 +189,7 @@ class GuildInviteReq(WireMessage):
 class GuildInviteAck(WireMessage):
     """Opcode 2161: eEGS_GUILD_INVITE_ACK (reply).
 
-    On_eEGS_GUILD_INVITE_ACK 0x00759870.
+    On_eEGS_GUILD_INVITE_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2161
     result: i32 = 0
@@ -199,7 +199,7 @@ class GuildInviteAck(WireMessage):
 class GuildPersonLeaveReq(WireMessage):
     """Opcode 2162: eEGS_GUILD_PERSON_LEAVE_REQ (request).
 
-    Sender 0x00793C90 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2162
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -210,7 +210,7 @@ class GuildPersonLeaveReq(WireMessage):
 class GuildPersonLeaveAck(WireMessage):
     """Opcode 2163: eEGS_GUILD_PERSON_LEAVE_ACK (reply).
 
-    On_eEGS_GUILD_PERSON_LEAVE_ACK 0x00759CA0.
+    On_eEGS_GUILD_PERSON_LEAVE_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2163
     result: i32 = 0
@@ -220,7 +220,7 @@ class GuildPersonLeaveAck(WireMessage):
 class GuildMoneyInReq(WireMessage):
     """Opcode 2179: eEGS_GUILD_MONEY_IN_REQ (request).
 
-    Sender 0x007941A0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2179
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -232,7 +232,7 @@ class GuildMoneyInReq(WireMessage):
 class GuildMoneyInAck(WireMessage):
     """Opcode 2180: eEGS_GUILD_MONEY_IN_ACK (reply).
 
-    On_eEGS_GUILD_MONEY_IN_ACK 0x00794250.
+    On_eEGS_GUILD_MONEY_IN_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2180
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -244,7 +244,7 @@ class GuildMoneyInAck(WireMessage):
 class GuildMoneyOutReq(WireMessage):
     """Opcode 2181: eEGS_GUILD_MONEY_OUT_REQ (request).
 
-    Sender 0x007943C0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2181
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -256,7 +256,7 @@ class GuildMoneyOutReq(WireMessage):
 class GuildMoneyOutAck(WireMessage):
     """Opcode 2182: eEGS_GUILD_MONEY_OUT_ACK (reply).
 
-    On_eEGS_GUILD_MONEY_OUT_ACK 0x00794470.
+    On_eEGS_GUILD_MONEY_OUT_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2182
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -268,7 +268,7 @@ class GuildMoneyOutAck(WireMessage):
 class GuildLevelUpReq(WireMessage):
     """Opcode 2183: eEGS_GUILD_LEVEL_UP_REQ (request).
 
-    Sender 0x007945E0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2183
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -279,7 +279,7 @@ class GuildLevelUpReq(WireMessage):
 class GuildLevelUpAck(WireMessage):
     """Opcode 2184: eEGS_GUILD_LEVEL_UP_ACK (reply).
 
-    On_eEGS_GUILD_LEVEL_UP_ACK 0x00753380.
+    On_eEGS_GUILD_LEVEL_UP_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2184
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -291,7 +291,7 @@ class GuildLevelUpAck(WireMessage):
 class GuildNoticeModifyReq(WireMessage):
     """Opcode 2185: eEGS_GUILD_NOTICE_MODIFY_REQ (request).
 
-    Sender 0x00794660 writes a J-wstring.
+    Sender writes a J-wstring.
     """
     OPCODE: ClassVar[int] = 2185
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -303,7 +303,7 @@ class GuildNoticeModifyReq(WireMessage):
 class GuildNoticeModifyAck(WireMessage):
     """Opcode 2186: eEGS_GUILD_NOTICE_MODIFY_ACK (reply).
 
-    On_eEGS_GUILD_NOTICE_MODIFY_ACK 0x0075A120.
+    On_eEGS_GUILD_NOTICE_MODIFY_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2186
     result: i32 = 0
@@ -324,7 +324,7 @@ class GuildNoticeDeleteReq(WireMessage):
 class GuildNoticeDeleteAck(WireMessage):
     """Opcode 2189: eEGS_GUILD_NOTICE_DELETE_ACK (reply).
 
-    On_eEGS_GUILD_NOTICE_DELETE_ACK 0x0074B830.
+    On_eEGS_GUILD_NOTICE_DELETE_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2189
     result: i32 = 0
@@ -345,7 +345,7 @@ class GuildAllSkillInitReq(WireMessage):
 class GuildAllSkillInitAck(WireMessage):
     """Opcode 2215: eEGS_GUILD_ALL_SKILL_INIT_ACK (reply).
 
-    Handler 0x00752D80.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2215
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -357,7 +357,7 @@ class GuildAllSkillInitAck(WireMessage):
 class GuildNameChangeReq(WireMessage):
     """Opcode 2314: eEGS_GUILD_NAME_CHANGE_REQ (request).
 
-    Sender 0x00798A70: 0x00B353D0 then a J-wstring (the earlier decoder read the
+    Sender: A client routine then a J-wstring (the earlier decoder read the
     name first).
     """
     OPCODE: ClassVar[int] = 2314
@@ -371,7 +371,7 @@ class GuildNameChangeReq(WireMessage):
 class GuildNameChangeAck(WireMessage):
     """Opcode 2315: eEGS_GUILD_NAME_CHANGE_ACK (reply).
 
-    Handler 0x00780590.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2315
     result: i32 = 0
@@ -381,19 +381,19 @@ class GuildNameChangeAck(WireMessage):
 
 @dataclass
 class GuildInfo(WireMessage):
-    """jGuild, reader 0x00A49A10 (variable length: two J-wstrings; the earlier raw[64]
-    could not match it). Consumed by JGuildManager::OnGuildInfoNot 0x0092A2A0, which
-    copies the whole struct (0x0091A150) and sets the player's +0x210 guild UID,
+    """jGuild, reader (variable length: two J-wstrings; the earlier raw[64]
+    could not match it). Consumed by JGuildManager::OnGuildInfoNot a client routine, which
+    copies the whole struct and sets the player's +0x210 guild UID,
     a string from +0x0C and guild level (+0x234) from +0x29.
     """
     guild_uid: i64 = 0  # +0x00 -> player +0x210
     name: wstr = ''  # +0x0C, assigned to the player with the UID (assumed guild name)
-    guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28; 0x0092A2A0 clears the leader UID unless 1 (active)
-    level: u16 = 1  # +0x29 -> JGuildManager +0x38 guild level (0x005A5C30) and player +0x234
-    funds: i64 = 0  # +0x43 -> JGuildManager +0x78, formatted as AR by 0x005169D0
-    notice: wstr = ''  # +0x4B -> JGuildManager +0x98, displayed by 0x005AAEE0
+    guild_state: u8 = 0  # +0x28 -> JGuildManager +0x28; A client routine clears the leader UID unless 1 (active)
+    level: u16 = 1  # +0x29 -> JGuildManager +0x38 guild level and player +0x234
+    funds: i64 = 0  # +0x43 -> JGuildManager +0x78, formatted as AR
+    notice: wstr = ''  # +0x4B -> JGuildManager +0x98, displayed
     notice_time: u64 = 0  # +0x67 -> JGuildManager +0xB4, date in the same notice view
-    leader_uid: i64 = 0  # +0x6F -> JGuildManager +0x30, compared to local char UID in 0x0051BD10
+    leader_uid: i64 = 0  # +0x6F -> JGuildManager +0x30, compared to local char UID
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'guild_uid',
         'name',
@@ -418,12 +418,12 @@ class GuildInfo(WireMessage):
 
 @dataclass
 class GuildMember(WireMessage):
-    """Element of 2158 vecModifyPersonList: 0x00763970 -> 0x0074CF70 -> 0x00A49950.
-    0x00919FF0 maps the wire record to the roster rendered by 0x00508C40.
+    """Element of 2158 vecModifyPersonList: A client routine.
+    A client routine maps the wire record to the roster rendered.
     """
-    char_uid: i64 = 0  # +0x00 compared to local character UID in 0x0092B490
+    char_uid: i64 = 0  # +0x00 compared to local character UID
     name: wstr = ''  # +0x10 memberlist_nick
-    grade: u16 = 0  # +0x2C roster +0x30; -1 is the removal sentinel in 0x0092B490
+    grade: u16 = 0  # +0x2C roster +0x30; -1 is the removal sentinel
     char_class: u8 = 0  # +0x30 roster +0x2E; memberlist_class
     level: u8 = 0  # +0x31 roster +0x2C; memberlist_lv
     connect_time: u64 = 0  # +0x38 memberlist_connect_time
@@ -456,7 +456,7 @@ class GuildMember(WireMessage):
 class GuildInfoNot(WireMessage):
     """Opcode 2157: eEGS_GUILD_INFO_NOT (reply).
 
-    Handler 0x00752FF0 (assert: jGuild).
+    Handler (assert: jGuild).
     """
     OPCODE: ClassVar[int] = 2157
     guild: GuildInfo = field(default_factory=GuildInfo)
@@ -466,7 +466,7 @@ class GuildInfoNot(WireMessage):
 class GuildPersonListNot(WireMessage):
     """Opcode 2158: eEGS_GUILD_PERSON_LIST_NOT (reply).
 
-    Handler 0x0077ABA0 (assert: vecModifyPersonList).
+    Handler (assert: vecModifyPersonList).
     """
     OPCODE: ClassVar[int] = 2158
     members: Vector[GuildMember] = field(default_factory=list)  # vecModifyPersonList
@@ -476,7 +476,7 @@ class GuildPersonListNot(WireMessage):
 class GuildPersonGradeModifyReq(WireMessage):
     """Opcode 2164: eEGS_GUILD_PERSON_GRADE_MODIFY_REQ (request).
 
-    Sender 0x00793D10: tag 0x10 vector (0x004CB5E0), then 0x00B35190.
+    Sender: tag 0x10 vector, then a client routine.
     """
     OPCODE: ClassVar[int] = 2164
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -489,7 +489,7 @@ class GuildPersonGradeModifyReq(WireMessage):
 class GuildPersonGradeModifyAck(WireMessage):
     """Opcode 2165: eEGS_GUILD_PERSON_GRADE_MODIFY_ACK (reply).
 
-    Handler 0x00753170.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2165
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -500,7 +500,7 @@ class GuildPersonGradeModifyAck(WireMessage):
 
 @dataclass
 class GuildSkillEntry(WireMessage):
-    """Guild skill record, reader 0x00A48890 (16 raw bytes; ctor in 0x0076E9B0)."""
+    """Guild skill record, reader (16 raw bytes; ctor)."""
     skill_id: u16 = 0xFFFF
     skill_level: u8 = 0
     is_used: bool = False
@@ -513,7 +513,7 @@ class GuildSkillEntry(WireMessage):
 class GuildSkillNot(WireMessage):
     """Opcode 2205: eEGS_GUILD_SKILL_NOT (reply).
 
-    Handler 0x00779390.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2205
     flag: bool = False
@@ -522,7 +522,7 @@ class GuildSkillNot(WireMessage):
 
 @dataclass
 class GuildHistoryEntry(WireMessage):
-    """Guild history log entry, reader 0x00A49AE0 (2159)."""
+    """Guild history log entry, reader (2159)."""
     history_uid: i64 = 0  # +0x00
     guild_uid: i64 = 0  # +0x08
     history_type: i16 = 0  # +0x10
@@ -538,7 +538,7 @@ class GuildHistoryEntry(WireMessage):
 class GuildHistoryNot(WireMessage):
     """Opcode 2159: eEGS_GUILD_HISTORY_NOT (reply).
 
-    Handler 0x0077AD40 (assert: bFullHistory >> vecNewHistory, reader 0x00773BC0).
+    Handler (assert: bFullHistory >> vecNewHistory, reader).
     """
     OPCODE: ClassVar[int] = 2159
     full_history: bool = False
@@ -549,7 +549,7 @@ class GuildHistoryNot(WireMessage):
 class GuildFalloutStartReq(WireMessage):
     """Opcode 2166: eEGS_GUILD_FALLOUT_START_REQ (request).
 
-    Sender 0x00793EA0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2166
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -560,7 +560,7 @@ class GuildFalloutStartReq(WireMessage):
 class GuildFalloutStartAck(WireMessage):
     """Opcode 2167: eEGS_GUILD_FALLOUT_START_ACK (reply).
 
-    Handler 0x00759D60 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2167
     result: i32 = 0
@@ -570,7 +570,7 @@ class GuildFalloutStartAck(WireMessage):
 class GuildFalloutStopReq(WireMessage):
     """Opcode 2168: eEGS_GUILD_FALLOUT_STOP_REQ (request).
 
-    Sender 0x00793FA0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2168
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -581,7 +581,7 @@ class GuildFalloutStopReq(WireMessage):
 class GuildFalloutStopAck(WireMessage):
     """Opcode 2169: eEGS_GUILD_FALLOUT_STOP_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2169
     result: i32 = 0
@@ -591,7 +591,7 @@ class GuildFalloutStopAck(WireMessage):
 class GuildFalloutCompleteNot(WireMessage):
     """Opcode 2172: eEGS_GUILD_FALLOUT_COMPLETE_NOT (reply).
 
-    Handler 0x00753280 (assert: nDelGuildUID).
+    Handler (assert: nDelGuildUID).
     """
     OPCODE: ClassVar[int] = 2172
     del_guild_uid: i64 = 0
@@ -601,7 +601,7 @@ class GuildFalloutCompleteNot(WireMessage):
 class GuildGradeDelegationReq(WireMessage):
     """Opcode 2173: eEGS_GUILD_GRADE_DELEGATION_REQ (request).
 
-    Sender 0x00794020.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2173
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -613,7 +613,7 @@ class GuildGradeDelegationReq(WireMessage):
 class GuildGradeDelegationAck(WireMessage):
     """Opcode 2174: eEGS_GUILD_GRADE_DELEGATION_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2174
     result: i32 = 0
@@ -623,7 +623,7 @@ class GuildGradeDelegationAck(WireMessage):
 class GuildPersonExpulsionReq(WireMessage):
     """Opcode 2175: eEGS_GUILD_PERSON_EXPULSION_REQ (request).
 
-    Sender 0x007940D0: tag 0x10 vector<i64> (0x004CB5E0).
+    Sender: tag 0x10 vector<i64>.
     """
     OPCODE: ClassVar[int] = 2175
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -635,7 +635,7 @@ class GuildPersonExpulsionReq(WireMessage):
 class GuildPersonExpulsionAck(WireMessage):
     """Opcode 2176: eEGS_GUILD_PERSON_EXPULSION_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2176
     result: i32 = 0
@@ -645,7 +645,7 @@ class GuildPersonExpulsionAck(WireMessage):
 class GuildViewedNoticeNot(WireMessage):
     """Opcode 2187: eEGS_GUILD_VIEWED_NOTICE_NOT (reply).
 
-    Sender 0x00794700: i64 timestamp (fire-and-forget).
+    Sender: i64 timestamp (fire-and-forget).
     """
     OPCODE: ClassVar[int] = 2187
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -657,7 +657,7 @@ class GuildViewedNoticeNot(WireMessage):
 class GuildDismissalStartReq(WireMessage):
     """Opcode 2190: eEGS_GUILD_DISMISSAL_START_REQ (request).
 
-    Sender 0x007947A0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2190
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -668,7 +668,7 @@ class GuildDismissalStartReq(WireMessage):
 class GuildDismissalStartAck(WireMessage):
     """Opcode 2191: eEGS_GUILD_DISMISSAL_START_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2191
     result: i32 = 0
@@ -678,7 +678,7 @@ class GuildDismissalStartAck(WireMessage):
 class GuildDismissalStopReq(WireMessage):
     """Opcode 2192: eEGS_GUILD_DISMISSAL_STOP_REQ (request).
 
-    Sender 0x00794820 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2192
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -689,7 +689,7 @@ class GuildDismissalStopReq(WireMessage):
 class GuildDismissalStopAck(WireMessage):
     """Opcode 2193: eEGS_GUILD_DISMISSAL_STOP_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2193
     result: i32 = 0
@@ -699,7 +699,7 @@ class GuildDismissalStopAck(WireMessage):
 class GuildLearnSkillReq(WireMessage):
     """Opcode 2206: eEGS_GUILD_LEARN_SKILL_REQ (request).
 
-    Sender 0x00794B10.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2206
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -712,7 +712,7 @@ class GuildLearnSkillReq(WireMessage):
 class GuildLearnSkillAck(WireMessage):
     """Opcode 2207: eEGS_GUILD_LEARN_SKILL_ACK (reply).
 
-    Handler 0x0074B820 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2207
     result: i32 = 0
@@ -722,7 +722,7 @@ class GuildLearnSkillAck(WireMessage):
 class GuildSkillChangeUseStateReq(WireMessage):
     """Opcode 2208: eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ (request).
 
-    Sender 0x00794BC0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2208
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -734,7 +734,7 @@ class GuildSkillChangeUseStateReq(WireMessage):
 class GuildSkillChangeUseStateAck(WireMessage):
     """Opcode 2209: eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK (reply).
 
-    Handler 0x0074B820 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2209
     result: i32 = 0
@@ -744,7 +744,7 @@ class GuildSkillChangeUseStateAck(WireMessage):
 class RefuseGuildInviteNot(WireMessage):
     """Opcode 2218: eEGS_REFUSE_GUILD_INVITE_NOT (reply).
 
-    Sender 0x00795000.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2218
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -756,7 +756,7 @@ class RefuseGuildInviteNot(WireMessage):
 class GuildCreateCompleteNot(WireMessage):
     """Opcode 5123: eERC_GUILD_CREATE_COMPLETE_NOT (reply).
 
-    Handler 0x00759E10 (assert: nNewGuildUID >> strGuildName).
+    Handler (assert: nNewGuildUID >> strGuildName).
     """
     OPCODE: ClassVar[int] = 5123
     new_guild_uid: i64 = 0
@@ -767,7 +767,7 @@ class GuildCreateCompleteNot(WireMessage):
 class CurrentGuildSkillNot(WireMessage):
     """Opcode 5127: eERC_CURRENT_GUILD_SKILL_NOT (reply).
 
-    Handler 0x00794CE0 (assert: nGuildUID >> nSendCharUID >> vecUseSkill).
+    Handler (assert: nGuildUID >> nSendCharUID >> vecUseSkill).
     """
     OPCODE: ClassVar[int] = 5127
     guild_uid: i64 = 0
@@ -779,7 +779,7 @@ class CurrentGuildSkillNot(WireMessage):
 class GuildInviteNot(WireMessage):
     """Opcode 6015: eERT_GUILD_INVITE_REQ (request).
 
-    Handler 0x00759AB0 (eERT_GUILD_INVITE_REQ delivered to invitee).
+    Handler (eERT_GUILD_INVITE_REQ delivered to invitee).
     Assert: strRecvCharNick >> jInfo.m_uidGuild >> jInfo.m_strGuildName >>
     jInfo.m_strInviteName >> jInfo.m_strMasterName >> jInfo.m_sGuildLv >> jInfo.m_sMemberCount.
     """
@@ -797,7 +797,7 @@ class GuildInviteNot(WireMessage):
 class GuildInviteResultAck(WireMessage):
     """Opcode 6016: eERT_GUILD_INVITE_ACK (reply).
 
-    Handler 0x00759990 (eERT_GUILD_INVITE_ACK; reads u32 result only).
+    Handler (eERT_GUILD_INVITE_ACK; reads u32 result only).
     """
     OPCODE: ClassVar[int] = 6016
     result: i32 = 0
@@ -807,7 +807,7 @@ class GuildInviteResultAck(WireMessage):
 class GuildPersonExpulsionCompleteNot(WireMessage):
     """Opcode 6017: eERT_GUILD_PERSON_EXPULSION_COMPLETE_NOT (reply).
 
-    Handler 0x0075A000 (empty body; clears client guild state and shows GAME_281).
+    Handler (empty body; clears client guild state and shows GAME_281).
     """
     OPCODE: ClassVar[int] = 6017
 
@@ -816,7 +816,7 @@ class GuildPersonExpulsionCompleteNot(WireMessage):
 class RefuseGuildInviteForwardNot(WireMessage):
     """Opcode 6019: eERT_REFUSE_GUILD_INVITE_NOT (reply).
 
-    Handler 0x0075A420 (assert: strMyNick >> strRefuserNick).
+    Handler (assert: strMyNick >> strRefuserNick).
     """
     OPCODE: ClassVar[int] = 6019
     my_nick: wstr = ''
@@ -827,7 +827,7 @@ class RefuseGuildInviteForwardNot(WireMessage):
 class GuildPersonIntroductionReq(WireMessage):
     """Opcode 2674: eEGS_GUILD_PERSON_INTRODUTION_REQ (request).
 
-    Sender 0x007A67D0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2674
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -840,7 +840,7 @@ class GuildPersonIntroductionReq(WireMessage):
 class GuildPersonIntroductionAck(WireMessage):
     """Opcode 2675: eEGS_GUILD_PERSON_INTRODUTION_ACK (reply).
 
-    Handler 0x0075CCA0 (assert: strGreeting >> strMemo).
+    Handler (assert: strGreeting >> strMemo).
     """
     OPCODE: ClassVar[int] = 2675
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -853,7 +853,7 @@ class GuildPersonIntroductionAck(WireMessage):
 class GuildMissionNot(WireMessage):
     """Opcode 2677: eEGS_GUILD_MISSION_NOT (reply).
 
-    Handler 0x00753DF0 (assert: jGuildMission, reader 0x00A4A330).
+    Handler (assert: jGuildMission, reader).
     """
     OPCODE: ClassVar[int] = 2677
     guild_uid: i64 = 0  # +0x00
@@ -869,7 +869,7 @@ class GuildMissionNot(WireMessage):
 
 @dataclass
 class GuildBrokerEntry(WireMessage):
-    """Guild auction/broker item entry, reader 0x00A4A3A0 (2679)."""
+    """Guild auction/broker item entry, reader (2679)."""
     broker_id: i32 = 0  # +0x00
     state: u8 = 0  # +0x04
     item_id: i32 = 0  # +0x05
@@ -884,7 +884,7 @@ class GuildBrokerEntry(WireMessage):
 class GuildBrokerListReq(WireMessage):
     """Opcode 2678: eEGS_GUILD_BROKER_LIST_REQ (request).
 
-    Sender 0x007A6880 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2678
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -895,7 +895,7 @@ class GuildBrokerListReq(WireMessage):
 class GuildBrokerListAck(WireMessage):
     """Opcode 2679: eEGS_GUILD_BROKER_LIST_ACK (reply).
 
-    Handler 0x00776950 (assert: mapGuildBroker >> nRemainSecond).
+    Handler (assert: mapGuildBroker >> nRemainSecond).
     """
     OPCODE: ClassVar[int] = 2679
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -908,7 +908,7 @@ class GuildBrokerListAck(WireMessage):
 class GuildBrokerBidReq(WireMessage):
     """Opcode 2680: eEGS_GUILD_BROKER_BID_REQ (request).
 
-    Sender 0x007A6900.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2680
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -921,7 +921,7 @@ class GuildBrokerBidReq(WireMessage):
 class GuildBrokerBidAck(WireMessage):
     """Opcode 2681: eEGS_GUILD_BROKER_BID_ACK (reply).
 
-    Handler 0x0075D040 (assert: nID >> nBidPoint).
+    Handler (assert: nID >> nBidPoint).
     """
     OPCODE: ClassVar[int] = 2681
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -934,7 +934,7 @@ class GuildBrokerBidAck(WireMessage):
 class GuildBrokerReturnPointReq(WireMessage):
     """Opcode 2682: eEGS_GUILD_BROKER_RETURN_POINT_REQ (request).
 
-    Sender 0x007A6A50.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2682
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -946,7 +946,7 @@ class GuildBrokerReturnPointReq(WireMessage):
 class GuildBrokerReturnPointAck(WireMessage):
     """Opcode 2683: eEGS_GUILD_BROKER_RETURN_POINT_ACK (reply).
 
-    Handler 0x0075D180 (assert: nID >> nReturnPoint).
+    Handler (assert: nID >> nReturnPoint).
     """
     OPCODE: ClassVar[int] = 2683
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -959,7 +959,7 @@ class GuildBrokerReturnPointAck(WireMessage):
 class GuildSupplyGetRewardReq(WireMessage):
     """Opcode 2684: eEGS_GUILD_SUPPLY_GET_REWARD_REQ (request).
 
-    Sender 0x007A6AF0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2684
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -971,7 +971,7 @@ class GuildSupplyGetRewardReq(WireMessage):
 class GuildSupplyGetRewardAck(WireMessage):
     """Opcode 2685: eEGS_GUILD_SUPPLY_GET_REWARD_ACK (reply).
 
-    Handler 0x00783F70 (assert: nSupplyRewardUID >> vecItemOut).
+    Handler (assert: nSupplyRewardUID >> vecItemOut).
     """
     OPCODE: ClassVar[int] = 2685
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -984,7 +984,7 @@ class GuildSupplyGetRewardAck(WireMessage):
 class GuildSupplyListNot(WireMessage):
     """Opcode 2686: eEGS_GUILD_SUPPLY_LIST_NOT (reply).
 
-    Handler 0x00772920 (assert: mapRewardItem >> vecRewardBuff).
+    Handler (assert: mapRewardItem >> vecRewardBuff).
     """
     OPCODE: ClassVar[int] = 2686
     reward_items: Map[i64, AddedItemNotice] = field(default_factory=dict)
@@ -1008,7 +1008,7 @@ class GuildPersonArenaGradeModifyReq(WireMessage):
 class GuildPersonArenaGradeModifyAck(WireMessage):
     """Opcode 2427: eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_ACK (reply).
 
-    Handler 0x00771D70 (assert: vecChangeCharUID >> sChangeArenaPermission).
+    Handler (assert: vecChangeCharUID >> sChangeArenaPermission).
     """
     OPCODE: ClassVar[int] = 2427
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1019,7 +1019,7 @@ class GuildPersonArenaGradeModifyAck(WireMessage):
 
 @dataclass
 class SiegeTeamMembers(WireMessage):
-    """Value for map<i16, set<i64>> in 2454/2455/2456 (0x006BB6B0)."""
+    """Value for map<i16, set<i64>> in 2454/2455/2456."""
     member_uids: Set[i64] = field(default_factory=list)
 
 
@@ -1039,7 +1039,7 @@ class GuildSiegeChangeOfficerReq(WireMessage):
 class GuildSiegeChangeOfficerAck(WireMessage):
     """Opcode 2451: eEGS_GUILD_SIEGE_CHANGE_OFFICER_ACK (reply).
 
-    Handler 0x0076CA40 (assert: nChangeCharUID >> mapChangeCharUID).
+    Handler (assert: nChangeCharUID >> mapChangeCharUID).
     """
     OPCODE: ClassVar[int] = 2451
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1052,7 +1052,7 @@ class GuildSiegeChangeOfficerAck(WireMessage):
 class GuildSiegeChangeOfficerNot(WireMessage):
     """Opcode 2452: eEGS_GUILD_SIEGE_CHANGE_OFFICER_NOT (reply).
 
-    Handler 0x00753B90 (assert: nNewOfficerUID).
+    Handler (assert: nNewOfficerUID).
     """
     OPCODE: ClassVar[int] = 2452
     new_officer_uid: i64 = 0
@@ -1062,7 +1062,7 @@ class GuildSiegeChangeOfficerNot(WireMessage):
 class GuildPersonSiegeTeamIdxModifyReq(WireMessage):
     """Opcode 2453: eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_REQ (request).
 
-    Sender 0x0079DE80 (writer 0x00760AF0: map<i64, i16>).
+    Sender (writer: map<i64, i16>).
     """
     OPCODE: ClassVar[int] = 2453
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1074,7 +1074,7 @@ class GuildPersonSiegeTeamIdxModifyReq(WireMessage):
 class GuildPersonSiegeTeamIdxModifyAck(WireMessage):
     """Opcode 2454: eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_ACK (reply).
 
-    Handler 0x0077C550 (assert: mapTeamCharList, reader 0x0077BEC0).
+    Handler (assert: mapTeamCharList, reader).
     """
     OPCODE: ClassVar[int] = 2454
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1086,7 +1086,7 @@ class GuildPersonSiegeTeamIdxModifyAck(WireMessage):
 class GuildPersonSiegeTeamIdxModifyNot(WireMessage):
     """Opcode 2455: eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_NOT (reply).
 
-    Handler 0x0077C860 (assert: mapTeamCharList, reader 0x0077BEC0).
+    Handler (assert: mapTeamCharList, reader).
     """
     OPCODE: ClassVar[int] = 2455
     team_char_list: Map[i16, SiegeTeamMembers] = field(default_factory=dict)
@@ -1096,7 +1096,7 @@ class GuildPersonSiegeTeamIdxModifyNot(WireMessage):
 class GuildUpdateSiegeInfoNot(WireMessage):
     """Opcode 2456: eEGS_GUILD_UPDATE_SIEGEINFO_NOT (reply).
 
-    Handler 0x0077C370 (assert: jNewGuildSiegeinfo, reader 0x00A54CC0).
+    Handler (assert: jNewGuildSiegeinfo, reader).
     """
     OPCODE: ClassVar[int] = 2456
     guild_uid: i64 = 0
@@ -1108,7 +1108,7 @@ class GuildUpdateSiegeInfoNot(WireMessage):
 class CitadelRoundClearReq(WireMessage):
     """Opcode 2599: eEGS_CITADEL_ROUND_CLEAR_REQ (request).
 
-    Sender 0x007A4D80 (assert: nCurRound).
+    Sender (assert: nCurRound).
     """
     OPCODE: ClassVar[int] = 2599
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1120,7 +1120,7 @@ class CitadelRoundClearReq(WireMessage):
 class CitadelRoundClearAck(WireMessage):
     """Opcode 2600: eEGS_CITADEL_ROUND_CLEAR_ACK (reply).
 
-    Handler 0x0075BF20 (assert: nNextRound).
+    Handler (assert: nNextRound).
     """
     OPCODE: ClassVar[int] = 2600
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1132,7 +1132,7 @@ class CitadelRoundClearAck(WireMessage):
 class CitadelPlayCountUpdateNot(WireMessage):
     """Opcode 2631: eEGS_CIDADEL_PLAY_COUNT_UPDATE_NOT (reply).
 
-    Handler 0x007A5580 (assert: sRemainCitadelPlayCount; writes player +0x304).
+    Handler (assert: sRemainCitadelPlayCount; writes player +0x304).
     """
     OPCODE: ClassVar[int] = 2631
     remain_play_count: i16 = 0
@@ -1142,7 +1142,7 @@ class CitadelPlayCountUpdateNot(WireMessage):
 class UpdateCitadelHistoryNot(WireMessage):
     """Opcode 2676: eEGS_UPDATE_CITADEL_HISTORY_NOT (reply).
 
-    Handler 0x0075CEF0 (assert: strDunID).
+    Handler (assert: strDunID).
     """
     OPCODE: ClassVar[int] = 2676
     _WIRE_OK_INDEX: ClassVar[int] = 1

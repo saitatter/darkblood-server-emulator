@@ -70,7 +70,7 @@ end
 | `h32` | 4 bytes; accepts signed or unsigned (JHashString) | int |
 | `wstr` | J-varuint byte length + UTF-16LE (odd lengths are rejected) | str |
 | `wstrz` | UTF-16LE + `0000` terminator, no length (earlier server forms) | str |
-| `astr` | J-varuint byte length + narrow bytes (`std::string`, reader `0x00B359B0`) | str |
+| `astr` | J-varuint byte length + narrow bytes (`std::string`, reader) | str |
 | `wrest` | remaining bytes as UTF-16LE (earlier raw forms; last field) | str |
 | `ipv4` | 4 bytes, network order | dotted str |
 | `raw[N]` | N bytes, padded or cut | bytes |
@@ -90,7 +90,7 @@ end
   `Item('', 0)`.
 - `if NAME` / `if not NAME` ... `endif` makes the enclosed fields depend on an
   earlier scalar field (5094 rebirth coins, 5018 clear rewards). No nesting.
-- No struct tag is written: `0x00B35010` consumes nothing for tag `0x1E`.
+- No struct tag is written: A client routine consumes nothing for tag `0x1E`.
 - Decoding is strict: a short or malformed body raises `WireError`. The
   dispatcher records it as `bad-request`, logs a warning and keeps the
   connection; headless tests fail on that warning.

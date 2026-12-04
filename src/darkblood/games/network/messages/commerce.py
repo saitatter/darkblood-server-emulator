@@ -78,8 +78,8 @@ __all__ = [
 
 @dataclass
 class StoreRecord(WireMessage):
-    """32-byte store record (raw copy 0x00A489D0), found by item hash 0x00581070.
-    Fields read by the shop UI (flags 0x0059A280, disable 0x0059A5DC, buy 0x0059AD60).
+    """32-byte store record (raw copy), found by item hash a client routine.
+    Fields read by the shop UI (flags, disable, buy).
     Build with darkblood.games.handlers.commerce.store_record.
     """
     item_hash: h32 = 0  # +0x00 jhash(item id)
@@ -102,11 +102,11 @@ class StoreRecord(WireMessage):
 
 @dataclass
 class RepurchaseItem(WireMessage):
-    """Repurchase entry, reader 0x00A1ECA0: Item, i32 price, i64 sell time
+    """Repurchase entry, reader: Item, i32 price, i64 sell time
     (2070 sends one flat; 2066 vecRePur and 2591 vecReItem send lists).
     """
     item: Extern[Item, 'encode', False] = field(default_factory=lambda: Item('', 0))  # +0x00..+0xE3
-    price: i32 = 0  # +0xE4: AR price shown in the Repurchase tab (0x0059AA20)
+    price: i32 = 0  # +0xE4: AR price shown in the Repurchase tab
     sell_time: i64 = 0  # +0xF0: sell timestamp (Unix seconds as sent by 2070)
 
 
@@ -126,21 +126,21 @@ class GetStoreInfoReq(WireMessage):
 class StoreInfoAck(WireMessage):
     """Opcode 2066: eEGS_GET_STORE_INFO_ACK (reply).
 
-    Handler 0x007842C0. Draft schema from tools/extract_schemas.py.
+    Handler. Draft schema from tools/extract_schemas.py.
     """
     OPCODE: ClassVar[int] = 2066
     result: u32 = 0
     npc_id: h32 = 0  # stored at store window +0xCC (NPC id echoed, assumption)
     records: Vector[StoreRecord] = field(default_factory=list)
-    repurchase: Vector[RepurchaseItem] = field(default_factory=list)  # vecRePur (assert: nNPCID >> vecGoods >> vecRePur; 0x005910D0 -> 0x00A1ECA0)
+    repurchase: Vector[RepurchaseItem] = field(default_factory=list)  # vecRePur (assert: nNPCID >> vecGoods >> vecRePur)
 
 
 @dataclass
 class CurrentCashAck(WireMessage):
     """Opcode 2370: eEGS_BILLING_GET_CURRENT_CASH_ACK (reply).
 
-    Case in 0x004DCCC0 -> 0x004CFDF0: result, implicit struct (reader
-    0x00AC82A0, stored at +0x124) logged as cash and mileage.
+    Case: result, implicit struct (reader
+    A client routine, stored at +0x124) logged as cash and mileage.
     """
     OPCODE: ClassVar[int] = 2370
     result: u32 = 0
@@ -152,7 +152,7 @@ class CurrentCashAck(WireMessage):
 class BuyItemReq(WireMessage):
     """Opcode 2067: eEGS_BUY_ITEM_REQ (request).
 
-    Sender 0x0078F720: 0x00B352B0, 0x00B352B0, 0x00B35190.
+    Sender: A client routine.
     """
     OPCODE: ClassVar[int] = 2067
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -166,17 +166,17 @@ class BuyItemReq(WireMessage):
 class BuyItemAck(WireMessage):
     """Opcode 2068: eEGS_BUY_ITEM_ACK (reply).
 
-    On_eEGS_BUY_ITEM_ACK 0x0077E2F0.
-    Assert 0x00CF5D40: jModifyGoods >> nNPCID >> nCurAr >> vecItem >> nItemID >> sItemNum >> nCurPvPPoint >> nCurLeaguePoint.
+    On_eEGS_BUY_ITEM_ACK a client routine.
+    Assert a client routine: jModifyGoods >> nNPCID >> nCurAr >> vecItem >> nItemID >> sItemNum >> nCurPvPPoint >> nCurLeaguePoint.
     """
     OPCODE: ClassVar[int] = 2068
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    store_record: Raw[32] = bytes(32)  # jModifyGoods: StoreRecord bytes (0x00A489D0)
+    store_record: Raw[32] = bytes(32)  # jModifyGoods: StoreRecord bytes
     npc_id: h32 = 0  # nNPCID
     gold: i64 = 0  # nCurAr: player gold, written to +0x70
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (0x004B94C0)
-    item_id: h32 = 0  # nItemID: jhash(item_code), looked up via 0x009E5440 (0 crashes!)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem
+    item_id: h32 = 0  # nItemID: jhash(item_code), looked up (0 crashes!)
     item_num: u16 = 0  # sItemNum: bought count
     pvp_point: i64 = 0  # nCurPvPPoint, written to +0x268
     league_point: i32 = 0  # nCurLeaguePoint, written to +0x27C
@@ -186,7 +186,7 @@ class BuyItemAck(WireMessage):
 class SellItemReq(WireMessage):
     """Opcode 2069: eEGS_SELL_ITEM_REQ (request).
 
-    Sender 0x0078F7E0. Live (2026-11-17): ffffff7f, i32 npc id, i64 item uid, u16 count.
+    Sender. Live (2026-11-17): ffffff7f, i32 npc id, i64 item uid, u16 count.
     """
     OPCODE: ClassVar[int] = 2069
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -200,24 +200,24 @@ class SellItemReq(WireMessage):
 class SellItemAck(WireMessage):
     """Opcode 2070: eEGS_SELL_ITEM_ACK (reply).
 
-    On_eEGS_SELL_ITEM_ACK 0x0077E8E0 -> 0x0059F370; RepurchaseItem reader 0x00A1ECA0.
+    On_eEGS_SELL_ITEM_ACK a client routine; RepurchaseItem reader.
     """
     OPCODE: ClassVar[int] = 2070
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     gold: i64 = 0  # player gold, written to +0x70
-    repurchase_item: Extern[Item, 'encode', False] = field(default_factory=lambda: Item('', 0))  # RepurchaseItem 0x00A1ECA0 (+0x00..+0xE3)
-    repurchase_price: i32 = 0  # +0xE4: AR price displayed in Repurchase tab (0x0059AA20)
+    repurchase_item: Extern[Item, 'encode', False] = field(default_factory=lambda: Item('', 0))  # RepurchaseItem a client routine (+0x00..+0xE3)
+    repurchase_price: i32 = 0  # +0xE4: AR price displayed in Repurchase tab
     sell_time: i64 = 0  # +0xF0: sell timestamp
-    expired_uids: Set[i64] = field(default_factory=list)  # 0x006B9200: UIDs removed from Repurchase list
+    expired_uids: Set[i64] = field(default_factory=list)  # A client routine: UIDs removed from Repurchase list
 
 
 @dataclass
 class RepurchaseItemReq(WireMessage):
     """Opcode 2071: eEGS_REPURCHASE_ITEM_REQ (request).
 
-    Sender 0x0078F8A0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2071
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -229,13 +229,13 @@ class RepurchaseItemReq(WireMessage):
 class RepurchaseItemAck(WireMessage):
     """Opcode 2072: eEGS_REPURCHASE_ITEM_ACK (reply).
 
-    On_eEGS_REPURCHASE_ITEM_ACK 0x0077EC30 -> 0x0059F7F0.
+    On_eEGS_REPURCHASE_ITEM_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2072
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     item_uid: i64 = 0  # nRepurchaseItemUID removed from Repurchase list
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210: restored item(s)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine: restored item(s)
     gold: i64 = 0  # player gold after paying repurchase_price (+0x70)
 
 
@@ -243,7 +243,7 @@ class RepurchaseItemAck(WireMessage):
 class BuyLifeWaterReq(WireMessage):
     """Opcode 2086: eEGS_BUY_LIFE_WATER_REQ (request).
 
-    Sender 0x0078FEF0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2086
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -255,7 +255,7 @@ class BuyLifeWaterReq(WireMessage):
 class BuyLifeWaterAck(WireMessage):
     """Opcode 2087: eEGS_BUY_LIFE_WATER_ACK (reply).
 
-    On_eEGS_BUY_LIFE_WATER_ACK 0x0078FF90.
+    On_eEGS_BUY_LIFE_WATER_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2087
     result: i32 = 0
@@ -267,7 +267,7 @@ class BuyLifeWaterAck(WireMessage):
 class RequestTradeReq(WireMessage):
     """Opcode 5069: eERC_REQUEST_TRADE_REQ (request).
 
-    Sender 0x0078E450.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5069
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -279,7 +279,7 @@ class RequestTradeReq(WireMessage):
 class RequestTradeAck(WireMessage):
     """Opcode 5070: eERC_REQUEST_TRADE_ACK (reply).
 
-    Handler 0x00770E50 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
+    Handler (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
     """
     OPCODE: ClassVar[int] = 5070
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -294,7 +294,7 @@ class RequestTradeAck(WireMessage):
 class AcceptRequestTradeReq(WireMessage):
     """Opcode 5071: eERC_ACCEPT_REQUEST_TRADE_REQ (request).
 
-    Sender 0x0078E500.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5071
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -306,7 +306,7 @@ class AcceptRequestTradeReq(WireMessage):
 class AcceptRequestTradeAck(WireMessage):
     """Opcode 5072: eERC_ACCEPT_REQUEST_TRADE_ACK (reply).
 
-    Handler 0x007587B0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5072
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -319,7 +319,7 @@ class AcceptRequestTradeAck(WireMessage):
 class CancelTradeReq(WireMessage):
     """Opcode 5073: eERC_CANCEL_TRADE_REQ (request).
 
-    Sender 0x0078E990 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5073
 
@@ -328,7 +328,7 @@ class CancelTradeReq(WireMessage):
 class CancelTradeAck(WireMessage):
     """Opcode 5074: eERC_CANCEL_TRADE_ACK (reply).
 
-    Handler 0x0077DE00.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5074
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -341,7 +341,7 @@ class CancelTradeAck(WireMessage):
 class InsertTradeItemReq(WireMessage):
     """Opcode 5075: eERC_INSERT_TRADE_ITEM_REQ (request).
 
-    Sender 0x0078E5E0: 0x00B353D0 uid, 0x00B35190 (2 bytes; the earlier decoder read 4).
+    Sender: A client routine uid, a client routine (2 bytes; the earlier decoder read 4).
     """
     OPCODE: ClassVar[int] = 5075
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -354,7 +354,7 @@ class InsertTradeItemReq(WireMessage):
 class InsertTradeItemAck(WireMessage):
     """Opcode 5076: eERC_INSERT_TRADE_ITEM_ACK (reply).
 
-    Handler 0x0077D980.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5076
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -366,7 +366,7 @@ class InsertTradeItemAck(WireMessage):
 class DeleteTradeItemReq(WireMessage):
     """Opcode 5077: eERC_DELETE_TRADE_ITEM_REQ (request).
 
-    Sender 0x0078E770: ItemUID and the return bag selected by 0x00551310.
+    Sender: ItemUID and the return bag selected.
     """
     OPCODE: ClassVar[int] = 5077
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -379,7 +379,7 @@ class DeleteTradeItemReq(WireMessage):
 class DeleteTradeItemAck(WireMessage):
     """Opcode 5078: eERC_DELETE_TRADE_ITEM_ACK (reply).
 
-    Handler 0x0077DBB0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5078
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -391,7 +391,7 @@ class DeleteTradeItemAck(WireMessage):
 class UpdateTradeArReq(WireMessage):
     """Opcode 5079: eERC_UPDATE_TRADE_AR_REQ (request).
 
-    Sender 0x0078EA10.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5079
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -403,7 +403,7 @@ class UpdateTradeArReq(WireMessage):
 class UpdateTradeArAck(WireMessage):
     """Opcode 5080: eERC_UPDATE_TRADE_AR_ACK (reply).
 
-    Handler 0x00758940.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5080
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -416,7 +416,7 @@ class UpdateTradeArAck(WireMessage):
 class AcceptTradeReq(WireMessage):
     """Opcode 5081: eERC_ACCEPT_TRADE_REQ (request).
 
-    Sender 0x0078EAC0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5081
 
@@ -425,7 +425,7 @@ class AcceptTradeReq(WireMessage):
 class AcceptTradeAck(WireMessage):
     """Opcode 5082: eERC_ACCEPT_TRADE_ACK (reply).
 
-    Handler 0x0078EB40.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5082
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -445,7 +445,7 @@ class AcceptTradeAck(WireMessage):
 class FinallyAcceptTradeReq(WireMessage):
     """Opcode 5083: eERC_FINALLY_ACCEPT_TRADE_REQ (request).
 
-    Sender 0x0078ED70 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5083
 
@@ -461,7 +461,7 @@ class FinallyAcceptTradeAck(WireMessage):
 class DepotSaveArReq(WireMessage):
     """Opcode 2228: eEGS_DEPOT_SAVE_AR_REQ (request).
 
-    Sender 0x007950A0 (caller 0x006513C0): depot_uid (selected depot char UID), gold (AR amount).
+    Sender: depot_uid (selected depot char UID), gold (AR amount).
     """
     OPCODE: ClassVar[int] = 2228
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -474,12 +474,12 @@ class DepotSaveArReq(WireMessage):
 class DepotSaveArAck(WireMessage):
     """Opcode 2229: eEGS_DEPOT_SAVE_AR_ACK (reply).
 
-    Handler 0x00795220. Assert 0x00CFB720: mapCurDepotAr >> nCurAr.
+    Handler. Assert a client routine: mapCurDepotAr >> nCurAr.
     """
     OPCODE: ClassVar[int] = 2229
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    depot_ar: Map[i64, i64] = field(default_factory=dict)  # mapCurDepotAr (0x00765610 -> 0x0074D640): depot_uid -> stored AR
+    depot_ar: Map[i64, i64] = field(default_factory=dict)  # mapCurDepotAr: depot_uid -> stored AR
     new_gold: i64 = 0  # nCurAr: remaining player AR (+0x70)
 
 
@@ -487,7 +487,7 @@ class DepotSaveArAck(WireMessage):
 class DepotLoadArReq(WireMessage):
     """Opcode 2230: eEGS_DEPOT_LOAD_AR_REQ (request).
 
-    Sender 0x00795160 (caller 0x006458A0): depot_uid (selected depot char UID), gold (AR amount).
+    Sender: depot_uid (selected depot char UID), gold (AR amount).
     """
     OPCODE: ClassVar[int] = 2230
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -500,12 +500,12 @@ class DepotLoadArReq(WireMessage):
 class DepotLoadArAck(WireMessage):
     """Opcode 2231: eEGS_DEPOT_LOAD_AR_ACK (reply).
 
-    Handler 0x00795490. Assert 0x00CFB720: mapCurDepotAr >> nCurAr.
+    Handler. Assert a client routine: mapCurDepotAr >> nCurAr.
     """
     OPCODE: ClassVar[int] = 2231
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    depot_ar: Map[i64, i64] = field(default_factory=dict)  # mapCurDepotAr (0x00765610 -> 0x0074D640): depot_uid -> stored AR
+    depot_ar: Map[i64, i64] = field(default_factory=dict)  # mapCurDepotAr: depot_uid -> stored AR
     new_gold: i64 = 0  # nCurAr: updated player AR (+0x70)
 
 
@@ -513,8 +513,8 @@ class DepotLoadArAck(WireMessage):
 class SteamInitBuyItemNot(WireMessage):
     """Opcode 2712: eEGS_BILLING_STEAM_INIT_BUY_ITEM_NOT (reply).
 
-    Sender Lua_BuyItem 0x004D1B10: SteamID (ISteamUser vf08), vector of ProductID
-    (writer 0x004C7C40; DictCash:LoadProductList in item_cash.lua).
+    Sender Lua_BuyItem a client routine: SteamID (ISteamUser vf08), vector of ProductID
+    (writer; DictCash:LoadProductList in item_cash.lua).
     Live: ffffff7f 0100000001001001 10 81 20010000 (product 288).
     """
     OPCODE: ClassVar[int] = 2712
@@ -528,12 +528,12 @@ class SteamInitBuyItemNot(WireMessage):
 class SteamFinalizeBuyItemAck(WireMessage):
     """Opcode 2714: eEGS_BILLING_STEAM_FINALIZE_BUY_ITEM_ACK (reply).
 
-    JAppPageCashshop vf20 (0x004DCCC0) -> 0x004DB680
-    (assert 0xC9F858: jEvt.Read() >> vecCashItemOut >> bFailExist >> bAuthorized).
+    JAppPageCashshop vf20 -> a client routine
+    (assert: jEvt.Read >> vecCashItemOut >> bFailExist >> bAuthorized).
     """
     OPCODE: ClassVar[int] = 2714
     result: u32 = 0
-    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: the whole Premium inventory (ProductIDs, 0x004D6E60), replaces inventory +0x38 via 0x00830300
+    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: the whole Premium inventory (ProductIDs), replaces inventory +0x38
     fail_exist: bool = False  # bFailExist: selects the result message text
     authorized: bool = True  # bAuthorized: refreshes inventory/cash views and shows the purchase message
 
@@ -554,24 +554,24 @@ class BillingGetItemListReq(WireMessage):
 class BillingGetItemListAck(WireMessage):
     """Opcode 2393: eEGS_BILLING_GET_ITEMLIST_ACK (reply).
 
-    JAppPageGameMenuInventory::OneEGS_BILLING_GET_ITEMLIST_ACK 0x00557AE0
-    (assert 0xCB1638: jEvt.Read() >> vecCashItemOut) -> 0x00830300.
+    JAppPageGameMenuInventory::OneEGS_BILLING_GET_ITEMLIST_ACK a client routine
+    (assert: jEvt.Read >> vecCashItemOut) -> a client routine.
     """
     OPCODE: ClassVar[int] = 2393
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: Premium inventory ProductIDs (0x004D6E60)
+    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: Premium inventory ProductIDs
 
 
 @dataclass
 class BillingUseItemReq(WireMessage):
     """Opcode 2394: eEGS_BILLING_USE_ITEM_REQ (request).
 
-    JAppPageGameMenuInventory::UnlockCashItemOK 0x0054EA30 (assert 0xCB03C0:
+    JAppPageGameMenuInventory::UnlockCashItemOK a client routine (assert a client routine:
     SendPacket( eEGS_BILLING_USE_ITEM_REQ ).Add() << m_nUnlockCashID, writer
-    0x00B352B0 = 4 bytes). UnlockCashItem 0x00559D80 sets m_nUnlockCashID
+    A client routine = 4 bytes). UnlockCashItem a client routine sets m_nUnlockCashID
     (+0xE4) from the clicked Premium cell's "ProductID" attribute and asks
-    UI_2420 (one-way move) or, at 0x0043A180()+0x68 >= 1, UI_QA_180.
+    UI_2420 (one-way move) or, +0x68 >= 1, UI_QA_180.
     """
     OPCODE: ClassVar[int] = 2394
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -583,22 +583,22 @@ class BillingUseItemReq(WireMessage):
 class BillingUseItemAck(WireMessage):
     """Opcode 2395: eEGS_BILLING_USE_ITEM_ACK (reply).
 
-    JAppPageGameMenuInventory::OneEGS_BILLING_USE_ITEM_ACK 0x00558450 (assert
-    0xCB18F8: jEvt.Read() >> vecCashItemOut >> vecItemOut). A non-zero result
-    shows its error text (0x005402D0) and reads nothing else.
+    JAppPageGameMenuInventory::OneEGS_BILLING_USE_ITEM_ACK a client routine (assert
+    A client routine: jEvt.Read >> vecCashItemOut >> vecItemOut). A non-zero result
+    shows its error text and reads nothing else.
     """
     OPCODE: ClassVar[int] = 2395
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: the remaining Premium inventory (0x004D6E60 -> 0x00830300)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut: inserted with 0x00835990 (0x004B9210, 0xE4 bytes each)
+    cash_items: Vector[u32] = field(default_factory=list)  # vecCashItemOut: the remaining Premium inventory
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut: inserted with a client routine (0xE4 bytes each)
 
 
 @dataclass
 class DepotShareExpireTimeGetAck(WireMessage):
     """Opcode 2243: eEGS_DEPOT_SHARE_EXPIRE_TIME_GET_ACK (reply).
 
-    Handler 0x0076C040 (assert: mapShareTime, map<i64, i64> reader 0x00765610).
+    Handler (assert: mapShareTime, map<i64, i64> reader).
     """
     OPCODE: ClassVar[int] = 2243
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -610,7 +610,7 @@ class DepotShareExpireTimeGetAck(WireMessage):
 class DepotShareExpireTimeAddNot(WireMessage):
     """Opcode 2400: eEGS_DEPOT_SHARE_EXPIRE_TIME_ADD_NOT (reply).
 
-    Handler 0x0076BE80 (assert: tCurShareDepotExpireTime >> sAddDay >> mapShareExpireTime).
+    Handler (assert: tCurShareDepotExpireTime >> sAddDay >> mapShareExpireTime).
     """
     OPCODE: ClassVar[int] = 2400
     cur_expire_time: i64 = 0
@@ -622,7 +622,7 @@ class DepotShareExpireTimeAddNot(WireMessage):
 class DepotSizeIncreaseNot(WireMessage):
     """Opcode 2401: eEGS_DEPOT_SIZE_INCREASE_NOT (reply).
 
-    Handler 0x007535A0 (assert: ucCurDBAddDepotCount).
+    Handler (assert: ucCurDBAddDepotCount).
     """
     OPCODE: ClassVar[int] = 2401
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -632,7 +632,7 @@ class DepotSizeIncreaseNot(WireMessage):
 
 @dataclass
 class BeautyShopInfo(WireMessage):
-    """Struct 0x00A49EF0 (writer) / 0x00A49F30 (reader): up to 5 u8 style slots + 2 i32."""
+    """Struct (writer) / the reader: up to 5 u8 style slots + 2 i32."""
     style_slots: Array[u8] = field(default_factory=list)
     style_param1: i32 = 0
     style_param2: i32 = 0
@@ -642,7 +642,7 @@ class BeautyShopInfo(WireMessage):
 class BeautyShopCareReq(WireMessage):
     """Opcode 2416: eEGS_BEAUTYSHOP_CARE_REQ (request).
 
-    Sender 0x0079B730 (struct writer 0x00A49EF0).
+    Sender.
     """
     OPCODE: ClassVar[int] = 2416
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -654,7 +654,7 @@ class BeautyShopCareReq(WireMessage):
 class BeautyShopCareAck(WireMessage):
     """Opcode 2417: eEGS_BEAUTYSHOP_CARE_ACK (reply).
 
-    Handler 0x0079B3A0 (assert: jBeautyshop >> nCurAr >> vecItemOut).
+    Handler (assert: jBeautyshop >> nCurAr >> vecItemOut).
     """
     OPCODE: ClassVar[int] = 2417
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -668,7 +668,7 @@ class BeautyShopCareAck(WireMessage):
 class SellItemAllReq(WireMessage):
     """Opcode 2590: eEGS_SELL_ITEM_ALL_REQ (request).
 
-    Sender 0x007A4BB0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2590
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -679,20 +679,20 @@ class SellItemAllReq(WireMessage):
 class SellItemAllAck(WireMessage):
     """Opcode 2591: eEGS_SELL_ITEM_ALL_ACK (reply).
 
-    Handler 0x007845B0 (assert: vecItemOut >> nCurAr >> vecReItem >> setDelItem).
+    Handler (assert: vecItemOut >> nCurAr >> vecReItem >> setDelItem).
     """
     OPCODE: ClassVar[int] = 2591
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
     cur_ar: i64 = 0
-    repurchase: Vector[RepurchaseItem] = field(default_factory=list)  # vecReItem (0x0077CEB0 -> 0x00A1ECA0)
-    deleted_item_uids: Set[i64] = field(default_factory=list)  # setDelItem (0x006B9200)
+    repurchase: Vector[RepurchaseItem] = field(default_factory=list)  # vecReItem
+    deleted_item_uids: Set[i64] = field(default_factory=list)  # setDelItem
 
 
 @dataclass
 class DateTime6(WireMessage):
-    """Reader 0x00A49110: six 16-bit fields. The jNetChar constructor 0x00486190
+    """Reader: six 16-bit fields. The jNetChar constructor
     and the 2711 global reset default them to 2010-01-01 00:00:00.
     """
     year: u16 = 2010
@@ -705,8 +705,8 @@ class DateTime6(WireMessage):
 
 @dataclass
 class VipServiceInfo(WireMessage):
-    """Reader 0x00A4AC80: start, end, grade (0x1C bytes). 2711 stores it in the
-    global 0x00F24C04; jNetChar (5004/5035 members) carries it at +0x217.
+    """Reader: start, end, grade (0x1C bytes). 2711 stores it in the
+    global; jNetChar (5004/5035 members) carries it at +0x217.
     """
     start_time: DateTime6 = field(default_factory=DateTime6)
     end_time: DateTime6 = field(default_factory=DateTime6)
@@ -717,7 +717,7 @@ class VipServiceInfo(WireMessage):
 class VipServiceInfoNot(WireMessage):
     """Opcode 2711: eEGS_VIP_SERVICE_INFO_NOT (reply).
 
-    Handler 0x007A8040.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2711
     info: VipServiceInfo = field(default_factory=VipServiceInfo)
@@ -727,7 +727,7 @@ class VipServiceInfoNot(WireMessage):
 class SteamBuyPackageReq(WireMessage):
     """Opcode 2721: eEGS_STEAM_BUY_PACKAGE_REQ (request).
 
-    Sender 0x007A8420 (writer 0x00B35340).
+    Sender.
     """
     OPCODE: ClassVar[int] = 2721
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -749,7 +749,7 @@ class SteamBuyPackageAck(WireMessage):
 class CancelAcceptTradeNot(WireMessage):
     """Opcode 5085: eERC_CANCEL_ACCEPT_TRADE_NOT (reply).
 
-    Handler 0x00758A70 (assert: nCharUID).
+    Handler (assert: nCharUID).
     """
     OPCODE: ClassVar[int] = 5085
     char_uid: i64 = 0
@@ -759,7 +759,7 @@ class CancelAcceptTradeNot(WireMessage):
 class TradeResultNot(WireMessage):
     """Opcode 6010: eERT_TRADE_RESULT_NOT (reply).
 
-    Handler 0x0077E090 (assert: vecItem >> nCurAr).
+    Handler (assert: vecItem >> nCurAr).
     """
     OPCODE: ClassVar[int] = 6010
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -784,7 +784,7 @@ class RouletteRollDiceReq(WireMessage):
 class RouletteRollDiceAck(WireMessage):
     """Opcode 2387: eEGS_ROULETTE_ROLL_DICE_ACK (reply).
 
-    Handler 0x0062C850 (implicit struct 0x1E + struct reader 0x00A3EC60).
+    Handler (implicit struct 0x1E + struct reader).
     reward_id = jhash(roulette.lua entry ID, e.g. "moneyreward6" / "itemreward12").
     """
     OPCODE: ClassVar[int] = 2387
@@ -796,7 +796,7 @@ class RouletteRollDiceAck(WireMessage):
     jackpot_ar: i64 = 0  # updated jackpot pool
     reward_count: i32 = 0  # reward count / extra param
     reward_ar: i64 = 0  # AR won when reward_type == 0
-    reward_items: Vector[wstr] = field(default_factory=list)  # 0x00A3EA40 -> 0x00A3E600: item IDs when reward_type == 1
+    reward_items: Vector[wstr] = field(default_factory=list)  # A client routine: item IDs when reward_type == 1
     notify: bool = False  # broadcast/jackpot notice flag
     cur_ar: i64 = 0  # updated player AR / timestamp
 
@@ -816,7 +816,7 @@ class RouletteNoticeReq(WireMessage):
 class RoulettePointInsertNot(WireMessage):
     """Opcode 2389: eEGS_ROULETTE_POINT_INSERT_NOT (reply).
 
-    Handler 0x0063C390 (assert: jRouletteCharInfo, 0x00A48B60: 4 raw bytes f32 -> player+0x328).
+    Handler (assert: jRouletteCharInfo,: 4 raw bytes f32 -> player+0x328).
     """
     OPCODE: ClassVar[int] = 2389
     roulette_points: f32 = 0.0
@@ -826,7 +826,7 @@ class RoulettePointInsertNot(WireMessage):
 class DepotSlotExtendExpireNot(WireMessage):
     """Opcode 2463: eEGS_DEPOT_SLOT_EXTEND_EXPIRE_NOT (reply).
 
-    Handler 0x00646380 (assert: nCharUID >> sDepotIndex).
+    Handler (assert: nCharUID >> sDepotIndex).
     """
     OPCODE: ClassVar[int] = 2463
     char_uid: i64 = 0
@@ -849,7 +849,7 @@ class StorageShareReq(WireMessage):
 class StorageShareAck(WireMessage):
     """Opcode 2531: eEGS_STORAGE_SHARE_ACK (reply).
 
-    Handler 0x0064EFB0 (assert: vecItem).
+    Handler (assert: vecItem).
     """
     OPCODE: ClassVar[int] = 2531
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -861,7 +861,7 @@ class StorageShareAck(WireMessage):
 class CashPaintExpireNot(WireMessage):
     """Opcode 2622: eEGS_CASH_PAINT_EXPIRE_NOT (reply).
 
-    Handler 0x005E4710 (empty body).
+    Handler (empty body).
     """
     OPCODE: ClassVar[int] = 2622
 
@@ -870,7 +870,7 @@ class CashPaintExpireNot(WireMessage):
 class CashPaintActiveNot(WireMessage):
     """Opcode 2623: eEGS_CASH_PAINT_ACTIVE_NOT (reply).
 
-    Handler 0x005DFE50 (assert: nExtendTime >> sAddDay >> nItemID).
+    Handler (assert: nExtendTime >> sAddDay >> nItemID).
     """
     OPCODE: ClassVar[int] = 2623
     extend_time: i64 = 0

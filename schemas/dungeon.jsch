@@ -12,27 +12,27 @@ extern PetInfo from darkblood.games.network.messages.pets readable
 extern AddedItemNotice from darkblood.games.network.messages.inventory readable
 
 struct RoomInfo
-  ## Untagged jRoomInfo, reader 0x00A49380, shared by 5002, 5004 and 2011.
+  ## Untagged jRoomInfo, reader, shared by 5002, 5004 and 2011.
   ## Destinations: +0, +8, +0x2C, +0x2E, +0x30, +0x24, +0x34, +0x3C, +0x40,
-  ## +0x44. The find-party row filler (near 0x0062DA71) prints UI_625 with
+  ## +0x44. The find-party row filler prints UI_625 with
   ## +0x2E / +0x2C as the player count, picks the status layer from +0x30
   ## (1 or 2 -> "PLAY", 8 -> waiting/joinable, anything else -> "FULL") and passes
-  ## +0x44 to 0x0074B3E0. Gate, map and difficulty follow the create order
+  ## +0x44. Gate, map and difficulty follow the create order
   ## (szRoomName << nGateID << nMapID << sMapDiff << sMaxNumUser).
   i64 room_id
   wstr name
   i16 max_users = 4
   i16 cur_users = 1
-  i32 state = 8              # 8 waiting (Join enabled, 0x0062E422); 1/2 shown as PLAY (live); else FULL
+  i32 state = 8              # 8 waiting (Join enabled); 1/2 shown as PLAY (live); else FULL
   i64 host_uid
-  i64 _                      # +0x34: copied by 0x0049D850, not read by 5004 (0x00597C30) or the room row
+  i64 _                      # +0x34: copied, not read by 5004 or the room row
   i32 gate_id = -1
   i32 map_id = -1
   i16 diff = -1
 end
 
 message 2010 RoomInfoListReq header?
-  ## Sender 0x007AB140: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
+  ## Sender: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
   ## wait 0/1, the gate hash, -1, -1).
   i32 page
   bool wait_only
@@ -42,11 +42,11 @@ message 2010 RoomInfoListReq header?
 end
 
 message 2011 RoomInfoListAck
-  ## JUserClient handler 0x0077A1F0; names from the read-failure messages:
+  ## JUserClient handler; names from the read-failure messages:
   ## nOK, m_bShowOnlyWaitRoom, m_iViewRoomPage, m_vecRoomList (0x46-byte
-  ## elements, reader 0x00778F50), m_iN* (probably the page count). Each element
-  ## is read by 0x00580B40: a 0x1E tag check that consumes no byte, then
-  ## jRoomInfo (0x00A49380), the same untagged struct as in 5002.
+  ## elements, reader), m_iN* (probably the page count). Each element
+  ## is read: a 0x1E tag check that consumes no byte, then
+  ## jRoomInfo, the same untagged struct as in 5002.
   u32 result
   bool show_only_wait
   i32 page
@@ -55,7 +55,7 @@ message 2011 RoomInfoListAck
 end
 
 message 5001 CreateRoomReq header?
-  ## Sender 0x0058B060: CreateRoomREQ( szRoomTitle, nGateID, nDungeonID,
+  ## Sender: CreateRoomREQ(szRoomTitle, nGateID, nDungeonID,
   ## sDiff, sMaxUserCount ) writes a J-wstring, two i32s and two i16s.
   wstr name
   i32 gate_id = -1
@@ -65,7 +65,7 @@ message 5001 CreateRoomReq header?
 end
 
 message 5002 CreateRoomAck ok_only
-  ## Handler 0x005984D0: result, room info, team ID, relay endpoint.
+  ## Handler: result, room info, team ID, relay endpoint.
   u32 result
   RoomInfo room = RoomInfo()
   u32 team_id
@@ -73,90 +73,90 @@ message 5002 CreateRoomAck ok_only
 end
 
 message 5003 JoinRoomReq header?
-  ## Sender 0x0058B430.
+  ## Sender.
   i64 room_id
 end
 
 struct RoomMember
-  ## jNetChar (0x00A533A0, 0x237 bytes). Unmapped fields use constructor
-  ## 0x00486190 defaults. A displacement scan of the mapped image found only the
-  ## reader, the copy constructors (0x00486450, 0x00487130) and
+  ## jNetChar (0x237 bytes). Unmapped fields use constructor
+  ## A client routine defaults. A displacement scan of the mapped image found only the
+  ## reader, the copy constructors and
   ## JNetUserMgr::SetUser_In{Party,Arena,Siege} touching +0x1EB, +0x1F3 and +0x20F.
   CharacterWorldDetails character = default_world_details()
   i64 _ = -1                 # +0x1EB
-  lit ffffffffffffffff000000000000000000000000  # +0x1F3, 20-byte blob (0x00A48950)
-  i64 _ = -1                 # +0x207, copied to JNetUser +0x100 by SetUser_In* (0x009666B7)
-  i64 _ = -1                 # +0x20F (0x00B354D0, 8 raw bytes)
-  u32 _                      # +0x233, stored in JNetUser +0x90 as a protected value (0x0045B840)
-  VipServiceInfo vip = VipServiceInfo()  # +0x217 (0x00A4AC80, same struct as 2711)
+  lit ffffffffffffffff000000000000000000000000  # +0x1F3, 20-byte blob
+  i64 _ = -1                 # +0x207, copied to JNetUser +0x100 by SetUser_In*
+  i64 _ = -1                 # +0x20F (8 raw bytes)
+  u32 _                      # +0x233, stored in JNetUser +0x90 as a protected value
+  VipServiceInfo vip = VipServiceInfo()  # +0x217 (same struct as 2711)
 end
 
 message 5004 JoinRoomAck ok_only
-  ## Handler 0x00597C30: result, room info, host UID, roster, relay, two bools.
+  ## Handler: result, room info, host UID, roster, relay, two bools.
   u32 result
   RoomInfo room = RoomInfo()
   i64 host_uid
   vector<RoomMember> members
   raw[6] relay
   bool free_item_obtain = true   # bFreeItemObtain: looting mode (5088 mode 1 = free for all, 0 = random)
-  bool all_char_same_rate        # bIsAllCharSameRate (name from the read-failure text 0x00CB93C0)
+  bool all_char_same_rate        # bIsAllCharSameRate (name from the read-failure text)
 end
 
 message 5035 RoomMemberJoinedNot
-  ## Handler 0x00598D90: jNetChar and bIsAllCharSameRate.
+  ## Handler: jNetChar and bIsAllCharSameRate.
   RoomMember member = RoomMember()
   bool all_char_same_rate    # bIsAllCharSameRate
 end
 
 message 5021 ChangeRoomHostReq header?
-  ## JAppPageGameRoom::ChangeHostREQ 0x0058D4C0: refused unless m_bExistRoom
-  ## (+0xAC); writes one i64 (0x00B353D0).
+  ## JAppPageGameRoom::ChangeHostREQ a client routine: refused unless m_bExistRoom
+  ## (+0xAC); writes one i64.
   i64 new_host_uid
 end
 
 message 5022 ChangeRoomHostAck ok_only
-  ## Game-room dispatcher -> 0x00599630. A nonzero result shows its text
-  ## (0x00AB29C0) and stops; on success nChangeNewHostUID becomes the room host
-  ## (0x00944890) and the member's name is announced.
+  ## Game-room dispatcher -> a client routine. A nonzero result shows its text
+  ## and stops; on success nChangeNewHostUID becomes the room host
+  ## and the member's name is announced.
   u32 result
   i64 new_host_uid           # nChangeNewHostUID
 end
 
 message 5036 RoomMemberLeftNot
-  ## Handler 0x005991B0: result and departing character UID. A nonzero result
-  ## shows its text (0x00AB29C0) instead of removing the member.
+  ## Handler: result and departing character UID. A nonzero result
+  ## shows its text instead of removing the member.
   u32 result
   i64 char_uid
 end
 
 struct DungeonHistory
-  ## Value of the 5044 history map (0x00A492C0).
+  ## Value of the 5044 history map.
   wstr map_id
   u8 max_diff                # m_ucDiff: highest cleared difficulty
   u8 cleared                 # with max_diff, see SelectDungeonAck
 end
 
 message 5044 SelectDungeonAck
-  ## JUserClient handler 0x007702E0. Result 0x94 is a special failure stored on
-  ## app page 9. On success the gate id goes to JAppStateDungeonGate 0x006B2C00
+  ## JUserClient handler. Result 0x94 is a special failure stored on
+  ## app page 9. On success the gate id goes to JAppStateDungeonGate a client routine
   ## ("Invalidation in m_pjGateProp" if unknown), so it echoes the 5043 request.
-  ## History map (0x0076AD10): 0x006BCD20 (SetDunHist) copies each entry to the
-  ## dungeon's gate slot; dungeons without one keep 0/0 (0x00A48970).
-  ## 0x00A4BC00 allows difficulty d when d-1 < m_ucDiff, or d-1 == m_ucDiff with
-  ## the flag set, and 0x006D1120 auto-selects the map with Difficult == m_ucDiff,
+  ## History map: A client routine (SetDunHist) copies each entry to the
+  ## dungeon's gate slot; dungeons without one keep 0/0.
+  ## A client routine allows difficulty d when d-1 < m_ucDiff, or d-1 == m_ucDiff with
+  ## the flag set, and a client routine auto-selects the map with Difficult == m_ucDiff,
   ## one step higher when the flag is set: the entry is the highest cleared
   ## difficulty. The trailing set (gate +0x218) holds active quest ids; quest
   ## variant map slots (index 4+) are offered only when the JHashString of the
-  ## map's QuestLink (+0x44) is in it (0x006B5930, 0x006C77E0, 0x006D1120).
+  ## map's QuestLink (+0x44) is in it.
   u32 result
   map<wstr,DungeonHistory> dun_history  # dungeon id -> history
-  set<wstr> cleared_maps     # 0x00765450 (gate +0x268), cleared/unlocked map codes
+  set<wstr> cleared_maps     # A client routine (gate +0x268), cleared/unlocked map codes
   wstr gate_id
-  set<h32> quest_ids         # 0x005EAB90; pass sorted unique u32 ids
+  set<h32> quest_ids         # A client routine; pass sorted unique u32 ids
 end
 
 message 5010 ChangeMapCodeAck
-  ## JAppStateDungeonGate vf20 -> 0x006D4A00. The map code is looked up as a map
+  ## JAppStateDungeonGate vf20 -> a client routine. The map code is looked up as a map
   ## property ("Invalidation in pjProp") and joined to "Data/Map/MyWork/". The
   ## bool's meaning is not recovered; it echoes the trailing byte of 5009.
   u32 result
@@ -165,43 +165,43 @@ message 5010 ChangeMapCodeAck
 end
 
 message 5013 StartGameReq header
-  ## Sender 0x007AD030; captures always carry the header.
+  ## Sender; captures always carry the header.
   wstr map_code
 end
 
 message 5014 StartGameAck ok_only
-  ## Reader 0x007880A0. Errors contain only the result. In gameplay state 8 the
+  ## Reader. Errors contain only the result. In gameplay state 8 the
   ## handler applies peer_skills and proficiencies to every listed peer other than
-  ## the local character (0x00966470 lookup, own UID skipped).
+  ## the local character (lookup, own UID skipped).
   u32 result
-  u16 player_count          # [esp+0x54]: <= 1 plays Loading_Single.mp3, else Loading_Party.mp3 (0x00788588)
-  u32 rand_seed              # -> AppPage(9)+0xB8 -> JAppStateGamePlay +0x174; 0x0078B794 adds it before srand/rand
+  u16 player_count          # [esp+0x54]: <= 1 plays Loading_Single.mp3, else Loading_Party.mp3
+  u32 rand_seed              # -> AppPage(9)+0xB8 -> JAppStateGamePlay +0x174; A client routine adds it before srand/rand
   wstr map_code
-  map<i64,map<u16,LearnedSkill>> peer_skills  # 0x004B8B80 -> 0x004B1240; char UID -> learned skills, applied by 0x0095A6A0
-  map<i64,PetInfo> pets      # 0x0064E7D0 -> 0x00643940 -> 0x00A52CF0; key meaning and consumer not recovered (sent empty)
-  map<i64,vector<f32>> proficiencies  # 0x004B7550 (char_uid -> proficiency exp vector)
-  vector<Item> item_updates  # 0x004B94C0
+  map<i64,map<u16,LearnedSkill>> peer_skills  # A client routine; char UID -> learned skills, applied
+  map<i64,PetInfo> pets      # A client routine; key meaning and consumer not recovered (sent empty)
+  map<i64,vector<f32>> proficiencies  # A client routine (char_uid -> proficiency exp vector)
+  vector<Item> item_updates  # A client routine
 end
 
 message 5095 ChangeDungeonLayerNot header
-  ## JAppStateGamePlay::Initialize -> sender 0x007900B0; captures always carry the
+  ## JAppStateGamePlay::Initialize -> sender; captures always carry the
   ## header. layer_net_id is (jhash(map_code) << 32) | layer_id.
   i64 layer_net_id
 end
 
 message 5063 MonsterDeadReq header
-  ## JUserClient::MonsterDeadREQ 0x0078A690; captures always carry the header.
+  ## JUserClient::MonsterDeadREQ a client routine; captures always carry the header.
   u32 monster_id
   u32 param
 end
 
 message 2422 ActiveWarFlagReq header
-  ## 0x0087D170 -> sender 0x0079C300; captures always carry the header.
+  ## A client routine -> sender; captures always carry the header.
   u32 war_flag_id
 end
 
 message 5093 GameplayDieCharReq header?
-  ## Sender 0x0078EDF0; captures have both forms (21 or 25 bytes). Client
+  ## Sender; captures have both forms (21 or 25 bytes). Client
   ## assert text: GamePlayDieCharREQ( pjUnit->GetNetID(), false,
   ## pjMyUserInfo->m_nLayerID, (int)m_vPosition.x, (int)m_vPosition.y ).
   i64 char_uid
@@ -212,13 +212,13 @@ message 5093 GameplayDieCharReq header?
 end
 
 message 5094 GameplayDieCharAck
-  ## Handler 0x0078F090 (assembly-checked). char_uid is compared with the own UID
-  ## (0x00946570); with bDie set and the own UID the handler opens page 0x6B
-  ## through 0x008FC100(1). The rebirth coins are read only when bDie is 0 and
+  ## Handler (assembly-checked). char_uid is compared with the own UID
+  ##; with bDie set and the own UID the handler opens page 0x6B
+  ##. The rebirth coins are read only when bDie is 0 and
   ## char_uid is the own UID (the revive case).
   ## Field names from the client's read assert: nFromCharUID >> nToCharUID >>
   ## bDie >> nLayerID >> nX >> nY >> sCurPartyRebirthLimit (>> sRebirthCoin).
-  ## The handler converts nX/nY to float and passes them to 0x0055BEF0, which
+  ## The handler converts nX/nY to float and passes them, which
   ## places the revived unit, so they must carry a real position.
   u32 result
   i64 char_uid               # nFromCharUID
@@ -234,7 +234,7 @@ message 5094 GameplayDieCharAck
 end
 
 message 2448 DailyRebirthCoinUseReq header
-  ## Sender 0x0079D8F0. A claim of free daily rebirth coins, not a revive. 0 is
+  ## Sender. A claim of free daily rebirth coins, not a revive. 0 is
   ## the daily claim: the sender refuses locally when player +0x7E (received) >= 3
   ## (UI_2659) or +0x7C (owned) >= 3 (UI_2646). 1 is a PC-bang variant.
   ## Observed live: ffffff7f 00.
@@ -242,39 +242,39 @@ message 2448 DailyRebirthCoinUseReq header
 end
 
 message 2449 DailyRebirthCoinUseAck ok_only
-  ## On_eEGS_DAILY_REBIRTH_COIN_USE_ACK 0x0079DC70. The ack does not change the
+  ## On_eEGS_DAILY_REBIRTH_COIN_USE_ACK a client routine. The ack does not change the
   ## owned coin count; 2286 does.
   i32 result
   u16 daily_recv_cnt = 1     # -> player +0x7E
-  u32 pcbang_coin_remain = 5 # passed to page 0x12 0x0054A1E0
+  u32 pcbang_coin_remain = 5 # passed to page 0x12 a client routine
 end
 
 message 5090 ChoiceRewardPartyRankReq header
-  ## Sender 0x0078D5C0; captures always carry the header.
+  ## Sender; captures always carry the header.
   i32 card_index
 end
 
 message 5091 ChoiceRewardPartyRankAck ok_only full=294
-  ## On_opcode_5091 0x0078D660. The 12-byte block (0x00AC82A0, ctor 0x00AC8250) is
+  ## On_opcode_5091 a client routine. The 12-byte block is
   ## the AddedItemNotice struct of 2092. The handler passes only +0 and +6 on to
-  ## 0x00560A20; the chest display 0x00713AB0 looks +0 up as an item (0x009E53D0)
-  ## and shows +6 as "xN" when >= 2. Refusals sent by the server exit at 0x0078D6F9.
+  ## A client routine; the chest display a client routine looks +0 up as an item
+  ## and shows +6 as "xN" when >= 2. Refusals sent by the server exit.
   ## Result 294 (JERI_DUN_REWARD_00) carries the whole chest: the client opens it
   ## and shows UI_3329 (sent via mail).
   i32 result
   i64 char_uid               # nChoiceCharUID
   h32 item_id                # +0 item code
-  u16 quality                # +4 (2092 passes it to 0x009E5560); unused by 5091
+  u16 quality                # +4 (2092 passes it); unused by 5091
   u16 count = 1              # +6
-  u32 _                      # +8 u16 zero + struct padding (ctor 0x00AC8250), unused by 5091
+  u32 _                      # +8 u16 zero + struct padding, unused by 5091
   i32 box_type               # nBoxType
   i32 box_cost               # nBoxCost
-  vector<Item> items         # read when char_uid is the local player (0x004B94C0)
+  vector<Item> items         # read when char_uid is the local player
   i64 gold                   # new player gold (+0x70)
 end
 
 message 2085 ChangeDungeonPenaltyNot
-  ## Handler 0x0078FA70.
+  ## Handler.
   bool in_dungeon
   bool is_penalty
   i16 penalty_level
@@ -283,16 +283,16 @@ message 2085 ChangeDungeonPenaltyNot
 end
 
 message 5005 LeaveRoomReq bare
-  ## Sender 0x0058B240; captured bodies are empty.
+  ## Sender; captured bodies are empty.
 end
 
 message 5006 LeaveRoomAck
-  ## Handler 0x00598A00.
+  ## Handler.
   i32 result
 end
 
 message 5017 FinishGameReq
-  ## Sender 0x007AD380 (assert 0x00D00E08): bVictory << mapPartyScoreList <<
+  ## Sender (assert): bVictory << mapPartyScoreList <<
   ## mapPartyDPS << nTotalMosterHP << vecUnderling << nInner.
   ## Captures carry no header. Tail is parsed defensively in handle_finish_game.
   bool is_clear = true
@@ -300,35 +300,35 @@ message 5017 FinishGameReq
 end
 
 struct SingleReward
-  ## mapSingleReward value in 5018: raw 40-byte block (0x00A1E7A0 reads 0x28
-  ## bytes). 0x0071F9F0 copies it to JResultDirect +0x74 (result page 0x1B, +0xD4).
+  ## mapSingleReward value in 5018: raw 40-byte block (a client routine reads 0x28
+  ## bytes). A client routine copies it to JResultDirect +0x74 (result page 0x1B, +0xD4).
   ## The stylish/demolition/damage gauges come from party member data.
-  i32 _                      # +0x00 -> JResultDirect +0x74: zeroed by ctor 0x0071C0D0, no result-page reader found
-  i32 total                  # +0x04 "num_total" (0x00720164)
+  i32 _                      # +0x00 -> JResultDirect +0x74: zeroed, no result-page reader found
+  i32 total                  # +0x04 "num_total"
   i32 rate_a = 100           # +0x08 explist row 1, shown as value / 100.0 after "X"
   i32 rate_b = 100           # +0x0C explist row 2
   i32 exp                    # +0x10 explist row 0 text
-  i32 bonus_exp              # +0x14 bonusexplist row 0 (0x00711A30, blue text when != 0)
-  i32 final_total_exp        # +0x18 final num_total after bonus step (0x00711910)
-  i32 _                      # +0x1C -> JResultDirect +0x90: zeroed by ctor 0x0071C0D0, no result-page reader found
-  i32 extra_box_count        # +0x20: 0x0071FF0F adds this many "extra_box" entries; keep small
-  i32 rank                   # +0x24 individual rank 0=D..6=SSS (Lua_OnChecked_5 @ 0x0071F9F0 / 0x00720000:530)
+  i32 bonus_exp              # +0x14 bonusexplist row 0 (blue text when != 0)
+  i32 final_total_exp        # +0x18 final num_total after bonus step
+  i32 _                      # +0x1C -> JResultDirect +0x90: zeroed, no result-page reader found
+  i32 extra_box_count        # +0x20: A client routine adds this many "extra_box" entries; keep small
+  i32 rank                   # +0x24 individual rank 0=D..6=SSS (Lua_OnChecked_5 @:530)
 end
 
 message 5018 FinishGameAck
-  ## Handler 0x007ADB60: reads rewards/rank block when (is_clear || is_citadel)
-  ## (0x007ADDE0..0x007ADE10); normal dungeon fail ignores trailing bytes.
+  ## Handler: reads rewards/rank block when (is_clear || is_citadel)
+  ##; normal dungeon fail ignores trailing bytes.
   u32 result
   bool is_clear = true       # dungeon clear / victory
   wstr map_code
   bool flag                  # bSamePerson
-  map<u32,i64> guild_person_counts  # mapGuildPersonCnt: 0x005EAAC0 -> 0x005DFBD0 -> 0x005DDBB0 (u32, i64), sent empty
+  map<u32,i64> guild_person_counts  # mapGuildPersonCnt: A client routine (u32, i64), sent empty
   map<i64,SingleReward> rewards  # mapSingleReward: char uid -> block
   i32 rank_first = 1         # nPartyRankFirst
   i32 rank_final = 1         # nPartyRankFinal
   i32 box_grade = 1          # nBoxGrade
   i32 extra_box_cost         # nExtraBoxCost
-  vector<u32> bonus_monsters # vecBonusMonster: 0x004D9610 -> 0x004D6E60 (u32 elements), sent empty
+  vector<u32> bonus_monsters # vecBonusMonster: A client routine (u32 elements), sent empty
 end
 
 message 5060 RoomMemInfoReq header?
@@ -338,11 +338,11 @@ message 5060 RoomMemInfoReq header?
 end
 
 struct RoomMemberInfo
-  ## 5061 member entry: 0x0049EA40 checks tag 0x1E without a byte, then reader
-  ## 0x00A49600. Names from the Find party member row (near 0x0062E339):
+  ## 5061 member entry: A client routine checks tag 0x1E without a byte, then reader
+  ## A client routine. Names from the Find party member row:
   ## SquareUID +0, CharUID +8, CharNick +0x14, Class +0x30, CharLevel +0x33.
-  ## Stress gauge 0x00756F40 (row filler 0x0062E2F4): max = property 0x67, plus
-  ## 0x68 when 0x009B0B90 holds, plus 0x69 when flags & 2, plus a further bonus
+  ## Stress gauge a client routine (row filler): max = property 0x67, plus
+  ## 0x68 when a client routine holds, plus 0x69 when flags & 2, plus a further bonus
   ## when stress_bonus is set; stress >= max greys the row and shows UI_2356.
   i64 square_uid
   i64 char_uid
@@ -351,19 +351,19 @@ struct RoomMemberInfo
   u8 char_class
   i16 stress                 # +0x31, current stress shown as stress/max
   u8 level
-  i64 _                      # +0x34, not read by the row filler 0x0062DF90 or 0x00756F40
-  i64 _                      # +0x3C, not read by the row filler 0x0062DF90 or 0x00756F40
-  raw[74] _                  # +0x44, 0x00A48B40 reads 0x4A raw bytes; not read by the row filler
-  bool stress_bonus          # +0x8E, adds (0x00459A30)+4 minus the base to the max stress
+  i64 _                      # +0x34, not read by the row filler a client routine
+  i64 _                      # +0x3C, not read by the row filler a client routine
+  raw[74] _                  # +0x44, a client routine reads 0x4A raw bytes; not read by the row filler
+  bool stress_bonus          # +0x8E, adds+4 minus the base to the max stress
 end
 
 message 5061 RoomMemInfoAck ok_only
-  ## JUserClient::OneERC_ROOM_MEM_INFO_ACK 0x0076BC60: result peek, then jAck
-  ## (0x00A53B80): i32 result, i64 room uid, two tagged vectors.
+  ## JUserClient::OneERC_ROOM_MEM_INFO_ACK a client routine: result peek, then jAck
+  ##: i32 result, i64 room uid, two tagged vectors.
   u32 result
   i64 room_uid
-  vector<RoomMemberInfo> members  # +0xC, 0x004B40F0 -> 0x004B1AD0 (0xA6-byte elements)
-  vector<?> _                # +0x1C, 0x004B0BB0 -> 0x004AFD30: vector<i64>; the 5061 handler passes only the members to 0x0062DF90
+  vector<RoomMemberInfo> members  # +0xC, a client routine (0xA6-byte elements)
+  vector<?> _                # +0x1C, a client routine: vector<i64>; the 5061 handler passes only the members
 end
 
 message 5047 RequestJoinRoomReq header?
@@ -372,8 +372,8 @@ message 5047 RequestJoinRoomReq header?
 end
 
 message 5048 RequestJoinRoomAck ok_only
-  ## Sent to the room host. GameRoom page dispatcher 0x0059D970 (case 46) ->
-  ## 0x005922C0: result, "nRoomUID >> jReqChar" (jReqChar via 0x00A49600, the
+  ## Sent to the room host. GameRoom page dispatcher (case 46) ->
+  ## A client routine: result, "nRoomUID >> jReqChar" (jReqChar, the
   ## 5061 member struct), then a confirmation popup for the host.
   u32 result
   i64 room_uid
@@ -381,16 +381,16 @@ message 5048 RequestJoinRoomAck ok_only
 end
 
 message 5011 ChangeRoomInfoReq header?
-  ## Party info OK. Sender 0x00597970 (caller 0x0063BB53) writes a whole jRoomInfo
-  ## (writer 0x00A492F0): room UID, title, max users (control 2), gate, map and
+  ## Party info OK. Sender writes a whole jRoomInfo
+  ##: room UID, title, max users (control 2), gate, map and
   ## difficulty; the caller stores gate/map/diff in its own room (+0x3C/+0x40/+0x44)
   ## first. Live 2026-11-21: cur_users, state and the two i64s are uninitialised.
   RoomInfo room = RoomInfo()
 end
 
 message 5012 ChangeRoomInfoAck ok_only
-  ## Handler 0x00584160 (dispatch 0x0059D970): u32 result (0 = ok), then the room
-  ## info (0x00A49380). Copies only max users (+0x2C) and the title (+8) into the
+  ## Handler (dispatch): u32 result (0 = ok), then the room
+  ## info. Copies only max users (+0x2C) and the title (+8) into the
   ## party page room; gate/map/diff are not applied. The client waits for it with
   ## input locked, so a missing reply froze it.
   u32 result
@@ -398,29 +398,29 @@ message 5012 ChangeRoomInfoAck ok_only
 end
 
 message 5088 ChangeItemObtainReq header?
-  ## Looting mode button. Sender 0x0058B380 (0x13E0), caller 0x0054F86C: one bool,
+  ## Looting mode button. Sender (0x13E0), caller: one bool,
   ## 1 when the control reads unchecked after its own click toggle. Which value is
   ## random and which free looting is not recovered.
   bool mode
 end
 
 message 5089 ChangeItemObtainAck
-  ## Handler 0x00588B50 (dispatch 0x0059D970 case 0x13E1). It starts with
-  ## 0x00A1EA20(0), which reads an i32 result and returns -1 when the read fails;
+  ## Handler (dispatch case 0x13E1). It starts with
+  ## A client routine, which reads an i32 result and returns -1 when the read fails;
   ## anything but 0 takes the error path. A bool-only body therefore never reached
-  ## the checkbox (live trace 2026-11-21: 0x0054F910 not called). Then one bool: the
-  ## page stores (value != 1) at +0xB4 and 0x0054F910 checks the box when +0xB4 == 1.
-  ## Live trace 2026-11-21: the control flips itself before 0x0054F86C reads it, so
+  ## the checkbox (live trace 2026-11-21: not called). Then one bool: the
+  ## page stores (value != 1) at +0xB4 and a client routine checks the box when +0xB4 == 1.
+  ## Live trace 2026-11-21: the control flips itself before a client routine reads it, so
   ## the button sends 1 after an inverse ack every time. Echoing the request leaves
   ## the box opposite to it, and the next click sends the other mode.
-  ## 0x00584460 prints UI_1468 "Random looting" when +0xB4 != 0 and UI_1467 "Free for
+  ## A client routine prints UI_1468 "Random looting" when +0xB4 != 0 and UI_1467 "Free for
   ## all" otherwise: mode 0 = random looting, mode 1 = free for all.
   i32 result
   bool mode
 end
 
 message 2110 IncreasingStatusNot
-  ## Handler 0x007743A0: 8 x i16 bonus stat points written to player +0x110..+0x11E.
+  ## Handler: 8 x i16 bonus stat points written to player +0x110..+0x11E.
   i16 stat_0
   i16 stat_1
   i16 stat_2
@@ -432,34 +432,34 @@ message 2110 IncreasingStatusNot
 end
 
 message 2288 DungeonExpBonusFinishNot bare
-  ## Handler 0x007986F0 (empty body). 2288/2301 belong to a timed dungeon bonus-EXP
+  ## Handler (empty body). 2288/2301 belong to a timed dungeon bonus-EXP
   ## buff that the server does not implement yet.
 end
 
 message 2301 DungeonBonusExpChangeNot
-  ## Handler 0x007987D0 (assert: fDunBonusExpRate >> nDunBonusExpRemainTime).
+  ## Handler (assert: fDunBonusExpRate >> nDunBonusExpRemainTime).
   f32 bonus_exp_rate
   i64 remain_time
 end
 
 message 2318 DailyDunEnterCountUpdateNot
-  ## Handler 0x00798D20 (assert: mapDailyDunEnterCount, pair reader 0x00475CB0).
+  ## Handler (assert: mapDailyDunEnterCount, pair reader).
   map<h32,i16> enter_counts
 end
 
 message 2418 ServerBuffAddNot
-  ## Handler 0x0079B880 (assert: mapNewBuffList, 0x005F6640).
-  map<u32,set<u32>> new_buffs  # mapNewBuffList (0x005F6640)
+  ## Handler (assert: mapNewBuffList).
+  map<u32,set<u32>> new_buffs  # mapNewBuffList
 end
 
 message 2419 ServerBuffDeleteNot
-  ## Handler 0x0079BD10 (assert: mapEndBuffList, 0x005F6640).
-  map<u32,set<u32>> end_buffs  # mapEndBuffList (0x005F6640)
+  ## Handler (assert: mapEndBuffList).
+  map<u32,set<u32>> end_buffs  # mapEndBuffList
 end
 
 message 2421 MonsterDeadNot
-  ## Handler 0x0076A000 (assert: nDeadMobID >> strMapID >> nSlotID). It discards the
-  ## fields and only sets byte +0x44 of the 0x00466100 singleton (0x00F37930); no
+  ## Handler (assert: nDeadMobID >> strMapID >> nSlotID). It discards the
+  ## fields and only sets byte +0x44 singleton; no
   ## reader was found near its 17 callers, so the server does not send it yet.
   i32 dead_mob_id
   wstr map_id
@@ -467,82 +467,82 @@ message 2421 MonsterDeadNot
 end
 
 message 2443 DailyDunClearCountUpdateNot
-  ## Handler 0x0079D0A0 (assert: mapDailyDunClearCount, pair reader 0x00475CB0).
+  ## Handler (assert: mapDailyDunClearCount, pair reader).
   map<h32,i16> clear_counts
 end
 
 struct KeepBuffChange
-  ## 32-byte element of 2517 vecKeepBuffChange: 0x0076EB20 -> 0x0074D070 ->
-  ## 0x00A4A030 (i64, i64, i64, 8 bytes; ctor 0x0074DED0: uid -1, rest 0).
-  i64 uid = -1               # +0x00 map key (0x00764500); 2518 removes by this UID
+  ## 32-byte element of 2517 vecKeepBuffChange: A client routine ->
+  ## A client routine (i64, i64, i64, 8 bytes; ctor: uid -1, rest 0).
+  i64 uid = -1               # +0x00 map key; 2518 removes by this UID
   i64 remain_ms              # +0x08 the handler sets +0x10 = now_ms + this
   i64 end_time_ms            # +0x10 overwritten by the client with now_ms + remain_ms
-  u64 _                      # +0x18 (0x00B356F0), not recovered
+  u64 _                      # +0x18, not recovered
 end
 
 struct KeepCooltimeInfo
-  ## jKeepCooltimeInfo, reader 0x00A4A070 (applied by 0x0082E690, map 0x0082D470
+  ## jKeepCooltimeInfo, reader (applied, map
   ## keyed by +0). The earlier raw[24] layout was too short.
-  u32 cooltime_id            # +0x00 map key in 0x0082D470
-  astr _                     # +0x04 narrow string (0x00B359B0), not recovered
+  u32 cooltime_id            # +0x00 map key
+  astr _                     # +0x04 narrow string, not recovered
   i64 _                      # +0x20
-  f32 _                      # +0x28 (0x00B35560, 4 bytes)
+  f32 _                      # +0x28 (4 bytes)
   f32 _                      # +0x2C copied to the cooltime entry +0x20
-  u64 _                      # +0x30 (0x00B356F0)
+  u64 _                      # +0x30
 end
 
 message 2517 KeepBuffInsertNot
-  ## Handler 0x007A17F0 (assert: vecKeepBuffChange >> jKeepCooltimeInfo).
+  ## Handler (assert: vecKeepBuffChange >> jKeepCooltimeInfo).
   vector<KeepBuffChange> changes  # vecKeepBuffChange
   KeepCooltimeInfo cooltime = KeepCooltimeInfo()  # jKeepCooltimeInfo
 end
 
 message 2518 KeepBuffDeleteNot
-  ## Handler 0x007A1C20 (assert: vecKeepBuffUIDDelete).
+  ## Handler (assert: vecKeepBuffUIDDelete).
   vector<i64> keep_buff_uids
 end
 
 message 2519 KeepBuffClearNot bare
-  ## Handler 0x007A1EE0 (empty body).
+  ## Handler (empty body).
 end
 
 message 2520 KeepCooltimeDeleteNot
-  ## Handler 0x00771FD0 (assert: vecExpireCooltimeList).
+  ## Handler (assert: vecExpireCooltimeList).
   vector<i32> expire_cooltime_list
 end
 
 message 2521 KeepCooltimeClearNot bare
-  ## Handler 0x007641C0 (empty body).
+  ## Handler (empty body).
 end
 
 message 2585 TreasureCountChangeNot
-  ## Handler 0x0075BE20 (assert: iAvailableCnt).
+  ## Handler (assert: iAvailableCnt).
   i32 available_count
 end
 
 struct ServerBuffFishingInfo
-  ## 8-byte element of vecFishingInfo: 0x0076EBD0 -> 0x0074D0F0 -> 0x00A4A1E0
-  ## (u32, 4 bytes; locals preset to -1 / 0). 0x00534F90 copies the list to
+  ## 8-byte element of vecFishingInfo: A client routine
+  ## (u32, 4 bytes; locals preset to -1 / 0). A client routine copies the list to
   ## JAppPageFishing +0xE0; no reader of that vector was found in the page.
   u32 _ = 4294967295
-  f32 _                      # 0x00B35560 (4 bytes)
+  f32 _                      # A client routine (4 bytes)
 end
 
 message 2641 ServerBuffAdditionFishingNot
-  ## Handler 0x00779500 (assert: vecFishingInfo, 0x0076EBD0).
+  ## Handler (assert: vecFishingInfo).
   vector<ServerBuffFishingInfo> fishing_infos  # vecFishingInfo
 end
 
 message 2704 ClearUsageLimitNot bare
-  ## Handler 0x0075FEA0 (empty body).
+  ## Handler (empty body).
 end
 
 message 5052 AgainSelectDungeonReq header?
-  ## Sender 0x007AC480 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5053 AgainSelectDungeonAck ok_only
-  ## Handler 0x00770A80 (assert: mapMaxDunHistory >> setMinCitadelHistory >> strGateID >> setPerformingQuest).
+  ## Handler (assert: mapMaxDunHistory >> setMinCitadelHistory >> strGateID >> setPerformingQuest).
   u32 result
   map<wstr,DungeonHistory> history
   set<wstr> min_citadel_history
@@ -551,56 +551,56 @@ message 5053 AgainSelectDungeonAck ok_only
 end
 
 message 5136 FailDungeonEnterItemNot
-  ## Handler 0x00797550 (assert: nFailCharUID).
+  ## Handler (assert: nFailCharUID).
   i64 fail_char_uid
 end
 
 message 5222 FailDungeonEnterLimitNot
-  ## Handler 0x00798B30 (assert: nFailCharUID).
+  ## Handler (assert: nFailCharUID).
   i64 fail_char_uid
 end
 
 message 5236 TrainingJoinRoomReq header?
-  ## Sender 0x00798F80 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5237 TrainingJoinRoomAck
-  ## Handler 0x0075AEC0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5238 TrainingLeaveRoomReq header?
-  ## Sender 0x007990D0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5239 TrainingLeaveRoomAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5240 MonsterRegenReq header?
-  ## Sender 0x00799150 (assert: nRegenMobID << nSlotID).
+  ## Sender (assert: nRegenMobID << nSlotID).
   i32 regen_mob_id
   i32 slot_id
 end
 
 message 5241 MonsterRegenAck
-  ## Handler 0x0074B830 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5326 FailDungeonHackDoubtNot
-  ## Handler 0x007A1340 (assert: nHackDoubtCharUID).
+  ## Handler (assert: nHackDoubtCharUID).
   i64 hack_doubt_char_uid
 end
 
 message 5342 TreasureFindReq header?
-  ## Sender 0x007A4580.
+  ## Sender.
   i32 treasure_id
 end
 
 message 5343 TreasureFindAck ok_only
-  ## Handler 0x00782A80 (assert: vecItemOut >> bSuccess).
+  ## Handler (assert: vecItemOut >> bSuccess).
   u32 result
   vector<Item> items
   bool success = true
@@ -613,19 +613,19 @@ message 2289 CronosRewardReq header?
 end
 
 message 2290 CronosRewardAck ok_only
-  ## Handler 0x004E4A30 (assert: jInfo >> vecItem >> iIndex >> iRewardSelect).
+  ## Handler (assert: jInfo >> vecItem >> iIndex >> iRewardSelect).
   u32 result
-  raw[28] info               # 0x00A48CD0
+  raw[28] info               # A client routine
   vector<Item> items
   i32 index
   i32 reward_select
 end
 
 message 2291 CronosCalendarNot
-  ## Handler 0x004D9ED0 (assert: m_jToday >> m_mapDailyInfo >> m_jDataLimit >> m_iCountFrom >> nGMTMinute).
-  raw[12] today              # 0x00AC82A0
-  map<raw[12],raw[28]> daily_info  # m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): date (0x00AC82A0) -> entry (0x00A48CD0)
-  raw[12] data_limit         # 0x00AC82A0
+  ## Handler (assert: m_jToday >> m_mapDailyInfo >> m_jDataLimit >> m_iCountFrom >> nGMTMinute).
+  raw[12] today              # A client routine
+  map<raw[12],raw[28]> daily_info  # m_mapDailyInfo: date -> entry
+  raw[12] data_limit         # A client routine
   i32 count_from
   i32 gmt_minute
 end
@@ -635,9 +635,9 @@ message 2292 CronosInfoReq header?
 end
 
 message 2293 CronosInfoAck ok_only
-  ## Handler 0x004D7CE0 (assert: jInfo).
+  ## Handler (assert: jInfo).
   u32 result
-  raw[28] info               # 0x00A48CD0
+  raw[28] info               # A client routine
 end
 
 message 2294 CronosDateReq header?
@@ -645,9 +645,9 @@ message 2294 CronosDateReq header?
 end
 
 message 2295 CronosDateAck ok_only
-  ## Handler 0x004D7F60 (assert: jDate).
+  ## Handler (assert: jDate).
   u32 result
-  raw[12] date               # 0x00AC82A0
+  raw[12] date               # A client routine
 end
 
 message 2296 CronosTodayTimeReq header?
@@ -655,14 +655,14 @@ message 2296 CronosTodayTimeReq header?
 end
 
 message 2297 CronosTodayTimeAck ok_only
-  ## Handler 0x004CBDE0 (assert: m_nTodayLoginSecond).
+  ## Handler (assert: m_nTodayLoginSecond).
   u32 result
   i32 today_login_second
 end
 
 message 2298 CronosDailyUpdateNot
-  ## Handler 0x004D81E0 (assert: jInfo).
-  raw[28] info               # 0x00A48CD0
+  ## Handler (assert: jInfo).
+  raw[28] info               # A client routine
 end
 
 message 2299 CronosStampReq header?
@@ -670,15 +670,15 @@ message 2299 CronosStampReq header?
 end
 
 message 2300 CronosStampAck ok_only
-  ## Handler 0x004E3BA0 (assert: mapInfo >> vecItem >> nItemID).
+  ## Handler (assert: mapInfo >> vecItem >> nItemID).
   u32 result
-  map<raw[12],raw[28]> daily_info  # mapInfo (0x004D4710): same date -> entry layout as 2291
+  map<raw[12],raw[28]> daily_info  # mapInfo: same date -> entry layout as 2291
   vector<Item> items
   i32 item_id
 end
 
 struct ExploreInfo
-  ## Explore status record, reader 0x00A4AEF0 (2655).
+  ## Explore status record, reader (2655).
   i16 explore_time
   u8 state
   raw[12] complete_date
@@ -693,7 +693,7 @@ message 2651 ExploreStartReq header?
 end
 
 message 2652 ExploreStartAck ok_only
-  ## Handler 0x00540B00 (assert: nExploreCharUID >> tExploreCompleteDate >> sExploreTime >> vecItemOut >> sStress).
+  ## Handler (assert: nExploreCharUID >> tExploreCompleteDate >> sExploreTime >> vecItemOut >> sStress).
   u32 result
   i64 explore_char_uid
   raw[12] complete_date
@@ -708,17 +708,17 @@ message 2653 ExploreCancelReq header?
 end
 
 message 2654 ExploreCancelAck ok_only
-  ## Handler 0x00540F90 (assert: nExploreCharUID >> mapReward).
+  ## Handler (assert: nExploreCharUID >> mapReward).
   u32 result
   i64 explore_char_uid
-  map<i64,AddedItemNotice> rewards  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+  map<i64,AddedItemNotice> rewards  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 end
 
 message 2655 ExploreCompleteNot
-  ## Handler 0x0053C470 (assert: nCompleteCharUID >> jExplore >> mapReward).
+  ## Handler (assert: nCompleteCharUID >> jExplore >> mapReward).
   i64 complete_char_uid
   ExploreInfo explore = ExploreInfo()
-  map<i64,AddedItemNotice> rewards  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+  map<i64,AddedItemNotice> rewards  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 end
 
 message 2656 ExploreGetRewardReq header?
@@ -727,7 +727,7 @@ message 2656 ExploreGetRewardReq header?
 end
 
 message 2657 ExploreGetRewardAck ok_only
-  ## Handler 0x00541190 (assert: nRewardUID >> vecItemOut).
+  ## Handler (assert: nRewardUID >> vecItemOut).
   u32 result
   i64 reward_uid
   vector<Item> items
@@ -739,10 +739,10 @@ message 2662 ExploreCancelByUserUidReq header?
 end
 
 message 2663 ExploreCancelByUserUidAck ok_only
-  ## Handler 0x00541960 (assert: nExploreCharUID >> mapReward).
+  ## Handler (assert: nExploreCharUID >> mapReward).
   u32 result
   i64 explore_char_uid
-  map<i64,AddedItemNotice> rewards  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+  map<i64,AddedItemNotice> rewards  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 end
 
 message 5358 ExploreJoinReq bare
@@ -750,14 +750,14 @@ message 5358 ExploreJoinReq bare
 end
 
 message 5359 ExploreJoinAck ok_only
-  ## Handler 0x006C35B0 (assert 0x00CD9BB8: mapExplorePoint >> mapExploreRewardList
+  ## Handler (assert a client routine: mapExplorePoint >> mapExploreRewardList
   ## >> mapSendStressinfo >> sTotalMaxStress): opens page 0x9B and transitions to
   ## eAS_Explore (Forest of Oblivion). Map keys are i64; their meaning is not recovered.
   u32 result
-  map<i64,u32> explore_points  # mapExplorePoint: 0x006B9060 -> 0x006AD6C0 (i64, u32)
-  map<i64,map<i64,AddedItemNotice>> explore_rewards  # mapExploreRewardList: 0x006C2190 -> 0x006BE250 -> 0x00532F50
-  map<i64,u16> send_stress   # mapSendStressinfo: 0x006B9130 -> 0x006AD750 (i64, u16)
-  u16 total_max_stress       # sTotalMaxStress (0x00B351E0)
+  map<i64,u32> explore_points  # mapExplorePoint: A client routine (i64, u32)
+  map<i64,map<i64,AddedItemNotice>> explore_rewards  # mapExploreRewardList: A client routine
+  map<i64,u16> send_stress   # mapSendStressinfo: A client routine (i64, u16)
+  u16 total_max_stress       # sTotalMaxStress
 end
 
 message 5360 ExploreLeaveReq bare
@@ -765,12 +765,12 @@ message 5360 ExploreLeaveReq bare
 end
 
 message 5361 ExploreLeaveAck
-  ## Handler 0x006B5F00: transitions back to eAS_SquarePlay.
+  ## Handler: transitions back to eAS_SquarePlay.
   u32 result
 end
 
 struct DungeonClearRankInfo
-  ## Dungeon clear rank record, reader 0x00A51AC0 (2540 / 5229).
+  ## Dungeon clear rank record, reader (2540 / 5229).
   i64 rank_uid
   i32 map_id
   i32 clear_time
@@ -780,9 +780,9 @@ struct DungeonClearRankInfo
   i32 party_count
   wstr comment
   i32 param
-  map<?> _                   # 0x00A51060 -> 0x00A50530 -> 0x00A4B9E0: i64 key, value 0x00A49E90 =
-                             # i64, u8, u8, u32, bool, wstr, wstr (ctor 0x00A487E0); member list, names not recovered
-  vector<?> _                # 0x00A3EA40 -> 0x00A3E600: vector<wstr>, meaning not recovered
+  map<?> _                   # A client routine: i64 key, value a client routine =
+                             # i64, u8, u8, u32, bool, wstr, wstr; member list, names not recovered
+  vector<?> _                # A client routine: vector<wstr>, meaning not recovered
   raw[12] clear_date
 end
 
@@ -793,7 +793,7 @@ message 2539 ClearRankHistoryInfoReq header?
 end
 
 message 2540 ClearRankHistoryInfoAck ok_only
-  ## Handler 0x00518630 (assert: tStartTime >> m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
+  ## Handler (assert: tStartTime >> m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
   u32 result
   i64 start_time
   i32 cur_page
@@ -809,7 +809,7 @@ message 5228 ClearRankInfoReq header?
 end
 
 message 5229 ClearRankInfoAck ok_only
-  ## Handler 0x00518A20 (assert: m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
+  ## Handler (assert: m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
   u32 result
   i32 cur_page
   i32 map_id

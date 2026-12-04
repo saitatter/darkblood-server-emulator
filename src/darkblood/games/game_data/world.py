@@ -393,9 +393,9 @@ def waypoint_info(layer_net_id: int) -> Optional[Waypoint]:
 
 
 def portal_cost(start_wp_id: str, dest_wp_id: str, level: int = 1) -> int:
-    """Compute waypoint teleport AR cost matching DictSquarePortal::GetCost (0x00A688E0).
+    """Compute waypoint teleport AR cost matching DictSquarePortal::GetCost.
 
-    0x00A68A72: int(int(base_cost) * float32(level_ratio) + 0.5).
+    A client routine: int(int(base_cost) * float32(level_ratio) + 0.5).
     """
     if not start_wp_id or not dest_wp_id or start_wp_id == dest_wp_id:
         return 0

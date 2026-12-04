@@ -72,18 +72,18 @@ a nonzero ID with its high bit set. Static mapping, with no live client test.
   (`header` -> `header?`), and `_charge_skills` now tracks running per-skill
   levels across sequential multi-level steps. Verified headlessly (226/226) and
   live-confirmed by user.
-- **2026-11-23:** Recovered `WaypointData` (`0x00A49700`) for `2345 WaypointInsertAck`
+- **2026-11-23:** Recovered `WaypointData` for `2345 WaypointInsertAck`
   (`layer_net_id`, `name`, `waypoint_id`, `x`, `y`) instead of `ChannelSquare`
-  (`u64 1`, which caused `UpdateList` `0x0064FC60` to discard waypoints), and
+  (`u64 1`, which caused `UpdateList` to discard waypoints), and
   echoed `use_waypoint` in `5030 -> 5031`. Verified headlessly (226/226); live
   client check pending.
-- **2026-11-23:** Recovered `PetInfo` (`0x00A52CF0`) and `2465 PetCreateAck`
-  (`0x0079E620`: `vecItem >> nItemID >> jNewPetInfo`), replacing the invalid
+- **2026-11-23:** Recovered `PetInfo` and `2465 PetCreateAck`
+  (`vecItem >> nItemID >> jNewPetInfo`), replacing the invalid
   `raw[52]` stub so Pet Eggs (`Pegg1Cash96`/`Pegg1Reven`) consume the egg and
   create `PetCall001` (Issue #15 item 4). Verified headlessly (226/226) and
   live-confirmed by user.
 - **2026-11-23:** Random box `2196 RandomboxResultItemNot` now sends
-  `bSelect=True` (`is_jackpot=True`), which `0x00614030` requires to populate
+  `bSelect=True` (`is_jackpot=True`), which a client routine requires to populate
   `Page_RandomBox` (icon/count/name) instead of leaving `GAME_432` ("Please try
   again."), and `assets/random_boxes.json` / `cash_items.tsv` / `cash_packages.tsv`
   now include `item_randombox.lua` and `item_disposable.lua` (440 states, 319
@@ -91,7 +91,7 @@ a nonzero ID with its high bit set. Static mapping, with no live client test.
   Verified headlessly (226/226) and live-confirmed by user.
 - **2026-11-23:** Deleting an inventory item (`2040 -> 2041`) now follows up with
   an empty `2037 DragItemAck` to refresh client UI `7` (Quickslot) — since
-  `0x00557420` only refreshes UI `0` — and clears UID-bound quickslots (`2045`
+  a client routine only refreshes UI `0` — and clears UID-bound quickslots (`2045`
   with `ref_id=-1, ref_uid=-1`) on full removal. Verified headlessly (226/226)
   and live-confirmed by user.
 - **2026-11-23:** A new Warrior displays starter armor immediately in the
@@ -137,7 +137,7 @@ no reward or quest item is changed. Freeing space allows the next turn-in.
 ## Gate history, result screen, dyeing and tutorial exit — 2026-11-20
 
 - 5018: the 40-byte mapSingleReward block is recovered (`SingleReward`). `+0x20` is
-  the extra-box count looped by `0x0071FF0F`. Sending damage there froze and crashed
+  the extra-box count looped. Sending damage there froze and crashed
   the result screen.
 - 5044: the history entries hold the highest cleared difficulty per dungeon, now
   persisted per character. The trailing set holds active quest ids, which unlock the
@@ -236,13 +236,13 @@ tests passed. A live reconnect verified both character UIDs in the shared
 roster and reciprocal 5027 notices.
 
 The next client trace captured town sends failing inside mode 2 encryption
-at `0x00B762AC` and `0x00B763FD`. The Fast cipher only dispatches key
-schedules of 512, 1024 or 2048 bits at `0x00B82AE0`. The emulator advertised
+. The Fast cipher only dispatches key
+schedules of 512, 1024 or 2048 bits. The emulator advertised
 128 bits and now supplies 512-bit Fast keys in both settings and member joins.
-Live verification showed mode 2 return success at `0x00B762AC` for both
+Live verification showed mode 2 return success for both
 peers. The prior server forwarded reliable `0x15` traffic but dropped the
 newly observed `0x16` movement envelopes. The relay now forwards those as
-`0x1A` per the client reader at `0x00B5A790`. All 173 headless tests pass,
+`0x1A` per the client reader. All 173 headless tests pass,
 including forwarding and isolation across two layers.
 
 ## Relay group isolation — Cristian, 2026-11-19
@@ -295,16 +295,16 @@ Live verification is pending. Co-op dungeon entry remains open.
 
 Player reports from a live session, with the cause found in the wire log or client code:
 
-- Give up quest: 2078 is `J-wstring (timestamp text) + u32 quest id`. The id was read from offset 0; the ack (reader `0x00A559F0`) carried an unknown id and the client dropped it.
-- Character select "default town": `0x00704278` resolves the high dword of lobby `u64 +0x37` (nJoinLayerNetID) through `0x00990030`. Placeholder 17 → unknown → "default town".
-- Skills lost on relog: 2007 map `0x4B1240` (struct `+0x2D3`) uses the 2698 element reader `0x4ACB80`; now filled from the stored skills.
-- Bag equip (live verified: "Coarse Bag" appeared): 2026 = prefix + i64 bag item uid; 2027 (`0x00557860`) = `u32 result` + Bag struct (`0x00A1EC30`), bag id = item uid, capacity = item dict `BagSize`.
-- Shop "Not enough products": store record (32 raw bytes, `0x00A489D0`) is `+0 hash, +4 AR price, +8 / +0xC other-currency prices (player +0x268 / +0x27C), +0x18 i16 stock (0 → flag 8, JERI_STOREMAXNUM_00), +0x1A i16 (-1: max = item stack)`. Flags `0x0059A280`, disable `0x0059A5DC`.
+- Give up quest: 2078 is `J-wstring (timestamp text) + u32 quest id`. The id was read from offset 0; the ack carried an unknown id and the client dropped it.
+- Character select "default town": A client routine resolves the high dword of lobby `u64 +0x37` (nJoinLayerNetID). Placeholder 17 → unknown → "default town".
+- Skills lost on relog: 2007 map (struct `+0x2D3`) uses the 2698 element reader; now filled from the stored skills.
+- Bag equip (live verified: "Coarse Bag" appeared): 2026 = prefix + i64 bag item uid; 2027 = `u32 result` + Bag struct, bag id = item uid, capacity = item dict `BagSize`.
+- Shop "Not enough products": store record (32 raw bytes) is `+0 hash, +4 AR price, +8 / +0xC other-currency prices (player +0x268 / +0x27C), +0x18 i16 stock (0 → flag 8, JERI_STOREMAXNUM_00), +0x1A i16 (-1: max = item stack)`. Flags a client routine, disable a client routine.
 - Rewards "no space": reward placement only used the first bag and ignored its capacity; it now walks every bag's free cells.
 - Level 4 vs 5: `CLASS_SECTION_MAP` was 1-based while CharacterClass is 0-based, so Warrior used the fallback EXP formula (HUD showed `EXP 316 / 1536` at server level 5). The live character was recomputed from total EXP.
-- Lloyd quest (Q0008S01): 2113 eEGS_QUEST_UPDATE_MISSION_REQ (prefix + J-wstring mission id, `QM807`) was unhandled. Switch `0x00659F00` → 2114 handler `0x006481E0` reads only `u32 result`; progress goes through 2075.
+- Lloyd quest (Q0008S01): 2113 eEGS_QUEST_UPDATE_MISSION_REQ (prefix + J-wstring mission id, `QM807`) was unhandled. Switch → 2114 handler reads only `u32 result`; progress goes through 2075.
 - Dungeon clear froze: 5018 looked up `char['char_uid']` (absent), so `mapSingleReward` was empty; it now uses the character id (player UID, details `+0x1C`).
-- Quickslots: 2007 vector `0x4B2C30` (struct `+0x2B3`, loaded by `0x00966080` at `0x007AA8A6`), element `0x00A49DC0` = `u8 type, u8 slot, i32 refID, i64 refUID, bool, i64, u16 0xFFFF`. Storage was keyed by slot only, so the item bar overwrote the skill bar.
+- Quickslots: 2007 vector a client routine (struct `+0x2B3`, loaded by), element a client routine = `u8 type, u8 slot, i32 refID, i64 refUID, bool, i64, u16 0xFFFF`. Storage was keyed by slot only, so the item bar overwrote the skill bar.
 
 Multibox (static + headless; two live windows not tried yet): `python tools/automation/multibox.py start -n 2` launches clients against the running
 server and tiles them on the primary monitor (`tile`, `status`, `stop`). All windows log in as the same local account, so give each window
@@ -316,24 +316,24 @@ SteamID and Steam auth ticket. The shim takes the account from `DARKBLOOD_ACCOUN
 and SteamID low dword, and returns the ticket `DBACC:<account>;` from SteamUser slot 13 (`GetAuthSessionTicket`, previously NULL). The
 server registers unknown names on first login (`accounts` table; OfflinePlayer = uid 1) and keeps characters per account. Without a 5386
 within 3 s it falls back to the default account. The client also has an unused NA-dev ID/password form on the server-select page
-(`MainLoginPage`, `TryLogin` `0x0063EB00` → the same 5386 sender; `OnRegister` is the shared stub `0x00464750`). The single-instance
-mutex is "DarkBlood Online" (`0x00472579`); `tools/automation/multibox.py` closes it in running clients and sets one account per window.
+(`MainLoginPage`, `TryLogin` → the same 5386 sender; `OnRegister` is the shared stub). The single-instance
+mutex is "DarkBlood Online"; `tools/automation/multibox.py` closes it in running clients and sets one account per window.
 
 Options (`tools/launcher/patcher.py` GUI → `research/client/darkblood_options.ini`; static, patch bytes verified in a live client's memory):
-- Tutorial skip rule: `JAppStateTutorial` Esc (`0x006FBC50`) opens MB_Tutorial_Exit only when user-manager `+0x65` (`+0x66` for class 5)
-  is 0. `0x006F8A10` sets these from the 2009 character list (`class & 0xF` of each entry +0x09): 0 only if the list already held a
+- Tutorial skip rule: `JAppStateTutorial` Esc opens MB_Tutorial_Exit only when user-manager `+0x65` (`+0x66` for class 5)
+  is 0. A client routine sets these from the 2009 character list (`class & 0xF` of each entry +0x09): 0 only if the list already held a
   character of that group, so a new account's first character cannot skip (seen live with a Player2 Elf Hunter). Option
-  `skip_tutorial_always` patches `sete bl` at `0x006FBCEE` to `mov bl,1`.
-- Logos: `JAppStateLogo` plays a clip queue (`+0x8C..+0x90`); `0x006F3950` ends the state (`0x006F2E10(1)`) when it is empty. Option
-  `skip_logos` turns `je` at `0x006F39AB` into `jmp`. Whether a separate intro movie follows is not checked yet.
+  `skip_tutorial_always` patches `sete bl` to `mov bl,1`.
+- Logos: `JAppStateLogo` plays a clip queue (`+0x8C..+0x90`); A client routine ends the state when it is empty. Option
+  `skip_logos` turns `je` into `jmp`. Whether a separate intro movie follows is not checked yet.
 - `adult_content` (server) drives `m_bAdultUser` in the welcome.
 
-Friends (static + headless): 2139 is `ffffff7f + J-wstring name` (live). 2140 (`0x007591A0`) = `u32 result` (0xCE not found) + friend
-struct `0x00A49450` (`i64 uid, wstring name, u8, u8, i64 location (-1 = offline, counted by 0x00926800), wstring, i64, bool`); 2132 map
+Friends (static + headless): 2139 is `ffffff7f + J-wstring name` (live). 2140 = `u32 result` (0xCE not found) + friend
+struct (`i64 uid, wstring name, u8, u8, i64 location (-1 = offline, counted), wstring, i64, bool`); 2132 map
 entries are `0x0F, i64 uid, struct`. Friends are stored per character and resolved across accounts.
 
 Players do not see each other yet (live, two accounts in the same square). JoinGroupACK (3001) lists only the local character, while
-`0x0096BC60` expects a P2P link to every other member; ProudNet P2P group membership and relayed P2P messages are not emulated. 5096 spawn
+A client routine expects a P2P link to every other member; ProudNet P2P group membership and relayed P2P messages are not emulated. 5096 spawn
 notices on the game connection do not make the other player appear.
 
 Open: inventory shows "Ar : 0" although 2007 details `+0x45` carries the gold; drag-unequip to an empty cell looked wrong live (2036 acked, then a 2042 re-equipped); dungeon gate list content (2010/5043) still to inspect with the player; learning skills does not charge SP/AR.
@@ -347,7 +347,7 @@ reply. Partial sales and code-based stack bindings keep their hotbar slots.
 ## Default equipment slots — saita machine, 2026-11-16 ~22:30 (static + headless; live retest pending)
 
 Report: the new Warrior looked wrong, and the tutorial sword did not show. `ensure_inventory` stored the default items in slots 0..7 in list order.
-The slots have fixed meanings (`0x0070A8C0` maps slot to widget): 0 Weapon_1 (right), 1 Weapon_2 (left), 2 Armor, 3 Glove, 4 FootWear, 5 Belt,
+The slots have fixed meanings (maps slot to widget): 0 Weapon_1 (right), 1 Weapon_2 (left), 2 Armor, 3 Glove, 4 FootWear, 5 Belt,
 6 Shoulder, 7 Cloak, 8 Necklace, 9-10 EarRing, 11-12 Ring, 13 Helmet. The Thief/Fighter lists happened to put armour first. The Warrior list put its belt
 into the weapon slot and its sword into Belt. The slot now comes from the item: Abod 2, Aglo 3, Asho 4, Abel 5 (pants, BODY_B), Ader 6 (shoulder),
 Ahel 13, confirmed by each item's PartFilePath/DropImgFilePath. Weapons take the right hand, then the left; a shield/book takes the left hand.
@@ -369,17 +369,17 @@ The live check was stopped early because the test window opened under the user's
 
 ## Return to the server list after a disconnect — saita machine, 2026-11-16 ~21:45 (live-verified)
 
-Before this change, losing the server closed the client. `JUserClient::vf0c` (`0x007869A0`) sets `0x00F45204 = 1`,
-sets byte 0 of the `0x00F36544` object to 1 (an input lock checked by `0x006E2400`), and opens `MB_DisconnectFromServer`.
-That box's OnOK in `page_msgbox.xml` runs `g_jLobby:ExitGame()` (`Lua_ExitGame` `0x007381E0`).
+Before this change, losing the server closed the client. `JUserClient::vf0c` sets a client routine = 1`,
+sets byte 0 object to 1 (an input lock checked), and opens `MB_DisconnectFromServer`.
+That box's OnOK in `page_msgbox.xml` runs `g_jLobby:ExitGame` (`Lua_ExitGame`).
 The shim (`client_hook/steam_api_hook.c`) now hooks:
-- `Lua_ExitGame` (prologue `6A 00 6A 00 6A 02`): while `0x00F45204 == 1` it clears both flags and releases the old
-  NetClient through `0x00A5CF50`. The old instance never connects again, and the global "connected" bytes `0x00F29AE8..EA` stay at 1.
-  It clears login flags +9/+10 of the `0x00F2EE90` singleton, because the welcome sets +9 (`0x0096B20B`) and Login refuses while it is set.
-  Then it runs `JLobbyCommon::Login` (`0x00749EE0`, thiscall on `0x00456CE0`, arg = the id recorded at startup)
-  and `FadeOut("g_jAppStateMgr:ChangeState(eAS_Lobby)", 0)` (as `Lua_GoBackToLobby` `0x006E25E0` does).
+- `Lua_ExitGame` (prologue `6A 00 6A 00 6A 02`): while a client routine == 1` it clears both flags and releases the old
+  NetClient. The old instance never connects again, and the global "connected" bytes a client routine..EA` stay at 1.
+  It clears login flags +9/+10 singleton, because the welcome sets +9 and Login refuses while it is set.
+  Then it runs `JLobbyCommon::Login` (thiscall on, arg = the id recorded at startup)
+  and `FadeOut("g_jAppStateMgr:ChangeState(eAS_Lobby)", 0)` (as `Lua_GoBackToLobby` does).
 - `JLobbyCommon::Login` (prologue `6A FF 68 09 C4 BF 00`): records the startup login id (live: 13 characters).
-- If Login gets no welcome (the server is still down), the box opens again (`0x00AF57A0`), and the next Ok retries.
+- If Login gets no welcome (the server is still down), the box opens again, and the next Ok retries.
   Entering the Lobby without a session left the server list stuck after Knock (2001 was acked, but 2021 was never sent), so that path is avoided.
 Live: tested from character select and from the world (Northern Elwood). With the server down, Ok reopened the box. After the server restarted,
 Ok led to Server List -> Channel List (2001/2021) -> 5028/2008 -> character select -> 2006 back into the world.
@@ -392,10 +392,10 @@ Source: wire log of the 20:56-21:05 session (new character, tutorial). Static + 
 - The repeated connect/disconnect pairs every 4 s are `tools/launcher/dashboard.py` health probes (auto-refresh). They are harmless.
 - 2044 quickslot: the live body is `ffffff7f` + u8 type + u8 slot + u32 ref + u64 ref_uid (18 bytes). The decoder read from
   offset 0, so it stored and echoed type/slot 255. Fixed.
-- Tutorial never finished (the same pattern appears in the 05:00 session): the map trigger JBehaviorQuestStart (`0x0089B020`) sends 2346
+- Tutorial never finished (the same pattern appears in the 05:00 session): the map trigger JBehaviorQuestStart sends 2346
   for `Q0882S01` (`0x34C58E7C`). Its missions are QM788/QM789 (targets 71/72, x2 each), and the closing NPC is `0mok01n2` (`0xEAEC51BD`, met at 21:04:12).
-  The talk `SQ0882S01c1` runs `CompleteQuest('Q0882S01'); On_Tutorial_Exit(true)`. The 2347 reader (TalkBox `0x006481E0`) only checks the
-  result, and only 2074 (`0x00659790` -> `0x00A60960`) adds a quest to the client's active list. The server now stores the quest and also
+  The talk `SQ0882S01c1` runs `CompleteQuest('Q0882S01'); On_Tutorial_Exit(true)`. The 2347 reader (TalkBox) only checks the
+  result, and only 2074 adds a quest to the client's active list. The server now stores the quest and also
   sends 2074 after 2347. This is a hypothesis: confirm that the NPC offers the closing talk and that 2076 + 2082 follow.
 - 2082 bool is read as "completed" (Exit(true) from the closing talk; the skip button sends 0). 2083 now carries the tutorialreward.lua
   items: CompleteLoad on completion, SkipLoad on skip, once per character. Reward potions are stored as one stack (Item Amount);
@@ -416,23 +416,23 @@ At the user's request, there is no legacy or migration code before the first rel
 Player report: very low damage to the first-dungeon boss; revive, daily rebirth coins and unequip did not work.
 Evidence is the wire log of the 20:24-20:38 session plus static reconstruction. None of the fixes has been retested live yet.
 
-1. Low damage: Item base +0x07 is f32 `Durability` (field names from the Lua item builder `0x006741F0`:
-   +0 Amount, +2 UpgStep, +4 Quality, +6 RCHold, +7 Durability). The emulator sent 0.0 for every item. `0x00A49920`
-   marks an item broken when prop +0xBE (max durability) > 0 and durability <= 0, and `0x009D89B0` skips broken
+1. Low damage: Item base +0x07 is f32 `Durability` (field names from the Lua item builder:
+   +0 Amount, +2 UpgStep, +4 Quality, +6 RCHold, +7 Durability). The emulator sent 0.0 for every item. A client routine
+   marks an item broken when prop +0xBE (max durability) > 0 and durability <= 0, and a client routine skips broken
    items when it sums equipment stats, so the weapon and armour gave no stats. The live `2143` durability report listed 0 for all 8 items.
    Items now send the max `Durability` from `item_equip*.lua` (`client_dict.item_max_durability`), or 100.0 when the item is unknown.
    UpgStep/Quality still send the constructor's 0xFFFF; their effect on stats is not checked.
-   Player +0x110..+0x118 (five u16, from details +0xBA..+0xC2) are bonus stat points added to the charstat base (`JUnit_Stat` vf38 `0x00845070`, 2110 handler `0x007743A0`). They are still sent as 0, which is correct for a new character.
-2. Revive: 5094 (`0x0078F090`, checked in the assembly) reads, after the u32 result, `i64 char_uid, i64 other, bool bDie, u32, u32, u32, u16`,
-   plus `u16 coins` only when bDie == 0 and char_uid == own UID. When bDie is set and the UID is the player's own, the handler opens page 0x6B (`0x008FC100(1)`).
-   The old ack put an attacker UID first, so the client never matched its own UID. The request (`0x0078EDF0`) is
+   Player +0x110..+0x118 (five u16, from details +0xBA..+0xC2) are bonus stat points added to the charstat base (`JUnit_Stat` vf38, 2110 handler). They are still sent as 0, which is correct for a new character.
+2. Revive: 5094 (checked in the assembly) reads, after the u32 result, `i64 char_uid, i64 other, bool bDie, u32, u32, u32, u16`,
+   plus `u16 coins` only when bDie == 0 and char_uid == own UID. When bDie is set and the UID is the player's own, the handler opens page 0x6B.
+   The old ack put an attacker UID first, so the client never matched its own UID. The request is
    `u64 uid, bool, 3 x u32` with no prefix; live uid = 0, because details +0x1C is 0. The ack now echoes that UID.
    A revive (bDie = 0) spends a stored coin. Which request the revive button sends has not been observed yet.
 3. Daily coins: 2448 is a claim, not a revive. Its sender refuses locally when player +0x7E (coins received) or +0x7C (coins owned) is >= 3.
    2449 = `u32 result, u16 -> +0x7E, u32` (PC-bang value). The owned coins change only through 2286 (`u32 result, u16 -> +0x7C`), which the
-   emulator never sent. Details +0x59/+0x5B (copied by `0x0095A150` to +0x7C/+0x7E) were 0. The emulator now stores `rebirth_coins`
+   emulator never sent. Details +0x59/+0x5B (copied by to +0x7C/+0x7E) were 0. The emulator now stores `rebirth_coins`
    (default 3) and `daily_rebirth_recv` (reset daily) and sends 2449 + 2286.
-4. Unequip: `0x008354D0` returns without storing any item whose container is 2. The inventory bag used id 2, so items dragged
+4. Unequip: A client routine returns without storing any item whose container is 2. The inventory bag used id 2, so items dragged
    into it were dropped by the client. Live: uid 7 was unequipped to bag 2 slot 0, and the client then picked slot 0 again for uid 4;
    the server swapped them back into the equipment. The bag is now id 3 (no migration; the data was reset).
 
@@ -451,19 +451,19 @@ See SESSION_HANDOFF.md for captures and the live session.
 ## Quests, rewards, equipment — saita machine, 2026-11-16 ~15:00
 
 Live-verified with Thief1:
-* Active quests survive relog: 2007 struct 0x00A40760 map at +0x31F
-  (reader 0x00A3E450 -> 0x00A209B0) is the same map 2074 fills through
-  0x00A60960. Entry: tag 0x0F, u32 quest id, i64 UID, i64 start time, u32
+* Active quests survive relog: 2007 struct map at +0x31F
+  is the same map 2074 fills through
+  a client routine. Entry: tag 0x0F, u32 quest id, i64 UID, i64 start time, u32
   quest id, bool tracked, u32[<=5] mission counters. The tracker showed
   "Violent Monsters - Berserk Hogs defeated 0/1" after relog.
 * Details u62 is EXP (HUD "EXP 13 / 144" = charstat UPExp of level 1) and
   u66 is gold (inventory "Ar: 21 Ar"). 2077 jAck mapped (models.QuestCompleteAck):
   +0x1E new gold total, +0x26 item vector, +0x42 EXP, +0x46 GP. Rewards come
   from DictQuest (RewardExp/Gold/GP, RewardItemG, RewardSelectG + request index).
-* Items: struct 0x00A53F50 fully mapped (two 0x00A4B250 arrays precede the
+* Items: struct fully mapped (two a client routine arrays precede the
   u16 fields -- missing them broke 2007 parsing). Container 1 = worn; the
   default equipment list renders on the character. 2007 bag vector +0x293
-  (0x00A1EC30, 0x2F bytes): i64 id, u32 bag item code, wstr, u8, u8, u16 UI
+  (0x2F bytes): i64 id, u32 bag item code, wstr, u8, u8, u16 UI
   slot index (+0x2A), 3 bools. An Ibaga0004 bag appeared in UI slot 0 but its
   cells and a potion stored in it did not; that display path is the next step.
 
@@ -472,8 +472,8 @@ Live-verified with Thief1:
 Thief1 walked from town (Western Forked Road) into the Gnogue Haram entrance:
 2010 → 5001 `_singleplay` → 5043 `Act1_G1` → new 5044 → gate map shown;
 clicking Lucid Forest sent 5009 `Act1_G1_A10` → new 5010 → 5013 → 5014.
-5014's J-wstring is the map code (empty crashed at `0x00788539`: NULL+0x28 from
-`0x0098E630`). With the code echoed, "Lucid Forest Entrance" loaded with hog
+5014's J-wstring is the map code (empty crashed: NULL+0x28 from
+A client routine). With the code echoed, "Lucid Forest Entrance" loaded with hog
 monsters, combo counter and movement; no exception in ~1 minute. Next requests:
 5095 `eERC_CHANGE_DUNGEON_LAYER_NOT` (`ffffff7f 04000000 46cdad32`) and 2422
 `eEGS_ACTIVE_WARFLAG_REQ` (`ffffff7f 1f000000`), both unhandled. Kills, drops,
@@ -482,24 +482,24 @@ dungeon clear and return to town are not yet verified. 13/13 headless tests pass
 ## Tutorial skip and client data (saitatter machine, 2026-11-16, sixth session)
 
 1. **Skip-tutorial loop explained (static).** The 2083 path requests
-   `ChangeState(eAS_SquarePlay)`. `JAppStateSquarePlay` can-enter (`0x006FA540`)
+   `ChangeState(eAS_SquarePlay)`. `JAppStateSquarePlay` can-enter
    requires player `+0xF0` (`nJoinLayerNetID`, copied from 2007 details `+0x5F`
-   by `0x0095A150`) to carry a loaded SquareID hash in its high dword. We sent 0,
+) to carry a loaded SquareID hash in its high dword. We sent 0,
    so after 5 s `JAppStateMgr` fell back to the previous state: the tutorial
    restarted. The emulator now sends `jhash("Act1") << 32 | 1` (DJB2 over
-   UTF-16LE, `0x00B3AD70`; `Act1` from `maplist.lua` `DictMap:LoadSquare`).
+   UTF-16LE, a client routine; `Act1` from `maplist.lua` `DictMap:LoadSquare`).
    Details `+0x9C` is confirmed as the flag that picks Tutorial vs SquarePlay
-   after selection (`0x006F88C0`). 5046 `BACK_TO_SQUARE_ACK` schema recovered.
+   after selection. 5046 `BACK_TO_SQUARE_ACK` schema recovered.
    See PROTOCOL.md §7. **Live-verified 06:08:** "Thief1" (tutorial cleared)
-   entered SquarePlay. Entering then crashed at `0x0092CF06`:
-   `JSteamMgr::FindLeaderboards` (`0x0092CE00`, called at `0x007004E5`) used the
+   entered SquarePlay. Entering then crashed:
+   `JSteamMgr::FindLeaderboards` used the
    placeholder `SteamUserStats()` pointer 1. The shim now provides an offline
    ISteamUserStats (v011 slot order); with it the client ran ~2 minutes in town
    without exceptions until closed by the user. Unanswered town requests seen:
    5124 `eERC_GTARGET_LIST_REQ`, 2594 (no name in opcodes.tsv), 2216
    `eEGS_PLAY_OPTION_UPDATE_REQ` (zlib body), 2369
    `eEGS_BILLING_GET_CURRENT_CASH_REQ`, 2712, 2024. 5124 and 2594 are sent
-   fire-and-forget from SquarePlay (`0x006F9AB9`, `0x007002BD`).
+   fire-and-forget from SquarePlay.
 2. **JPK encryption rule corrected.** Header byte `0x226` marks an encrypted
    archive and the cipher covers every entry blob, not only XML/Lua. Older
    extractions of encrypted archives (e.g. `research/all_extracted`) contain
@@ -515,21 +515,21 @@ dungeon clear and return to town are not yet verified. 13/13 headless tests pass
 ## Fifth session findings & breakthroughs (2026-11-16)
 
 1. **Asset Cryptography Fully Broken & Verified (`docs/CRYPTO_KEYS.md`):**
-   - Reverse engineered JPK asset decryption function in `DarkBlood.exe` at `0x00411F90`.
+   - Reverse engineered JPK asset decryption function in `DarkBlood.exe`.
    - Algorithm: subtract-1 then 73-byte polyalphabetic repeating XOR: `plain[i] = ((cipher[i] - 1) & 0xFF) ^ key[i % 73]`.
-   - Secret key recovered from VA `0x00C4A848`: `305D006B-8D74-458f-BB80-CA243100F0DA-11406C9F-8393-42e8-9037-077D988CCF80`.
+   - Secret key recovered: `305D006B-8D74-458f-BB80-CA243100F0DA-11406C9F-8393-42e8-9037-077D988CCF80`.
    - Verified on live client assets: `Common_0.jpk` extracts clean plaintext (`configure.txt`, `action.lua`, `macro.lua`), `Dict_*.jpk` extracts clean Lua 5.1 bytecode (`\x1bLuaQ`) compiled by `lua_tinker`. Updated `tools/client_data/jpk_extractor.py`.
 2. **NPC Dialogue & Quest Progression (Opcode 2094 → 2095):**
    - Client sends `eEGS_NPC_FIRST_MEET_REQ` (2094) upon encountering NPCs or after beating tutorial monsters.
-   - Decompiled handler `0x00752B60` (`eEGS_NPC_FIRST_MEET_ACK`, opcode 2095): expects `struct.pack('<II', 0, npc_id)`.
-   - Handler registers `npc_id` as met in NPC Manager `0x00F2D0C0` via `FUN_00405150(npc_id, 1)` and `FUN_009d2a50(npc_id, 1)`, unlocking post-battle dialogue and quest advance.
+   - Decompiled handler (`eEGS_NPC_FIRST_MEET_ACK`, opcode 2095): expects `struct.pack('<II', 0, npc_id)`.
+   - Handler registers `npc_id` as met in NPC Manager, unlocking post-battle dialogue and quest advance.
 3. **Character Creation Byte-Order & Lobby Deserialization:**
-   - Reader `0x00A4AB30` expects Byte 8 = Level and Byte 9 = Character Class.
+   - Reader expects Byte 8 = Level and Byte 9 = Character Class.
    - Fixed field inversion in `Character.encode_lobby_entry()` (previously swapped, causing Thief to render as "Warrior Level 4").
    - Fresh characters initialize with `level=1` and `tutorial_cleared=False`.
 4. **Tutorial Progression & Skip Analysis:**
-   - Opcode `2082` (`eEGS_CLEAR_TUTORIAL_REQ`) -> `2083` (`eEGS_CLEAR_TUTORIAL_ACK`). Handler `0x0077EEB0` reads reward vector and calls `0x006E5CE0`.
-   - `0x006E5CE0` emits `2084` (`eEGS_CLEAR_OPENING_NOT`), sets `[Scene 4 + 0x75] = 1`, and calls Lua `g_jAS_Tutorial:On_Tutorial_FadeOut()`.
+   - Opcode `2082` (`eEGS_CLEAR_TUTORIAL_REQ`) -> `2083` (`eEGS_CLEAR_TUTORIAL_ACK`). Handler reads reward vector and.
+   - A client routine emits `2084` (`eEGS_CLEAR_OPENING_NOT`), sets `[Scene 4 + 0x75] = 1`, and calls Lua `g_jAS_Tutorial:On_Tutorial_FadeOut`.
    - Discovered `DictTutorialReward:CompleteLoad` and `DictTutorialReward:SkipLoad` in `data\dict\tutorialreward.lua` with starting reward items (`Aneca0001`, `Ihppa0000`, `Imppa0000`).
 5. **Multi-Agent Conventional Commits Rule:**
    - Updated `AGENTS.md` and `CONTRIBUTING.md` mandating Semantic Commit Conventions (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
@@ -564,7 +564,7 @@ The original EXE is PE32 x86, image base `0x00400000`, and 5,509,120 bytes on di
 | `research/join.log`, `join.bin` | Connection callback confirmation |
 | `research/normal.log`, `normal.bin` | Normal launch and mapped-image dump containing unpacked code |
 | `research/debug.log`, `loaded.bin` | Initial debugger experiments; behavior differs from a normal launch |
-| `research/steam_init.evidence.json` | REA/Ghidra Evidence for artificial seed `0x92C2E0` |
+| `research/steam_init.evidence.json` | REA/Ghidra Evidence for artificial seed a client routine |
 | `research/unpacked.rea.json` | Snapshot of queried REA observations, not a complete persistent Ghidra project |
 | `research/focused.log` | Latest focused Ghidra run; overwritten by subsequent runs |
 | `research/bootstrap*.log`, `network.log`, `interfaces.log`, `pong.log`, `welcome.log`, `greeting.log` | Intermediate experiments; some logs are empty |
@@ -647,7 +647,7 @@ python tools\automation\gamectl.py start --data-dir $env:TEMP\db_test
 ### Focused decompilation
 
 ```powershell
-.	ools\decomp.ps1 research\out.c 0x7aa4b0 0xa40760
+.	ools\decomp.ps1 research\out.c <VA> <VA>
 ```
 
 ### Passive capture
@@ -683,7 +683,7 @@ No global MCP configuration was changed. Full REA auto-analysis took several min
 For a new fixture, use a confirmed function boundary:
 
 ```powershell
-python tools\reverse\image_to_pe.py research\session.bin research\session.analysis.exe --entry 0x92c2c0
+python tools\reverse\image_to_pe.py research\session.bin research\session.analysis.exe --entry
 ```
 
 Focused analysis example:
@@ -694,13 +694,13 @@ New-Item -ItemType Directory research\ghidra-focused -Force | Out-Null
   "$pwd\research\ghidra-focused" DarkBlood `
   -import "$pwd\research\unpacked.analysis.exe" -noanalysis `
   -scriptPath "$pwd\tools" `
-  -postScript FocusedDecompile.java "$pwd\research\next.c" 0xb53310 0xb75710 `
+  -postScript FocusedDecompile.java "$pwd\research\next.c" <VA> <VA> `
   -deleteProject
 ```
 
 This example analyzes the historical fixture. Do not overwrite its identity if retaining the link to existing evidence. The focused script is fast but has limited analysis: verify signatures, stack variables, and function boundaries against assembly.
 
-The original REA seed `0x92C2E0` begins inside the Steam-related function. Its confirmed start is `0x92C2C0`. The artificial `entry` in that Evidence is not the original program entry point.
+The original REA seed a client routine begins inside the Steam-related function. Its confirmed start is a client routine. The artificial `entry` in that Evidence is not the original program entry point.
 
 ## Outstanding code and asset issues
 

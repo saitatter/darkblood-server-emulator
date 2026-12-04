@@ -110,7 +110,7 @@ __all__ = [
 class DuelRequestReq(WireMessage):
     """Opcode 5100: eERC_DUEL_REQUEST_REQ (request).
 
-    Sender 0x006B7410.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5100
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -122,7 +122,7 @@ class DuelRequestReq(WireMessage):
 class DuelRequestAck(WireMessage):
     """Opcode 5101: eERC_DUEL_REQUEST_ACK (reply).
 
-    Table case in 0x006D2610 -> 0x006C0A10.
+    Table case.
     """
     OPCODE: ClassVar[int] = 5101
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -135,7 +135,7 @@ class DuelRequestAck(WireMessage):
 
 @dataclass
 class DuelInfo(WireMessage):
-    """jDuel (0x00A489F0, 36 raw bytes), consumed by 0x006CBE60 (5098) and 0x006CCDF0 (5099)."""
+    """jDuel (36 raw bytes), consumed (5098) and a client routine (5099)."""
     duel_uid: i32 = -1  # +0x00 -> duel manager +0x74
     challenger_uid: i64 = 0  # +0x04 -> raw character ID
     champion_uid: i64 = 0  # +0x0C -> raw character ID
@@ -147,7 +147,7 @@ class DuelInfo(WireMessage):
 
 @dataclass
 class DuelResultInfo(WireMessage):
-    """21-byte duel result record (0x00A48B80), consumed by 0x006CC6B0 (5106)."""
+    """21-byte duel result record, consumed (5106)."""
     winner_uid: i64 = -1  # +0x00
     loser_uid: i64 = -1  # +0x08
     end_type: u8 = 1  # +0x10 (1=normal, 2=giveup, 3=draw)
@@ -158,7 +158,7 @@ class DuelResultInfo(WireMessage):
 class DuelStartReq(WireMessage):
     """Opcode 5097: eERC_DUEL_START_REQ (request).
 
-    Sender 0x006B74C0: i64 opponent_uid (0x00B353D0), f32 center_x, f32 center_y (0x00B35510).
+    Sender: i64 opponent_uid, f32 center_x, f32 center_y.
     """
     OPCODE: ClassVar[int] = 5097
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -172,28 +172,28 @@ class DuelStartReq(WireMessage):
 class DuelStartAck(WireMessage):
     """Opcode 5098: eERC_DUEL_START_ACK (reply).
 
-    Table case in 0x006D2610 -> 0x006CBE60 (assert: jDuel >> mapChallengerSkillList >>
+    Table case (assert: jDuel >> mapChallengerSkillList >>
     mapChampionSkillList >> vecChallengerProficiency >> vecChampionProficiency >>
     ucChallengerLevel >> ucChampionLevel >> jRelayAddress). The earlier layout stopped
     after one map, so the client read past the end of the reply.
     """
     OPCODE: ClassVar[int] = 5098
     result: u32 = 0
-    duel: DuelInfo = field(default_factory=DuelInfo)  # jDuel (0x00A489F0, 36 raw bytes)
-    challenger_skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapChallengerSkillList (0x0047EEB0, elements 0x004ACB80)
+    duel: DuelInfo = field(default_factory=DuelInfo)  # jDuel (36 raw bytes)
+    challenger_skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapChallengerSkillList (elements)
     champion_skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapChampionSkillList
-    challenger_proficiency: Vector[f32] = field(default_factory=list)  # vecChallengerProficiency (0x004B13E0)
+    challenger_proficiency: Vector[f32] = field(default_factory=list)  # vecChallengerProficiency
     champion_proficiency: Vector[f32] = field(default_factory=list)  # vecChampionProficiency
     challenger_level: u8 = 1  # ucChallengerLevel
     champion_level: u8 = 1  # ucChampionLevel
-    relay: Raw[6] = bytes(6)  # jRelayAddress (0x00A48910): IPv4 + u16 port
+    relay: Raw[6] = bytes(6)  # jRelayAddress: IPv4 + u16 port
 
 
 @dataclass
 class DuelStartNot(WireMessage):
     """Opcode 5099: eERC_DUEL_START_NOT (reply).
 
-    Table case in 0x006D2610 -> 0x006CCDF0: 36-byte jDuel struct for spectators.
+    Table case: 36-byte jDuel struct for spectators.
     """
     OPCODE: ClassVar[int] = 5099
     duel: DuelInfo = field(default_factory=DuelInfo)
@@ -227,7 +227,7 @@ class DuelResultReq(WireMessage):
 class DuelResultAck(WireMessage):
     """Opcode 5106: eERC_DUEL_RESULT_ACK (reply).
 
-    Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte DuelResultInfo struct.
+    Table case: result, 21-byte DuelResultInfo struct.
     """
     OPCODE: ClassVar[int] = 5106
     result: u32 = 0
@@ -254,7 +254,7 @@ class DuelRefuseReq(WireMessage):
 class DuelRefuseAck(WireMessage):
     """Opcode 5113: eERC_DUEL_REFUSE_ACK (reply).
 
-    Table case in 0x006D2610 -> 0x006B4120.
+    Table case.
     """
     OPCODE: ClassVar[int] = 5113
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -276,7 +276,7 @@ class ArenaSquareListReq(WireMessage):
 
 @dataclass
 class ArenaSquare(WireMessage):
-    """Element 0x0049F160 -> 0x00A49700 (same reader as the 2022 channel entry)."""
+    """Element a client routine (same reader as the 2022 channel entry)."""
     square_id: u64 = 101
     name: wstr = 'Arena 1'
     load: u32 = 50
@@ -293,7 +293,7 @@ class ArenaSquare(WireMessage):
 class ArenaSquareListAck(WireMessage):
     """Opcode 2305: eEGS_ARENA_SQUARELIST_ACK (reply).
 
-    Case in 0x004B7E80 -> 0x004B67F0.
+    Case.
     """
     OPCODE: ClassVar[int] = 2305
     result: u32 = 0
@@ -316,7 +316,7 @@ class ArenaJoinSquareReq(WireMessage):
 class ArenaJoinSquareAck(WireMessage):
     """Opcode 5138: eERC_ARENA_JOIN_SQUARE_ACK (reply).
 
-    Channel-selection handler 0x004A3C80 reads m_iCurChannelUID on success.
+    Channel-selection handler reads m_iCurChannelUID on success.
     """
     OPCODE: ClassVar[int] = 5138
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -326,8 +326,8 @@ class ArenaJoinSquareAck(WireMessage):
 
 @dataclass
 class ArenaRoomInfo(WireMessage):
-    """sARENA_ROOM_INFO: base (0x00A49380 / 0x00A492F0) then extension
-    (0x00A50A70 / 0x00A4F330). Field meanings beyond the names are guesses.
+    """sARENA_ROOM_INFO: base then extension
+    . Field meanings beyond the names are guesses.
     """
     room_id: u64 = 1
     room_name: wstr = 'Arena Room'
@@ -384,20 +384,20 @@ class ArenaRoomInfo(WireMessage):
 class ArenaGetRoomListReq(WireMessage):
     """Opcode 2306: eEGS_ARENA_GET_ROOMLIST_REQ (request).
 
-    Sender 0x004A99A0: 0x00B352B0 (4 bytes), 0x00B35630.
+    Sender: A client routine (4 bytes), a client routine.
     """
     OPCODE: ClassVar[int] = 2306
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     page: i32 = 0
-    waiting_only: bool = False  # Lua_OnBtn_ShowWait 0x004AB480 -> 0x004AB440 -> 0x004A9A06
+    waiting_only: bool = False  # Lua_OnBtn_ShowWait a client routine
 
 
 @dataclass
 class ArenaGetRoomListAck(WireMessage):
     """Opcode 2307: eEGS_ARENA_GET_ROOMLIST_ACK (reply).
 
-    Case in 0x004C6080 -> 0x004B96D0, item 0x0049E9C0 -> 0x00A50A70.
+    Case, item a client routine.
     """
     OPCODE: ClassVar[int] = 2307
     result: u32 = 0
@@ -410,7 +410,7 @@ class ArenaGetRoomListAck(WireMessage):
 class ArenaCreateRoomReq(WireMessage):
     """Opcode 5153: eERC_ARENA_CREATE_ROOM_REQ (request).
 
-    Serializer 0x004C21E0 -> 0x0049E980 -> 0x00A4F330 (sender 0x004C1F70).
+    Serializer.
     """
     OPCODE: ClassVar[int] = 5153
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -422,7 +422,7 @@ class ArenaCreateRoomReq(WireMessage):
 class ArenaCreateRoomAck(WireMessage):
     """Opcode 5154: eERC_ARENA_CREATE_ROOM_ACK (reply).
 
-    Case in 0x004C6080 -> 0x004BCCE0: result, room, 6-byte slot config.
+    Case: result, room, 6-byte slot config.
     """
     OPCODE: ClassVar[int] = 5154
     result: u32 = 0
@@ -434,7 +434,7 @@ class ArenaCreateRoomAck(WireMessage):
 class ArenaJoinRoomReq(WireMessage):
     """Opcode 5145: eERC_ARENA_JOIN_ROOM_REQ (request).
 
-    Encoded at 0x004C1C30.
+    Encoded.
     """
     OPCODE: ClassVar[int] = 5145
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -447,14 +447,14 @@ class ArenaJoinRoomReq(WireMessage):
 class ArenaJoinRoomAck(WireMessage):
     """Opcode 5146: eERC_ARENA_JOIN_ROOM_ACK (reply).
 
-    Handled at 0x004C6080 -> 0x004C5380 (assert: jRoomInfo >> iHostUID >> vecJoinChar
+    Handled (assert: jRoomInfo >> iHostUID >> vecJoinChar
     >> jRelayAddr). The relay address was missing.
     """
     OPCODE: ClassVar[int] = 5146
     result: u32 = 0
     room: ArenaRoomInfo = field(default_factory=ArenaRoomInfo)
     host_uid: u64 = 0  # iHostUID
-    relay: Raw[6] = bytes(6)  # jRelayAddr (0x00A48910)
+    relay: Raw[6] = bytes(6)  # jRelayAddr
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         'room',
@@ -476,14 +476,14 @@ class ArenaLeaveRoomReq(WireMessage):
 class ArenaLeaveRoomAck(WireMessage):
     """Opcode 5149: eERC_ARENA_LEAVE_ROOM_ACK (reply).
 
-    Handler 0x004BB4D0: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
+    Handler: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
     """
     OPCODE: ClassVar[int] = 5149
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    leave_info: Raw[14] = bytes(14)  # jNot, 0x004BB594 -> 0x00A1E720
-    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # 0x00481EE0 -> 0x00479DF0 -> 0x004781C0 -> 0x00475EC0
-    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # 0x0048C050 -> 0x00478070 -> 0x00475D40 -> 0x004754D0
+    leave_info: Raw[14] = bytes(14)  # jNot, a client routine
+    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # A client routine
+    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # A client routine
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         'leave_info',
@@ -505,11 +505,11 @@ class ArenaGetInviteListReq(WireMessage):
 class ArenaGetInviteListAck(WireMessage):
     """Opcode 2309: eEGS_ARENA_GET_INVITELIST_ACK (reply).
 
-    Case in 0x004C5200 -> 0x004B4680 (assert: m_vecInviteUser >> m_iCurPage).
+    Case (assert: m_vecInviteUser >> m_iCurPage).
     """
     OPCODE: ClassVar[int] = 2309
     result: u32 = 0
-    users: Vector[RoomMemberInfo] = field(default_factory=list)  # m_vecInviteUser (0x004B2720 -> 0x004B1AD0, the 5061/2025 member struct)
+    users: Vector[RoomMemberInfo] = field(default_factory=list)  # m_vecInviteUser (the 5061/2025 member struct)
     cur_page: u32 = 0  # m_iCurPage (was missing)
 
 
@@ -559,7 +559,7 @@ class ArenaTeamCreateReq(WireMessage):
 class ArenaTeamCreateAck(WireMessage):
     """Opcode 5270: eERC_ARENA_TEAM_CREATE_ACK (reply).
 
-    Table case in 0x0049D180 -> 0x0049BEF0.
+    Table case.
     """
     OPCODE: ClassVar[int] = 5270
     result: u32 = 0
@@ -585,7 +585,7 @@ class ArenaTeamJoinReq(WireMessage):
 class ArenaTeamJoinAck(WireMessage):
     """Opcode 5272: eERC_ARENA_TEAM_JOIN_ACK (reply).
 
-    Table case in 0x0049D180 -> 0x0049C4B0.
+    Table case.
     """
     OPCODE: ClassVar[int] = 5272
     result: u32 = 0
@@ -610,29 +610,29 @@ class ArenaTeamLeaveReq(WireMessage):
 class ArenaTeamLeaveAck(WireMessage):
     """Opcode 5275: eERC_ARENA_TEAM_LEAVE_ACK (reply).
 
-    Table case in 0x0049D180 -> 0x00490100: result, 14 raw bytes.
+    Table case: result, 14 raw bytes.
     """
     OPCODE: ClassVar[int] = 5275
     result: u32 = 0
-    leave_info: Raw[14] = bytes(14)  # jNotInfo, shared raw record 0x00A1E720
+    leave_info: Raw[14] = bytes(14)  # jNotInfo, shared raw record a client routine
 
 
 @dataclass
 class LeagueRankEntry(WireMessage):
-    """Ladder entry, 0x00475AA0 -> 0x00A4A120 (66 bytes). Row renderer 0x00492EF0 draws
+    """Ladder entry, a client routine (66 bytes). Row renderer a client routine draws
     "name (server name)", class, level, UI_3078 "%d wins", rating and UI_ARN_030
     "%d Consecutive Wins"; +0x32/+0x36 are not read there (order as LeagueArenaCharInfo).
     """
     rank: u32 = 1
     char_uid: u64 = 0
     char_name: wstr = ''
-    server_id: u32 = 1  # +0x28 looked up in the server list (AppPage 0xB, 0x00627DE0); unknown ids show GAME_434 "Other server"
+    server_id: u32 = 1  # +0x28 looked up in the server list (AppPage 0xB); unknown ids show GAME_434 "Other server"
     char_class: u8 = 0  # +0x2C
     char_level: u8 = 1  # +0x2D
     wins: u32 = 0  # +0x2E UI_3078 "%d wins"
     losses: u32 = 0  # +0x32 not drawn by the row
     draws: u32 = 0  # +0x36 not drawn by the row
-    rating: u32 = 1300  # +0x3A drawn as a number (0x00AEA7C0)
+    rating: u32 = 1300  # +0x3A drawn as a number
     win_streak: u32 = 0  # +0x3E UI_ARN_030 "%d Consecutive Wins"
 
 
@@ -649,13 +649,13 @@ class LeagueSeasonArenaGetRankReq(WireMessage):
 class LeagueSeasonArenaGetRankAck(WireMessage):
     """Opcode 2551: eEGS_LEAGUE_SEASON_ARENA_GET_RANK_ACK (reply).
 
-    Case in 0x0049B230 -> 0x00499DC0 (assert: nPageIdx >> m_vecSeasonRank >> jSeasonBeginTime).
+    Case (assert: nPageIdx >> m_vecSeasonRank >> jSeasonBeginTime).
     """
     OPCODE: ClassVar[int] = 2551
     result: u32 = 0
     season_id: i32 = 1  # nPageIdx (named season_id by the earlier server)
     ranks: Vector[LeagueRankEntry] = field(default_factory=list)  # m_vecSeasonRank
-    season_begin_time: DateTime6 = field(default_factory=DateTime6)  # jSeasonBeginTime (0x00A49110)
+    season_begin_time: DateTime6 = field(default_factory=DateTime6)  # jSeasonBeginTime
 
 
 @dataclass
@@ -671,7 +671,7 @@ class LeagueSeasonArenaGetMyRankReq(WireMessage):
 class LeagueSeasonArenaGetMyRankAck(WireMessage):
     """Opcode 2553: eEGS_LEAGUE_SEASON_ARENA_GET_MY_RANK_ACK (reply).
 
-    Table case in 0x0049D180 -> 0x00492A10: shown only when the player's win+lose+draw
+    Table case: shown only when the player's win+lose+draw
     (JUser +0x2A4/+0x2A8/+0x2AC) exceeds 9; a negative rank shows UI_2933 "Not ranked",
     otherwise UI_2364 "%d place".
     """
@@ -684,18 +684,18 @@ class LeagueSeasonArenaGetMyRankAck(WireMessage):
 class LeagueSeasonCharAwardNot(WireMessage):
     """Opcode 2537: eEGS_LEAGUE_SEASON_CHAR_AWARD_NOT (reply).
 
-    Handler 0x007A22D0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2537
     season_id: i32 = 0
-    awards: Map[u32, u32] = field(default_factory=dict)  # 0x007682A0 -> 0x007657B0 -> 0x00751EB0 -> 0x0074D7F0
+    awards: Map[u32, u32] = field(default_factory=dict)  # A client routine
 
 
 @dataclass
 class LeagueSeasonGuildAwardNot(WireMessage):
     """Opcode 2538: eEGS_LEAGUE_SEASON_GUILD_AWARD_NOT (reply).
 
-    Handler 0x007A2560.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2538
     guild_awards: Map[u32, u32] = field(default_factory=dict)  # same pair reader as 2537
@@ -705,7 +705,7 @@ class LeagueSeasonGuildAwardNot(WireMessage):
 class MinigameGbbStartReq(WireMessage):
     """Opcode 2715: eEGS_MINIGAME_GBB_START_REQ (request).
 
-    Sender 0x007A8280 writes no fields (Rock-Paper-Scissors minigame).
+    Sender writes no fields (Rock-Paper-Scissors minigame).
     """
     OPCODE: ClassVar[int] = 2715
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -726,7 +726,7 @@ class MinigameGbbStartAck(WireMessage):
 class GbbChallengeReq(WireMessage):
     """Opcode 2717: eEGS_GBB_CHALLENGE_REQ (request).
 
-    Sender 0x007A8300: choice (0/1/2).
+    Sender: choice (0/1/2).
     """
     OPCODE: ClassVar[int] = 2717
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -750,7 +750,7 @@ class GbbChallengeAck(WireMessage):
 class GbbGiveupReq(WireMessage):
     """Opcode 2719: eEGS_GBB_GIVEUP_REQ (request).
 
-    Sender 0x007A83A0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2719
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -771,20 +771,20 @@ class GbbGiveupAck(WireMessage):
 class ArenaSquareChangeRelayAddressNot(WireMessage):
     """Opcode 5135: eERC_ARENA_SQUARE_CHANGE_RELAY_ADDRESS_NOT (reply).
 
-    Handler 0x0075AC00 (assert: *m_spArenaSquareP2PAddr, struct 0x00A48910).
+    Handler (assert: *m_spArenaSquareP2PAddr, struct).
     """
     OPCODE: ClassVar[int] = 5135
-    p2p_address: Raw[6] = bytes(6)  # *m_spArenaSquareP2PAddr: IPv4 + u16 port (0x00A48910 reads 6 bytes; was raw[24])
+    p2p_address: Raw[6] = bytes(6)  # *m_spArenaSquareP2PAddr: IPv4 + u16 port (reads 6 bytes; was raw[24])
 
 
 @dataclass
 class ArenaRandomMatchingUserCntNot(WireMessage):
     """Opcode 2472: eEGS_ARENA_RANDOM_MATCHING_USER_CNT_NOT (reply).
 
-    Handler 0x0048A7A0 (assert: m_vecSeasonRankTop >> m_jSeasonBeginTime).
+    Handler (assert: m_vecSeasonRankTop >> m_jSeasonBeginTime).
     """
     OPCODE: ClassVar[int] = 2472
-    season_rank_top: Vector[LeagueRankEntry] = field(default_factory=list)  # m_vecSeasonRankTop (0x00487F40 -> 0x00475AA0 -> 0x00A4A120)
+    season_rank_top: Vector[LeagueRankEntry] = field(default_factory=list)  # m_vecSeasonRankTop
     season_begin_time: DateTime6 = field(default_factory=DateTime6)  # m_jSeasonBeginTime (12 bytes, DateTime6 layout as in 2551)
 
 
@@ -804,7 +804,7 @@ class LeagueSeasonArenaCharStatUpdateReq(WireMessage):
 class LeagueSeasonArenaCharStatUpdateAck(WireMessage):
     """Opcode 2557: eEGS_LEAGUE_SEASON_ARENA_CHARSTAT_UPDATE_ACK (reply).
 
-    Handler 0x00499980 (assert: jInfo.m_mapSeasonStat, map<wstr, i16> 0x00481110).
+    Handler (assert: jInfo.m_mapSeasonStat, map<wstr, i16>).
     """
     OPCODE: ClassVar[int] = 2557
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -827,7 +827,7 @@ class LeagueSeasonArenaCharStatInitReq(WireMessage):
 class LeagueSeasonArenaCharStatInitAck(WireMessage):
     """Opcode 2562: eEGS_LEAGUE_SEASON_ARENA_CHARSTAT_INIT_ACK (reply).
 
-    Handler 0x00492BF0 (assert: nCurAr >> nSeasonInitStatCnt).
+    Handler (assert: nCurAr >> nSeasonInitStatCnt).
     """
     OPCODE: ClassVar[int] = 2562
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -849,7 +849,7 @@ class ArenaLeaveSquareReq(WireMessage):
 class ArenaLeaveSquareAck(WireMessage):
     """Opcode 5140: eERC_ARENA_LEAVE_SQUARE_ACK (reply).
 
-    Handler 0x006A3C50 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5140
     result: u32 = 0
@@ -859,7 +859,7 @@ class ArenaLeaveSquareAck(WireMessage):
 class ArenaLeaveLayerNot(WireMessage):
     """Opcode 5141: eERC_ARENA_LEAVE_LAYER_NOT (reply).
 
-    Handler 0x006A4370 (assert: nLeaveCharUID).
+    Handler (assert: nLeaveCharUID).
     """
     OPCODE: ClassVar[int] = 5141
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -883,7 +883,7 @@ class ArenaJoinLayerReq(WireMessage):
 class ArenaJoinLayerAck(WireMessage):
     """Opcode 5143: eERC_ARENA_JOIN_LAYER_ACK (reply).
 
-    Handler 0x006A3E50 (assert: nJoinArenaSquareUID >> nJoinLayerNetID >> nJoinSquareUID).
+    Handler (assert: nJoinArenaSquareUID >> nJoinLayerNetID >> nJoinSquareUID).
     """
     OPCODE: ClassVar[int] = 5143
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -897,7 +897,7 @@ class ArenaJoinLayerAck(WireMessage):
 class ArenaJoinLayerNot(WireMessage):
     """Opcode 5144: eERC_ARENA_JOIN_LAYER_NOT (reply).
 
-    Handler 0x006A4170 (assert: vecPageCharTemp).
+    Handler (assert: vecPageCharTemp).
     """
     OPCODE: ClassVar[int] = 5144
     players: Vector[PageCharTemp] = field(default_factory=list)
@@ -907,7 +907,7 @@ class ArenaJoinLayerNot(WireMessage):
 class ArenaLeaveRoomNot(WireMessage):
     """Opcode 5150: eERC_ARENA_LEAVE_ROOM_NOT (reply).
 
-    Handler 0x004C3B50 (assert: jNot, struct 0x00A1E720: 14 raw bytes).
+    Handler (assert: jNot, struct: 14 raw bytes).
     """
     OPCODE: ClassVar[int] = 5150
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -931,7 +931,7 @@ class ArenaBanishUserReq(WireMessage):
 class ArenaBanishUserAck(WireMessage):
     """Opcode 5164: eERC_ARENA_BANISH_USER_ACK (reply).
 
-    Handler 0x004BBC80 (assert: jNot, struct 0x00A1E720: 14 raw bytes).
+    Handler (assert: jNot, struct: 14 raw bytes).
     """
     OPCODE: ClassVar[int] = 5164
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -955,7 +955,7 @@ class ArenaChangeRoomHostReq(WireMessage):
 class ArenaChangeRoomHostAck(WireMessage):
     """Opcode 5169: eERC_ARENA_CHANGE_ROOMHOST_ACK (reply).
 
-    Handler 0x004C40C0 (assert: nChangeNewHostUID).
+    Handler (assert: nChangeNewHostUID).
     """
     OPCODE: ClassVar[int] = 5169
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -978,17 +978,17 @@ class ArenaStartGameReq(WireMessage):
 class ArenaStartGameAck(WireMessage):
     """Opcode 5173: eERC_ARENA_START_GAME_ACK (reply).
 
-    Handler 0x004C0160 (assert: nRandSync >> nPlayedMapID >> mapLearnSkill >> mapSubCharInfo >> mapQuickSlot >> mapLeagueArenaCharInfo >> mapProficiency).
+    Handler (assert: nRandSync >> nPlayedMapID >> mapLearnSkill >> mapSubCharInfo >> mapQuickSlot >> mapLeagueArenaCharInfo >> mapProficiency).
     """
     OPCODE: ClassVar[int] = 5173
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     rand_sync: i32 = 0
     played_map_id: i32 = 0
-    learn_skills: Map[i64, Map[u16, LearnedSkill]] = field(default_factory=dict)  # mapLearnSkill (0x004B8B80, the 5014 peer_skills reader)
-    quick_slots: Map[i64, Vector[QuickSlot]] = field(default_factory=dict)  # mapQuickSlot (0x004B7460 -> 0x004B4560: i64, 0x004B2C30 quickslot vector)
-    league_infos: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # mapLeagueArenaCharInfo (0x0048B380 -> 0x004754D0 -> 0x00A50B80)
-    proficiencies: Map[i64, Vector[f32]] = field(default_factory=dict)  # mapProficiency (0x004B7550)
+    learn_skills: Map[i64, Map[u16, LearnedSkill]] = field(default_factory=dict)  # mapLearnSkill (the 5014 peer_skills reader)
+    quick_slots: Map[i64, Vector[QuickSlot]] = field(default_factory=dict)  # mapQuickSlot (i64, quickslot vector)
+    league_infos: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # mapLeagueArenaCharInfo
+    proficiencies: Map[i64, Vector[f32]] = field(default_factory=dict)  # mapProficiency
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         'rand_sync',
@@ -1005,13 +1005,13 @@ class ArenaStartGameAck(WireMessage):
 class ArenaFinishGameNot(WireMessage):
     """Opcode 5179: eERC_ARENA_FINISH_GAME_NOT (reply).
 
-    Handler 0x00494D10 (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
+    Handler (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
     """
     OPCODE: ClassVar[int] = 5179
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # mapArenaCharInfo (0x004811D0)
-    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # mapLeagueArenaCharInfo (0x0048B380)
+    arena_info: Map[i64, ArenaGradeInfo] = field(default_factory=dict)  # mapArenaCharInfo
+    league_info: Map[i64, LeagueArenaCharInfo] = field(default_factory=dict)  # mapLeagueArenaCharInfo
     arena_type: i32 = -1  # nArenaType
     arena_mode: i32 = -1  # nArenaMode
     streak_win: i16 = -1  # sStreakWin
@@ -1030,7 +1030,7 @@ class ArenaFinishGameNot(WireMessage):
 class ArenaFinishGameReq(WireMessage):
     """Opcode 5180: eERC_ARENA_FINISH_GAME_REQ (request).
 
-    Sender 0x0049A341 writes opcode 0x143C with no fields.
+    Sender writes opcode 0x143C with no fields.
     """
     OPCODE: ClassVar[int] = 5180
 
@@ -1051,7 +1051,7 @@ class ArenaReadyGameReq(WireMessage):
 class ArenaReadyGameAck(WireMessage):
     """Opcode 5183: eERC_ARENA_READY_GAME_ACK (reply).
 
-    Handler 0x004C3F40 (assert: nCharUID >> bIsReady).
+    Handler (assert: nCharUID >> bIsReady).
     """
     OPCODE: ClassVar[int] = 5183
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1076,7 +1076,7 @@ class ArenaRandomMatchingRequestReq(WireMessage):
 class ArenaRandomMatchingRequestAck(WireMessage):
     """Opcode 5203: eERC_ARENA_RANDOM_MATCHING_REQUEST_ACK (reply).
 
-    Handler 0x0049BC80 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5203
     result: u32 = 0
@@ -1086,7 +1086,7 @@ class ArenaRandomMatchingRequestAck(WireMessage):
 class ArenaRandomMatchingInitAck(WireMessage):
     """Opcode 5220: eERC_ARENA_RANDOM_MATCHING_INIT_ACK (reply).
 
-    Handler 0x0049BE30 (empty body).
+    Handler (empty body).
     """
     OPCODE: ClassVar[int] = 5220
 
@@ -1095,7 +1095,7 @@ class ArenaRandomMatchingInitAck(WireMessage):
 class ArenaSelectSubCharAck(WireMessage):
     """Opcode 5226: eERC_ARENA_SELECT_SUB_CHAR_ACK (reply).
 
-    Handler 0x004C5CC0 (assert: nSessionUID >> jSubCharInfo, 0x00A49600).
+    Handler (assert: nSessionUID >> jSubCharInfo).
     """
     OPCODE: ClassVar[int] = 5226
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1119,25 +1119,25 @@ class ArenaChangeRoomCharInfoReq(WireMessage):
 
 @dataclass
 class ArenaSlotInfo(WireMessage):
-    """0x004AA240 -> 0x004A20B0 -> 0x004A1300 reads the i16 slot key and
-    0x0049F360 -> 0x00A49430 reads this value.
+    """A client routine reads the i16 slot key and
+    A client routine reads this value.
     """
-    is_active: bool = True  # 0x004C37DF checks this before showing the occupant
-    occupant_uid: i64 = -1  # 0x004C37DA resolves this UID
+    is_active: bool = True  # A client routine checks this before showing the occupant
+    occupant_uid: i64 = -1  # A client routine resolves this UID
 
 
 @dataclass
 class ArenaChangeRoomCharInfoAck(WireMessage):
     """Opcode 5266: eERC_ARENA_CHANGE_ROOMCHAR_INFO_ACK (reply).
 
-    Handler 0x004C4A20 (assert: nCharUID >> nTeamID >> mapSlotInfo >> bIsReady).
+    Handler (assert: nCharUID >> nTeamID >> mapSlotInfo >> bIsReady).
     """
     OPCODE: ClassVar[int] = 5266
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     char_uid: i64 = 0
     team_id: i32 = 0
-    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # mapSlotInfo (0x004AA240)
+    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # mapSlotInfo
     is_ready: bool = False
 
 
@@ -1157,19 +1157,19 @@ class ArenaChangeSlotCharInfoReq(WireMessage):
 class ArenaChangeSlotCharInfoAck(WireMessage):
     """Opcode 5268: eERC_ARENA_CHANGE_SLOTCHAR_INFO_ACK (reply).
 
-    Handler 0x004C5010 (assert: m_spCurRoom->m_mapSlotInfo).
+    Handler (assert: m_spCurRoom->m_mapSlotInfo).
     """
     OPCODE: ClassVar[int] = 5268
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # m_mapSlotInfo (0x004AA240)
+    slots: Map[i16, ArenaSlotInfo] = field(default_factory=dict)  # m_mapSlotInfo
 
 
 @dataclass
 class ArenaTeamLeaveNot(WireMessage):
     """Opcode 5276: eERC_ARENA_TEAM_LEAVE_NOT (reply).
 
-    Handler 0x0049C110 (assert: jNotInfo, struct 0x00A1E720: 14 raw bytes).
+    Handler (assert: jNotInfo, struct: 14 raw bytes).
     """
     OPCODE: ClassVar[int] = 5276
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1193,7 +1193,7 @@ class ArenaTeamBanishReq(WireMessage):
 class ArenaTeamBanishAck(WireMessage):
     """Opcode 5283: eERC_ARENA_TEAM_BANISH_ACK (reply).
 
-    Handler 0x00490320 (assert: jNotInfo, struct 0x00A1E720: 14 raw bytes).
+    Handler (assert: jNotInfo, struct: 14 raw bytes).
     """
     OPCODE: ClassVar[int] = 5283
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1217,7 +1217,7 @@ class ArenaTeamChangeHostReq(WireMessage):
 class ArenaTeamChangeHostAck(WireMessage):
     """Opcode 5287: eERC_ARENA_TEAM_CHANGE_HOST_ACK (reply).
 
-    Handler 0x0049B050 (assert: nNewHostUID).
+    Handler (assert: nNewHostUID).
     """
     OPCODE: ClassVar[int] = 5287
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1242,7 +1242,7 @@ class ArenaChangeTeamInfoReq(WireMessage):
 class ArenaChangeTeamInfoAck(WireMessage):
     """Opcode 5302: eERC_ARENA_CHANGE_TEAMINFO_ACK (reply).
 
-    Handler 0x0049CBB0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5302
     _WIRE_OK_INDEX: ClassVar[int] = 1

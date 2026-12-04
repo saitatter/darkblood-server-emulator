@@ -6,8 +6,8 @@ domain events Dark Blood protocol wire messages - Events domain.
 extern Item from darkblood.games.entities.items
 
 message 2391 RouletteManagerInfoAck
-  ## JAppPageRoulette::OneEGS_ROULETTE_MANAGER_INFO_ACK (0x0062CBC0):
-  ## No result u32; implicit struct 0x1E (no wire tag) + 0x0D raw bytes (0x00A1E7E0).
+  ## JAppPageRoulette::OneEGS_ROULETTE_MANAGER_INFO_ACK:
+  ## No result u32; implicit struct 0x1E (no wire tag) + 0x0D raw bytes.
   ## +0x00 i32 manager_id, +0x04 bool active, +0x05 i64 jackpot_ar (stored at +0x1C0).
   i32 manager_id = 1
   bool active = true
@@ -15,7 +15,7 @@ message 2391 RouletteManagerInfoAck
 end
 
 message 2095 NpcFirstMeetAck
-  ## Reader 0x00752B60.
+  ## Reader.
   u32 result
   u32 npc_id
 end
@@ -25,7 +25,7 @@ message 5351 RequestTeachingReq
 end
 
 message 5352 RequestTeachingAck
-  ## Handler 0x0075C200 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >>
+  ## Handler (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >>
   ## ucJob >> bNovice).
   i32 result
   i64 target_uid             # nRequestCharUID
@@ -40,7 +40,7 @@ message 5353 AcceptRequestTeachingReq
 end
 
 message 5354 AcceptRequestTeachingAck
-  ## Handler 0x0075C430.
+  ## Handler.
   i32 result
   bool accepted = true
   i64 mentor_uid
@@ -48,31 +48,31 @@ message 5354 AcceptRequestTeachingAck
 end
 
 message 5355 TeachingGetInfoNot
-  ## Handler 0x007A5890. Layout not recovered; 32 zero bytes by default.
+  ## Handler. Layout not recovered; 32 zero bytes by default.
   raw[32] info_payload
 end
 
 message 5344 TreasureStartNot
-  ## Handler 0x007722F0.
+  ## Handler.
   i32 result
 end
 
 message 5345 TreasureEndNot
-  ## Handler 0x0075BC00.
+  ## Handler.
   i32 result
 end
 
 message 5346 CitadelRewardNot
-  ## Handler 0x007833F0 (assert: mapCitadelRewardItemUnit >> vecItem).
+  ## Handler (assert: mapCitadelRewardItemUnit >> vecItem).
   i32 result
-  map<?> _                   # mapCitadelRewardItemUnit (0x0077BFB0 -> 0x0076F040), layout not recovered
+  map<?> _                   # mapCitadelRewardItemUnit, layout not recovered
   vector<Item> items
 end
 
 message 5362 GoldGoblinAppearNot
-  ## Handler 0x007A6D10 (assert: nWarflagSlotID >> vecMonID).
+  ## Handler (assert: nWarflagSlotID >> vecMonID).
   i32 goblin_id = 1          # nWarflagSlotID
-  vector<u32> monster_ids    # vecMonID (0x004D6E60, u32 elements)
+  vector<u32> monster_ids    # vecMonID (u32 elements)
 end
 
 message 5363 GoldGoblinAttackReq
@@ -81,7 +81,7 @@ message 5363 GoldGoblinAttackReq
 end
 
 message 5364 GoldGoblinAttackAck
-  ## Handler 0x00784A10.
+  ## Handler.
   i32 result
 end
 
@@ -90,14 +90,14 @@ message 5365 GoldGoblinDeadReq
 end
 
 message 5366 GoldGoblinDeadAck
-  ## Handler 0x00784CA0 (assert: nDeadMobID >> iLayerID >> fX >> fY >> vecDropItem).
+  ## Handler (assert: nDeadMobID >> iLayerID >> fX >> fY >> vecDropItem).
   ## The earlier layout sent two i16 where the client reads two 4-byte floats.
   i32 result
   i32 goblin_id = 1          # nDeadMobID
   i32 layer_id               # iLayerID
   f32 x                      # fX
   f32 y                      # fY
-  vector<Item> items         # vecDropItem (0x004D5C70; element layout not re-checked)
+  vector<Item> items         # vecDropItem (element layout not re-checked)
 end
 
 message 5367 GoldGoblinDisappearNot

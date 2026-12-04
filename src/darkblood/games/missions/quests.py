@@ -1,4 +1,4 @@
-"""Quest state carried in 2007 (active-quest map 0x00A3E450)."""
+"""Quest state carried in 2007 (active-quest map)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -10,11 +10,11 @@ from darkblood.core.serialization.wire import *  # noqa: F403
 
 @dataclass
 class ActiveQuest(WireMessage):
-    """One entry of the active-quest map in 2007 (reader 0x00A3E450 -> 0x00A209B0).
+    """One entry of the active-quest map in 2007.
 
-    Element: tag 0x0F, u32 key (0xB35300) = quest id, then the implicit value
-    struct 0x00A49BE0 (0x29 bytes): i64 quest UID, i64 start time, u32 quest id,
-    bool tracked, u32 array 0x00A48E50 (varint count, max 5) of mission counters.
+    Element: tag 0x0F, u32 key = quest id, then the implicit value
+    struct (0x29 bytes): i64 quest UID, i64 start time, u32 quest id,
+    bool tracked, u32 array (varint count, max 5) of mission counters.
     """
     quest_id: int
     uid: i64

@@ -84,7 +84,7 @@ class PartyManager:
         """Invite target_id to inviter_id's party.
 
         Returns (result_code, party); the code is a client JERI_* result
-        (shown through 0x00AB29C0 by the 5050 handler 0x00758700):
+        (shown through by the 5050 handler):
             OK: Success
             NO_EXIST_CHAR: No such target (or the inviter itself)
             ALREADY_JOIN_CHAR: Target already in a party

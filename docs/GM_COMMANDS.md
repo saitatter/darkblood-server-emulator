@@ -1,6 +1,6 @@
 # Dark Blood Online — Native GM Console & Cheat Commands
 
-Complete reference for the native in-game GM console (`JAppPageCheat`, `0x004EF790`), its parameters, examples, and ID catalogs.
+Complete reference for the native in-game GM console (`JAppPageCheat`), its parameters, examples, and ID catalogs.
 
 Launcher macro changes replace the saved pin file only after the complete JSON is written. A failed save leaves the previous file available.
 
@@ -9,13 +9,13 @@ Launcher macro changes replace the saved pin file only after the complete JSON i
 1. **Enable GM Mode**: set `[server] gm_mode = 1` in `research/client/darkblood_options.ini` (enabled by default; also toggleable in `tools/launcher/launcher.py` under **Patches & Hacks -> Server Behaviour -> GM console & cheat commands**).
    - When enabled, the server sends `nAuthLevel = 1` in the `5020` welcome packet (`src/darkblood/games/handlers/frontend.py`), unlocking the client's built-in GM features.
 2. **Open the GM Console or Run Commands**:
-   - Press **`Left Ctrl + Left Shift + C`** in-game (`0x00451A87`: `DIK_LCONTROL` + `DIK_LSHIFT` + `DIK_C`) to toggle the visual `Page_Cheat` console window (`eAP_Cheat = 0x37`).
-   - Or run any command below directly from normal chat (`Enter`) using the **`%`** prefix (e.g. `%lv 20`, `%ar 100000`, `%itemcall IbagU160,1`; `0x00547574` -> `0x00547B38`).
+   - Press **`Left Ctrl + Left Shift + C`** in-game (`DIK_LCONTROL` + `DIK_LSHIFT` + `DIK_C`) to toggle the visual `Page_Cheat` console window (`eAP_Cheat = 0x37`).
+   - Or run any command below directly from normal chat (`Enter`) using the **`%`** prefix (e.g. `%lv 20`, `%ar 100000`, `%itemcall IbagU160,1`).
 3. **Client-side vs Server-backed**: client-side commands (e.g. `notdie`, `maxatk`, `speed`, `freecamera`, `moncall`, `dunclear`) take effect immediately in the client; server-backed commands send `eEGS_CHEAT_*` / `eERC_CHEAT_*` opcodes handled by the `src/darkblood/games/handlers/gm/` package (character, items, quests, world).
 4. **From the launcher**: **GM Commands -> Send to Game** runs any command in the selected character's client exactly as if it had been typed in chat (hook GM channel, `client_hook/patches/gm_channel.c`), so both kinds work without typing in game.
    A pinned item command resolves its item name and quantity in the default label, including comma-separated arguments.
    If the selected character logs out, refresh the player list and select an online character before sending another command. Auto requires a selection when several characters are online.
-5. **Argument separators**: this list is the client's own command table (`JAppPageCheat` registration `0x004DDB00`, texts `CHEATDESC_*` in `cheat_st.dat`). Some arguments are read up to a comma (`getline(',')`, `0x004C72C0`): the syntax shows those commas and they are required (`%itemcall IbagU160,1` works; `%itemcall IbagU160 1` creates nothing). Other arguments are separated by spaces.
+5. **Argument separators**: this list is the client's own command table (`JAppPageCheat` registration, texts `CHEATDESC_*` in `cheat_st.dat`). Some arguments are read up to a comma (`getline(',')`): the syntax shows those commas and they are required (`%itemcall IbagU160,1` works; `%itemcall IbagU160 1` creates nothing). Other arguments are separated by spaces.
 
 ### Rune Slate test
 

@@ -31,3 +31,10 @@ scratch_find_opcodes.py
 # Static check caches
 .mypy_cache/
 .ruff_cache/
+
+# Rust
+/target/
+.cargo/config.toml
+client_hook/addresses.local.h
+docs/LOCAL_NOTES.md
+*.local.md

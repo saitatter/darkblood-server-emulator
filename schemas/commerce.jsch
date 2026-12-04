@@ -6,8 +6,8 @@ domain commerce Dark Blood protocol wire messages - Commerce domain.
 extern Item from darkblood.games.entities.items
 
 struct StoreRecord
-  ## 32-byte store record (raw copy 0x00A489D0), found by item hash 0x00581070.
-  ## Fields read by the shop UI (flags 0x0059A280, disable 0x0059A5DC, buy 0x0059AD60).
+  ## 32-byte store record (raw copy), found by item hash a client routine.
+  ## Fields read by the shop UI (flags, disable, buy).
   ## Build with darkblood.games.handlers.commerce.store_record.
   h32 item_hash              # +0x00 jhash(item id)
   u32 price                  # +0x04 AR price: flag 1 when it exceeds player gold (+0x70)
@@ -20,10 +20,10 @@ struct StoreRecord
 end
 
 struct RepurchaseItem
-  ## Repurchase entry, reader 0x00A1ECA0: Item, i32 price, i64 sell time
+  ## Repurchase entry, reader: Item, i32 price, i64 sell time
   ## (2070 sends one flat; 2066 vecRePur and 2591 vecReItem send lists).
   Item item = Item('', 0)    # +0x00..+0xE3
-  i32 price                  # +0xE4: AR price shown in the Repurchase tab (0x0059AA20)
+  i32 price                  # +0xE4: AR price shown in the Repurchase tab
   i64 sell_time              # +0xF0: sell timestamp (Unix seconds as sent by 2070)
 end
 
@@ -33,92 +33,92 @@ message 2065 GetStoreInfoReq header?
 end
 
 message 2066 StoreInfoAck
-  ## Handler 0x007842C0. Draft schema from tools/extract_schemas.py.
+  ## Handler. Draft schema from tools/extract_schemas.py.
   u32 result
   h32 npc_id                 # stored at store window +0xCC (NPC id echoed, assumption)
   vector<StoreRecord> records
-  vector<RepurchaseItem> repurchase  # vecRePur (assert: nNPCID >> vecGoods >> vecRePur; 0x005910D0 -> 0x00A1ECA0)
+  vector<RepurchaseItem> repurchase  # vecRePur (assert: nNPCID >> vecGoods >> vecRePur)
 end
 
 message 2370 CurrentCashAck
-  ## Case in 0x004DCCC0 -> 0x004CFDF0: result, implicit struct (reader
-  ## 0x00AC82A0, stored at +0x124) logged as cash and mileage.
+  ## Case: result, implicit struct (reader
+  ## A client routine, stored at +0x124) logged as cash and mileage.
   u32 result
   i64 cash
   u32 mileage
 end
 
 message 2067 BuyItemReq header?
-  ## Sender 0x0078F720: 0x00B352B0, 0x00B352B0, 0x00B35190.
+  ## Sender: A client routine.
   i32 store_id               # NPC id
   i32 item_id
   u16 count = 1
 end
 
 message 2068 BuyItemAck ok_only
-  ## On_eEGS_BUY_ITEM_ACK 0x0077E2F0.
-  ## Assert 0x00CF5D40: jModifyGoods >> nNPCID >> nCurAr >> vecItem >> nItemID >> sItemNum >> nCurPvPPoint >> nCurLeaguePoint.
+  ## On_eEGS_BUY_ITEM_ACK a client routine.
+  ## Assert a client routine: jModifyGoods >> nNPCID >> nCurAr >> vecItem >> nItemID >> sItemNum >> nCurPvPPoint >> nCurLeaguePoint.
   i32 result
-  raw[32] store_record       # jModifyGoods: StoreRecord bytes (0x00A489D0)
+  raw[32] store_record       # jModifyGoods: StoreRecord bytes
   h32 npc_id                 # nNPCID
   i64 gold                   # nCurAr: player gold, written to +0x70
-  vector<Item> items         # vecItem (0x004B94C0)
-  h32 item_id                # nItemID: jhash(item_code), looked up via 0x009E5440 (0 crashes!)
+  vector<Item> items         # vecItem
+  h32 item_id                # nItemID: jhash(item_code), looked up (0 crashes!)
   u16 item_num               # sItemNum: bought count
   i64 pvp_point              # nCurPvPPoint, written to +0x268
   i32 league_point           # nCurLeaguePoint, written to +0x27C
 end
 
 message 2069 SellItemReq header?
-  ## Sender 0x0078F7E0. Live (2026-11-17): ffffff7f, i32 npc id, i64 item uid, u16 count.
+  ## Sender. Live (2026-11-17): ffffff7f, i32 npc id, i64 item uid, u16 count.
   i32 npc_id
   i64 item_uid
   u16 count = 1
 end
 
 message 2070 SellItemAck ok_only
-  ## On_eEGS_SELL_ITEM_ACK 0x0077E8E0 -> 0x0059F370; RepurchaseItem reader 0x00A1ECA0.
+  ## On_eEGS_SELL_ITEM_ACK a client routine; RepurchaseItem reader.
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 gold                   # player gold, written to +0x70
-  Item repurchase_item = Item('', 0)  # RepurchaseItem 0x00A1ECA0 (+0x00..+0xE3)
-  i32 repurchase_price       # +0xE4: AR price displayed in Repurchase tab (0x0059AA20)
+  Item repurchase_item = Item('', 0)  # RepurchaseItem a client routine (+0x00..+0xE3)
+  i32 repurchase_price       # +0xE4: AR price displayed in Repurchase tab
   i64 sell_time              # +0xF0: sell timestamp
-  set<i64> expired_uids      # 0x006B9200: UIDs removed from Repurchase list
+  set<i64> expired_uids      # A client routine: UIDs removed from Repurchase list
 end
 
 message 2071 RepurchaseItemReq header?
-  ## Sender 0x0078F8A0.
+  ## Sender.
   i64 item_uid
 end
 
 message 2072 RepurchaseItemAck ok_only
-  ## On_eEGS_REPURCHASE_ITEM_ACK 0x0077EC30 -> 0x0059F7F0.
+  ## On_eEGS_REPURCHASE_ITEM_ACK a client routine.
   i32 result
   i64 item_uid               # nRepurchaseItemUID removed from Repurchase list
-  vector<Item> items         # 0x004B9210: restored item(s)
+  vector<Item> items         # A client routine: restored item(s)
   i64 gold                   # player gold after paying repurchase_price (+0x70)
 end
 
 message 2086 BuyLifeWaterReq header?
-  ## Sender 0x0078FEF0.
+  ## Sender.
   bool flag = true           # bLifeWater
 end
 
 message 2087 BuyLifeWaterAck
-  ## On_eEGS_BUY_LIFE_WATER_ACK 0x0078FF90.
+  ## On_eEGS_BUY_LIFE_WATER_ACK a client routine.
   i32 result
   bool flag = true
   i64 remain_currency
 end
 
 message 5069 RequestTradeReq header?
-  ## Sender 0x0078E450.
+  ## Sender.
   i64 target_uid
 end
 
 message 5070 RequestTradeAck ok_only
-  ## Handler 0x00770E50 (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
+  ## Handler (assert: nRequestCharUID >> strRequestCharNick >> ucLevel >> ucJob).
   i32 result
   i64 target_uid             # nRequestCharUID
   wstr target_name           # strRequestCharNick
@@ -127,70 +127,70 @@ message 5070 RequestTradeAck ok_only
 end
 
 message 5071 AcceptRequestTradeReq header?
-  ## Sender 0x0078E500.
+  ## Sender.
   i64 source_uid
 end
 
 message 5072 AcceptRequestTradeAck ok_only
-  ## Handler 0x007587B0.
+  ## Handler.
   i32 result
   i64 source_uid
   i64 target_uid
 end
 
 message 5073 CancelTradeReq bare
-  ## Sender 0x0078E990 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5074 CancelTradeAck ok_only
-  ## Handler 0x0077DE00.
+  ## Handler.
   i32 result
   vector<Item> items
   i64 cur_ar
 end
 
 message 5075 InsertTradeItemReq header?
-  ## Sender 0x0078E5E0: 0x00B353D0 uid, 0x00B35190 (2 bytes; the earlier decoder read 4).
+  ## Sender: A client routine uid, a client routine (2 bytes; the earlier decoder read 4).
   i64 item_uid
   u16 slot
 end
 
 message 5076 InsertTradeItemAck ok_only
-  ## Handler 0x0077D980.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 message 5077 DeleteTradeItemReq header?
-  ## Sender 0x0078E770: ItemUID and the return bag selected by 0x00551310.
+  ## Sender: ItemUID and the return bag selected.
   i64 item_uid
   i64 destination_bag_id
 end
 
 message 5078 DeleteTradeItemAck ok_only
-  ## Handler 0x0077DBB0.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 message 5079 UpdateTradeArReq header?
-  ## Sender 0x0078EA10.
+  ## Sender.
   i64 gold
 end
 
 message 5080 UpdateTradeArAck ok_only
-  ## Handler 0x00758940.
+  ## Handler.
   i32 result
   i64 gold
   i64 char_uid
 end
 
 message 5081 AcceptTradeReq bare
-  ## Sender 0x0078EAC0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5082 AcceptTradeAck ok_only
-  ## Handler 0x0078EB40.
+  ## Handler.
   i32 result
   i64 char_uid
   bool both_locked
@@ -200,7 +200,7 @@ message 5082 AcceptTradeAck ok_only
 end
 
 message 5083 FinallyAcceptTradeReq bare
-  ## Sender 0x0078ED70 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 5084 FinallyAcceptTradeAck
@@ -208,44 +208,44 @@ message 5084 FinallyAcceptTradeAck
 end
 
 message 2228 DepotSaveArReq header?
-  ## Sender 0x007950A0 (caller 0x006513C0): depot_uid (selected depot char UID), gold (AR amount).
+  ## Sender: depot_uid (selected depot char UID), gold (AR amount).
   i64 depot_uid
   i64 gold
 end
 
 message 2229 DepotSaveArAck ok_only
-  ## Handler 0x00795220. Assert 0x00CFB720: mapCurDepotAr >> nCurAr.
+  ## Handler. Assert a client routine: mapCurDepotAr >> nCurAr.
   i32 result
-  map<i64,i64> depot_ar      # mapCurDepotAr (0x00765610 -> 0x0074D640): depot_uid -> stored AR
+  map<i64,i64> depot_ar      # mapCurDepotAr: depot_uid -> stored AR
   i64 new_gold               # nCurAr: remaining player AR (+0x70)
 end
 
 message 2230 DepotLoadArReq header?
-  ## Sender 0x00795160 (caller 0x006458A0): depot_uid (selected depot char UID), gold (AR amount).
+  ## Sender: depot_uid (selected depot char UID), gold (AR amount).
   i64 depot_uid
   i64 gold
 end
 
 message 2231 DepotLoadArAck ok_only
-  ## Handler 0x00795490. Assert 0x00CFB720: mapCurDepotAr >> nCurAr.
+  ## Handler. Assert a client routine: mapCurDepotAr >> nCurAr.
   i32 result
-  map<i64,i64> depot_ar      # mapCurDepotAr (0x00765610 -> 0x0074D640): depot_uid -> stored AR
+  map<i64,i64> depot_ar      # mapCurDepotAr: depot_uid -> stored AR
   i64 new_gold               # nCurAr: updated player AR (+0x70)
 end
 
 message 2712 SteamInitBuyItemNot header
-  ## Sender Lua_BuyItem 0x004D1B10: SteamID (ISteamUser vf08), vector of ProductID
-  ## (writer 0x004C7C40; DictCash:LoadProductList in item_cash.lua).
+  ## Sender Lua_BuyItem a client routine: SteamID (ISteamUser vf08), vector of ProductID
+  ## (writer; DictCash:LoadProductList in item_cash.lua).
   ## Live: ffffff7f 0100000001001001 10 81 20010000 (product 288).
   u64 steam_id
   vector<u32> product_ids
 end
 
 message 2714 SteamFinalizeBuyItemAck
-  ## JAppPageCashshop vf20 (0x004DCCC0) -> 0x004DB680
-  ## (assert 0xC9F858: jEvt.Read() >> vecCashItemOut >> bFailExist >> bAuthorized).
+  ## JAppPageCashshop vf20 -> a client routine
+  ## (assert: jEvt.Read >> vecCashItemOut >> bFailExist >> bAuthorized).
   u32 result
-  vector<u32> cash_items     # vecCashItemOut: the whole Premium inventory (ProductIDs, 0x004D6E60), replaces inventory +0x38 via 0x00830300
+  vector<u32> cash_items     # vecCashItemOut: the whole Premium inventory (ProductIDs), replaces inventory +0x38
   bool fail_exist            # bFailExist: selects the result message text
   bool authorized = true     # bAuthorized: refreshes inventory/cash views and shows the purchase message
 end
@@ -256,63 +256,63 @@ message 2392 BillingGetItemListReq header?
 end
 
 message 2393 BillingGetItemListAck ok_only
-  ## JAppPageGameMenuInventory::OneEGS_BILLING_GET_ITEMLIST_ACK 0x00557AE0
-  ## (assert 0xCB1638: jEvt.Read() >> vecCashItemOut) -> 0x00830300.
+  ## JAppPageGameMenuInventory::OneEGS_BILLING_GET_ITEMLIST_ACK a client routine
+  ## (assert: jEvt.Read >> vecCashItemOut) -> a client routine.
   u32 result
-  vector<u32> cash_items     # vecCashItemOut: Premium inventory ProductIDs (0x004D6E60)
+  vector<u32> cash_items     # vecCashItemOut: Premium inventory ProductIDs
 end
 
 message 2394 BillingUseItemReq header?
-  ## JAppPageGameMenuInventory::UnlockCashItemOK 0x0054EA30 (assert 0xCB03C0:
+  ## JAppPageGameMenuInventory::UnlockCashItemOK a client routine (assert a client routine:
   ## SendPacket( eEGS_BILLING_USE_ITEM_REQ ).Add() << m_nUnlockCashID, writer
-  ## 0x00B352B0 = 4 bytes). UnlockCashItem 0x00559D80 sets m_nUnlockCashID
+  ## A client routine = 4 bytes). UnlockCashItem a client routine sets m_nUnlockCashID
   ## (+0xE4) from the clicked Premium cell's "ProductID" attribute and asks
-  ## UI_2420 (one-way move) or, at 0x0043A180()+0x68 >= 1, UI_QA_180.
+  ## UI_2420 (one-way move) or, +0x68 >= 1, UI_QA_180.
   u32 product_id
 end
 
 message 2395 BillingUseItemAck ok_only
-  ## JAppPageGameMenuInventory::OneEGS_BILLING_USE_ITEM_ACK 0x00558450 (assert
-  ## 0xCB18F8: jEvt.Read() >> vecCashItemOut >> vecItemOut). A non-zero result
-  ## shows its error text (0x005402D0) and reads nothing else.
+  ## JAppPageGameMenuInventory::OneEGS_BILLING_USE_ITEM_ACK a client routine (assert
+  ## A client routine: jEvt.Read >> vecCashItemOut >> vecItemOut). A non-zero result
+  ## shows its error text and reads nothing else.
   u32 result
-  vector<u32> cash_items     # vecCashItemOut: the remaining Premium inventory (0x004D6E60 -> 0x00830300)
-  vector<Item> items         # vecItemOut: inserted with 0x00835990 (0x004B9210, 0xE4 bytes each)
+  vector<u32> cash_items     # vecCashItemOut: the remaining Premium inventory
+  vector<Item> items         # vecItemOut: inserted with a client routine (0xE4 bytes each)
 end
 
 message 2243 DepotShareExpireTimeGetAck ok_only
-  ## Handler 0x0076C040 (assert: mapShareTime, map<i64, i64> reader 0x00765610).
+  ## Handler (assert: mapShareTime, map<i64, i64> reader).
   u32 result
   map<i64,i64> share_times
 end
 
 message 2400 DepotShareExpireTimeAddNot
-  ## Handler 0x0076BE80 (assert: tCurShareDepotExpireTime >> sAddDay >> mapShareExpireTime).
+  ## Handler (assert: tCurShareDepotExpireTime >> sAddDay >> mapShareExpireTime).
   i64 cur_expire_time
   i16 add_day
   map<i64,i64> share_expire_times
 end
 
 message 2401 DepotSizeIncreaseNot ok_only
-  ## Handler 0x007535A0 (assert: ucCurDBAddDepotCount).
+  ## Handler (assert: ucCurDBAddDepotCount).
   u32 result
   u8 cur_db_add_depot_count
 end
 
 struct BeautyShopInfo
-  ## Struct 0x00A49EF0 (writer) / 0x00A49F30 (reader): up to 5 u8 style slots + 2 i32.
+  ## Struct (writer) / the reader: up to 5 u8 style slots + 2 i32.
   array<u8> style_slots
   i32 style_param1
   i32 style_param2
 end
 
 message 2416 BeautyShopCareReq header?
-  ## Sender 0x0079B730 (struct writer 0x00A49EF0).
+  ## Sender.
   BeautyShopInfo info = BeautyShopInfo()
 end
 
 message 2417 BeautyShopCareAck ok_only
-  ## Handler 0x0079B3A0 (assert: jBeautyshop >> nCurAr >> vecItemOut).
+  ## Handler (assert: jBeautyshop >> nCurAr >> vecItemOut).
   i32 result
   BeautyShopInfo info = BeautyShopInfo()
   i64 cur_ar
@@ -320,20 +320,20 @@ message 2417 BeautyShopCareAck ok_only
 end
 
 message 2590 SellItemAllReq header?
-  ## Sender 0x007A4BB0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2591 SellItemAllAck ok_only
-  ## Handler 0x007845B0 (assert: vecItemOut >> nCurAr >> vecReItem >> setDelItem).
+  ## Handler (assert: vecItemOut >> nCurAr >> vecReItem >> setDelItem).
   i32 result
   vector<Item> items
   i64 cur_ar
-  vector<RepurchaseItem> repurchase  # vecReItem (0x0077CEB0 -> 0x00A1ECA0)
-  set<i64> deleted_item_uids # setDelItem (0x006B9200)
+  vector<RepurchaseItem> repurchase  # vecReItem
+  set<i64> deleted_item_uids # setDelItem
 end
 
 struct DateTime6
-  ## Reader 0x00A49110: six 16-bit fields. The jNetChar constructor 0x00486190
+  ## Reader: six 16-bit fields. The jNetChar constructor
   ## and the 2711 global reset default them to 2010-01-01 00:00:00.
   u16 year = 2010
   u16 month = 1
@@ -344,20 +344,20 @@ struct DateTime6
 end
 
 struct VipServiceInfo
-  ## Reader 0x00A4AC80: start, end, grade (0x1C bytes). 2711 stores it in the
-  ## global 0x00F24C04; jNetChar (5004/5035 members) carries it at +0x217.
+  ## Reader: start, end, grade (0x1C bytes). 2711 stores it in the
+  ## global; jNetChar (5004/5035 members) carries it at +0x217.
   DateTime6 start_time = DateTime6()
   DateTime6 end_time = DateTime6()
   i32 vip_grade               # 0 = no VIP service
 end
 
 message 2711 VipServiceInfoNot
-  ## Handler 0x007A8040.
+  ## Handler.
   VipServiceInfo info = VipServiceInfo()
 end
 
 message 2721 SteamBuyPackageReq header?
-  ## Sender 0x007A8420 (writer 0x00B35340).
+  ## Sender.
   u32 package_id
 end
 
@@ -367,12 +367,12 @@ message 2722 SteamBuyPackageAck
 end
 
 message 5085 CancelAcceptTradeNot
-  ## Handler 0x00758A70 (assert: nCharUID).
+  ## Handler (assert: nCharUID).
   i64 char_uid
 end
 
 message 6010 TradeResultNot ok_only
-  ## Handler 0x0077E090 (assert: vecItem >> nCurAr).
+  ## Handler (assert: vecItem >> nCurAr).
   i32 result
   vector<Item> items
   i64 cur_ar
@@ -384,7 +384,7 @@ message 2386 RouletteRollDiceReq header?
 end
 
 message 2387 RouletteRollDiceAck ok_only
-  ## Handler 0x0062C850 (implicit struct 0x1E + struct reader 0x00A3EC60).
+  ## Handler (implicit struct 0x1E + struct reader).
   ## reward_id = jhash(roulette.lua entry ID, e.g. "moneyreward6" / "itemreward12").
   u32 result
   h32 reward_id
@@ -393,7 +393,7 @@ message 2387 RouletteRollDiceAck ok_only
   i64 jackpot_ar             # updated jackpot pool
   i32 reward_count           # reward count / extra param
   i64 reward_ar              # AR won when reward_type == 0
-  vector<wstr> reward_items  # 0x00A3EA40 -> 0x00A3E600: item IDs when reward_type == 1
+  vector<wstr> reward_items  # A client routine: item IDs when reward_type == 1
   bool notify                # broadcast/jackpot notice flag
   i64 cur_ar                 # updated player AR / timestamp
 end
@@ -403,12 +403,12 @@ message 2388 RouletteNoticeReq header?
 end
 
 message 2389 RoulettePointInsertNot
-  ## Handler 0x0063C390 (assert: jRouletteCharInfo, 0x00A48B60: 4 raw bytes f32 -> player+0x328).
+  ## Handler (assert: jRouletteCharInfo,: 4 raw bytes f32 -> player+0x328).
   f32 roulette_points
 end
 
 message 2463 DepotSlotExtendExpireNot
-  ## Handler 0x00646380 (assert: nCharUID >> sDepotIndex).
+  ## Handler (assert: nCharUID >> sDepotIndex).
   i64 char_uid
   i16 depot_index
 end
@@ -419,17 +419,17 @@ message 2530 StorageShareReq header?
 end
 
 message 2531 StorageShareAck ok_only
-  ## Handler 0x0064EFB0 (assert: vecItem).
+  ## Handler (assert: vecItem).
   u32 result
   vector<Item> items
 end
 
 message 2622 CashPaintExpireNot bare
-  ## Handler 0x005E4710 (empty body).
+  ## Handler (empty body).
 end
 
 message 2623 CashPaintActiveNot
-  ## Handler 0x005DFE50 (assert: nExtendTime >> sAddDay >> nItemID).
+  ## Handler (assert: nExtendTime >> sAddDay >> nItemID).
   i64 extend_time
   i16 add_day
   i32 item_id

@@ -1,6 +1,6 @@
 # Items, bags, quickslots, dyeing, durability, enchanting, loot and depot slots.
-# Format: schemas/README.md. Sender writer widths: 0x00B35190 2 bytes,
-# 0x00B352B0 4 bytes, 0x00B353D0 8 bytes.
+# Format: schemas/README.md. Sender writer widths: A client routine 2 bytes,
+# A client routine 4 bytes, a client routine 8 bytes.
 
 domain inventory Dark Blood protocol wire messages - Inventory domain.
 
@@ -10,70 +10,70 @@ extern QuickSlot from darkblood.games.network.messages.skills
 extern LearnedSkill from darkblood.games.network.messages.skills
 
 struct ItemDropEntry
-  ## Dropped item (0x1A bytes, ctor 0x00A4FBA0, reader 0x00A509E0). The element
-  ## reader 0x004C7F80 checks tag 0x1E without a byte. The client places the drop
-  ## at the source monster (5064 header id, 0x00859C60), so no position is sent.
+  ## Dropped item (0x1A bytes, ctor, reader). The element
+  ## reader checks tag 0x1E without a byte. The client places the drop
+  ## at the source monster (5064 header id), so no position is sent.
   u32 drop_uid               # +0
   h32 item_id                # +4 item code (jhash)
-  u16 quality                # +8 (ctor 0; passed to 0x009E5560 item name formatter in 0x008842C0)
-  u16 count = 1              # +10 (ctor 0xFFFF; passed to 0x004C8CA0 as the amount)
-  set<i64> owner_uids        # +0xE (0x006B9F80 -> 0x006B9200; checked by 0x00A4C7A0 for loot rights)
+  u16 quality                # +8 (ctor 0; passed to item name formatter)
+  u16 count = 1              # +10 (ctor 0xFFFF; passed to as the amount)
+  set<i64> owner_uids        # +0xE (checked by for loot rights)
   u16 _ = 0xFFFF             # +0xC (ctor 0xFFFF)
 end
 
 message 5064 DropItemNot
-  ## JUserClient::On_eERC_DROP_ITEM_NOT 0x0078A870.
+  ## JUserClient::On_eERC_DROP_ITEM_NOT a client routine.
   u32 source_id              # 5063 instance id of the monster
   vector<ItemDropEntry> drops
 end
 
 message 2026 OpenBagReq header
-  ## Sent from 0x0082D34E (sender 0x0082D1C0): uid of the bag item being equipped.
+  ## Sent: uid of the bag item being equipped.
   i64 item_uid
 end
 
 message 2027 OpenBagAck ok_only
-  ## Handler 0x00557860 (dispatch 0x0055883F): result (nonzero: error popup), then
-  ## the implicit bag struct read by 0x00A1EC30 (as the 2007 bag vector). The client
-  ## inserts it with 0x00836010; 0x0082F060 then finds the cell whose item uid
+  ## Handler (dispatch): result (nonzero: error popup), then
+  ## the implicit bag struct read (as the 2007 bag vector). The client
+  ## inserts it with a client routine; A client routine then finds the cell whose item uid
   ## equals the bag id, so the bag id is the bag item's uid.
   u32 result
   Bag bag = Bag()
 end
 
 message 2028 CloseBagReq header
-  ## Sender 0x005520B0.
+  ## Sender.
   i64 bag_id
 end
 
 message 2029 CloseBagAck ok_only
-  ## Handler 0x00558050 (page dispatch 0x00558830): jInsertBagItem >> vecBagInfo.
+  ## Handler (page dispatch): jInsertBagItem >> vecBagInfo.
   i32 result
   Item bag_item = Item('', 0)
   vector<Bag> bags
 end
 
 message 2036 DragItemReq
-  ## JUserClient::DragItemREQ (sender 0x00795700). Captures carry no header.
+  ## JUserClient::DragItemREQ. Captures carry no header.
   i64 item_uid
   i64 to_container
   i32 to_slot
 end
 
 message 2037 DragItemAck
-  ## On_eEGS_DRAG_ITEM_ACK 0x0077F570. Also sent unsolicited for inventory changes.
+  ## On_eEGS_DRAG_ITEM_ACK a client routine. Also sent unsolicited for inventory changes.
   i32 result
   vector<Item> items
 end
 
 message 2038 UseItemReq header
-  ## Senders 0x0078B910 and 0x007A36F0. Live (2026-11-17): ffffff7f, i64 uid, i32 count.
+  ## Senders. Live (2026-11-17): ffffff7f, i64 uid, i32 count.
   i64 item_uid
   i32 use_count = 1
 end
 
 message 2039 UseItemAck
-  ## On_opcode_2039 0x0077D4C0.
+  ## On_opcode_2039 a client routine.
   i32 result
   vector<Item> items         # vecItem
   h32 item_id                # nItemID
@@ -92,9 +92,9 @@ struct DyeInfo
 end
 
 struct DyeBlock
-  ## 10-byte stored dye block (reader 0x00A49BB0): part, ARGB colour at +2, effect
-  ## at +6. AdjustDyeingToMesh (0x00828CF0) colours hair (+0x4C), skin (+0x56) and
-  ## item parts from +2 via 0x00825CD0 (alpha 0 = undyed); the coloring page reads
+  ## 10-byte stored dye block: part, ARGB colour at +2, effect
+  ## at +6. AdjustDyeingToMesh colours hair (+0x4C), skin (+0x56) and
+  ## item parts from +2 (alpha 0 = undyed); the coloring page reads
   ## +6 of an already dyed part.
   u16 part
   h32 color
@@ -102,7 +102,7 @@ struct DyeBlock
 end
 
 message 2210 UseDyeingItemReq
-  ## Sent by 0x00505E30 from JAppPageColoring::DecideColor (0x00516590). Captures
+  ## Sent from JAppPageColoring::DecideColor. Captures
   ## carry no header. Live: 2800000000000000 ffffffffffffffff 0000 ffffffff 4c5a94ff 00.
   i64 dye_uid                # nDyeingItemUID
   i64 target_uid = -1        # nTargetItemUID (-1 for skin)
@@ -111,15 +111,15 @@ message 2210 UseDyeingItemReq
 end
 
 message 2211 UseDyeingItemAck
-  ## Coloring page dispatch 0x00511E50 -> 0x00511B70. Without this reply the client
+  ## Coloring page dispatch a client routine. Without this reply the client
   ## waits on 2211 and then drops the connection.
   i32 result
-  DyeBlock dye = DyeBlock()  # 0x00515B40 copies it onto hair (2) / skin (3)
-  vector<Item> items         # 0x004B94C0
+  DyeBlock dye = DyeBlock()  # A client routine copies it onto hair (2) / skin (3)
+  vector<Item> items         # A client routine
 end
 
 message 2044 AssignQuickslotReq header
-  ## Sender 0x0078C100. Live: ffffff7f 01 01 9a010000 ffff..ff. Reading from offset 0
+  ## Sender. Live: ffffff7f 01 01 9a010000 ffff..ff. Reading from offset 0
   ## (without the header) stored type/slot 255.
   u8 slot_type               # ucType
   u8 slot_num                # ucSlotNum
@@ -128,7 +128,7 @@ message 2044 AssignQuickslotReq header
 end
 
 message 2045 AssignQuickslotAck
-  ## On_eEGS_ASSIGN_QUICKSLOT_ACK 0x0078C4A0.
+  ## On_eEGS_ASSIGN_QUICKSLOT_ACK a client routine.
   i32 result
   u8 slot_type
   u8 slot_num
@@ -143,39 +143,39 @@ message 2042 EquipItemReq header
 end
 
 message 2043 EquipItemAck
-  ## On_eEGS_EQUIP_ITEM_ACK 0x007AE940.
+  ## On_eEGS_EQUIP_ITEM_ACK a client routine.
   i32 result
   vector<Item> items
 end
 
 message 2040 DeleteItemReq header
-  ## Sender 0x00550D20: 0x00B353D0 uid, 0x00B352B0 amount.
+  ## Sender: A client routine uid, a client routine amount.
   i64 item_uid               # nItemUID
   i32 amount                 # nAmount
 end
 
 message 2041 DeleteItemAck
-  ## Handler 0x00557420.
+  ## Handler.
   i32 result
   i64 item_uid               # nDeletedItemUID
   i32 del_amount             # nDelAmount
 end
 
 message 2030 SwitchBagReq header?
-  ## Sender 0x00550A70: two 0x00B35190 values.
+  ## Sender: two a client routine values.
   u16 from_index             # sIndexFrom
   u16 to_index               # sIndexTo
 end
 
 message 2031 SwitchBagAck
-  ## Handler 0x00557680.
+  ## Handler.
   i32 result
   u16 from_index
   u16 to_index
 end
 
 message 2046 SwitchQuickslotReq header
-  ## Sender 0x0078C2E0. Live: ffffff7f 01 02 02. Reading from offset 0 decoded
+  ## Sender. Live: ffffff7f 01 02 02. Reading from offset 0 decoded
   ## 255/255/255 and the dragged quickslots vanished.
   u8 slot_type               # ucType
   u8 from_slot               # ucSlotNumFrom
@@ -183,7 +183,7 @@ message 2046 SwitchQuickslotReq header
 end
 
 message 2047 SwitchQuickslotAck
-  ## On_eEGS_SWITCH_QUCIKSLOT_ACK 0x0078C790.
+  ## On_eEGS_SWITCH_QUCIKSLOT_ACK a client routine.
   i32 result
   u8 slot_type
   u8 from_slot
@@ -191,13 +191,13 @@ message 2047 SwitchQuickslotAck
 end
 
 message 2048 ChangeBagPropertyReq header?
-  ## Sender 0x00550C60: 0x00B353D0 uid, 0x00B35100 property.
+  ## Sender: A client routine uid, a client routine property.
   i64 bag_uid                # nBagUID
   u8 property                # ucProperty
 end
 
 message 2049 ChangeBagPropertyAck
-  ## On_eEGS_CHANGE_BAG_PROPERTY_ACK 0x00774040.
+  ## On_eEGS_CHANGE_BAG_PROPERTY_ACK a client routine.
   i32 result
   i64 bag_uid
   u8 property
@@ -210,121 +210,121 @@ message 2032 ChangeBagNameReq header?
 end
 
 message 2033 ChangeBagNameAck
-  ## On_eEGS_CHANGE_BAG_NAME_ACK 0x007528B0.
+  ## On_eEGS_CHANGE_BAG_NAME_ACK a client routine.
   i32 result
   i64 bag_uid
   wstrz name                 # null-terminated UTF-16 as sent so far; reader not checked
 end
 
 message 2145 DurabilityRepairReq header?
-  ## Sender 0x00792C80 writes map<i64,f32> (item_uid -> current/target durability).
+  ## Sender writes map<i64,f32> (item_uid -> current/target durability).
   map<i64,f32> repair_items
 end
 
 message 2146 DurabilityRepairAck ok_only
-  ## On_eEGS_DURABILITY_REPAIR_ACK 0x007930D0: mapRepairItem >> nCurAr.
-  ## Map reader 0x00763A50 -> 0x00751DB0 -> 0x0074D5B0 reads (i64 item_uid, f32 durability).
+  ## On_eEGS_DURABILITY_REPAIR_ACK a client routine: mapRepairItem >> nCurAr.
+  ## Map reader reads (i64 item_uid, f32 durability).
   i32 result
   map<i64,f32> repaired_items
   i64 remain_gold
 end
 
 message 2154 DurabilityRepairByItemReq header?
-  ## Sender 0x00792E40 writes map<i64,f32> + i64 repair_item_uid.
+  ## Sender writes map<i64,f32> + i64 repair_item_uid.
   map<i64,f32> repair_items
   i64 repair_item_uid
 end
 
 message 2115 ItemUpgradeReq header?
-  ## Sender 0x00790700: three 0x00B353D0 values.
+  ## Sender: three a client routine values.
   i64 target_uid             # nTargetItemUID
   i64 catalyst_uid           # nCatalystItemUID
   i64 protect_uid            # nProtectItemUID
 end
 
 message 2116 ItemUpgradeAck
-  ## On_eEGS_ITEM_UPGRADE_ACK 0x007909C0. A nonzero result ends the flow without
+  ## On_eEGS_ITEM_UPGRADE_ACK a client routine. A nonzero result ends the flow without
   ## inventory structs.
   i32 result = 1
 end
 
 message 2143 DurabilityChangeReq header?
-  ## Sender 0x00792AC0 writes map<i64,f32> (item_uid -> new durability).
+  ## Sender writes map<i64,f32> (item_uid -> new durability).
   ## Live captures have both prefixed (0x7FFFFFFF) and bare forms.
   map<i64,f32> durabilities
 end
 
 message 2144 DurabilityChangeAck
-  ## On_eEGS_DURABILITY_CHANGE_ACK 0x00774AE0: vecChangeItem (0x004AFD30 vector<i64>).
+  ## On_eEGS_DURABILITY_CHANGE_ACK a client routine: vecChangeItem (vector<i64>).
   i32 result
   vector<i64> changed_item_uids
 end
 
 message 2254 MagicEnchantEnchantReq header?
-  ## Sender 0x00796D00 writes two 0x00B353D0 values (the earlier decoder read three).
+  ## Sender writes two a client routine values (the earlier decoder read three).
   i64 item_uid
   i64 catalyst_uid
 end
 
 message 2255 MagicEnchantEnchantAck
-  ## Handler 0x00796DC0.
+  ## Handler.
   i32 result
   vector<Item> items
   i64 gold
 end
 
 message 2256 MagicEnchantEraseOptionReq header?
-  ## Sender 0x00797060: item UID and nEnchantID from the removal dialog.
+  ## Sender: item UID and nEnchantID from the removal dialog.
   i64 item_uid
   i32 enchant_id
 end
 
 message 2257 MagicEnchantEraseOptionAck
-  ## Handler 0x00797120.
+  ## Handler.
   i32 result
   vector<Item> items
   i64 gold
 end
 
 message 2258 MagicEnchantExpendSlotReq header?
-  ## Sender 0x007973C0.
+  ## Sender.
   i64 item_uid
   i64 stone_uid
 end
 
 message 2259 MagicEnchantExpendSlotAck
-  ## Handler 0x0077FC60.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 message 2284 RandomItemUpgradeReq header?
-  ## Sender 0x00798630.
+  ## Sender.
   i64 item_uid
   i64 stone_uid
 end
 
 message 2285 RandomItemUpgradeAck
-  ## Handler 0x0077FED0.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 message 2672 FixItemUpgradeReq header?
-  ## Sender 0x007A6710.
+  ## Sender.
   i64 item_uid
   i64 stone_uid
 end
 
 message 2673 FixItemUpgradeAck
-  ## Handler 0x00783C40.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 message 5065 PickUpItemReq header
-  ## JUserClient::PickUpItemREQ (sender 0x0078AB60, push at 0x0078AC3F): drop uid
-  ## via 0x00B352B0. Captures always carry the header.
+  ## JUserClient::PickUpItemREQ: drop uid
+  ##. Captures always carry the header.
   u32 drop_uid
 end
 
@@ -333,9 +333,9 @@ message 5066 PickUpItemAck
 end
 
 message 5068 PickUpItemResultAck
-  ## Global handler 0x0078AD80: result, picker character UID (0x00866CF0 lookup),
-  ## then the drop struct (reader 0x00A509E0). The handler removes the drop from
-  ## the floor (0x0086AFF0) and prints the pick-up message; inventory changes come
+  ## Global handler: result, picker character UID (lookup),
+  ## then the drop struct. The handler removes the drop from
+  ## the floor and prints the pick-up message; inventory changes come
   ## separately (unsolicited 2037).
   i32 result
   i64 picker_uid
@@ -343,7 +343,7 @@ message 5068 PickUpItemResultAck
 end
 
 message 5114 GetDropArNot
-  ## Handler 0x00792700.
+  ## Handler.
   i32 result
   i32 gold
   i32 drop_id
@@ -351,46 +351,46 @@ message 5114 GetDropArNot
 end
 
 message 2338 ItemSpiritChangeReq header?
-  ## Sender 0x007998A0.
+  ## Sender.
   i64 item_uid
   i64 spirit_item_uid
 end
 
 message 2339 ItemSpiritChangeAck
-  ## Handler 0x00780860.
+  ## Handler.
   i32 result
   i64 spirit_uid
   vector<Item> items
 end
 
 message 2362 AvatarZamInsertReq header?
-  ## Sender 0x007A46A0.
+  ## Sender.
   i64 avatar_item_uid
   i64 zam_item_uid
 end
 
 message 2363 AvatarZamInsertAck ok_only
-  ## Handler 0x00782D00.
+  ## Handler.
   i32 result
   vector<Item> updated_items
 end
 
 message 2364 AvatarZamEraseReq header?
-  ## Sender 0x007A47F0: nTargetItemUID << nZamItemID.
+  ## Sender: nTargetItemUID << nZamItemID.
   i64 avatar_item_uid
   h32 zam_item_id
 end
 
 message 2365 AvatarZamEraseAck ok_only
-  ## Handler 0x00782F40.
+  ## Handler.
   i32 result
   vector<Item> updated_items
 end
 
 message 2250 DivideItemReq header?
-  ## Sender 0x007959F0 writes its arguments in order: two 0x00B353D0 (i64), 0x00B352B0
-  ## (i32), 0x00B35190 (i16). Inventory caller 0x0055D5B3 passes the source item UID,
-  ## the destination bag id, the free cell from 0x005509F0 (-1 when none) and the
+  ## Sender writes its arguments in order: two a client routine (i64), a client routine
+  ## (i32), a client routine (i16). Inventory caller passes the source item UID,
+  ## the destination bag id, the free cell (-1 when none) and the
   ## amount (16-bit, > 0 and below the stack). Live: 9, 3, 3, 1 = split 1 of item 9
   ## into bag 3 cell 3.
   i64 source_item_uid
@@ -400,39 +400,39 @@ message 2250 DivideItemReq header?
 end
 
 message 2251 DivideItemAck ok_only
-  ## Handler 0x0077F570.
+  ## Handler.
   i32 result
   vector<Item> items
 end
 
 struct AddedItemNotice
-  ## 12-byte element of 2092 vecItemAdd (ctor 0x00AC8250, reader 0x00AC82A0,
-  ## consumer 0x0075FE60 -> 0x00758B80 chat obtain notice).
+  ## 12-byte element of 2092 vecItemAdd (ctor, reader,
+  ## consumer a client routine chat obtain notice).
   h32 item_id                # +0
-  u16 quality                # +4 passed to 0x009E5560
-  u16 count = 1              # +6 passed to 0x00758B80
+  u16 quality                # +4 passed
+  u16 count = 1              # +6 passed
   u32 _                      # +8 (u16 zero + 2 bytes struct padding)
 end
 
 message 2092 InventoryUpdatedNot
-  ## Handler 0x0077F070: vecItemAdd >> vecItemInfo (0x0076E900, 0x004B9210).
+  ## Handler: vecItemAdd >> vecItemInfo.
   vector<AddedItemNotice> added_notices
   vector<Item> items
 end
 
 message 2321 ItemRemainTimeNot
-  ## Handler 0x0077AED0.
+  ## Handler.
   i64 item_uid
   i64 remain_seconds
 end
 
 message 2322 ItemDeleteNot
-  ## Handler 0x00774DD0.
+  ## Handler.
   i64 item_uid
 end
 
 message 2196 RandomboxResultItemNot ok_only
-  ## Handler 0x0075A2E0 (assert 0x00CF0A30: nItemID >> sAmount >> bSelect) -> 0x00614030.
+  ## Handler (assert: nItemID >> sAmount >> bSelect) -> a client routine.
   i32 result
   i32 item_code
   i16 count = 1
@@ -440,67 +440,67 @@ message 2196 RandomboxResultItemNot ok_only
 end
 
 message 2461 DepotSlotExtendReq header?
-  ## Sender near 0x00651718 (not in the xref table).
+  ## Sender (not in the xref table).
   i64 item_uid               # nExtendItemUID
   i16 slot_index             # sSlotIndex
 end
 
 message 2462 DepotSlotExtendAck ok_only
-  ## Handler 0x00651B20.
+  ## Handler.
   i32 result
   i16 slot_index             # sSlotIndex
   i64 expire_time            # tExtendExpireTime
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
 end
 
 message 2147 SealItemReq header?
-  ## Sender 0x0062D1F0 (JAppPageSealing).
+  ## Sender (JAppPageSealing).
   i64 item_uid
 end
 
 message 2148 SealItemAck ok_only
-  ## Handler 0x00639C90 (JAppPageSealing::OneEGS_SEAL_ITEM_ACK).
+  ## Handler (JAppPageSealing::OneEGS_SEAL_ITEM_ACK).
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
 end
 
 message 2287 NotEnoughInvenSpaceNot
-  ## Handler 0x00771790: vecNotEnoughInven (0x004D6E60 vector<h32>).
+  ## Handler: vecNotEnoughInven (vector<h32>).
   vector<h32> item_ids
 end
 
 message 2408 AvatarZamMergeReq header?
-  ## Sender 0x0079B100: three 0x00B353D0 values.
+  ## Sender: three a client routine values.
   i64 zam1_uid
   i64 zam2_uid
   i64 catalyst_uid
 end
 
 message 2409 AvatarZamMergeAck ok_only
-  ## Handler 0x00780AF0: vecItemOut >> nResultZamID.
+  ## Handler: vecItemOut >> nResultZamID.
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   h32 result_zam_id
 end
 
 message 2428 UseSelectedSkillChangeItemReq header?
-  ## Sender 0x0079C490: 0x00B353D0, 0x00B35190, 0x00B35100.
+  ## Sender: A client routine.
   i64 item_uid
   u16 skill_index
   u8 skill_level
 end
 
 message 2429 UseSelectedSkillChangeItemAck ok_only
-  ## Handler 0x0079C5E0: nMarginAP >> mapLearnSkill >> vecItemOut >> vecQuickSlot.
+  ## Handler: nMarginAP >> mapLearnSkill >> vecItemOut >> vecQuickSlot.
   i32 result
   i32 margin_ap
   map<u16,LearnedSkill> learned_skills
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   vector<QuickSlot> quickslots
 end
 
 message 2432 AvatarMergeReq header?
-  ## Sender 0x004A6C10 (JAppPageAvatarMerge): three 0x00B353D0 + 0x00B352B0.
+  ## Sender (JAppPageAvatarMerge): three a client routine + a client routine.
   i64 merge_item_uid
   i64 avatar1_uid
   i64 avatar2_uid
@@ -508,16 +508,16 @@ message 2432 AvatarMergeReq header?
 end
 
 message 2433 AvatarMergeAck ok_only
-  ## Handler 0x004B9DA0 (JAppPageAvatarMerge::OneEGS_AVATAR_MERGE_ACK):
-  ## vecItemOut >> nResultAvatarUID >> vecZamID (0x004AFD30 vector<i64>).
+  ## Handler (JAppPageAvatarMerge::OneEGS_AVATAR_MERGE_ACK):
+  ## vecItemOut >> nResultAvatarUID >> vecZamID (vector<i64>).
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 result_avatar_uid
   vector<i64> zam_uids
 end
 
 message 2543 AvatarChangerReq header?
-  ## Sender 0x004A5B90 (JAppPageAvatarChange): four 0x00B353D0 values.
+  ## Sender (JAppPageAvatarChange): four a client routine values.
   i64 changer_item_uid
   i64 target_avatar_uid
   i64 material_uid
@@ -525,62 +525,62 @@ message 2543 AvatarChangerReq header?
 end
 
 message 2544 AvatarChangerAck ok_only
-  ## Handler 0x004B99D0 (JAppPageAvatarChange::OneEGS_AVATAR_CHANGER_ACK):
+  ## Handler (JAppPageAvatarChange::OneEGS_AVATAR_CHANGER_ACK):
   ## vecItemOut >> nTargetItemUID >> nResultItemID.
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 target_item_uid
   h32 result_item_id
 end
 
 message 2545 ItemDecomposeReq header?
-  ## Sender 0x007A26D0.
+  ## Sender.
   i64 item_uid
 end
 
 message 2546 ItemDecomposeAck ok_only
-  ## Handler 0x00782300 (OneEGS_ITEM_DECOMPOSE_ACK).
+  ## Handler (OneEGS_ITEM_DECOMPOSE_ACK).
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
 end
 
 message 2547 RandomOptionChangeReq header?
-  ## Sender 0x007A2800.
+  ## Sender.
   i64 item_uid
 end
 
 message 2548 RandomOptionChangeAck ok_only
-  ## Handler 0x00782830: nTargetItemUID >> vecOutItem >> nCurrentAr.
+  ## Handler: nTargetItemUID >> vecOutItem >> nCurrentAr.
   i32 result
   i64 target_item_uid
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 current_gold
 end
 
 message 2573 UseItemLeaguePointAddReq header?
-  ## Sender at 0x0083DCC2.
+  ## Sender.
   i64 item_uid
 end
 
 message 2574 UseItemLeaguePointAddAck ok_only
-  ## Handler 0x007A3140: vecItem >> nLeaguePoint.
+  ## Handler: vecItem >> nLeaguePoint.
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i32 league_point
 end
 
 message 2583 RareAvatarChangeLookReq header?
-  ## Sender 0x0063A120 (JAppPageRareAvatarChange): two 0x00B353D0 values.
+  ## Sender (JAppPageRareAvatarChange): two a client routine values.
   i64 target_avatar_uid
   i64 look_item_uid = -1
 end
 
 message 2584 RareAvatarChangeLookAck ok_only
-  ## Handler 0x006395D0 (JAppPageRareAvatarChange::OneEGS_RAREAVATAR_CHANGE_LOOK_ACK):
+  ## Handler (JAppPageRareAvatarChange::OneEGS_RAREAVATAR_CHANGE_LOOK_ACK):
   ## nTargetItemUID >> vecItemOut.
   i32 result
   i64 target_item_uid
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
 end
 
 message 2592 BagChangeSellEnableReq
@@ -590,66 +590,66 @@ message 2592 BagChangeSellEnableReq
 end
 
 message 2593 BagChangeSellEnableAck ok_only
-  ## Handler 0x00557DD0 (JAppPageGameMenuInventory): nBagUID >> bEnble.
+  ## Handler (JAppPageGameMenuInventory): nBagUID >> bEnble.
   i32 result
   i64 bag_uid
   bool enabled
 end
 
 message 2597 AvatarZamSeparateReq header?
-  ## Sender 0x007A4C30: nTargetItemUID << nZamID << nUseItemID.
+  ## Sender: nTargetItemUID << nZamID << nUseItemID.
   i64 target_item_uid
   h32 zam_id
   h32 use_item_id
 end
 
 message 2598 AvatarZamSeparateAck ok_only
-  ## Handler 0x00783190 (OneEGS_AVATAR_ZAM_SEPARATE_ACK).
+  ## Handler (OneEGS_AVATAR_ZAM_SEPARATE_ACK).
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
 end
 
 message 2620 MarkItemActiveNot
-  ## Handler 0x00776600: sBaseCnt >> sBonusCnt.
+  ## Handler: sBaseCnt >> sBonusCnt.
   u16 base_count
   u16 bonus_count
 end
 
 message 2621 MarkTabActiveNot
-  ## Handler 0x007767E0: bActiveMark.
+  ## Handler: bActiveMark.
   bool active_mark
 end
 
 message 2629 ItemClassSmeltingReq header?
-  ## Sender 0x007A5440: nUseItemUID << nGetItemID.
+  ## Sender: nUseItemUID << nGetItemID.
   i64 use_item_uid
   h32 get_item_id
 end
 
 message 2630 ItemClassSmeltingAck ok_only
-  ## Handler 0x00783790: vecItemOut >> nCurrentAr.
+  ## Handler: vecItemOut >> nCurrentAr.
   i32 result
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 current_gold
 end
 
 message 2701 MarkOptionChangeReq header?
-  ## Sender 0x005E1360 (JAppPageMarkOptionChange): two 0x00B353D0 values.
+  ## Sender (JAppPageMarkOptionChange): two a client routine values.
   i64 target_item_uid
   i64 catalyst_item_uid
 end
 
 message 2702 MarkOptionChangeAck ok_only
-  ## Handler 0x005FADE0 (JAppPageMarkOptionChange::OneEGS_MARK_OPTION_CHANGE_ACK):
+  ## Handler (JAppPageMarkOptionChange::OneEGS_MARK_OPTION_CHANGE_ACK):
   ## nTargetItemUID >> vecItemOut >> nCurAr.
   i32 result
   i64 target_item_uid
-  vector<Item> items         # 0x004B9210
+  vector<Item> items         # A client routine
   i64 current_gold
 end
 
 message 2703 DecreaseUsageLimitNot
-  ## Handler 0x00766EA0: nGroupID >> sUsageCount.
+  ## Handler: nGroupID >> sUsageCount.
   h32 group_id
   u16 usage_count
 end

@@ -10,13 +10,13 @@
 domain party Dark Blood wire messages - Party and Spatial Movement domain.
 
 message 5092 InviteUseNickReq header
-  ## Sender 0x007ABAA0; live: ffffff7f 8a 4d00610067006500 3100 -> "Mage1".
+  ## Sender; live: ffffff7f 8a 4d00610067006500 3100 -> "Mage1".
   ## The sender waits for no reply; the result reuses 5050.
   wstr name
 end
 
 message 5049 PartyInviteReq header?
-  ## Senders 0x0058B7F0 and 0x007AB8A0: 0x00B353D0, 0x00B35630, 0x00B353D0.
+  ## Senders: A client routine.
   ## Live 2026-11-21: the first i64 is the target's square UID (key 31 | square id,
   ## 0x07C0000000000001); the last is the target character id (2 for Warrior1), as in
   ## Lua_OnBtn_Party_Accept (nSquareUID, nCharUID). Using the first made every invite fail.
@@ -26,30 +26,30 @@ message 5049 PartyInviteReq header?
 end
 
 message 5050 PartyInviteAck
-  ## Handler 0x00758700.
+  ## Handler.
   i32 result
 end
 
 message 5051 PartyInviteNot
-  ## Handler 0x007706E0. Reader 0x00A4AD10: bool, host summary (0x00A49600), room
+  ## Handler. Reader: bool, host summary, room
   ## UID, room name, gate, map and difficulty. Room fields use the client's
-  ## constructor defaults (0x00473E60), including the 74-byte block read by 0x00A48B40.
-  ## The request list stores the room UID as nInviteRoomUID; Accept (0x0063A600)
-  ## calls JoinRoomREQ(nInviteRoomUID, nHostSquareUID, nHostCharUID) = 0x0058B430,
+  ## constructor defaults, including the 74-byte block read.
+  ## The request list stores the room UID as nInviteRoomUID; Accept
+  ## calls JoinRoomREQ(nInviteRoomUID, nHostSquareUID, nHostCharUID) = a client routine,
   ## which sends 5003 for a room UID > 0 and 5054 otherwise. It refuses with
   ## JERI_ALREADY_JOIN_CHAR while the GameRoom page +0xAC flag is set.
   bool _
-  i64 inviter_square_uid = 1 # host summary (0x00A49600, RoomMemberInfo layout)
+  i64 inviter_square_uid = 1 # host summary (RoomMemberInfo layout)
   i64 inviter_uid
   u32 inviter_flags          # +0x10 RoomMemberInfo flags: bit 0x2 adds property 0x69 to the max stress
   wstr inviter_name
   u8 inviter_class
-  i16 inviter_stress = 0     # +0x31: inviter's current stress (0x00756F40 gauge; -1 showed "-1/330")
+  i16 inviter_stress = 0     # +0x31: inviter's current stress (gauge; -1 showed "-1/330")
   u8 inviter_level
   i64 _ = -1
   i64 _ = -1
   raw[74] _
-  u8 inviter_stress_bonus    # +0x8E RoomMemberInfo bool: adds a further max-stress bonus (0x00756F40)
+  u8 inviter_stress_bonus    # +0x8E RoomMemberInfo bool: adds a further max-stress bonus
   i64 room_uid               # +0x90 nInviteRoomUID
   wstr room_name             # +0x98
   i32 gate_id = -1           # +0xB4
@@ -58,7 +58,7 @@ message 5051 PartyInviteNot
 end
 
 message 5054 PartyAcceptInviteReq header?
-  ## Sender 0x0058B430: host square UID, then host UID.
+  ## Sender: host square UID, then host UID.
   i64 host_square_uid
   i64 host_uid
 end
@@ -96,7 +96,7 @@ struct PartyInfoNot
 end
 
 message 2356 GuideWaitlistUpdateReq header?
-  ## Sender 0x0079A260 (vector<i32> writer 0x004C9FB0).
+  ## Sender (vector<i32> writer).
   vector<i32> guide_ids
 end
 
@@ -111,7 +111,7 @@ message 2359 GuideBeginnerUpdateAck
 end
 
 message 2360 GuideDonelistUpdateReq header?
-  ## Sender 0x0079A110 (vector<i32> writer 0x004C9FB0).
+  ## Sender (vector<i32> writer).
   vector<i32> guide_ids
 end
 
@@ -121,24 +121,24 @@ message 2361 GuideDonelistUpdateAck
 end
 
 message 2648 TeachingStressRewardReq header?
-  ## Sender 0x007A60E0.
+  ## Sender.
   i16 reward_idx
 end
 
 message 2649 TeachingStressRewardAck
-  ## Handler 0x0075C7B0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 struct TeachingHistoryEntry
-  ## Mentor/student history entry, reader 0x00A4AF60 (2650).
+  ## Mentor/student history entry, reader (2650).
   i64 char_uid               # +0x00
   wstr name                  # +0x08
   u8 char_class              # +0x24
   bool is_mentor             # +0x25
   u8 level = 1               # +0x28
-  raw[12] start_time         # +0x47 (0x00A49110: 6x u16 Y/M/D/H/M/S)
-  raw[12] end_time           # +0x53 (0x00A49110: 6x u16 Y/M/D/H/M/S)
+  raw[12] start_time         # +0x47 (6x u16 Y/M/D/H/M/S)
+  raw[12] end_time           # +0x53 (6x u16 Y/M/D/H/M/S)
   u8 state                   # +0x26
   u8 grad_flag               # +0x27
   i16 stress_point           # +0x29
@@ -146,24 +146,24 @@ struct TeachingHistoryEntry
 end
 
 message 2650 TeachingGetHistoryNot
-  ## Handler 0x0077B5D0 (assert: vecTeachHistory, vector reader 0x00773CB0).
+  ## Handler (assert: vecTeachHistory, vector reader).
   vector<TeachingHistoryEntry> history
 end
 
 message 2658 TeachingGraduationRewardReq header?
-  ## Sender 0x007A6180.
+  ## Sender.
   i16 reward_idx
   wstr mentor_name
   wstr student_name
 end
 
 message 2659 TeachingGraduationRewardAck
-  ## Handler 0x0075C8E0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   i32 result
 end
 
 message 5130 SummonAcknowledgeReq header?
-  ## Sender 0x004D31D0.
+  ## Sender.
   bool accept
 end
 
@@ -173,38 +173,38 @@ message 5131 SummonAcknowledgeAck
 end
 
 message 5356 TeachingSummonAcceptReq header?
-  ## Sender 0x007A6490.
+  ## Sender.
   bool accept
 end
 
 message 5357 TeachingSummonAcceptAck ok_only
-  ## Handler 0x0077B780 (assert: bAnswer >> strNick).
+  ## Handler (assert: bAnswer >> strNick).
   i32 result
   bool answer
   wstr nick
 end
 
 message 6030 TeachingDeleteReq header?
-  ## Sender 0x007A5CB0.
+  ## Sender.
   i64 target_uid
 end
 
 message 6031 TeachingDeleteAck ok_only
-  ## Handler 0x007A5D60 (assert: strNick >> bRequest).
+  ## Handler (assert: strNick >> bRequest).
   i32 result
   wstr nick
   bool is_request
 end
 
 message 6032 TeachingSummonRequestReq header?
-  ## Sender 0x007A6240.
+  ## Sender.
   wstr target_nick
   f32 pos_x
   f32 pos_y
 end
 
 message 6033 TeachingSummonRequestAck ok_only
-  ## Handler 0x0075CA40 (assert: strNick >> fPosX >> fPosY >> nLayerNetID >> nChannel).
+  ## Handler (assert: strNick >> fPosX >> fPosY >> nLayerNetID >> nChannel).
   i32 result
   wstr nick
   f32 pos_x

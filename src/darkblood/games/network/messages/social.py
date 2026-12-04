@@ -63,8 +63,8 @@ __all__ = [
 
 @dataclass
 class FriendEntry(WireMessage):
-    """Friend struct, reader 0x00A49450 (2140 and the 2132 map).
-    UI layout verified in Lua_OnUpdateFriendList (0x00500000.c:2026):
+    """Friend struct, reader (2140 and the 2132 map).
+    UI layout verified in Lua_OnUpdateFriendList (.c:2026):
     +0x24 class, +0x25 level, +0x26 square_id (Page_SquareList lookup -> "Channel 1"),
     +0x2E memo, +0x52 is_online (gray "Offline" when false).
     """
@@ -72,7 +72,7 @@ class FriendEntry(WireMessage):
     name: wstr = ''  # +0x08
     char_class: u8 = 0  # +0x24
     level: u8 = 1  # +0x25
-    location: i64 = -1  # +0x26: square_id looked up in Page_SquareList (0x0062D540); -1 offline
+    location: i64 = -1  # +0x26: square_id looked up in Page_SquareList; -1 offline
     memo: wstr = ''  # +0x2E: friend memo/comment
     is_online: bool = True  # +0x52: online flag (filters "online only" & toggles "Offline")
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -91,7 +91,7 @@ class FriendEntry(WireMessage):
 class FriendListAck(WireMessage):
     """Opcode 2132: eEGS_FRIEND_LIST_REQUEST_ACK (reply).
 
-    Reader 0x007712E0: map 0x0076AE20, key i64 uid (0x0074D520).
+    Reader: map, key i64 uid.
     """
     OPCODE: ClassVar[int] = 2132
     result: u32 = 0
@@ -102,7 +102,7 @@ class FriendListAck(WireMessage):
 class FriendListAddReq(WireMessage):
     """Opcode 2139: eEGS_FRIEND_LIST_ADD_REQ (request).
 
-    Sender 0x00791FA0. Live: ffffff7f + J-wstring name ("Mage1").
+    Sender. Live: ffffff7f + J-wstring name ("Mage1").
     """
     OPCODE: ClassVar[int] = 2139
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -114,8 +114,8 @@ class FriendListAddReq(WireMessage):
 class FriendListAddAck(WireMessage):
     """Opcode 2140: eEGS_FRIEND_LIST_ADD_ACK (reply).
 
-    On_eEGS_FRIEND_LIST_ADD_ACK 0x007591A0. 0xCE: not found (0x00AB29C0); 0x1A5
-    another error. On success the client adds the entry to its list (0x00926800).
+    On_eEGS_FRIEND_LIST_ADD_ACK a client routine. 0xCE: not found; 0x1A5
+    another error. On success the client adds the entry to its list.
     """
     OPCODE: ClassVar[int] = 2140
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -127,7 +127,7 @@ class FriendListAddAck(WireMessage):
 class FriendListDeleteReq(WireMessage):
     """Opcode 2135: eEGS_FRIEND_LIST_DELETE_REQ (request).
 
-    Sender 0x00792500.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2135
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -139,7 +139,7 @@ class FriendListDeleteReq(WireMessage):
 class FriendListDeleteAck(WireMessage):
     """Opcode 2136: eEGS_FRIEND_LIST_DELETE_ACK (reply).
 
-    On_eEGS_FRIEND_LIST_DELETE_ACK 0x00759560.
+    On_eEGS_FRIEND_LIST_DELETE_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2136
     result: i32 = 0
@@ -150,7 +150,7 @@ class FriendListDeleteAck(WireMessage):
 class FriendListUpdateReq(WireMessage):
     """Opcode 2133: eEGS_FRIEND_LIST_UPDATE_REQ (request).
 
-    Sender 0x007922E0: 0x00B353D0 uid, J-wstring comment.
+    Sender: A client routine uid, J-wstring comment.
     """
     OPCODE: ClassVar[int] = 2133
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -163,8 +163,8 @@ class FriendListUpdateReq(WireMessage):
 class FriendListUpdateAck(WireMessage):
     """Opcode 2134: eEGS_FRIEND_LIST_UPDATE_ACK (reply).
 
-    On_eEGS_FRIEND_LIST_UPDATE_ACK 0x00752E80: reads i32 result, i64 uid (0x00B35430),
-    J-wstring memo (0x00B35AB0), then updates JFriendMgr via 0x00926B00.
+    On_eEGS_FRIEND_LIST_UPDATE_ACK a client routine: reads i32 result, i64 uid,
+    J-wstring memo, then updates JFriendMgr.
     """
     OPCODE: ClassVar[int] = 2134
     result: i32 = 0
@@ -176,7 +176,7 @@ class FriendListUpdateAck(WireMessage):
 class FriendMyConnectionNot(WireMessage):
     """Opcode 5118: eERC_FRIEND_MY_CONNECTION_NOT (reply).
 
-    Handler 0x0077A8A0 (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
+    Handler (nFriendUID >> bSystemNotice >> nSquareUID >> nLayerNetID).
     """
     OPCODE: ClassVar[int] = 5118
     char_uid: i64 = 0
@@ -189,7 +189,7 @@ class FriendMyConnectionNot(WireMessage):
 class FriendMyDisconnectionNot(WireMessage):
     """Opcode 5119: eERC_FRIEND_MY_DISCONNECTION_NOT (reply).
 
-    Handler 0x00758FA0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5119
     char_uid: i64 = 0
@@ -215,24 +215,24 @@ class ChangeTeamAck(WireMessage):
 
 @dataclass
 class ChatPaint(WireMessage):
-    """jChatInfo +0x55 sub-struct (reader 0x00A52BD0). Filled only by
-    JAppPagePaint::SendMsg (0x005FF4B0): page +0x165 flag, +0xD8 4-byte vector,
+    """jChatInfo +0x55 sub-struct. Filled only by
+    JAppPagePaint::SendMsg: page +0x165 flag, +0xD8 4-byte vector,
     +0xE8 byte vector (drawn picture sent through chat).
     """
     has_paint: bool = False  # +0x55
-    paint_words: Vector[u32] = field(default_factory=list)  # +0x66 (0x005F17F0 -> 0x00B35390, 4-byte elements)
-    paint_bytes: Vector[u8] = field(default_factory=list)  # +0x56 (0x0095F9B0 -> 0x0095E700, u8 elements)
+    paint_words: Vector[u32] = field(default_factory=list)  # +0x66 (4-byte elements)
+    paint_bytes: Vector[u8] = field(default_factory=list)  # +0x56 (u8 elements)
 
 
 @dataclass
 class ChatReq(WireMessage):
     """Opcode 5040: eERC_CHAT_REQ (request).
 
-    JUserClient::ChatREQ 0x007AC570 writes jChatInfo (0x00A4DC70; assert
+    JUserClient::ChatREQ a client routine writes jChatInfo (a client routine; assert
     "jEvt.Write() << jChatInfo"). Captures carry no header:
     normal: 01 80 80 8a "/bags" 00 1080 1080 01000000 ff...
     whisper: 02 90 "Warrior1" 80 8a "sadad" 00 1080 1080 01000000 ff...
-    Field order verified in 0x00544310: +0x01 is target, +0x1D is sender.
+    Field order verified: +0x01 is target, +0x1D is sender.
     """
     OPCODE: ClassVar[int] = 5040
     channel: u8 = 0
@@ -240,7 +240,7 @@ class ChatReq(WireMessage):
     sender: wstr = ''  # m_strNick
     message: wstr = ''  # m_strMsg
     paint: ChatPaint = field(default_factory=ChatPaint)
-    server_key: u32 = 1  # +0x76, set from the server list page (0x007AC5E2)
+    server_key: u32 = 1  # +0x76, set from the server list page
     sender_square_uid: i64 = -1  # +0x7A, same jChatInfo field checked by 5041 display
     link_char_uid: i64 = -1  # +0x82 item link CharUID (-1 from the client; the server fills it in 5041)
     linked_item_uid: i64 = -1  # +0x8A UID of the linked item (live: 9 = Hunter2's Ihppa0000, "[HP Potion for training]")
@@ -251,11 +251,11 @@ class ChatReq(WireMessage):
 class ChatAck(WireMessage):
     """Opcode 5041: eERC_CHAT_ACK (reply).
 
-    Handler 0x007AC890 -> 0x00A53490 -> 0x00A52BD0 (bool + 2 vectors + 5 ints).
-    Display 0x00544310 reads sender from +0x1D and target from +0x01.
-    Item links (display 0x005402D0): when +0x92 != -1 the line gets the attributes
+    Handler (bool + 2 vectors + 5 ints).
+    Display a client routine reads sender from +0x1D and target from +0x01.
+    Item links (display): when +0x92 != -1 the line gets the attributes
     CharUID = +0x82 and ItemInfoID = +0x92; a click sends them as 6028
-    (0x0053D790 -> 0x007A4F20: nItemInfoID, nTargetCharUID).
+    (nItemInfoID, nTargetCharUID).
     """
     OPCODE: ClassVar[int] = 5041
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -266,7 +266,7 @@ class ChatAck(WireMessage):
     message: wstr = ''
     paint: ChatPaint = field(default_factory=ChatPaint)  # +0x55 paint data, echoed from the 5040 request
     server_key: i32 = 31  # +0x76; must match local player's server key (0x1F) for whispers
-    sender_square_uid: i64 = 0x07C0000000000001  # +0x7A; bits 54-58 checked by 0x00544310 (else "(Other server)")
+    sender_square_uid: i64 = 0x07C0000000000001  # +0x7A; bits 54-58 checked (else "(Other server)")
     link_char_uid: i64 = -1  # +0x82
     linked_item_uid: i64 = -1  # +0x8A (echoed)
     item_info_id: i32 = -1  # +0x92 (-1 = no item link)
@@ -276,7 +276,7 @@ class ChatAck(WireMessage):
 class UseSpeakerItemReq(WireMessage):
     """Opcode 2128: eEGS_USE_SPEAKER_ITEM_REQ (request).
 
-    Sender 0x00792960: 0x00B353D0, J-wstring, 0x00B353D0.
+    Sender: A client routine, J-wstring, a client routine.
     """
     OPCODE: ClassVar[int] = 2128
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -290,13 +290,13 @@ class UseSpeakerItemReq(WireMessage):
 class UseSpeakerItemAck(WireMessage):
     """Opcode 2129: eEGS_USE_SPEAKER_ITEM_ACK (reply).
 
-    On_eEGS_USE_SPEAKER_ITEM_ACK 0x0077F320.
+    On_eEGS_USE_SPEAKER_ITEM_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2129
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     speaker_uid: i64 = 0  # nItemUID
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (assert 0x0077F320: nItemUID >> vecItem; 0x004B0C00 -> 0x004B9210)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (assert: nItemUID >> vecItem)
 
 
 @dataclass
@@ -312,7 +312,7 @@ class ContractUpdateReq(WireMessage):
 class ContractUpdateAck(WireMessage):
     """Opcode 2122: eEGS_CONTRACT_UPDATE_ACK (reply).
 
-    On_eEGS_CONTRACT_UPDATE_ACK 0x00752D80.
+    On_eEGS_CONTRACT_UPDATE_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2122
     result: i32 = 0
@@ -323,7 +323,7 @@ class ContractUpdateAck(WireMessage):
 class RequestCharInfoReq(WireMessage):
     """Opcode 6011: eERT_REQUEST_CHAR_INFO_REQ (request).
 
-    Sender 0x00790C80: bool is_other, i64 target_char_uid, i64 requester_uid.
+    Sender: bool is_other, i64 target_char_uid, i64 requester_uid.
     Live 2026-11-21 (View Info on Knight1 from Warrior1): 01 | 1 | 2.
     """
     OPCODE: ClassVar[int] = 6011
@@ -336,11 +336,11 @@ class RequestCharInfoReq(WireMessage):
 
 @dataclass
 class LeagueArenaCharInfo(WireMessage):
-    """League Arena character record, reader 0x00A50B80 (ctor 0x00481550, consumer 0x00944810 + 0x00952D40).
-    Displayed by JAppPageArenaMatch::UpdateSeasonInfo (0x004925E0) and stat UI (0x00496620).
+    """League Arena character record, reader (ctor, consumer +).
+    Displayed by JAppPageArenaMatch::UpdateSeasonInfo and stat UI.
     """
     rating: i32 = 1300  # +0x00 Elo rating (default 0x514 -> JUser+0x288)
-    rating_float: f32 = 1300.0  # +0x04 float MMR (default 0x00C94A44 = 1300.0f)
+    rating_float: f32 = 1300.0  # +0x04 float MMR (default = 1300.0f)
     season_stat_exp: i32 = 0  # +0x08 nLeagueArenaSeasonStatExp (100k/pt -> JUser+0x28C)
     used_league_point: i32 = 0  # +0x0C spent league points (cur = max(0, total - used) -> JUser+0x27C)
     daily_league_point: i32 = 0  # +0x10 daily league points earned (JUser+0x280)
@@ -348,11 +348,11 @@ class LeagueArenaCharInfo(WireMessage):
     total_league_point: i32 = 0  # +0x18 total league points earned
     stat_reset_count: i32 = 0  # +0x1C league stat reset count (MB_ArenaMatch_StatClear -> JUser+0x290)
     rank: i32 = -1  # +0x20 league rank (-1 = unranked -> JUser+0x278)
-    win_count: i32 = 0  # 0x00A4A0C0 +0x00 (+0x24 -> JUser+0x2A4)
+    win_count: i32 = 0  # A client routine +0x00 (+0x24 -> JUser+0x2A4)
     lose_count: i32 = 0  # +0x04 (+0x28 -> JUser+0x2A8)
     draw_count: i32 = 0  # +0x08 (+0x2C -> JUser+0x2AC; win+lose+draw < 10 = placement)
     win_streak: i32 = 0  # +0x0C (+0x30 -> JUser+0x2B0)
-    season_stats: Map[u32, u16] = field(default_factory=dict)  # +0x44 (0x00481E90 -> 0x00475CB0; keys 0..14 -> JUser+0x2C8[15])
+    season_stats: Map[u32, u16] = field(default_factory=dict)  # +0x44 (keys 0..14 -> JUser+0x2C8[15])
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'rating',
         'rating_float',
@@ -376,26 +376,26 @@ class LeagueArenaCharInfo(WireMessage):
 class RequestCharInfoAck(WireMessage):
     """Opcode 6012: eERT_REQUEST_CHAR_INFO_ACK (reply).
 
-    Handler 0x00790FA0 (assert 0x00CFA8C0: bInfoUICall >> jInfo >> vecItemOut >>
+    Handler (assert a client routine: bInfoUICall >> jInfo >> vecItemOut >>
     vecPassiveSkillOut >> vecUseGuildSkill >> jLeagueArenaCharInfo >> vecProficiency).
     """
     OPCODE: ClassVar[int] = 6012
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     is_other: bool = True  # bInfoUICall
-    character: CharacterWorldDetails = field(default_factory=default_world_details)  # jInfo (0x00A52630)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut (0x004B9210)
-    passive_skills: Vector[Extern[LearnedSkill, 'encode', False]] = field(default_factory=list)  # vecPassiveSkillOut (0x004DAE90 -> 0x00A491C0)
-    guild_skills: Vector[Extern[GuildSkillEntry, 'encode', False]] = field(default_factory=list)  # vecUseGuildSkill (0x0076E9B0 -> 0x00A48890)
-    league_arena: LeagueArenaCharInfo = field(default_factory=LeagueArenaCharInfo)  # jLeagueArenaCharInfo (0x00A50B80)
-    proficiencies: Vector[f32] = field(default_factory=list)  # vecProficiency (0x004B13E0, 10 floats for SetProficiency)
+    character: CharacterWorldDetails = field(default_factory=default_world_details)  # jInfo
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut
+    passive_skills: Vector[Extern[LearnedSkill, 'encode', False]] = field(default_factory=list)  # vecPassiveSkillOut
+    guild_skills: Vector[Extern[GuildSkillEntry, 'encode', False]] = field(default_factory=list)  # vecUseGuildSkill
+    league_arena: LeagueArenaCharInfo = field(default_factory=LeagueArenaCharInfo)  # jLeagueArenaCharInfo
+    proficiencies: Vector[f32] = field(default_factory=list)  # vecProficiency (10 floats for SetProficiency)
 
 
 @dataclass
 class RequestItemInfoReq(WireMessage):
     """Opcode 6028: eERT_REQUEST_ITEM_INFO_REQ (request).
 
-    JUserClient::RequestItemInfoREQ 0x007A4F20 (assert: nItemInfoID << nTargetCharUID
+    JUserClient::RequestItemInfoREQ a client routine (assert: nItemInfoID << nTargetCharUID
     << GetMyCharUID()).
     """
     OPCODE: ClassVar[int] = 6028
@@ -410,8 +410,8 @@ class RequestItemInfoReq(WireMessage):
 class RequestItemInfoAck(WireMessage):
     """Opcode 6029: eERT_REQUEST_ITEM_INFO_ACK (reply).
 
-    Handler 0x00766C20 (assert: nCharUID >> jIteminfo): result, char UID, then a
-    full item record (0x00A53F50). The earlier 16 zero bytes were too short.
+    Handler (assert: nCharUID >> jIteminfo): result, char UID, then a
+    full item record. The earlier 16 zero bytes were too short.
     """
     OPCODE: ClassVar[int] = 6029
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -424,7 +424,7 @@ class RequestItemInfoAck(WireMessage):
 class GetInviteListReq(WireMessage):
     """Opcode 2024: eEGS_GET_INVITELIST_REQ (request).
 
-    Find user search. Sender 0x007AB560 (writer 0x0074BFF0); field names from its
+    Find user search. Sender; field names from its
     asserts: nHighLevel >= nLowLevel, nPageNum >= 0, ucJob <= eCK_Max and
     nSquareUID / iLayerNetID. Live 2026-11-21: 1, 2, 0, 7, -1, square 1.
     """
@@ -443,8 +443,8 @@ class GetInviteListReq(WireMessage):
 class GetInviteListAck(WireMessage):
     """Opcode 2025: eEGS_GET_INVITELIST_ACK (reply).
 
-    Handler 0x006A2E10: i32 result, then vecInviteList (tag 0x10, elements read by
-    0x004B1AD0, the 0xA6-byte member struct of 5061).
+    Handler: i32 result, then vecInviteList (tag 0x10, elements read by
+    A client routine, the 0xA6-byte member struct of 5061).
     """
     OPCODE: ClassVar[int] = 2025
     result: i32 = 0
@@ -455,8 +455,8 @@ class GetInviteListAck(WireMessage):
 class AlarmUpdateReq(WireMessage):
     """Opcode 2119: eEGS_ALARM_UPDATE_REQ (request).
 
-    Sender 0x00791D40: 2-byte type (0x00B35190), then a tag 0x10 vector
-    (writer 0x004C7C40; elements assumed to match the ack's u32 reader).
+    Sender: 2-byte type, then a tag 0x10 vector
+    (writer; elements assumed to match the ack's u32 reader).
     """
     OPCODE: ClassVar[int] = 2119
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -469,7 +469,7 @@ class AlarmUpdateReq(WireMessage):
 class AlarmUpdateAck(WireMessage):
     """Opcode 2120: eEGS_ALARM_UPDATE_ACK (reply).
 
-    Handler 0x00771150 (assert: sType >> vecValue; vector reader 0x004D6E60).
+    Handler (assert: sType >> vecValue; vector reader).
     """
     OPCODE: ClassVar[int] = 2120
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -482,7 +482,7 @@ class AlarmUpdateAck(WireMessage):
 class ChatNotifyReq(WireMessage):
     """Opcode 2354: eEGS_CHAT_NOTIFY_REQ (request).
 
-    Sender 0x004E6D30 (struct writer 0x00A1EDD0): chat report/notification.
+    Sender: chat report/notification.
     """
     OPCODE: ClassVar[int] = 2354
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -508,8 +508,8 @@ class ChatNotifyAck(WireMessage):
 class FriendBlockListRequestAck(WireMessage):
     """Opcode 2570: eEGS_FRIEND_BLOCK_LIST_REQUEST_ACK (reply).
 
-    eEGS_FRIEND_BLOCK_LIST_REQUEST_ACK, handler 0x00772160 (assert: mapFriendBlockList).
-    Same map reader as 2132 (0x0076AE20 -> 0x0074D520 i64 key -> 0x00A49450 FriendEntry).
+    eEGS_FRIEND_BLOCK_LIST_REQUEST_ACK, handler (assert: mapFriendBlockList).
+    Same map reader as 2132 (i64 key -> FriendEntry).
     Earlier named GuildOrAttendanceAck in the guild schema.
     """
     OPCODE: ClassVar[int] = 2570
@@ -519,7 +519,7 @@ class FriendBlockListRequestAck(WireMessage):
 
 @dataclass
 class FriendBlockEntry(WireMessage):
-    """Block list entry, reader 0x00A4A1A0 (2566)."""
+    """Block list entry, reader (2566)."""
     uid: i64 = 0  # +0x00 char uid
     name: wstr = ''  # +0x08
     char_class: u8 = 0  # +0x24
@@ -531,7 +531,7 @@ class FriendBlockEntry(WireMessage):
 class FriendBlockListAddReq(WireMessage):
     """Opcode 2565: eEGS_FRIEND_BLOCK_LIST_ADD_REQ (request).
 
-    Sender 0x007A2930 (assert: strFriendBlockNick).
+    Sender (assert: strFriendBlockNick).
     """
     OPCODE: ClassVar[int] = 2565
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -543,7 +543,7 @@ class FriendBlockListAddReq(WireMessage):
 class FriendBlockListAddAck(WireMessage):
     """Opcode 2566: eEGS_FRIEND_BLOCK_LIST_ADD_ACK (reply).
 
-    Handler 0x0075B640 (assert: jFriendBlockInfo, reader 0x00A4A1A0).
+    Handler (assert: jFriendBlockInfo, reader).
     """
     OPCODE: ClassVar[int] = 2566
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -555,7 +555,7 @@ class FriendBlockListAddAck(WireMessage):
 class FriendBlockListDeleteReq(WireMessage):
     """Opcode 2567: eEGS_FRIEND_BLOCK_LIST_DELETE_REQ (request).
 
-    Sender 0x007A2C70 (assert: nFriendBlockUID).
+    Sender (assert: nFriendBlockUID).
     """
     OPCODE: ClassVar[int] = 2567
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -567,7 +567,7 @@ class FriendBlockListDeleteReq(WireMessage):
 class FriendBlockListDeleteAck(WireMessage):
     """Opcode 2568: eEGS_FRIEND_BLOCK_LIST_DELETE_ACK (reply).
 
-    Handler 0x0075B9B0 (assert: nFriendBlockUID).
+    Handler (assert: nFriendBlockUID).
     """
     OPCODE: ClassVar[int] = 2568
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -579,7 +579,7 @@ class FriendBlockListDeleteAck(WireMessage):
 class FriendBlockListUpdateReq(WireMessage):
     """Opcode 2571: eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ (request).
 
-    Sender 0x007A2F20 (assert: pjBlockInfo->m_nCharUID << strBlockMemo).
+    Sender (assert: pjBlockInfo->m_nCharUID << strBlockMemo).
     """
     OPCODE: ClassVar[int] = 2571
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -592,7 +592,7 @@ class FriendBlockListUpdateReq(WireMessage):
 class FriendBlockListUpdateAck(WireMessage):
     """Opcode 2572: eEGS_FRIEND_BLOCK_LIST_UPDATE_ACK (reply).
 
-    Handler 0x00753C80 (assert: nFriendBlockUID >> strBlockMemo).
+    Handler (assert: nFriendBlockUID >> strBlockMemo).
     """
     OPCODE: ClassVar[int] = 2572
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -616,7 +616,7 @@ class WatchEventSeenReq(WireMessage):
 class WatchEventSeenAck(WireMessage):
     """Opcode 2694: eEGS_WATCH_EVENTSEEN_ACK (reply).
 
-    Handler 0x00655800 -> 0x00759D60 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2694
     result: i32 = 0
@@ -626,7 +626,7 @@ class WatchEventSeenAck(WireMessage):
 class BanishUserReq(WireMessage):
     """Opcode 5007: eERC_BANISH_USER_REQ (request).
 
-    Sender 0x005975D0 (assert: nForceLeaveUser). Room host kicks a member.
+    Sender (assert: nForceLeaveUser). Room host kicks a member.
     """
     OPCODE: ClassVar[int] = 5007
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -638,7 +638,7 @@ class BanishUserReq(WireMessage):
 class BanishUserAck(WireMessage):
     """Opcode 5008: eERC_BANISH_USER_ACK (reply).
 
-    Handler 0x005999A0 (assert: nLeaveUserUID). Broadcast to room and kicked user.
+    Handler (assert: nLeaveUserUID). Broadcast to room and kicked user.
     """
     OPCODE: ClassVar[int] = 5008
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -650,7 +650,7 @@ class BanishUserAck(WireMessage):
 class RequestCharInfoByNickReq(WireMessage):
     """Opcode 6018: eERT_REQUEST_CHAR_INFO_BY_NICK_REQ (request).
 
-    Sender 0x00790E10 (assert: strTargetNick << GetMyCharUID() << nDBUID).
+    Sender (assert: strTargetNick << GetMyCharUID << nDBUID).
     """
     OPCODE: ClassVar[int] = 6018
     _WIRE_HEADER: ClassVar[str] = 'header?'

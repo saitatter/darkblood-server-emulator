@@ -77,7 +77,7 @@ class MountHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.RidingGetListReq)
     async def handle_riding_get_list(self, correlation: int, req: proto.RidingGetListReq) -> None:
-        # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK (0x0076C5A0)
+        # eEGS_RIDING_GET_LIST_REQ -> 2435 eEGS_RIDING_GET_LIST_ACK
         ridings = build_ridings_map(self.current_char())
         await self.reply(
             proto.RidingGetListAck(result=0, ridings=ridings),
@@ -87,7 +87,7 @@ class MountHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.RidingRideObjectReq)
     async def handle_riding_ride_object(self, correlation: int, req: proto.RidingRideObjectReq) -> None:
-        # eEGS_RIDING_RIDE_OBJECT_REQ (0x0079CE00) -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK (0x00753A90)
+        # eEGS_RIDING_RIDE_OBJECT_REQ -> 2438 eEGS_RIDING_RIDE_OBJECT_ACK
         char = await self.require_char(correlation, proto.RidingRideObjectAck)
         if char is None:
             return
@@ -103,7 +103,7 @@ class MountHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.RidingExpireUpdateReq)
     async def handle_riding_expire_update(self, correlation: int, req: proto.RidingExpireUpdateReq) -> None:
-        # eEGS_RIDING_EXPIRE_UPDATE_REQ (0x007A6530) -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK (0x007839F0)
+        # eEGS_RIDING_EXPIRE_UPDATE_REQ -> 2647 eEGS_RIDING_EXPIRE_UPDATE_ACK
         char = self.current_char()
         updated = []
         if char is not None and req.item_uid:

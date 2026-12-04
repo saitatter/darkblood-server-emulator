@@ -80,7 +80,7 @@ class HeadlessClient:
         self.reader, self.writer = await asyncio.open_connection(self.host, self.port)
         self.send(TRANSPORT_REPORT)
         hint = await self.expect(0x05)
-        # 0x05, bool, fixed-width settings (reader 0xB70DE0), scalar-length DER key
+        # 0x05, bool, fixed-width settings, scalar-length DER key
         size, start = read_scalar(hint, 2 + len(server_settings()))
         n, e = parse_public_key(hint[start:start + size])
         # The two key sizes follow the Nagle byte in the connection hint.

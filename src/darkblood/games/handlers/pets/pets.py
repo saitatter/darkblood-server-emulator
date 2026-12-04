@@ -60,7 +60,7 @@ def take_one_feed(char: 'StoredCharacter', food: dict) -> Item:
 def auto_feed_item(char: 'StoredCharacter') -> Optional[Dict[str, Any]]:
     """The special feed stack selected for auto-feeding (2492), or None.
 
-    The client keeps only its uid (player +0x31D, 0x007A0A20); the stack stays in
+    The client keeps only its uid (player +0x31D); the stack stays in
     the bag. A uid whose item is gone or is not a special feed is dropped.
     A stack in the depot is temporarily unavailable.
     """
@@ -79,7 +79,7 @@ async def auto_feed_pet(session: 'GameSession', char: 'StoredCharacter', pet: di
     """Eat one selected special feed when energy is below BurstCash (ItemTip_Ptfc1S65:
     "Auto Feeds when Energy is less than 110").
 
-    Sent as an unsolicited 2483: its handler 0x007815F0 applies the item vector and
+    Sent as an unsolicited 2483: its handler applies the item vector and
     the satiety/bCashFood pair without a pending request.
     """
     if int(pet.get('satiety', 0)) >= int(pet_satiety_config()['BurstCash']):
@@ -102,7 +102,7 @@ async def auto_feed_pet(session: 'GameSession', char: 'StoredCharacter', pet: di
 async def consume_pet_energy(session: 'GameSession', char: 'StoredCharacter', amount: int = 1) -> bool:
     """Consume Energy (satiety) from the summoned pet and send 2479 PetConsumeSatietyNot.
 
-    Client handler 0x0079F980 stores sConsumeSatiety as the remaining value and
+    Client handler stores sConsumeSatiety as the remaining value and
     auto-unsummons the pet when it reaches 0. Returns True if the pet record changed.
     """
     if not char or amount <= 0:
@@ -175,14 +175,14 @@ async def grant_pet_exp(session: 'GameSession', char: 'StoredCharacter', exp_amo
     char_uid = int(char.get('id', 0))
 
     if leveled_up:
-        # 5323 eERC_PET_LEVEL_UP_NOT (0x007754E0 -> 0x00A48B80 -> 0x00952300): 21 raw bytes <qqBi
+        # 5323 eERC_PET_LEVEL_UP_NOT: 21 raw bytes <qqBi
         info = proto.PetLevelUpInfo(char_uid=char_uid, pet_uid=int(pet_uid), level=level & 0xFF, exp=cur_exp)
         await session.transport.send_event(
             event(5323, proto.PetLevelUpNot(level_up_info=info).encode()),
             note=f'pet level up not (pet={pet_uid} lv={level} exp={cur_exp})',
         )
     else:
-        # 5324 eERC_PET_CHANGE_EXP_NOT (0x0079EFA0 -> 0x009522A0): gain_2 > 0 required
+        # 5324 eERC_PET_CHANGE_EXP_NOT: gain_2 > 0 required
         await session.transport.send_event(
             event(5324, proto.PetChangeExpNot(pet_uid=int(pet_uid), change_exp=cur_exp, gain_2=gain).encode()),
             note=f'pet change exp not (pet={pet_uid} +{gain} exp={cur_exp})',
@@ -197,7 +197,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.TameingMonsterInsertReq)
     async def handle_taming_monster_insert(self, correlation: int, req: proto.TameingMonsterInsertReq) -> None:
-        # eEGS_TAMEING_MONSTER_INSERT_REQ (0x00799BA0) -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK (0x00771A00)
+        # eEGS_TAMEING_MONSTER_INSERT_REQ -> 2349 eEGS_TAMEING_MONSTER_INSERT_ACK
         char = await self.require_char(correlation, proto.TamingMonsterInsertAck)
         if char is None:
             return
@@ -210,7 +210,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.TameingMonsterDeleteReq)
     async def handle_taming_monster_delete(self, correlation: int, req: proto.TameingMonsterDeleteReq) -> None:
-        # eEGS_TAMEING_MONSTER_DELETE_REQ (0x00799D30) -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK (0x00771BB0)
+        # eEGS_TAMEING_MONSTER_DELETE_REQ -> 2351 eEGS_TAMEING_MONSTER_DELETE_ACK
         char = await self.require_char(correlation, proto.TamingMonsterDeleteAck)
         if char is None:
             return
@@ -228,7 +228,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetCreateReq)
     async def handle_pet_create(self, correlation: int, req: proto.PetCreateReq) -> None:
-        # eEGS_PET_CREATE_REQ (0x0079E090) -> 2465 eEGS_PET_CREATE_ACK (0x0079E620)
+        # eEGS_PET_CREATE_REQ -> 2465 eEGS_PET_CREATE_ACK
         char = await self.require_char(correlation, proto.PetCreateAck)
         if char is None:
             return
@@ -290,7 +290,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetDeleteReq)
     async def handle_pet_delete(self, correlation: int, req: proto.PetDeleteReq) -> None:
-        # eEGS_PET_DELETE_REQ (0x0079E260) -> 2467 eEGS_PET_DELETE_ACK (0x0079EA50)
+        # eEGS_PET_DELETE_REQ -> 2467 eEGS_PET_DELETE_ACK
         char = await self.require_char(correlation, proto.PetDeleteAck)
         if char is None:
             return
@@ -325,8 +325,8 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetSummonReq)
     async def handle_pet_summon(self, correlation: int, req: proto.PetSummonReq) -> None:
-        # eEGS_PET_SUMMON_REQ (0x0079E3C0) -> 2469 eEGS_PET_SUMMON_ACK (0x0079ECF0)
-        # 0x0079ECF0 reads u16 sNurturePoint (satiety) and writes it via 0x009524F0.
+        # eEGS_PET_SUMMON_REQ -> 2469 eEGS_PET_SUMMON_ACK
+        # A client routine reads u16 sNurturePoint (satiety) and writes it.
         # In a dungeon, summoning consumes 1 Energy immediately and 1 more every 30s.
         char = await self.require_char(correlation, proto.PetSummonAck)
         if char is None:
@@ -352,7 +352,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetReleaseSummonReq)
     async def handle_pet_release_summon(self, correlation: int, req: proto.PetReleaseSummonReq) -> None:
-        # eEGS_PET_RELEASE_SUMMON_REQ (0x0079E510) -> 2471 eEGS_PET_RELEASE_SUMMON_ACK (0x0079EEE0)
+        # eEGS_PET_RELEASE_SUMMON_REQ -> 2471 eEGS_PET_RELEASE_SUMMON_ACK
         char = self.current_char()
         self.pet_energy_last_tick = None
         if char:
@@ -362,13 +362,13 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetSaveReq)
     async def handle_pet_save(self, correlation: int, req: proto.PetSaveReq) -> None:
-        # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK (0x007758B0)
+        # eEGS_PET_SAVE_REQ -> 2474 eEGS_PET_SAVE_ACK
         await self.reply(proto.PetSaveAck(result=0, slot_index=req.slot_index), correlation,
                          note='pet save ack')
 
     @packet_handler(proto.PetLoadReq)
     async def handle_pet_load(self, correlation: int, req: proto.PetLoadReq) -> None:
-        # eEGS_PET_LOAD_REQ (0x0079F320) -> 2476 eEGS_PET_LOAD_ACK (0x0079F560)
+        # eEGS_PET_LOAD_REQ -> 2476 eEGS_PET_LOAD_ACK
         char = self.current_char()
         if char and req.pet_uid:
             char['summoned_pet'] = req.pet_uid
@@ -378,7 +378,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetReplaceReq)
     async def handle_pet_replace(self, correlation: int, req: proto.PetReplaceReq) -> None:
-        # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK (0x0079F770)
+        # eEGS_PET_REPLACE_REQ -> 2478 eEGS_PET_REPLACE_ACK
         char = self.current_char()
         if char and req.pet_uid:
             char['summoned_pet'] = req.pet_uid
@@ -389,14 +389,14 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetEvolutionReq)
     async def handle_pet_evolution(self, correlation: int, req: proto.PetEvolutionReq) -> None:
-        """2484 (0x0079FE00, no fields) -> 2485 (0x0079FEF0): evolve the nurture pet.
+        """2484 (no fields) -> 2485: evolve the nurture pet.
 
         The client unsummons the pet (2470) before asking. The new form is one of the
         DictPet:LoadPet forms whose DemandPet is the pet's form, picked at random
         (the egg branches into six kinds, adults into two; the request names none, so
         the choice is the server's: random is inferred). Requires the form's DemandLv
-        and DemandAr; the pet keeps its level and EXP. 0x0079FEF0 writes nCurAr to the
-        player (+0x70) and gives the pet nNewPetID and vecSkill (0x00955FB0), so a
+        and DemandAr; the pet keeps its level and EXP. A client routine writes nCurAr to the
+        player (+0x70) and gives the pet nNewPetID and vecSkill, so a
         wrong ID leaves the pet without a definition.
         """
         char = self.current_char()
@@ -438,7 +438,7 @@ class PetCoreHandlersMixin(PetServiceBase):
 
     @packet_handler(proto.PetNickChangeReq)
     async def handle_pet_nick_change(self, correlation: int, req: proto.PetNickChangeReq) -> None:
-        # eEGS_PET_NICK_CHANGE_REQ (0x007A16DA) -> 2511 eEGS_PET_NICK_CHANGE_AKC (0x00781CD0)
+        # eEGS_PET_NICK_CHANGE_REQ -> 2511 eEGS_PET_NICK_CHANGE_AKC
         char = self.current_char()
         if char:
             pets = char.setdefault('pets', [])

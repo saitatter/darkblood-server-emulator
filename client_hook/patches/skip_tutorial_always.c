@@ -1,11 +1,10 @@
 /* Patch: Always Allow Tutorial Skip (skip_tutorial_always)
  * Config: [client] skip_tutorial_always = 0 (default: disabled)
  *
- * JAppStateTutorial Esc (0x006FBC50): the skip dialog normally checks user
- * manager +0x65/+0x66 == 0, which 0x006F8A10 sets only when the character
- * list (2009) already held a character of the class group, preventing a new
- * account's first character from skipping. Replaces `sete bl` at 0x006FBCEE
- * with `mov bl, 1; nop`.
+ * The tutorial's Esc skip dialog is only allowed when the character list
+ * (2009) already held a character of the class group, which prevents a new
+ * account's first character from skipping. Replaces the `sete bl` of that
+ * check with `mov bl, 1; nop`.
  */
 #include "patches.h"
 
@@ -17,5 +16,5 @@ void Patch_SkipTutorialAlways_Install(void) {
         RawLog("[PATCH] skip_tutorial_always disabled");
         return;
     }
-    ApplyBytePatch("skip_tutorial_always", 0x006FBCEE, expected, patched, sizeof(expected));
+    ApplyBytePatch("skip_tutorial_always", DB_SKIP_TUTORIAL_SETE, expected, patched, sizeof(expected));
 }

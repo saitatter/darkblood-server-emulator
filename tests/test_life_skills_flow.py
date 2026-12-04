@@ -159,7 +159,7 @@ class LifeSkillsFlowTest(ServerTestCase):
         return bag
 
     def test_crafting_consumes_materials_and_ar_and_yields_the_recipe_item(self):
-        """2177 with a DictKairo:LoadMaking id (sender 0x00727551) -> 2178, Kairo kind 1."""
+        """2177 with a DictKairo:LoadMaking id -> 2178, Kairo kind 1."""
         async def scenario(client):
             char, _ = await enter_town(client, 'Smith', level=20, skills={'9000': 1, '10032': 1})
             materials = [('IMai20N', 5), ('IMaia0007', 3), ('ISuba0002', 3), ('IGema0000', 2)]

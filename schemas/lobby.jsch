@@ -21,7 +21,7 @@ extern MonsterCardInfo from darkblood.games.network.messages.pets
 import layer_net_id from darkblood.games.entities.character
 
 struct GameServer
-  ## Server List entry of 2403 (reader 0x00A496B0, constructor 0x0074DF70).
+  ## Server List entry of 2403.
   wstr name = 'Offline'
   u16 u16                    # meaning unknown
   u64 u64                    # meaning unknown
@@ -31,7 +31,7 @@ struct GameServer
 end
 
 struct ChannelSquare
-  ## Channel List entry of 2022 (reader 0x00A49700).
+  ## Channel List entry of 2022.
   u64 square_id = 1
   wstr name = 'Channel 1'
   u32 a                      # meaning unknown
@@ -40,14 +40,14 @@ struct ChannelSquare
 end
 
 message 5020 AuthenticateGameUserAck
-  ## Welcome: handler 0x0096AF60, body reader 0x00A519A0; result 0 -> success (0x00640750).
+  ## Welcome: handler, body reader; result 0 -> success.
   u32 result
   u64 account_uid
   wstr account
   u32 account_id             # nAccountID (sent 0)
-  u32 auth_level             # nAuthLevel: 1 unlocks the GM console (JAppPageCheat 0x004EF790)
+  u32 auth_level             # nAuthLevel: 1 unlocks the GM console (JAppPageCheat)
   bool _                     # bFlag1, meaning unknown
-  bool adult_user            # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C, 0x00577860)
+  bool adult_user            # m_bAdultUser: unlocks the Blood Effect option (JNetUserMgr+0x4C)
   bool _                     # bFlag3, meaning unknown
   u64 _                      # nReserved
   map<?> _                   # layout unknown, sent empty
@@ -67,20 +67,20 @@ message 5020 AuthenticateGameUserAck
 end
 
 message 2403 DbListAck
-  ## On_eEGS_DB_LIST_GET_ACK 0x00775340: server list keyed by server id.
+  ## On_eEGS_DB_LIST_GET_ACK a client routine: server list keyed by server id.
   u32 result
   map<u32,GameServer> servers
 end
 
 message 2022 SquareListAck
-  ## On_eEGS_SQUARELIST_ACK 0x0077A550: channel list.
+  ## On_eEGS_SQUARELIST_ACK a client routine: channel list.
   u32 result
   vector<ChannelSquare> squares
 end
 
 message 2009 CharListAck
-  ## On_eEGS_GET_CHARLIST_ACK 0x0077CFA0. Characters (reader 0x00A4AB30), then the
-  ## worn Item records (0x004B94C0) copied by 0x00538DF0 into the character-select
+  ## On_eEGS_GET_CHARLIST_ACK a client routine. Characters, then the
+  ## worn Item records copied into the character-select
   ## models (owner = that character's id).
   u32 result
   vector<LobbyCharacterEntry> characters
@@ -103,15 +103,15 @@ message 2012 CreateCharacterReq header
 end
 
 message 2013 CreateCharacterAck ok_only
-  ## On_eEGS_CREATE_CHARACTER_ACK 0x00758070: the new lobby entry (reader 0x00A4AB30).
+  ## On_eEGS_CREATE_CHARACTER_ACK a client routine: the new lobby entry.
   u32 result
   LobbyCharacterEntry character
   u8 _                       # meaning unknown
 end
 
 struct DepotSlotInfo
-  ## Extended storage tab info (reader 0x00A1EBF0, 0x13 bytes on wire, 0x1B in memory).
-  ## 0x00942EE0 converts remain_sec to expiry ms; 0x00936990 indexes slots[0..1]
+  ## Extended storage tab info (reader, 0x13 bytes on wire, 0x1B in memory).
+  ## A client routine converts remain_sec to expiry ms; A client routine indexes slots[0..1]
   ## for storage groups 2 and 3 (group 1 = slots 0..19 is always unlocked).
   bool active
   u16 slot_index = 0xFFFF
@@ -120,8 +120,8 @@ struct DepotSlotInfo
 end
 
 struct PetDepotSlotInfo
-  ## Extended pet-storage tab info in 2007 (reader 0x00A1E820 -> 0x00B35760(0x1B)).
-  ## Unlike 0x00A1EBF0 (field-by-field, 0x13 bytes), 0x00A1E820 reads the full
+  ## Extended pet-storage tab info in 2007.
+  ## Unlike a client routine (field-by-field, 0x13 bytes), a client routine reads the full
   ## 0x1B-byte (27-byte) packed struct verbatim after the 0x1E struct tag.
   bool active
   u16 slot_index = 0xFFFF
@@ -131,7 +131,7 @@ struct PetDepotSlotInfo
 end
 
 struct DepotInfo
-  ## Per-character depot record in 2007 map 0x00A40720 (reader 0x00A40380).
+  ## Per-character depot record in 2007 map.
   i64 char_uid               # +0x00 m_nCharUID (passed to 2036 DragItemReq on storage drop)
   i64 gold                   # +0x08 m_nAr (displayed in Page_Storage depot_ar)
   wstr char_name             # +0x10 m_strCharName (shown in Page_Storage char_division)
@@ -142,12 +142,12 @@ struct DepotInfo
 end
 
 message 2002 KnockSquareListAck
-  ## Handler 0x00757810 (reply to 2001); the server sends only the result.
+  ## Handler (reply to 2001); the server sends only the result.
   u32 result
 end
 
 message 2017 EnterMaptoolAck
-  ## Handler 0x00757D20 (reply to 2016); the server sends only the result.
+  ## Handler (reply to 2016); the server sends only the result.
   u32 result
 end
 
@@ -157,15 +157,15 @@ message 2006 SelectCharacterReq header?
 end
 
 message 2007 SelectCharacterAck ok_only
-  ## Handler 0x007AA4B0: untagged struct 0x00A40760 starting with the result (the
-  ## handler peeks it with 0x00A1EA20(1) and the reader rereads the same word),
-  ## nested character details (0x00A52630), then the fields below. Field
+  ## Handler: untagged struct starting with the result (the
+  ## handler peeks it with a client routine and the reader rereads the same word),
+  ## nested character details, then the fields below. Field
   ## meanings are unknown unless commented; they are sent as zero or empty. +0xNNN are
   ## offsets in the reader's struct; consumers were traced in the handler's assembly
   ## (esp-tracked, checked against the bag/item/depot/count/waypoint/pet anchors).
   u32 result
-  array<?> _                 # 0x00A3ED30, max 3
-  array<f32> proficiencies   # 0x00A1E840 (+0x395 -> JProficiencyMgr::Init 0x00AC9BD0, 10 floats)
+  array<?> _                 # A client routine, max 3
+  array<f32> proficiencies   # A client routine (+0x395 -> JProficiencyMgr::Init, 10 floats)
   CharacterWorldDetails character = default_world_details()
   u64 _
   u64 _
@@ -173,69 +173,69 @@ message 2007 SelectCharacterAck ok_only
   u64 _
   u8 _
   u8 _
-  map<i64,DepotInfo> depots  # 0x00A40720 -> 0x00A40590 -> 0x00A40380, consumed by JDepotMgr 0x00942EE0
-  vector<Bag> bags           # 0x00558010 (+0x293), consumed by 0x00837D60 -> 0x00836010
-  vector<Item> items         # 0x004B9830 (+0x2A3), inserted by 0x00835990 after the bags
-  vector<QuickSlot> quickslots  # 0x004B2C30 (+0x2B3)
-  vector<?> _                # 0x00A3EEC0
-  map<u16,LearnedSkill> skills  # 0x004B1240, element reader 0x004ACB80 (as 2698)
-  map<wstr,DungeonHistory> dungeon_history  # +0x2DF 0x0076E560 -> 0x0076AD10; 0x007AA731 applies it via 0x0090B0E0, also used by 3108
-  set<wstr> cleared_maps     # 0x0076A8C0 -> 0x00765450 (set of map codes)
-  map<?> _                   # 0x00A3E410
+  map<i64,DepotInfo> depots  # A client routine, consumed by JDepotMgr a client routine
+  vector<Bag> bags           # A client routine (+0x293), consumed
+  vector<Item> items         # A client routine (+0x2A3), inserted after the bags
+  vector<QuickSlot> quickslots  # A client routine (+0x2B3)
+  vector<?> _                # A client routine
+  map<u16,LearnedSkill> skills  # A client routine, element reader (as 2698)
+  map<wstr,DungeonHistory> dungeon_history  # +0x2DF a client routine; A client routine applies it, also used by 3108
+  set<wstr> cleared_maps     # A client routine (set of map codes)
+  map<?> _                   # A client routine
   u64 _
   u32 _
   u32 _
-  pairs<ActiveQuest> active_quests  # 0x00A3E450 (0x00A209B0); same map 2074 fills via 0x00A60960
-  set<u32> u32_set_a         # 0x005EE0F0
-  QuestSpecialInfo quest_special_info = QuestSpecialInfo()  # 0x00641E00 -> JQuestMgr::Init (restores TempSkillSet on relog)
-  set<u32> u32_set_b         # 0x005EE0F0
+  pairs<ActiveQuest> active_quests  # A client routine; same map 2074 fills
+  set<u32> u32_set_a         # A client routine
+  QuestSpecialInfo quest_special_info = QuestSpecialInfo()  # A client routine -> JQuestMgr::Init (restores TempSkillSet on relog)
+  set<u32> u32_set_b         # A client routine
   u64 _
   u64 _
   u64 _
-  u32 pcbang_coin_remain     # +0x217 -> AppPage(0x12).0x0054A1E0, the same setter as 2449
+  u32 pcbang_coin_remain     # +0x217 -> AppPage(0x12).a client routine, the same setter as 2449
   u64 _
   u64 _
-  vector<?> _                # 0x004B1A60
-  u64 guild_notice_viewed_at  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4 in 0x0092A130
+  vector<?> _                # A client routine
+  u64 guild_notice_viewed_at  # +0x255 -> JGuildManager +0xC4, compared to notice time +0xB4
   bool _
   bool _
   f32 dungeon_bonus_exp_rate  # +0x3BD -> +0xB0; same as fDunBonusExpRate in 2301
-  i64 dungeon_bonus_exp_remain_sec  # +0x3C1 -> 0x009465D0; same setter as 2301
+  i64 dungeon_bonus_exp_remain_sec  # +0x3C1 -> a client routine; same setter as 2301
   u64 _
-  map<h32,i16> daily_dun_enter_counts  # 0x00485220 (+0x3D1 -> 0x009646F0)
-  map<h32,i16> daily_dun_clear_counts  # 0x00485220 (+0x3DD -> 0x00964A00)
-  wstr custom_keys           # 0x00B35AB0 (+0x25D -> 0x0045FCF0 custom keyboard bindings)
-  map<u32,i64> achieve_divisions  # +0x3EB jAchieveTotalInfo (0x0074C1D0 -> 0x00A3E760, as 2328) -> AppPage(0x6B).0x00481760
-  map<h32,AchieveEntry> achieve_completed  # +0x3F7 (0x00A3DC50)
-  bool _                     # +0x403, read but unused by 0x00481760 (as in 2328)
-  map<u64,WaypointData> waypoints  # 0x00A3EA00 -> 0x00A3E490 -> 0x00A1F4E0 (u64 + WaypointData)
+  map<h32,i16> daily_dun_enter_counts  # A client routine (+0x3D1 ->)
+  map<h32,i16> daily_dun_clear_counts  # A client routine (+0x3DD ->)
+  wstr custom_keys           # A client routine (+0x25D -> custom keyboard bindings)
+  map<u32,i64> achieve_divisions  # +0x3EB jAchieveTotalInfo (as 2328) -> AppPage(0x6B).a client routine
+  map<h32,AchieveEntry> achieve_completed  # +0x3F7
+  bool _                     # +0x403, read but unused (as in 2328)
+  map<u64,WaypointData> waypoints  # A client routine (u64 + WaypointData)
   u64 _
-  i64 personal_store_expire_sec  # +0x40C JAppPagePersonalStore::SetExpire (0x00603130): expiry = _time64 + this
+  i64 personal_store_expire_sec  # +0x40C JAppPagePersonalStore::SetExpire: expiry = _time64 + this
   h32 personal_store_open_item_id  # +0x414 nOpenItemID, same SetExpireRemain argument as 2377
-  vector<u32> learned_proficiencies  # 0x004DA660 (+0x418 -> JProficiencyMgr::Init 0x00AC9BD0, max 2 chosen prof types 0..6)
-  vector<u32> cash_items     # +0x428 vecCashItemOut: Premium inventory ProductIDs (0x004DA660 -> 0x004D9610 -> 0x004D6E60), handler passes it to 0x00830300 (0x007AA85D)
-  i16 broker_extra_listing_count  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120 via 0x005A3FE0
-  i64 broker_extra_listing_remain_sec  # +0x43A nIncrBrokerRemainExpireTime (2398); 0x005A3FE0 adds _time64
+  vector<u32> learned_proficiencies  # A client routine (+0x418 -> JProficiencyMgr::Init, max 2 chosen prof types 0..6)
+  vector<u32> cash_items     # +0x428 vecCashItemOut: Premium inventory ProductIDs, handler passes it
+  i16 broker_extra_listing_count  # +0x438 sIncrBrokerCount (2398); AppPage(0x46) +0x120
+  i64 broker_extra_listing_remain_sec  # +0x43A nIncrBrokerRemainExpireTime (2398); A client routine adds _time64
   u64 _                      # +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed
-  map<u32,set<u32>> server_buffs  # 0x005F9190 -> 0x005F8020 -> 0x005F6640, applied to the same map as 2418/2419
-  map<h32,RidingInfo> ridings   # 0x0076ABA0 -> 0x00768250 -> 0x007656E0 (unlocked mounts)
-  map<i64,PetInfo> pets      # 0x00A1E8C0 -> 0x00A54E70 -> 0x0064EA00 -> 0x00643940 -> 0x00A52CF0
+  map<u32,set<u32>> server_buffs  # A client routine, applied to the same map as 2418/2419
+  map<h32,RidingInfo> ridings   # A client routine (unlocked mounts)
+  map<i64,PetInfo> pets      # A client routine
   i64 summoned_pet_uid       # +0x0C active summoned pet UID (0 if none)
   bool pet_summoned          # +0x14 whether a pet is currently summoned
   u64 _                      # +0x15 unknown
-  vector<PetDepotSlotInfo> pet_depot_slots  # 0x00A3EDD0 -> 0x00A3E920 -> 0x00A1E820 (Page_Pet +0x23C, 0x1B bytes each)
-  u32 _                      # +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110
+  vector<PetDepotSlotInfo> pet_depot_slots  # A client routine (Page_Pet +0x23C, 0x1B bytes each)
+  u32 _                      # +0x48F a client routine: u32, 3 x u64 -> AppPage(0x8A).a client routine
   u64 _
   u64 _
   u64 _
   map<i16,bool> bulk_sell_equipment  # +0x303 mapSellEquipinfo (2587), page 0x2A +0x10C
   vector<i32> bulk_sell_items        # vecCustomItemList (2589), page 0x2A +0x118
-  u16 monster_card_add_slots  # +0x4AB -> AppPage(0x93).0x005DE1B0: BaseSlotCount(60) + this
-  vector<u32> u32_vec_c      # 0x004DA660, copied to the Monster Card page by 0x005E9ED0
-  map<i64,MonsterCardInfo> monster_cards  # 0x005F9150 -> 0x005F7FD0 -> 0x005F6540; applied by 0x005F8A40, as 2602
-  i16 citadel_play_count     # 0x00B351E0 (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
-  map<h32,i16> usage_limits  # +0x4C9 -> 0x00F45E18; 2703 writes nGroupID -> sUsageCount, 2704 clears
-  vector<Item> insert_items  # vecInsertItem (assert 0x007AA4B0: jAck >> vecInsertItem; 0x004B9210)
+  u16 monster_card_add_slots  # +0x4AB -> AppPage(0x93).a client routine: BaseSlotCount(60) + this
+  vector<u32> u32_vec_c      # A client routine, copied to the Monster Card page
+  map<i64,MonsterCardInfo> monster_cards  # A client routine; applied, as 2602
+  i16 citadel_play_count     # A client routine (+0x3E9 -> player +0x304, UI_3408 Left Challenge Opportunity)
+  map<h32,i16> usage_limits  # +0x4C9 -> a client routine; 2703 writes nGroupID -> sUsageCount, 2704 clears
+  vector<Item> insert_items  # vecInsertItem (assert: jAck >> vecInsertItem)
 end
 
 message 5028 JoinSquareReq header?
@@ -251,27 +251,27 @@ message 5030 JoinLayerReq header?
 end
 
 message 5029 JoinSquareAck
-  ## Reader 0x00757AD0.
+  ## Reader.
   u32 result
   u64 square_id = 1
 end
 
 message 5134 RelayAddressNot
-  ## Reader 0x0075AAE0: implicit 0x1E struct = 6 raw bytes (0x00A48910) written to
-  ## the relay buffer; the handler then calls JP2PClient::Connect (0x00956C80).
+  ## Reader: implicit 0x1E struct = 6 raw bytes written to
+  ## the relay buffer; the handler then calls JP2PClient::Connect.
   ipv4 ip = '127.0.0.1'      # network byte order
   u16 port = 9401
 end
 
 message 5046 BackToSquareAck
-  ## Handler 0x007897F0; names from "nJoinSquareUID >> nJoinLayerNetID >>
+  ## Handler; names from "nJoinSquareUID >> nJoinLayerNetID >>
   ## vecTargetState >> bUseWaypoint >> iCurAr". Outside SquarePlay the handler
   ## validates the layer id like CanEnter, stores it at player+0xF0, changes to
   ## eAS_SquarePlay and reconnects the relay.
   u32 result
   u64 square_uid = 1
   u64 layer_net_id = layer_net_id()
-  vector<TargetState> target_states  # vecTargetState (0x00773870 -> 0x0076E7A0 -> 0x0074CE10 -> 0x00A49B50)
+  vector<TargetState> target_states  # vecTargetState
   bool use_waypoint
   i64 cur_ar                 # iCurAr: current AR; 0 showed 0 AR in town until relog
 end
@@ -284,7 +284,7 @@ struct RelayJoinGroupAck
 end
 
 struct PageCharTemp
-  ## Player entry of 5027 (reader 0x00A494B0, writer 0x00A49530).
+  ## Player entry of 5027.
   i64 char_id
   f32 x
   f32 y
@@ -294,13 +294,13 @@ struct PageCharTemp
   i64 level = 1
   i64 guild_uid
   wstr guild_name
-  u64 server_bits            # server-list key in bits 54-58 (0x00A614A0): key << 54
+  u64 server_bits            # server-list key in bits 54-58: key << 54
 end
 
 message 5027 JoinLayerNot
-  ## Handler 0x00787790: vecPageCharTemp, vecDuel. Spawns players in the town layer.
+  ## Handler: vecPageCharTemp, vecDuel. Spawns players in the town layer.
   vector<PageCharTemp> players
-  vector<raw[36]> duels      # vecDuel (0x0076E6F0 -> 0x006AD1D0 -> 0x00A489F0)
+  vector<raw[36]> duels      # vecDuel
 end
 
 message 2014 DeleteCharacterReq header
@@ -309,7 +309,7 @@ message 2014 DeleteCharacterReq header
 end
 
 message 2015 DeleteCharacterAck
-  ## On_eEGS_DELETE_CHARACTER_ACK 0x00758370.
+  ## On_eEGS_DELETE_CHARACTER_ACK a client routine.
   i32 result
   i64 char_uid               # nDelCharUID
   i32 complete_time          # nUserDelCompleteTime (0 = instant)
@@ -321,14 +321,14 @@ message 2244 CheatSystemDeleteCharacterReq header?
 end
 
 message 2245 CheatSystemDeleteCharacterAck ok_only
-  ## Handler 0x0075A9C0: reads u32 result; if 0 reads i64 char_uid and removes slot immediately.
+  ## Handler: reads u32 result; if 0 reads i64 char_uid and removes slot immediately.
   u32 result
   i64 char_uid
 end
 
 message 2247 UndeleteCharacterAck
-  ## Handler 0x0075A8A0. Result 0 clears the pending deletion of that slot
-  ## (0x006F02E0 with flag 0, time 0). Request 2246 has the same body as 2014.
+  ## Handler. Result 0 clears the pending deletion of that slot
+  ## (with flag 0, time 0). Request 2246 has the same body as 2014.
   i32 result
   i64 char_uid
 end
@@ -337,65 +337,65 @@ message 5165 ArenaBackToSquareReq bare
 end
 
 message 5166 ArenaBackToSquareAck
-  ## Handler 0x00758550.
+  ## Handler.
   i32 result
 end
 
 message 2323 CharNickChangeByIntegrateReq header?
-  ## Sender 0x00798EC0.
+  ## Sender.
   i64 char_uid
   wstr old_nick
   wstr new_nick
 end
 
 message 2324 CharNickChangeByIntegrateAck ok_only
-  ## Handler 0x0075AD10 (assert: nCharUID >> strNewNick).
+  ## Handler (assert: nCharUID >> strNewNick).
   u32 result
   i64 char_uid
   wstr new_nick
 end
 
 message 2404 EventDeleteCharacterReq header?
-  ## Sender 0x0079AAC0.
+  ## Sender.
   i64 char_uid
 end
 
 message 2405 EventDeleteCharacterAck ok_only
-  ## Handler 0x0075AF00 (assert: nDeleteCharUID).
+  ## Handler (assert: nDeleteCharUID).
   u32 result
   i64 delete_char_uid
 end
 
 message 2441 CharSlotExtendReq header?
-  ## Sender 0x0079CF70.
+  ## Sender.
   i64 item_uid
 end
 
 message 2442 CharSlotExtendAck ok_only
-  ## Handler 0x00781000 (assert: ucLimitCreateChar >> vecOutItem).
+  ## Handler (assert: ucLimitCreateChar >> vecOutItem).
   u32 result
   u8 limit_create_char = 6
   vector<Item> items
 end
 
 message 5128 ImpliedJoinLayerReq header?
-  ## Sender 0x00797480 -> replies with 5031 JoinLayerAck.
+  ## Sender -> replies with 5031 JoinLayerAck.
   i64 layer_net_id
   bool flag
 end
 
 message 5033 LeaveSquareAck
-  ## Handler 0x00757960 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5038 LeaveLayerAck
-  ## Handler 0x007895C0 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5039 LeaveLayerNot
-  ## Handler 0x00789450: u32 result, i64 char_uid.
+  ## Handler: u32 result, i64 char_uid.
   u32 result
   i64 char_uid
 end

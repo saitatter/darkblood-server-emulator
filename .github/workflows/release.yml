@@ -38,6 +38,14 @@ jobs:
         with:
           arch: x86
 
+      - name: Write the local client address header
+        shell: pwsh
+        env:
+          HOOK_ADDRESSES: ${{ secrets.DARKBLOOD_HOOK_ADDRESSES }}
+        run: |
+          if (-not $env:HOOK_ADDRESSES) { throw 'Repository secret DARKBLOOD_HOOK_ADDRESSES is not set (see docs/CLIENT_HOOK.md).' }
+          Set-Content -LiteralPath client_hook/addresses.local.h -Value $env:HOOK_ADDRESSES -Encoding utf8
+
       - name: Build modular steam_api.dll (x86)
         shell: cmd
         working-directory: client_hook

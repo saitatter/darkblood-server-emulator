@@ -1,7 +1,7 @@
 # Asset Encryption Specification & Verified Decoder
 
 **Status: FULLY VERIFIED & RECOVERED (2026-11-16)**
-The asset encryption algorithm and key used in all Dark Blood Online JPK containers have been decompiled from `DarkBlood.exe` at `0x00411F90` and verified against live game assets.
+The asset encryption algorithm and key used in all Dark Blood Online JPK containers have been recovered from `DarkBlood.exe` and verified against live game assets.
 
 ## 1. Verified Cipher Specification
 
@@ -14,7 +14,7 @@ The asset encryption algorithm and key used in all Dark Blood Online JPK contain
 
 ## 2. Verified 73-Byte Secret Key Data
 
-Recovered directly from `DarkBlood.exe` image at VA `0x00C4A848`:
+Recovered directly from the `DarkBlood.exe` image:
 
 ### ASCII (73 bytes)
 ```text
@@ -30,20 +30,9 @@ Recovered directly from `DarkBlood.exe` image at VA `0x00C4A848`:
 44 39 38 38 43 43 46 38 30
 ```
 
-## 3. Binary Decompilation Reference (`0x00411F90`)
+## 3. Decoder Behavior
 
-```c
-void FUN_00411f90(int param_1, int param_2)
-{
-  byte *key = (byte *)0x00C4A848; // "305D006B-8D74-458f-BB80-CA243100F0DA-11406C9F-8393-42e8-9037-077D988CCF80"
-  int key_len = 73;
-  int key_idx = 0;
-  for (int i = 0; i < param_2; i++) {
-    *(byte *)(i + param_1) = (*(char *)(i + param_1) - 1U) ^ key[key_idx];
-    key_idx = (key_idx + 1) % key_len;
-  }
-}
-```
+The client decodes a buffer in place: each byte is decremented by one and XORed with the key byte at the same position modulo 73. The original routine and the key location are recorded only in local notes.
 
 ## 4. Verification Results
 * **`Common_0.jpk`:** Clean plaintext `configure.txt`, `action.lua`, `macro.lua`.

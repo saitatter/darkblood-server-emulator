@@ -34,7 +34,7 @@ __all__ = [
 
 @dataclass
 class PostEntry(WireMessage):
-    """Mail header and payload (deserializer 0x00A55920, 0x8C bytes in memory).
+    """Mail header and payload (deserializer, 0x8C bytes in memory).
     The 0x1E struct check in the reader consumes no wire byte, so no tag is written.
     """
     uid: i64 = 0  # +0x00
@@ -56,19 +56,19 @@ class PostEntry(WireMessage):
 class PostListReq(WireMessage):
     """Opcode 2219: eEGS_POST_REQUEST_LIST_REQ (request).
 
-    Sender 0x00796270. Observed live body: ffffff7f 00.
+    Sender. Observed live body: ffffff7f 00.
     """
     OPCODE: ClassVar[int] = 2219
     _WIRE_HEADER: ClassVar[str] = 'header'
     header: i32 = REQUEST_HEADER
-    flag: bool = False  # open the mail window on reply; 0 from the login request (0x007AAC52)
+    flag: bool = False  # open the mail window on reply; 0 from the login request
 
 
 @dataclass
 class PostListAck(WireMessage):
     """Opcode 2220: eEGS_POST_REQUEST_LIST_ACK (reply).
 
-    Handler 0x007AEF70. Map values are read by 0x00784F30.
+    Handler. Map values are read.
     """
     OPCODE: ClassVar[int] = 2220
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -76,21 +76,21 @@ class PostListAck(WireMessage):
     inbox: Map[i64, PostEntry] = field(default_factory=dict)  # key = mail uid
     outbox: Map[i64, PostEntry] = field(default_factory=dict)  # key = mail uid
     unread_count: u32 = 0
-    notify: bool = False  # echo of PostListReq.flag: 1 opens the mail page 0x44 (0x006EC020)
+    notify: bool = False  # echo of PostListReq.flag: 1 opens the mail page 0x44
 
 
 @dataclass
 class PostSendReq(WireMessage):
     """Opcode 2221: eEGS_POST_SEND_REQ (request).
 
-    Sender 0x00795D40.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2221
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     recipient: wstr = ''
     title: wstr = ''
-    items: Vector[i64] = field(default_factory=list)  # attached item uids (0x004CB5E0)
+    items: Vector[i64] = field(default_factory=list)  # attached item uids
     gold: i64 = 0  # attached gold
     extra: i64 = 0  # COD price
     is_cod: bool = False
@@ -100,7 +100,7 @@ class PostSendReq(WireMessage):
 class PostSendAck(WireMessage):
     """Opcode 2222: eEGS_POST_SEND_ACK (reply).
 
-    Handler 0x00795F40.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2222
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -115,7 +115,7 @@ class PostSendAck(WireMessage):
 class PostReadReq(WireMessage):
     """Opcode 2223: eEGS_POST_READ_REQ (request).
 
-    Sender 0x00796390.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2223
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -127,7 +127,7 @@ class PostReadReq(WireMessage):
 class PostReadAck(WireMessage):
     """Opcode 2224: eEGS_POST_READ_ACK (reply).
 
-    Handler 0x0075A660.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2224
     result: i32 = 0
@@ -138,20 +138,20 @@ class PostReadAck(WireMessage):
 class PostGetAppendItemReq(WireMessage):
     """Opcode 2225: eEGS_POST_GET_APPEND_ITEM_REQ (request).
 
-    Sender 0x007965F0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2225
     _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     mail_uid: i64 = 0
-    item_record: rest = b''  # item record written by 0x00A4FAA0; not decoded
+    item_record: rest = b''  # item record written; not decoded
 
 
 @dataclass
 class PostGetAppendItemAck(WireMessage):
     """Opcode 2226: eEGS_POST_GET_APPEND_ITEM_ACK (reply).
 
-    Handler 0x0077F8E0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2226
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -165,7 +165,7 @@ class PostGetAppendItemAck(WireMessage):
 class PostNewArrivalNot(WireMessage):
     """Opcode 2227: eEGS_POST_NEW_ARRIVAL_NOT (reply).
 
-    Handler 0x007965B0. Sent as an empty body; whether the handler reads a
+    Handler. Sent as an empty body; whether the handler reads a
     result word is unverified.
     """
     OPCODE: ClassVar[int] = 2227
@@ -175,7 +175,7 @@ class PostNewArrivalNot(WireMessage):
 class PostReturnReq(WireMessage):
     """Opcode 2234: eEGS_POST_RETURN_REQ (request).
 
-    No sender recovered in research/opcode_xrefs.tsv (call site near 0x00A33907).
+    No sender recovered in research/opcode_xrefs.tsv.
     """
     OPCODE: ClassVar[int] = 2234
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -187,7 +187,7 @@ class PostReturnReq(WireMessage):
 class PostReturnAck(WireMessage):
     """Opcode 2235: eEGS_POST_RETURN_ACK (reply).
 
-    Handler 0x00771470.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2235
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -199,7 +199,7 @@ class PostReturnAck(WireMessage):
 class PostDeleteReq(WireMessage):
     """Opcode 2236: eEGS_POST_DELETE_REQ (request).
 
-    Sender 0x00796470: header, then tag 0x10 vector (0x004CB5E0).
+    Sender: header, then tag 0x10 vector.
     """
     OPCODE: ClassVar[int] = 2236
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -211,7 +211,7 @@ class PostDeleteReq(WireMessage):
 class PostDeleteAck(WireMessage):
     """Opcode 2237: eEGS_POST_DELETE_ACK (reply).
 
-    Handler 0x007715F0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2237
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -223,7 +223,7 @@ class PostDeleteAck(WireMessage):
 class PostGetAppendArReq(WireMessage):
     """Opcode 2248: eEGS_POST_GET_APPEND_AR_REQ (request).
 
-    Sender 0x00796700.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2248
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -235,7 +235,7 @@ class PostGetAppendArReq(WireMessage):
 class PostGetAppendArAck(WireMessage):
     """Opcode 2249: eEGS_POST_GET_APPEND_AR_ACK (reply).
 
-    Handler 0x007967E0 (assert: nPostUID >> nCurrentAr). Updates player +0x70 gold.
+    Handler (assert: nPostUID >> nCurrentAr). Updates player +0x70 gold.
     """
     OPCODE: ClassVar[int] = 2249
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -248,7 +248,7 @@ class PostGetAppendArAck(WireMessage):
 class PostSaveReq(WireMessage):
     """Opcode 2252: eEGS_POST_SAVE_REQ (request).
 
-    Sender 0x007969D0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2252
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -260,7 +260,7 @@ class PostSaveReq(WireMessage):
 class PostSaveAck(WireMessage):
     """Opcode 2253: eEGS_POST_SAVE_ACK (reply).
 
-    Handler 0x0075A780 (assert: nPostUID).
+    Handler (assert: nPostUID).
     """
     OPCODE: ClassVar[int] = 2253
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -272,7 +272,7 @@ class PostSaveAck(WireMessage):
 class PostDailySendRecoverNot(WireMessage):
     """Opcode 2399: eEGS_POST_DAILY_SEND_RECOVER_NOT (reply).
 
-    Handler 0x0079A880: writes player +0x32C and +0x32E.
+    Handler: writes player +0x32C and +0x32E.
     """
     OPCODE: ClassVar[int] = 2399
     daily_send_count: i16 = 0

@@ -2,8 +2,8 @@
 
 Binary schemas recovered from DarkBlood.exe (SHA-256 a82ae3d7...)
 and verified against client dispatchers:
-- 1v1 Town Duels (Opcodes 5097 - 5113, table case in 0x006D2610)
-- Arena Channels (Opcodes 2304 / 2305, 0x004B7E80 -> 0x004B67F0)
+- 1v1 Town Duels (Opcodes 5097 - 5113, table case)
+- Arena Channels (Opcodes 2304 / 2305)
 - Arena Room Management (Opcodes 2306 / 2307 & 2448 / 2449, 5145 / 5146, 5148 / 5149, 5153 / 5154)
 - Arena Teams (Opcodes 5269 / 5270 & 2452 / 2453, 5271 / 5272 & 2454 / 2455, 5274 / 5275 & 2456 / 2457)
 - League Season Arena Rankings (Opcodes 2550 / 2551 & 2475 / 2476, 2552 / 2553 & 2477 / 2478)

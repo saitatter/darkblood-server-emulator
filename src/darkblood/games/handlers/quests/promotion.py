@@ -125,7 +125,7 @@ class QuestPromotionHandlers(QuestServiceBase):
             )
         if cleared:
             # 2045 alone does not redraw the bar; an empty 2037 refreshes UI 7 (Quickslot),
-            # as after 2041 item deletion (0x0077F570).
+            # as after 2041 item deletion.
             await self.send_msg(proto.DragItemAck(result=0, items=[]), note='refresh quickslot ui after skill removal')
 
     @staticmethod

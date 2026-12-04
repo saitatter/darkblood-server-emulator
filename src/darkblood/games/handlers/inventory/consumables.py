@@ -34,7 +34,7 @@ DUAL_SKILL_ITEM_DAYS = {
 }
 
 # Spirit stones (Type=55, DictItem:LoadSpiritStone in item_disposable.lua). Using one
-# sets the character's main attribute: the client waits for 2582 (handler 0x007A42F0
+# sets the character's main attribute: the client waits for 2582 (handler
 # stores nMainSpiritStoneItemID at +0x134 and prints UI_3139 "The main attribute has
 # been set as %s attribute."); 2039 alone only prints GAME_216 "[%s] used.".
 SPIRIT_STONE_ITEMS = frozenset({
@@ -244,15 +244,15 @@ class ConsumableHandlersMixin(BaseDomainService):
             cast(Dict[str, Any], char)[slot] = None if removal else _dye_block(req.dye)
         elif req.target_uid != -1 and removal:
             # Dye Removal (ColorPattern 4) clears the selected part only: the coloring page
-            # sends its part index (0x00516590 -> 0x00505E30, page +0x22C), the same index
-            # it reads the item's +0x0C block by (Lua_OnBtn_StartDyeing 0x0051B830, default case).
+            # sends its part index (page +0x22C), the same index
+            # it reads the item's +0x0C block by (Lua_OnBtn_StartDyeing, default case).
             target = find_by_uid(items, req.target_uid)
             if target is not None:
                 dyes = target.setdefault('dyes', {})
                 dyes.pop(str(req.dye.part), None)
                 items_update.append(Item(owner=UPDATE_OWNER, **target))
         elif req.target_uid != -1:
-            # Item dye: 0x00515B40 copies the dye onto the character only for hair (2) and
+            # Item dye: A client routine copies the dye onto the character only for hair (2) and
             # skin (3); an item takes its colour from the record in the 2211 item vector,
             # so the target goes back with the dye in its +0x0C block. part 0/1 is read as
             # the Dyeing_out/Dyeing_in position (inferred: a weapon dye sent part 1).

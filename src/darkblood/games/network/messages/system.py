@@ -68,7 +68,7 @@ class HttpNoticeCheckReq(WireMessage):
 class HttpNoticeCheckAck(WireMessage):
     """Opcode 2595: eEGS_HTTPNOTICE_CHECK_ACK (reply).
 
-    Handler 0x005A5110.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2595
     result: i32 = 0
@@ -79,7 +79,7 @@ class HttpNoticeCheckAck(WireMessage):
 class PlayOptionUpdateReq(WireMessage):
     """Opcode 2216: eEGS_PLAY_OPTION_UPDATE_REQ (request).
 
-    Sender 0x00794ED0: 0x00B353D0 uid, then a struct (0x00A488D0) whose 0x1E tag
+    Sender: A client routine uid, then a struct whose 0x1E tag
     writes no byte. Captures carry no header. The struct is kept raw.
     """
     OPCODE: ClassVar[int] = 2216
@@ -91,7 +91,7 @@ class PlayOptionUpdateReq(WireMessage):
 class CharVerifyStatReq(WireMessage):
     """Opcode 2406: eEGS_CHAR_VERIFY_STAT_REQ (request).
 
-    Sender 0x0079ABF0 writes one struct; captures mostly carry the header.
+    Sender writes one struct; captures mostly carry the header.
     """
     OPCODE: ClassVar[int] = 2406
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -103,7 +103,7 @@ class CharVerifyStatReq(WireMessage):
 class CharVerifyStatAck(WireMessage):
     """Opcode 2407: eEGS_CHAR_VERIFY_STAT_ACK (reply).
 
-    On_eEGS_CHAR_VERIFY_STAT_ACK 0x0074B830.
+    On_eEGS_CHAR_VERIFY_STAT_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2407
     result: i32 = 0
@@ -113,7 +113,7 @@ class CharVerifyStatAck(WireMessage):
 class LevelUpNot(WireMessage):
     """Opcode 5087: eERC_LEVEL_UP_NOT (reply).
 
-    On_eERC_LEVEL_UP_NOT 0x0078CCF0. Reader 0x00A49160 reads the AP array first,
+    On_eERC_LEVEL_UP_NOT a client routine. Reader reads the AP array first,
     then the fixed fields; the handler indexes the array to write the player's
     remaining AP. The 0x1E and array tag checks consume no byte.
     Build it with darkblood.games.progression.level_up_not.
@@ -131,8 +131,8 @@ class LevelUpNot(WireMessage):
 class ChangeExpNot(WireMessage):
     """Opcode 5086: eERC_CHANGE_EXP_NOT (reply).
 
-    On_eERC_CHANGE_EXP_NOT 0x0078D170 (assert 0x00CF97C0: nExpTotal >> jGainExp).
-    jGainExp (0x00A49E20, ctor 0x0074A9A0, formatter 0x007505A0): 8 x i32 + wstr.
+    On_eERC_CHANGE_EXP_NOT a client routine (assert: nExpTotal >> jGainExp).
+    jGainExp (ctor, formatter): 8 x i32 + wstr.
     total_gain_exp == -1 triggers GAME_238 (ascension required to gain EXP).
     """
     OPCODE: ClassVar[int] = 5086
@@ -163,7 +163,7 @@ class ChangeExpNot(WireMessage):
 class CharNickChangeReq(WireMessage):
     """Opcode 2310: eEGS_CHAR_NICK_CHANGE_REQ (request).
 
-    Sender 0x007989B0 (caller 0x004CD7AB): i64 rename item UID (dialog+0xB8),
+    Sender: i64 rename item UID (dialog+0xB8),
     then J-wstring new nickname (item consumed in 2311 vecItemOut).
     """
     OPCODE: ClassVar[int] = 2310
@@ -177,7 +177,7 @@ class CharNickChangeReq(WireMessage):
 class CharNickChangeAck(WireMessage):
     """Opcode 2311: eEGS_CHAR_NICK_CHANGE_ACK (reply).
 
-    Handler 0x00780200.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2311
     result: i32 = 0
@@ -189,7 +189,7 @@ class CharNickChangeAck(WireMessage):
 class KeyboardSetCustomKeyReq(WireMessage):
     """Opcode 2319: eEGS_KEYBOARD_SET_CUSTOM_KEY_REQ (request).
 
-    Sender 0x0045FC10: writes REQUEST_HEADER + wstr (0x00B358D0).
+    Sender: writes REQUEST_HEADER + wstr.
     """
     OPCODE: ClassVar[int] = 2319
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -201,7 +201,7 @@ class KeyboardSetCustomKeyReq(WireMessage):
 class KeyboardSetCustomKeyAck(WireMessage):
     """Opcode 2320: eEGS_KEYBOARD_SET_CUSTOM_KEY_ACK (reply).
 
-    Handler 0x00753960 (assert: strCustomKey, reads u32 result + wstr 0x00B35AB0).
+    Handler (assert: strCustomKey, reads u32 result + wstr).
     """
     OPCODE: ClassVar[int] = 2320
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -213,7 +213,7 @@ class KeyboardSetCustomKeyAck(WireMessage):
 class TitleChangeReq(WireMessage):
     """Opcode 2335: eEGS_TITLE_CHANGE_REQ (request).
 
-    Sender 0x00799700: one 4-byte value.
+    Sender: one 4-byte value.
     """
     OPCODE: ClassVar[int] = 2335
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -225,7 +225,7 @@ class TitleChangeReq(WireMessage):
 class TitleChangeAck(WireMessage):
     """Opcode 2336: eEGS_TITLE_CHANGE_ACK (reply).
 
-    Handler 0x007751C0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2336
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -243,8 +243,8 @@ class AchieveGetListReq(WireMessage):
 
 @dataclass
 class AchieveEntry(WireMessage):
-    """Achievement state, struct 0x00A1ED90. The id is JHashString(AchieveID), as
-    loaded by 0x00A50DA0. The bool is sent as "completed" and the i32 as 0;
+    """Achievement state, struct. The id is JHashString(AchieveID), as
+    loaded. The bool is sent as "completed" and the i32 as 0;
     neither is confirmed. The time is assumed to be Unix seconds.
     """
     achieve_hash: h32 = 0
@@ -259,9 +259,9 @@ class AchieveEntry(WireMessage):
 
 @dataclass
 class AchieveCompletion(WireMessage):
-    """Title entry (vecTitleList in 2328/2330 asserts 0x00CFD250/0x00CFD170).
-    13-byte raw block (0x00A1E7E0): 0x0079D240 looks up the first u32 (title_id)
-    via 0x00AABAB0 and announces UI_2660. Remaining 9 bytes not confirmed.
+    """Title entry (vecTitleList in 2328/2330 asserts).
+    13-byte raw block: A client routine looks up the first u32 (title_id)
+    and announces UI_2660. Remaining 9 bytes not confirmed.
     """
     achieve_hash: h32 = 0
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -274,15 +274,15 @@ class AchieveCompletion(WireMessage):
 class AchieveGetListAck(WireMessage):
     """Opcode 2328: eEGS_ACHIEVE_GET_LIST_ACK (reply).
 
-    Handler 0x0079D650 (assert 0x00CFD250: jAchieveTotalInfo >> vecTitleList).
-    Reader 0x00A3E760 reads divisions, completed, and a trailing bool (+0x18,
-    ignored by consumer 0x00481760), then vecTitleList (0x0076B0C0).
+    Handler (assert: jAchieveTotalInfo >> vecTitleList).
+    Reader reads divisions, completed, and a trailing bool (+0x18,
+    ignored by consumer a client routine), then vecTitleList.
     """
     OPCODE: ClassVar[int] = 2328
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    divisions: Map[u32, i64] = field(default_factory=dict)  # 0x005EC140: division -> counter
-    completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # 0x00A3DC50
+    divisions: Map[u32, i64] = field(default_factory=dict)  # A client routine: division -> counter
+    completed: Map[h32, AchieveEntry] = field(default_factory=dict)  # A client routine
     completions: Vector[AchieveCompletion] = field(default_factory=list)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
@@ -297,7 +297,7 @@ class AchieveGetListAck(WireMessage):
 class AchieveUpdateReq(WireMessage):
     """Opcode 2444: eEGS_ACHIEVE_UPDATE_REQ (request).
 
-    Sender 0x007992D0: hashes of achievements the client completed itself
+    Sender: hashes of achievements the client completed itself
     (group/hidden). Answered by 2445. Not yet observed live.
     """
     OPCODE: ClassVar[int] = 2444
@@ -321,23 +321,23 @@ class AchieveDivUpdateReq(WireMessage):
 class AchieveChangeNot(WireMessage):
     """Opcode 2329: eEGS_ACHIEVE_CHANGE_NOT (reply).
 
-    Handler 0x0076C720 (assert 0x00CF2710: mapAchieveChangeProg >>
+    Handler (assert a client routine: mapAchieveChangeProg >>
     mapAchieveDailyChangeProg >> mapAchieveDivChangeFailed).
-    All 3 maps use 0x005EAAC0 -> 0x005DFBD0 -> 0x005DDBB0 (u32, i64).
+    All 3 maps (u32, i64).
     """
     OPCODE: ClassVar[int] = 2329
-    change_prog: Map[u32, i64] = field(default_factory=dict)  # overwrites division counter (0x0048CE80)
+    change_prog: Map[u32, i64] = field(default_factory=dict)  # overwrites division counter
     daily_change_prog: Map[u32, i64] = field(default_factory=dict)  # read and freed on client
-    div_change_failed: Map[u32, i64] = field(default_factory=dict)  # adds delta to division counter (0x0048CE80)
+    div_change_failed: Map[u32, i64] = field(default_factory=dict)  # adds delta to division counter
 
 
 @dataclass
 class AchieveCompleteNot(WireMessage):
     """Opcode 2330: eEGS_ACHIEVE_COMPLETE_NOT (reply).
 
-    Handler 0x0079D240: entries (0x0076EA70 -> 0x00A1ED90) applied to the
-    achievement page, then completion blocks (0x00A1E7E0) whose first u32 is
-    looked up (0x00AABAB0) to print the completion message.
+    Handler: entries applied to the
+    achievement page, then completion blocks whose first u32 is
+    looked up to print the completion message.
     """
     OPCODE: ClassVar[int] = 2330
     entries: Vector[AchieveEntry] = field(default_factory=list)
@@ -348,8 +348,8 @@ class AchieveCompleteNot(WireMessage):
 class PromotionNot(WireMessage):
     """Opcode 2283: eEGS_PROMOTION_NOT (reply).
 
-    Handler 0x00797F00. Assert 0x00CFBE70: ucJob >> iMarginAp >> mapLearnSkill.
-    Calls 0x0080BA60(1, iMarginAp, &mapLearnSkill) to reset/apply skills and prints
+    Handler. Assert a client routine: ucJob >> iMarginAp >> mapLearnSkill.
+    to reset/apply skills and prints
     GAME_241 ("Class has been changed") and UI_1060 ("A skill has been initialized").
     """
     OPCODE: ClassVar[int] = 2283
@@ -357,14 +357,14 @@ class PromotionNot(WireMessage):
     result: i32 = 0
     new_class: u8 = 1
     sp: i32 = 0
-    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # mapLearnSkill (0x004ACB80)
+    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # mapLearnSkill
 
 
 @dataclass
 class RebirthCoinChangeNot(WireMessage):
     """Opcode 2286: eEGS_REBIRTH_COIN_CHANGE_NOT (reply).
 
-    Handler 0x007983B0: owned rebirth coins stored at player +0x7C; a positive
+    Handler: owned rebirth coins stored at player +0x7C; a positive
     difference shows UI_2653 ("received N coins").
     """
     OPCODE: ClassVar[int] = 2286
@@ -386,7 +386,7 @@ class UseArenaSpItemReq(WireMessage):
 class UseArenaSpItemAck(WireMessage):
     """Opcode 2710: eEGS_USE_ARENA_SP_ITEM_ACK (reply).
 
-    Handler 0x007A7CA0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2710
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -399,7 +399,7 @@ class UseArenaSpItemAck(WireMessage):
 class SecondPassCreateReq(WireMessage):
     """Opcode 5256: eERC_SECOND_PASS_CREATE_REQ (request).
 
-    Sender 0x0079AD90 writes a J-wstring.
+    Sender writes a J-wstring.
     """
     OPCODE: ClassVar[int] = 5256
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -411,7 +411,7 @@ class SecondPassCreateReq(WireMessage):
 class SecondPassCreateAck(WireMessage):
     """Opcode 5257: eERC_SECOND_PASS_CREATE_ACK (reply).
 
-    Handler 0x0075B020.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5257
     result: i32 = 0
@@ -421,7 +421,7 @@ class SecondPassCreateAck(WireMessage):
 class SecondPassModifyReq(WireMessage):
     """Opcode 5258: eERC_SECOND_PASS_MODIFY_REQ (request).
 
-    Sender 0x0079AEB0 writes two J-wstrings.
+    Sender writes two J-wstrings.
     """
     OPCODE: ClassVar[int] = 5258
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -434,7 +434,7 @@ class SecondPassModifyReq(WireMessage):
 class SecondPassModifyAck(WireMessage):
     """Opcode 5259: eERC_SECOND_PASS_MODIFY_ACK (reply).
 
-    Handler 0x0075B050.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5259
     result: i32 = 0
@@ -444,7 +444,7 @@ class SecondPassModifyAck(WireMessage):
 class SecondPassAuthReq(WireMessage):
     """Opcode 5260: eERC_SECOND_PASS_AUTH_REQ (request).
 
-    Sender 0x0079AFE0 writes a J-wstring.
+    Sender writes a J-wstring.
     """
     OPCODE: ClassVar[int] = 5260
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -456,7 +456,7 @@ class SecondPassAuthReq(WireMessage):
 class SecondPassAuthAck(WireMessage):
     """Opcode 5261: eERC_SECOND_PASS_AUTH_ACK (reply).
 
-    Handler 0x0075B080.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5261
     result: i32 = 0
@@ -464,8 +464,8 @@ class SecondPassAuthAck(WireMessage):
 
 @dataclass
 class TargetState(WireMessage):
-    """Struct 0x00A49B50 (5125 GTargetListAck & 5046 vecTargetState element).
-    Applied by JGTarget::Update (0x007F8CD0, log 0x00D08310).
+    """Struct (5125 GTargetListAck & 5046 vecTargetState element).
+    Applied by JGTarget::Update (log).
     """
     target_uid: i32 = 0  # +0x00 GTarget UID (matched against JGTarget+0x1C)
     is_active: bool = False  # +0x04 JGTarget+0x370 (gathering/fishing target active)
@@ -476,7 +476,7 @@ class TargetState(WireMessage):
 class GTargetListAck(WireMessage):
     """Opcode 5125: eERC_GTARGET_LIST_ACK (reply).
 
-    Dispatcher 0x00874550 -> 0x00873490 (schema from tools/codegen/extract_schemas.py).
+    Dispatcher (schema from tools/codegen/extract_schemas.py).
     """
     OPCODE: ClassVar[int] = 5125
     result: u32 = 0
@@ -487,8 +487,8 @@ class GTargetListAck(WireMessage):
 class ChangeGTargetNot(WireMessage):
     """Opcode 5126: eERC_CHANGE_GTARGET_NOT (reply).
 
-    Dispatcher 0x00874550 -> 0x00873620: same reader as 5125 (result via 0x00A1EA20,
-    then "jEvt.Read() >> vecTargetState"), applied by 0x0085E150 -> JGTarget::Update.
+    Dispatcher: same reader as 5125 (result,
+    then "jEvt.Read >> vecTargetState"), applied -> JGTarget::Update.
     """
     OPCODE: ClassVar[int] = 5126
     result: u32 = 0
@@ -499,8 +499,8 @@ class ChangeGTargetNot(WireMessage):
 class UpdateCharInfoNot(WireMessage):
     """Opcode 5096: eERC_UPDATE_CHAR_INFO_NOT (reply).
 
-    Handler 0x0078C990. Sent by the world manager as character details
-    (0x00A52630) followed by the guild name.
+    Handler. Sent by the world manager as character details
+    followed by the guild name.
     """
     OPCODE: ClassVar[int] = 5096
     character: CharacterWorldDetails = field(default_factory=default_world_details)
@@ -511,7 +511,7 @@ class UpdateCharInfoNot(WireMessage):
 class CloseConnectionNot(WireMessage):
     """Opcode 2020: eEGS_CLOSE_CONNECTION_NOT (reply).
 
-    Handler 0x007536A0 (reads u32 result/reason only).
+    Handler (reads u32 result/reason only).
     """
     OPCODE: ClassVar[int] = 2020
     reason: u32 = 0
@@ -521,7 +521,7 @@ class CloseConnectionNot(WireMessage):
 class StressChangedNot(WireMessage):
     """Opcode 2023: eEGS_STRESS_CHANGED_NOT (reply).
 
-    Handler 0x00789E00 (assert: sStress >> sStressPcb >> sStressWeek >> nTodayCronosStress).
+    Handler (assert: sStress >> sStressPcb >> sStressWeek >> nTodayCronosStress).
     """
     OPCODE: ClassVar[int] = 2023
     stress: i16 = 0
@@ -534,7 +534,7 @@ class StressChangedNot(WireMessage):
 class ChangeMainSpiritNot(WireMessage):
     """Opcode 2582: eEGS_CHANGE_MAINSPIRIT_NOT (reply).
 
-    Handler 0x007A42F0 (assert: nMainSpiritStoneItemID).
+    Handler (assert: nMainSpiritStoneItemID).
     """
     OPCODE: ClassVar[int] = 2582
     main_spirit_stone_item_id: i32 = 0
@@ -544,7 +544,7 @@ class ChangeMainSpiritNot(WireMessage):
 class IndulgenceNot(WireMessage):
     """Opcode 2626: eEGS_INDULGENCE_NOT (reply).
 
-    Handler 0x0075C090 (assert: sAccrueStep).
+    Handler (assert: sAccrueStep).
     """
     OPCODE: ClassVar[int] = 2626
     accrue_step: i16 = 0

@@ -1,23 +1,23 @@
 /* Patch: Auto-Reconnect (Return to Server List on Disconnect)
  * Config: [client] auto_reconnect = 1 (default: enabled)
  *
- * Hooks Lua_ExitGame (0x007381E0) and JLobbyCommon::Login (0x00749EE0) so that
- * confirming MB_DisconnectFromServer releases the stale NetClient, forgets
- * stale remote/local JUsers, resets the local character UID to -1, retries
- * Login, and fades back to eAS_Lobby instead of closing the client.
+ * Hooks the Lua ExitGame call and the lobby Login so that confirming
+ * MB_DisconnectFromServer releases the stale NetClient, forgets stale
+ * remote/local JUsers, resets the local character UID to -1, retries Login,
+ * and fades back to eAS_Lobby instead of closing the client.
  *
- * Also handles the two verified post-reconnect null-lookup VEH recovery sites
- * (world-map refresh 0x0059C161/0x0059C173 and stale peer model 0x0076F98D).
+ * Also recovers the two verified post-reconnect null lookups (the world-map
+ * refresh and a stale peer model) from the vectored exception handler.
  */
 #include "patches.h"
 
-#define EXITGAME_VA      0x007381E0
-#define DISCONNECT_SHOWN 0x00F45204
-#define INPUT_LOCK       0x00F36544
-#define LOGIN_VA         0x00749EE0
-#define LOGIN_FLAGS      0x00F2EE98 /* +8, +9, +10 of 0x00F2EE90 */
-#define NET_CONNECTED    0x00F29AE8
-#define NETUSERMGR       0x00F2EE90
+#define EXITGAME_VA      DB_EXIT_GAME
+#define DISCONNECT_SHOWN DB_DISCONNECT_SHOWN
+#define INPUT_LOCK       DB_INPUT_LOCK
+#define LOGIN_VA         DB_LOBBY_LOGIN
+#define LOGIN_FLAGS      DB_LOGIN_FLAGS
+#define NET_CONNECTED    DB_NET_CONNECTED
+#define NETUSERMGR       DB_NET_USER_MANAGER
 
 static volatile LONG g_autoReconnectEnabled = 0;
 static BYTE*         g_exitTrampoline       = NULL;
@@ -52,10 +52,10 @@ static void ReleaseNetClient(void) {
     volatile BYTE* net = (volatile BYTE*)NET_CONNECTED;
     RawLogFmt("[RECONNECT] releasing NetClient; net flags %d %d %d", net[0], net[1], net[2]);
     __asm {
-        mov eax, 0x004065F0
-        call eax /* JUserClient singleton */
+        mov eax, DB_FN_USER_CLIENT
+        call eax /* user client singleton */
         mov ecx, eax
-        mov eax, 0x00A5CF50
+        mov eax, DB_FN_NET_CLIENT_RELEASE
         call eax /* thiscall release, no args */
     }
 }
@@ -65,7 +65,7 @@ static void CallLogin(void) {
     ReleaseNetClient();
     __asm {
         push id
-        mov eax, 0x00456CE0
+        mov eax, DB_FN_LOBBY_COMMON
         call eax /* JLobbyCommon singleton (argument stays for Login) */
         mov ecx, eax
         mov eax, LOGIN_VA
@@ -75,12 +75,12 @@ static void CallLogin(void) {
 
 static void FadeToLobby(void) {
     __asm {
-        mov eax, 0x00406700
+        mov eax, DB_FN_FADE_SINGLETON
         call eax /* fade/UI singleton */
         mov ecx, eax
         push 0   /* float 0.0 */
         push offset g_toLobby
-        mov eax, 0x00AD6BA0
+        mov eax, DB_FN_FADE_OUT
         call eax /* thiscall FadeOut(cmd, time), ret 8 */
     }
 }
@@ -89,8 +89,8 @@ static void ShowDisconnectBox(void) {
     static const char name[] = "MB_DisconnectFromServer";
     __asm {
         push offset name
-        mov eax, 0x00AF57A0
-        call eax /* cdecl open dialog by name (as 0x00786ADF) */
+        mov eax, DB_FN_OPEN_DIALOG
+        call eax /* cdecl open dialog by name */
         add esp, 4
     }
 }
@@ -107,12 +107,12 @@ static void ResetLocalUserUid(void) {
 
 static void __stdcall RemoveUser(DWORD lo, DWORD hi) {
     __asm {
-        mov eax, 0x0043A180
+        mov eax, DB_FN_USER_MANAGER
         call eax /* user manager singleton */
         mov ecx, eax
         push hi
         push lo
-        mov eax, 0x009662E0
+        mov eax, DB_FN_REMOVE_USER
         call eax
     }
 }
@@ -127,7 +127,7 @@ static void ForgetRemoteUsers(void) {
     {
         DWORD category = 4, mgr;
         __asm {
-            mov eax, 0x0043A180
+            mov eax, DB_FN_USER_MANAGER
             call eax
             mov mgr, eax
         }
@@ -136,7 +136,7 @@ static void ForgetRemoteUsers(void) {
             lea eax, category
             push eax
             mov ecx, mgr
-            mov eax, 0x00965A80
+            mov eax, DB_FN_USER_MAP_FOR_CATEGORY
             call eax
             mov map, eax
         }
@@ -212,7 +212,7 @@ static void __declspec(naked) Hook_ExitGame(void) {
 }
 
 static void InstallExitGameHook(void) {
-    /* push 0; push 0; push 2; call 0x004488D0 -- position-independent pushes. */
+    /* push 0; push 0; push 2; call rel32 -- position-independent pushes. */
     static const BYTE expected[] = {0x6A, 0x00, 0x6A, 0x00, 0x6A, 0x02, 0xE8};
     BYTE* target = (BYTE*)EXITGAME_VA;
     DWORD protect;
@@ -242,7 +242,7 @@ void Patch_AutoReconnect_Install(void) {
     }
     g_autoReconnectEnabled = 1;
     InstallExitGameHook();
-    g_loginTrampoline = HookPushPushPrologue(LOGIN_VA, 0x00BFC409, Hook_Login, "Login");
+    g_loginTrampoline = HookPushPushPrologue(LOGIN_VA, DB_LOBBY_LOGIN_PUSH_TARGET, Hook_Login, "Login");
 }
 
 int Patch_AutoReconnect_HandleException(PEXCEPTION_POINTERS info) {
@@ -252,22 +252,22 @@ int Patch_AutoReconnect_HandleException(PEXCEPTION_POINTERS info) {
     code = info->ExceptionRecord->ExceptionCode;
     addr = (BYTE*)info->ExceptionRecord->ExceptionAddress;
 
-    /* World-map page refresh after reconnect (0x0059C161 / 0x0059C173). */
+    /* World-map page refresh after reconnect. */
     if (code == EXCEPTION_ACCESS_VIOLATION &&
-        (addr == (BYTE*)0x0059C161 || addr == (BYTE*)0x0059C173) &&
+        (addr == (BYTE*)DB_WORLDMAP_FAULT_A || addr == (BYTE*)DB_WORLDMAP_FAULT_B) &&
         info->ContextRecord->Eax == 0 && addr[0] == 0x8B && (addr[2] == 0xF8 || addr[2] == 0xFC)) {
-        info->ContextRecord->Eip = 0x0059C2F4;
+        info->ContextRecord->Eip = DB_WORLDMAP_RESUME;
         RawLogFmt("[RECOVER] world-map null lookup at %p: map refresh skipped", addr);
         return 1;
     }
 
-    /* Stale peer model lookup after reconnect (0x0076F98D). */
-    if (code == EXCEPTION_ACCESS_VIOLATION && addr == (BYTE*)0x0076F98D &&
+    /* Stale peer model lookup after reconnect. */
+    if (code == EXCEPTION_ACCESS_VIOLATION && addr == (BYTE*)DB_PEER_MODEL_FAULT &&
         info->ContextRecord->Edi == 0 && addr[0] == 0x8B && addr[1] == 0x07) {
         static LONG hits = 0;
-        info->ContextRecord->Eip = 0x0076FA74;
+        info->ContextRecord->Eip = DB_PEER_MODEL_RESUME;
         if (InterlockedIncrement(&hits) <= 3)
-            RawLog("[RECOVER] stale peer model lookup at 0076F98D skipped");
+            RawLogFmt("[RECOVER] stale peer model lookup at %p skipped", addr);
         return 1;
     }
     return 0;

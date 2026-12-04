@@ -1,4 +1,4 @@
-"""JSerBuffer / JEvent primitives recovered from client 0xA1EB90/0xB35E50.
+"""JSerBuffer / JEvent primitives recovered.
 
 Varuints use 7-bit groups terminated by a byte with bit 7 SET (unlike
 ProudNet scalars, see core.network.proudnet)."""
@@ -12,8 +12,8 @@ K = TypeVar('K')
 V = TypeVar('V')
 
 
-# Header word of every client request body: 0x00A1E620 writes it, and reply
-# handlers read the same slot as the result via 0x00A1EA20. Observed live.
+# Header word of every client request body: A client routine writes it, and reply
+# handlers read the same slot as the result. Observed live.
 REQUEST_HEADER = 0x7FFFFFFF
 REQUEST_HEADER_BYTES = b'\xff\xff\xff\x7f'
 
@@ -52,7 +52,7 @@ def event(opcode: int, body: bytes = b'', correlation: int = 0, compress: bool =
 
 
 def strip_prefix(data: bytes, prefix: bytes = b'\xff\xff\xff\x7f') -> bytes:
-    """Strips client correlation/call prefix (e.g. 0x7FFFFFFF from 0x00408C60) if present."""
+    """Strips client correlation/call prefix (e.g. 0x7FFFFFFF) if present."""
     if data and data.startswith(prefix):
         return data[len(prefix):]
     return data
@@ -200,7 +200,7 @@ class JSerBufferReader:
         return [item_parser(self) for _ in range(count)]
 
     def expect_tag(self, tag: int) -> None:
-        """Consume a container tag byte (0x0F..0x1A; 0x00B35010 skips others)."""
+        """Consume a container tag byte (0x0F..0x1A; skips others)."""
         got = self.read_u8()
         if got != tag:
             raise WireError(f'Expected tag 0x{tag:02X}, got 0x{got:02X} at offset {self.offset - 1}')

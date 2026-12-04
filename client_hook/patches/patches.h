@@ -2,6 +2,7 @@
 #define DARKBLOOD_PATCHES_H
 
 #include "../common.h"
+#include "../addresses.h"
 
 /* Core network redirect ([network] host, port, relay_port) */
 void Patch_NetworkRedirect_Install(void);

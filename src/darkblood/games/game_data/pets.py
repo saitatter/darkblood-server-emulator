@@ -26,7 +26,7 @@ def pet_energy() -> Dict[str, Dict[str, Any]]:
 
     Max is the energy cap (150). Burst Mode needs Burst (140) energy, or BurstCash
     (110) when the pet ate special feed (bCashFood); the client picks the
-    threshold by that flag (0x00A773B0: cash ? cfg+0x40 : cfg+0x3E). Feeds are
+    threshold by that flag (cash ? cfg+0x40: cfg+0x3E). Feeds are
     the Type 41 (normal, 2480) / 42 (special, 2482) items; AdjValue is the energy
     they restore.
     """

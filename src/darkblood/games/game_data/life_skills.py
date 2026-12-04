@@ -129,7 +129,7 @@ def _from_lua() -> dict:
                     demand_lv=int(s.get('DemandLv', 0)), demand_skill=list(s.get('DemandSkill', [])))
                for s in all_skills if s.get('Type') == 'm']
     # DictKairo:LoadMaking (9 sections): one crafting recipe each, sent as 2177/2496 by
-    # JAppPageMakingKairo 0x00727140 (kairo +0xAC BuyPrice is checked against AR first).
+    # JAppPageMakingKairo a client routine (kairo +0xAC BuyPrice is checked against AR first).
     making_kairo = [dict(
         id=k['ID'], target=k.get('TargetID', ''), proficiency_type=int(k['ProficiencyType']),
         req_skill=int(k.get('ReqSkillNameIdx', 0)), req_skill_lv=int(k.get('ReqSkillLv', 0)),

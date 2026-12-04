@@ -44,7 +44,7 @@ __all__ = [
 class InviteUseNickReq(WireMessage):
     """Opcode 5092: eERC_INVITE_USE_NICK_REQ (request).
 
-    Sender 0x007ABAA0; live: ffffff7f 8a 4d00610067006500 3100 -> "Mage1".
+    Sender; live: ffffff7f 8a 4d00610067006500 3100 -> "Mage1".
     The sender waits for no reply; the result reuses 5050.
     """
     OPCODE: ClassVar[int] = 5092
@@ -57,7 +57,7 @@ class InviteUseNickReq(WireMessage):
 class PartyInviteReq(WireMessage):
     """Opcode 5049: eERC_INVITE_REQ (request).
 
-    Senders 0x0058B7F0 and 0x007AB8A0: 0x00B353D0, 0x00B35630, 0x00B353D0.
+    Senders: A client routine.
     Live 2026-11-21: the first i64 is the target's square UID (key 31 | square id,
     0x07C0000000000001); the last is the target character id (2 for Warrior1), as in
     Lua_OnBtn_Party_Accept (nSquareUID, nCharUID). Using the first made every invite fail.
@@ -74,7 +74,7 @@ class PartyInviteReq(WireMessage):
 class PartyInviteAck(WireMessage):
     """Opcode 5050: eERC_INVITE_ACK (reply).
 
-    Handler 0x00758700.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5050
     result: i32 = 0
@@ -84,23 +84,23 @@ class PartyInviteAck(WireMessage):
 class PartyInviteNot(WireMessage):
     """Opcode 5051: eERC_INVITE_NOT (reply).
 
-    Handler 0x007706E0. Reader 0x00A4AD10: bool, host summary (0x00A49600), room
+    Handler. Reader: bool, host summary, room
     UID, room name, gate, map and difficulty. Room fields use the client's
-    constructor defaults (0x00473E60), including the 74-byte block read by 0x00A48B40.
-    The request list stores the room UID as nInviteRoomUID; Accept (0x0063A600)
-    calls JoinRoomREQ(nInviteRoomUID, nHostSquareUID, nHostCharUID) = 0x0058B430,
+    constructor defaults, including the 74-byte block read.
+    The request list stores the room UID as nInviteRoomUID; Accept
+    calls JoinRoomREQ(nInviteRoomUID, nHostSquareUID, nHostCharUID) = a client routine,
     which sends 5003 for a room UID > 0 and 5054 otherwise. It refuses with
     JERI_ALREADY_JOIN_CHAR while the GameRoom page +0xAC flag is set.
     """
     OPCODE: ClassVar[int] = 5051
-    inviter_square_uid: i64 = 1  # host summary (0x00A49600, RoomMemberInfo layout)
+    inviter_square_uid: i64 = 1  # host summary (RoomMemberInfo layout)
     inviter_uid: i64 = 0
     inviter_flags: u32 = 0  # +0x10 RoomMemberInfo flags: bit 0x2 adds property 0x69 to the max stress
     inviter_name: wstr = ''
     inviter_class: u8 = 0
-    inviter_stress: i16 = 0  # +0x31: inviter's current stress (0x00756F40 gauge; -1 showed "-1/330")
+    inviter_stress: i16 = 0  # +0x31: inviter's current stress (gauge; -1 showed "-1/330")
     inviter_level: u8 = 0
-    inviter_stress_bonus: u8 = 0  # +0x8E RoomMemberInfo bool: adds a further max-stress bonus (0x00756F40)
+    inviter_stress_bonus: u8 = 0  # +0x8E RoomMemberInfo bool: adds a further max-stress bonus
     room_uid: i64 = 0  # +0x90 nInviteRoomUID
     room_name: wstr = ''  # +0x98
     gate_id: i32 = -1  # +0xB4
@@ -131,7 +131,7 @@ class PartyInviteNot(WireMessage):
 class PartyAcceptInviteReq(WireMessage):
     """Opcode 5054: eERC_ACCEPT_INVITE_REQ (request).
 
-    Sender 0x0058B430: host square UID, then host UID.
+    Sender: host square UID, then host UID.
     """
     OPCODE: ClassVar[int] = 5054
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -197,7 +197,7 @@ class PartyInfoNot(WireMessage):
 class GuideWaitlistUpdateReq(WireMessage):
     """Opcode 2356: eEGS_GUIDE_WAITLIST_UPDATE_REQ (request).
 
-    Sender 0x0079A260 (vector<i32> writer 0x004C9FB0).
+    Sender (vector<i32> writer).
     """
     OPCODE: ClassVar[int] = 2356
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -229,7 +229,7 @@ class GuideBeginnerUpdateAck(WireMessage):
 class GuideDonelistUpdateReq(WireMessage):
     """Opcode 2360: eEGS_GUIDE_DONELIST_UPDATE_REQ (request).
 
-    Sender 0x0079A110 (vector<i32> writer 0x004C9FB0).
+    Sender (vector<i32> writer).
     """
     OPCODE: ClassVar[int] = 2360
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -251,7 +251,7 @@ class GuideDonelistUpdateAck(WireMessage):
 class TeachingStressRewardReq(WireMessage):
     """Opcode 2648: eEGS_TEACHING_STRESS_REWARD_REQ (request).
 
-    Sender 0x007A60E0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2648
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -263,7 +263,7 @@ class TeachingStressRewardReq(WireMessage):
 class TeachingStressRewardAck(WireMessage):
     """Opcode 2649: eEGS_TEACHING_STRESS_REWARD_ACK (reply).
 
-    Handler 0x0075C7B0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2649
     result: i32 = 0
@@ -271,14 +271,14 @@ class TeachingStressRewardAck(WireMessage):
 
 @dataclass
 class TeachingHistoryEntry(WireMessage):
-    """Mentor/student history entry, reader 0x00A4AF60 (2650)."""
+    """Mentor/student history entry, reader (2650)."""
     char_uid: i64 = 0  # +0x00
     name: wstr = ''  # +0x08
     char_class: u8 = 0  # +0x24
     is_mentor: bool = False  # +0x25
     level: u8 = 1  # +0x28
-    start_time: Raw[12] = bytes(12)  # +0x47 (0x00A49110: 6x u16 Y/M/D/H/M/S)
-    end_time: Raw[12] = bytes(12)  # +0x53 (0x00A49110: 6x u16 Y/M/D/H/M/S)
+    start_time: Raw[12] = bytes(12)  # +0x47 (6x u16 Y/M/D/H/M/S)
+    end_time: Raw[12] = bytes(12)  # +0x53 (6x u16 Y/M/D/H/M/S)
     state: u8 = 0  # +0x26
     grad_flag: u8 = 0  # +0x27
     stress_point: i16 = 0  # +0x29
@@ -289,7 +289,7 @@ class TeachingHistoryEntry(WireMessage):
 class TeachingGetHistoryNot(WireMessage):
     """Opcode 2650: eEGS_TEACHING_GET_HISTORY_NOT (reply).
 
-    Handler 0x0077B5D0 (assert: vecTeachHistory, vector reader 0x00773CB0).
+    Handler (assert: vecTeachHistory, vector reader).
     """
     OPCODE: ClassVar[int] = 2650
     history: Vector[TeachingHistoryEntry] = field(default_factory=list)
@@ -299,7 +299,7 @@ class TeachingGetHistoryNot(WireMessage):
 class TeachingGraduationRewardReq(WireMessage):
     """Opcode 2658: eEGS_TEACHING_GRADUATION_REWARD_REQ (request).
 
-    Sender 0x007A6180.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2658
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -313,7 +313,7 @@ class TeachingGraduationRewardReq(WireMessage):
 class TeachingGraduationRewardAck(WireMessage):
     """Opcode 2659: eEGS_TEACHING_GRADUATION_REWARD_ACK (reply).
 
-    Handler 0x0075C8E0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2659
     result: i32 = 0
@@ -323,7 +323,7 @@ class TeachingGraduationRewardAck(WireMessage):
 class SummonAcknowledgeReq(WireMessage):
     """Opcode 5130: eERC_SUMMON_ACKNOWLEDGE_REQ (request).
 
-    Sender 0x004D31D0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5130
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -345,7 +345,7 @@ class SummonAcknowledgeAck(WireMessage):
 class TeachingSummonAcceptReq(WireMessage):
     """Opcode 5356: eERC_TEACHING_SUMMON_ACCEPT_REQ (request).
 
-    Sender 0x007A6490.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5356
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -357,7 +357,7 @@ class TeachingSummonAcceptReq(WireMessage):
 class TeachingSummonAcceptAck(WireMessage):
     """Opcode 5357: eERC_TEACHING_SUMMON_ACCEPT_ACK (reply).
 
-    Handler 0x0077B780 (assert: bAnswer >> strNick).
+    Handler (assert: bAnswer >> strNick).
     """
     OPCODE: ClassVar[int] = 5357
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -370,7 +370,7 @@ class TeachingSummonAcceptAck(WireMessage):
 class TeachingDeleteReq(WireMessage):
     """Opcode 6030: eERT_TEACHING_DELETE_REQ (request).
 
-    Sender 0x007A5CB0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 6030
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -382,7 +382,7 @@ class TeachingDeleteReq(WireMessage):
 class TeachingDeleteAck(WireMessage):
     """Opcode 6031: eERT_TEACHING_DELETE_ACK (reply).
 
-    Handler 0x007A5D60 (assert: strNick >> bRequest).
+    Handler (assert: strNick >> bRequest).
     """
     OPCODE: ClassVar[int] = 6031
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -395,7 +395,7 @@ class TeachingDeleteAck(WireMessage):
 class TeachingSummonRequestReq(WireMessage):
     """Opcode 6032: eERT_TEACHING_SUMMON_REQUEST_REQ (request).
 
-    Sender 0x007A6240.
+    Sender.
     """
     OPCODE: ClassVar[int] = 6032
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -409,7 +409,7 @@ class TeachingSummonRequestReq(WireMessage):
 class TeachingSummonRequestAck(WireMessage):
     """Opcode 6033: eERT_TEACHING_SUMMON_REQUEST_ACK (reply).
 
-    Handler 0x0075CA40 (assert: strNick >> fPosX >> fPosY >> nLayerNetID >> nChannel).
+    Handler (assert: strNick >> fPosX >> fPosY >> nLayerNetID >> nChannel).
     """
     OPCODE: ClassVar[int] = 6033
     _WIRE_OK_INDEX: ClassVar[int] = 1

@@ -1,4 +1,4 @@
-# code	key	text  (client result-code map 0x00F4BBBC, texts from error_st.dat; see tools/extract_result_codes.py)
+# code	key	text  (client result-code map, texts from error_st.dat; see tools/extract_result_codes.py)
 -2	JERI_CMD_DELETE_SESSION	
 -1	JERI_FAILED	
 0	JERI_OK	

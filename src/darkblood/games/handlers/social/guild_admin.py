@@ -12,7 +12,7 @@ from darkblood.games.handlers.social.service_base import SocialServiceBase
 class GuildAdminHandlers(SocialServiceBase):
     @packet_handler(proto.GuildMoneyInReq)
     async def handle_guild_money_in(self, correlation: int, req: proto.GuildMoneyInReq) -> None:
-        # eEGS_GUILD_MONEY_IN_REQ (0x00790000.c:3031) -> 2180 eEGS_GUILD_MONEY_IN_ACK (0x00794250).
+        # eEGS_GUILD_MONEY_IN_REQ (.c:3031) -> 2180 eEGS_GUILD_MONEY_IN_ACK.
         self.transport.record('guild-money-in-req', req, amount=req.amount)
         char = self.current_char()
         guild = self._guild_of(char)
@@ -28,7 +28,7 @@ class GuildAdminHandlers(SocialServiceBase):
         guild['money'] = guild_money = int(guild.get('money', 0)) + deposit
         entry = guilds.append_history(guild, guilds.HISTORY_DEPOSIT, char['name'], value=deposit)
         self.store().save_chars([(self.account, char['id'])], guild=guild)
-        # remain_gold is the player's own AR: 0x00794250 writes it to player +0x70.
+        # remain_gold is the player's own AR: A client routine writes it to player +0x70.
         ack = proto.GuildMoneyInAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money in ack (deposited={req.amount} guild_money={guild_money})')
         await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)), note='guild funds updated')
@@ -36,7 +36,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildMoneyOutReq)
     async def handle_guild_money_out(self, correlation: int, req: proto.GuildMoneyOutReq) -> None:
-        # eEGS_GUILD_MONEY_OUT_REQ (0x00790000.c:3141) -> 2182 eEGS_GUILD_MONEY_OUT_ACK (0x00794470).
+        # eEGS_GUILD_MONEY_OUT_REQ (.c:3141) -> 2182 eEGS_GUILD_MONEY_OUT_ACK.
         self.transport.record('guild-money-out-req', req, amount=req.amount)
         char = self.current_char()
         guild = self._guild_of(char)
@@ -53,7 +53,7 @@ class GuildAdminHandlers(SocialServiceBase):
         add_gold(char, withdraw)
         entry = guilds.append_history(guild, guilds.HISTORY_WITHDRAW, char['name'], value=withdraw)
         self.store().save_chars([(self.account, char['id'])], guild=guild)
-        # remain_gold is the player's own AR: 0x00794470 writes it to player +0x70.
+        # remain_gold is the player's own AR: A client routine writes it to player +0x70.
         ack = proto.GuildMoneyOutAck(result=0, remain_gold=gold_of(char))
         await self.reply(ack, correlation, note=f'guild money out ack (withdrawn={req.amount} remain_guild_money={guild_money})')
         await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)), note='guild funds updated')
@@ -61,7 +61,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildLevelUpReq)
     async def handle_guild_level_up(self, correlation: int, req: proto.GuildLevelUpReq) -> None:
-        # eEGS_GUILD_LEVEL_UP_REQ (0x00790000.c:3250) -> 2184 eEGS_GUILD_LEVEL_UP_ACK (0x00753380).
+        # eEGS_GUILD_LEVEL_UP_REQ (.c:3250) -> 2184 eEGS_GUILD_LEVEL_UP_ACK.
         self.transport.record('guild-level-up-req', req)
         guild = self._guild_of(self.current_char())
         new_level = 1
@@ -73,7 +73,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildNoticeModifyReq)
     async def handle_guild_notice_modify(self, correlation: int, req: proto.GuildNoticeModifyReq) -> None:
-        # eEGS_GUILD_NOTICE_MODIFY_REQ (0x00790000.c:3278) -> 2186 eEGS_GUILD_NOTICE_MODIFY_ACK (0x0075A120).
+        # eEGS_GUILD_NOTICE_MODIFY_REQ (.c:3278) -> 2186 eEGS_GUILD_NOTICE_MODIFY_ACK.
         self.transport.record('guild-notice-modify-req', req, notice=req.notice)
         guild = self._guild_of(self.current_char())
         if guild is not None:
@@ -83,13 +83,13 @@ class GuildAdminHandlers(SocialServiceBase):
         ack = proto.GuildNoticeModifyAck(result=0)
         await self.reply(ack, correlation, note='guild notice modify ack')
         if guild is not None:
-            # 0x0075A120 only displays errors; 2157 refreshes the notice on all members.
+            # A client routine only displays errors; 2157 refreshes the notice on all members.
             await self._send_to_members(guild, proto.GuildInfoNot(guild=guilds.guild_info(guild)),
                                         note='guild notice updated')
 
     @packet_handler(proto.GuildNoticeDeleteReq)
     async def handle_guild_notice_delete(self, correlation: int, req: proto.GuildNoticeDeleteReq) -> None:
-        # eEGS_GUILD_NOTICE_DELETE_REQ (0x00790000.c:3388) -> 2189 eEGS_GUILD_NOTICE_DELETE_ACK (0x0074B830).
+        # eEGS_GUILD_NOTICE_DELETE_REQ (.c:3388) -> 2189 eEGS_GUILD_NOTICE_DELETE_ACK.
         self.transport.record('guild-notice-delete-req', req)
         guild = self._guild_of(self.current_char())
         if guild is not None:
@@ -104,12 +104,12 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildViewedNoticeNot)
     async def handle_guild_viewed_notice(self, correlation: int, req: proto.GuildViewedNoticeNot) -> None:
-        # eEGS_GUILD_VIEWED_NOTICE_NOT (0x00794700): fire-and-forget.
+        # eEGS_GUILD_VIEWED_NOTICE_NOT: fire-and-forget.
         self.transport.record('guild-viewed-notice-not', req, notice_time=req.notice_time)
 
     @packet_handler(proto.GuildNameChangeReq)
     async def handle_guild_name_change(self, correlation: int, req: proto.GuildNameChangeReq) -> None:
-        # eEGS_GUILD_NAME_CHANGE_REQ -> 2315 eEGS_GUILD_NAME_CHANGE_ACK (0x00780590).
+        # eEGS_GUILD_NAME_CHANGE_REQ -> 2315 eEGS_GUILD_NAME_CHANGE_ACK.
         new_name = req.new_name.strip()
         self.transport.record('guild-name-change-req', req, new_name=new_name)
         char = self.current_char()
@@ -124,7 +124,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildPersonGradeModifyReq)
     async def handle_guild_person_grade_modify(self, correlation: int, req: proto.GuildPersonGradeModifyReq) -> None:
-        # eEGS_GUILD_PERSON_GRADE_MODIFY_REQ -> 2165 eEGS_GUILD_PERSON_GRADE_MODIFY_ACK (0x00753170).
+        # eEGS_GUILD_PERSON_GRADE_MODIFY_REQ -> 2165 eEGS_GUILD_PERSON_GRADE_MODIFY_ACK.
         self.transport.record('guild-person-grade-modify-req', req, member_uids=req.member_uids, new_grade=req.new_grade)
         guild = self._guild_of(self.current_char())
         ids = dict.fromkeys(self.char_id_from_uid(uid) for uid in req.member_uids)
@@ -167,7 +167,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildGradeDelegationReq)
     async def handle_guild_grade_delegation(self, correlation: int, req: proto.GuildGradeDelegationReq) -> None:
-        # eEGS_GUILD_GRADE_DELEGATION_REQ (0x00794020) -> 2174 eEGS_GUILD_GRADE_DELEGATION_ACK (0x0074B830).
+        # eEGS_GUILD_GRADE_DELEGATION_REQ -> 2174 eEGS_GUILD_GRADE_DELEGATION_ACK.
         self.transport.record('guild-grade-delegation-req', req, target_uid=req.target_uid)
         char = self.current_char()
         guild = self._guild_of(char)
@@ -205,7 +205,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildPersonIntroductionReq)
     async def handle_guild_person_introduction(self, correlation: int, req: proto.GuildPersonIntroductionReq) -> None:
-        # eEGS_GUILD_PERSON_INTRODUTION_REQ (0x007A67D0) -> 2675 eEGS_GUILD_PERSON_INTRODUTION_ACK (0x0075CCA0).
+        # eEGS_GUILD_PERSON_INTRODUTION_REQ -> 2675 eEGS_GUILD_PERSON_INTRODUTION_ACK.
         char = self.current_char()
         if char is not None:
             char['guild_greeting'] = req.greeting
@@ -216,7 +216,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildFalloutStartReq)
     async def handle_guild_fallout_start(self, correlation: int, req: proto.GuildFalloutStartReq) -> None:
-        # eEGS_GUILD_FALLOUT_START_REQ (0x00793EA0) -> 2167 eEGS_GUILD_FALLOUT_START_ACK (0x00759D60).
+        # eEGS_GUILD_FALLOUT_START_REQ -> 2167 eEGS_GUILD_FALLOUT_START_ACK.
         char = self.current_char()
         if char is not None:
             char['guild_fallout'] = True
@@ -225,7 +225,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildFalloutStopReq)
     async def handle_guild_fallout_stop(self, correlation: int, req: proto.GuildFalloutStopReq) -> None:
-        # eEGS_GUILD_FALLOUT_STOP_REQ (0x00793FA0) -> 2169 eEGS_GUILD_FALLOUT_STOP_ACK (0x0074B830).
+        # eEGS_GUILD_FALLOUT_STOP_REQ -> 2169 eEGS_GUILD_FALLOUT_STOP_ACK.
         char = self.current_char()
         if char is not None:
             char.pop('guild_fallout', None)
@@ -234,7 +234,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildDismissalStartReq)
     async def handle_guild_dismissal_start(self, correlation: int, req: proto.GuildDismissalStartReq) -> None:
-        # eEGS_GUILD_DISMISSAL_START_REQ (0x007947A0) -> 2191 eEGS_GUILD_DISMISSAL_START_ACK (0x0074B830).
+        # eEGS_GUILD_DISMISSAL_START_REQ -> 2191 eEGS_GUILD_DISMISSAL_START_ACK.
         char = self.current_char()
         if char is not None:
             char['guild_dismissal'] = True
@@ -243,7 +243,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildDismissalStopReq)
     async def handle_guild_dismissal_stop(self, correlation: int, req: proto.GuildDismissalStopReq) -> None:
-        # eEGS_GUILD_DISMISSAL_STOP_REQ (0x00794820) -> 2193 eEGS_GUILD_DISMISSAL_STOP_ACK (0x0074B830).
+        # eEGS_GUILD_DISMISSAL_STOP_REQ -> 2193 eEGS_GUILD_DISMISSAL_STOP_ACK.
         char = self.current_char()
         if char is not None:
             char.pop('guild_dismissal', None)
@@ -252,7 +252,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildAllSkillInitReq)
     async def handle_guild_all_skill_init(self, correlation: int, req: proto.GuildAllSkillInitReq) -> None:
-        # eEGS_GUILD_ALL_SKILL_INIT_REQ -> 2215 eEGS_GUILD_ALL_SKILL_INIT_ACK (0x00752D80).
+        # eEGS_GUILD_ALL_SKILL_INIT_REQ -> 2215 eEGS_GUILD_ALL_SKILL_INIT_ACK.
         self.transport.record('guild-all-skill-init-req', req)
         char = self.current_char()
         if char:
@@ -263,7 +263,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildLearnSkillReq)
     async def handle_guild_learn_skill(self, correlation: int, req: proto.GuildLearnSkillReq) -> None:
-        # eEGS_GUILD_LEARN_SKILL_REQ (0x00794B10) -> 2207 eEGS_GUILD_LEARN_SKILL_ACK (0x0074B820).
+        # eEGS_GUILD_LEARN_SKILL_REQ -> 2207 eEGS_GUILD_LEARN_SKILL_ACK.
         char = self.current_char()
         entries = []
         if char is not None:
@@ -281,7 +281,7 @@ class GuildAdminHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuildSkillChangeUseStateReq)
     async def handle_guild_skill_change_use_state(self, correlation: int, req: proto.GuildSkillChangeUseStateReq) -> None:
-        # eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ (0x00794BC0) -> 2209 eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK (0x0074B820).
+        # eEGS_GUILD_SKILL_CHANGE_USE_STATE_REQ -> 2209 eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK.
         char = self.current_char()
         active = []
         guild_uid = 0

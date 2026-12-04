@@ -33,7 +33,7 @@ class SquareHandlers(BaseDomainService):
     async def handle_clear_tutorial(self, correlation: int, body: bytes) -> None:
         """Opcode 2082 (eEGS_CLEAR_TUTORIAL_REQ) -> 2083 (eEGS_CLEAR_TUTORIAL_ACK).
 
-        Client handler: 0x0077EEB0.
+        Client handler: A client routine.
         Marks tutorial quest sequence as finished on character record, unlocking full
         town access, NPC interactions, and dungeon gates.
 
@@ -53,7 +53,7 @@ class SquareHandlers(BaseDomainService):
                 granted = len(add_reward_items(char, rewards))
             char['tutorial_cleared'] = True
             self.save_char()
-            # 0x0077EEB0 applies this vector with 0x007FEC40 and switches
+            # A client routine applies this vector with a client routine and switches
             # straight to town without a new 2007. Live: a knight that skipped
             # the tutorial showed no armour until relogging, so the whole
             # inventory (worn gear included) is resent, not only the rewards.
@@ -71,7 +71,7 @@ class SquareHandlers(BaseDomainService):
     async def handle_tutorial_monster_dead(self, correlation: int, body: bytes) -> None:
         """Opcode 2353 (eEGS_TUTORIAL_MONSTER_DEAD_NOT).
 
-        Client dispatcher: 0x00809eb0 (ReportDeathToServer) -> 0x00799e60.
+        Client dispatcher: A client routine (ReportDeathToServer) -> a client routine.
         Body: 4-byte prefix 0x7FFFFFFF + u32 monster template hash.
         Updates active tutorial quest Q0882S01 objective kill counters and
         broadcasts opcode 2075 (eEGS_QUEST_UPDATE_NOT) to advance quest status.
@@ -113,7 +113,7 @@ class SquareHandlers(BaseDomainService):
     async def handle_npc_first_meet(self, correlation: int, body: bytes) -> None:
         """Opcode 2094 (eEGS_NPC_FIRST_MEET_REQ) -> 2095 (eEGS_NPC_FIRST_MEET_ACK).
 
-        Client handler: 0x00752B60.
+        Client handler: A client routine.
         Acknowledges dialogue greeting when a player interacts with an NPC for the first time.
         """
         req = proto.NpcFirstMeetReq.try_decode(body)
@@ -125,7 +125,7 @@ class SquareHandlers(BaseDomainService):
     async def handle_back_to_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5045 (eERC_BACK_TO_SQUARE_REQ) -> 5046 (eERC_BACK_TO_SQUARE_ACK).
 
-        Client handler: 0x007897F0.
+        Client handler: A client routine.
         Transitions the player entity from a dungeon session back to the default town square.
         """
         # Leaving a party has its own request (5005). Back to square ends only the
@@ -150,7 +150,7 @@ class SquareHandlers(BaseDomainService):
                 member.dungeon.in_dungeon = False
                 member.dungeon.dungeon_cleared = False
         # Return to the layer the player left town from: after GamePlay the
-        # client places the unit by that layer's waypoint (0x008EC230).
+        # client places the unit by that layer's waypoint.
         ack = proto.BackToSquareAck(square_uid=square_uid(self.session.square_id), layer_net_id=self._town_layer(),
                               cur_ar=self._current_gold())
         await self.reply(ack, correlation, note='back to square ack')
@@ -243,7 +243,7 @@ class SquareHandlers(BaseDomainService):
     async def handle_enter_maptool(self, correlation: int, body: bytes) -> None:
         """Opcode 2016 (eEGS_ENTER_MAPTOOL_REQ) -> 2017 (eEGS_ENTER_MAPTOOL_ACK).
 
-        Client handler: 0x00757D20.
+        Client handler: A client routine.
         Triggers scene transition.
         """
         await self.reply(proto.EnterMaptoolAck(), correlation,
@@ -253,8 +253,8 @@ class SquareHandlers(BaseDomainService):
     async def handle_waypoint_insert(self, correlation: int, body: bytes) -> None:
         """Opcode 2344 (eEGS_WAYPOINT_INSERT_REQ) -> 2345 (eEGS_WAYPOINT_INSERT_ACK).
 
-        Client handler: 0x0064AE00 (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
-        Registers visited portal waypoint in the world map. jData (0x00A49700) MUST carry
+        Client handler: A client routine (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
+        Registers visited portal waypoint in the world map. jData MUST carry
         layer_net_id, localization name (@LayerName_*), waypoint_id hash (for DictSquarePortal::GetCost),
         and destination (x, y) from the town map file.
         """
@@ -278,13 +278,13 @@ class SquareHandlers(BaseDomainService):
         """Opcode 5037 (eERC_LEAVE_LAYER_REQ) -> 5038 (eERC_LEAVE_LAYER_ACK).
 
         Sent by the in-game menu's "Select Character": OnBtn_SelectChar
-        (0x00564490) opens MB_Square_To_SelChar, whose OnOK runs
-        SquareToSelChar (0x006FB360). That sends 5037 (0x007ADA30), waits
-        for 5038, then sends 2008 (0x00788DA0) and waits for 2009 before it
+        opens MB_Square_To_SelChar, whose OnOK runs
+        SquareToSelChar. That sends 5037, waits
+        for 5038, then sends 2008 and waits for 2009 before it
         switches to character select. Without 5038 the client timed out and
         dropped the connection (live, 2026-11-16 22:43).
 
-        Client handler 0x007895C0 reads only the u32 result (0x00A1EA20(0));
+        Client handler reads only the u32 result;
         0 continues, any other value opens an error box. The player leaves
         the town, so it is removed from the world presence list.
         """
@@ -300,7 +300,7 @@ class SquareHandlers(BaseDomainService):
         """Opcode 5032 (eERC_LEAVE_SQUARE_REQ) -> 5033 (eERC_LEAVE_SQUARE_ACK).
 
         Sent when going back from character select to the server list (live,
-        empty body, 2026-11-16 23:02). Handler 0x00757960 reads only a u32
+        empty body, 2026-11-16 23:02). Handler reads only a u32
         result: 0 leaves the channel and clears the stored square (+0xB0/+0xB4
         of state 8); other values open an error box.
         """
@@ -313,12 +313,12 @@ class SquareHandlers(BaseDomainService):
 
 
 def _is_town_layer(layer_id: int) -> bool:
-    """High dword must be a loaded SquareID hash (CanEnter 0x006FA540)."""
+    """High dword must be a loaded SquareID hash (CanEnter)."""
     return (layer_id >> 32) in {jhash(sq) for sq in SQUARE_IDS}
 
 
 def waypoint_data(layer_id: int) -> proto.WaypointData:
-    """Build WaypointData (0x00A49700) for a town layer from assets/waypoints.json."""
+    """Build WaypointData for a town layer from assets/waypoints.json."""
     info = waypoint_info(layer_id)
     if info is not None:
         return proto.WaypointData(

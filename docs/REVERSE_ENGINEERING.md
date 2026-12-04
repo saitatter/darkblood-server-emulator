@@ -15,7 +15,7 @@ Documentation handoff: 2026-11-16, covering the 2026-11-15 investigation. See [S
 
 The disk executable contains packed code and an Oreans protection layer. Runtime strings include Oreans references. Earlier notes identify an aPLib stage; that algorithm identification still needs independent verification and should not be treated as complete unpacker reconstruction.
 
-Original entry VA is `0x0119E000`, with an initial transfer eventually reaching the stub at `0x0119D000`. Original section RVAs include `0x00CE3000` (`snlesxay`), `0x00D9D000`, and `0x00D9E000`. Distinguish RVAs from VAs: add the image base to obtain the corresponding virtual address.
+Original entry VA is `0x0119E000`, with an initial transfer eventually reaching the stub at `0x0119D000`. Original section RVAs include a client routine (`snlesxay`), a client routine, and a client routine. Distinguish RVAs from VAs: add the image base to obtain the corresponding virtual address.
 
 Launching under Windows Debug API from process creation triggered many first-chance privileged/illegal-instruction exceptions and a protection-error dialog. Those exceptions can be part of the packer; blindly skipping them is not a valid unpacking strategy.
 
@@ -29,7 +29,7 @@ The supplied folder already contained a replacement `steam_api.dll` and an origi
 
 The original backup has 57 exports. Matching names is not full API compatibility: several mock signatures, callback behaviors, and interfaces remain incomplete.
 
-A crash at `0x0092C322` showed that returning pointer `1` from SteamUser was invalid. Minimal vtables now provide:
+A crash showed that returning pointer `1` from SteamUser was invalid. Minimal vtables now provide:
 
 - SteamUser slot 0: user handle.
 - SteamUser slot 1: BLoggedOn.
@@ -50,9 +50,9 @@ Coverage is limited to IPv4 `connect`. WSAConnect, ConnectEx, IPv6, and UDP have
 
 Build-specific diagnostic patches trace:
 
-- Connection callback via slot `0x00D4FA90`, expected function `0x00A5D880`.
-- User messages via slot `0x00D4FA8C`, expected function `0x00A5EFA0`.
-- Welcome deserialization at callsite `0x0096B091`, expected target `0x00A519A0`.
+- Connection callback, expected function.
+- User messages, expected function.
+- Welcome deserialization, expected target a client routine.
 
 Each checks its expected target before mutation. These are observation hooks; they do not force parser or login success.
 
@@ -60,7 +60,7 @@ Each checks its expected target before mutation. These are observation hooks; th
 
 REA's connected server initially reported Ghidra unavailable because its process environment lacked the paths. The installed CLI worked with shell-local `GHIDRA_INSTALL_DIR`, `JAVA_HOME`, and absolute `REA_JAVA_COMMAND`; no global MCP configuration change was needed.
 
-Full Ghidra analysis through REA produced retained Evidence. The initial artificial seed `0x92C2E0` lies inside the Steam-related function whose actual start is `0x92C2C0`; do not interpret the synthetic `entry` as a recovered original entry point.
+Full Ghidra analysis through REA produced retained Evidence. The initial artificial seed a client routine lies inside the Steam-related function whose actual start is a client routine; do not interpret the synthetic `entry` as a recovered original entry point.
 
 `tools/reverse/ghidra/FocusedDecompile.java` provides faster targeted analysis using `-noanalysis`, requested function seeds, limited callee discovery, and return-based stack-purge metadata. Its output may contain incorrect signatures, merged function bodies, and inaccurate stack variables. Check important details against assembly and live observations.
 
@@ -69,7 +69,7 @@ Full Ghidra analysis through REA produced retained Evidence. The initial artific
 Reproducible from local evidence (all outputs stay under ignored `research/`):
 
 ```sh
-python tools/reverse/image_to_pe.py research/normal.bin research/normal.analysis.exe --entry 0x92C2C0
+python tools/reverse/image_to_pe.py research/normal.bin research/normal.analysis.exe --entry
 python tools/reverse/gen_symbols.py research/normal.bin -o research/symbols.tsv
 # GHIDRA_HEADLESS_MAXMEM=8G, JAVA_HOME set:
 analyzeHeadless research/ghidra-full DarkBlood -import research/normal.analysis.exe -overwrite \
@@ -93,7 +93,7 @@ First run: auto-analysis 457 s; ApplySymbols named 5,208 functions and 1,184
 labels; ExportDecompiled produced 32,219 of 32,225 functions (39 MB).
 
 Handler registrations also occur outside the connect-time map: pattern
-`mov eax, handler ... mov edx, opcode ... call 0x0075F080` (138 found by byte
+`mov eax, handler... mov edx, opcode... (138 found by byte
 scan). The game runs elevated (`requireAdministrator` in the manifest), so
 `tools/reverse/dump_stubs.py` must run from an elevated prompt.
 
@@ -106,12 +106,12 @@ The client contains ProudNet networking and its own JSerBuffer/JEvent serializat
 
 ## SteamUser slot 16 crash (local 2026-11-16 verification)
 
-A selection-continuation failure reached `0x007869A0`; its final call at
-`0x00786B28` uses vtable offset +0x40 with one stack argument. The import
-slot `0x00C48EA8` in the local mapped image resolved to shim `SteamUser`
+A selection-continuation failure reached a client routine; its final call at
+A client routine uses vtable offset +0x40 with one stack argument. The import
+slot in the local mapped image resolved to shim `SteamUser`
 (export RVA 0x2009 in that build), not an internal game interface. The
 three-entry mock vtable had no slot 16, causing an invalid indirect target
-(observed C0000005, return address 0x00786B2A).
+(observed C0000005, return address).
 
 The shim now reserves 17 entries and supplies a diagnostic offline no-op
 for the observed slot 16 call. Its exact Steam method name/semantics remain
@@ -125,13 +125,13 @@ unverified. Binary outputs and crash images stay local.
 
 ## Selection wait timeout and exception diagnostics
 
-Local main-thread samples after selection contain `0x0094E253` and
-`0x006F8997`. Decompilation and assembly identify caller `0x006F8960`
+Local main-thread samples after selection contain a client routine and
+A client routine. Decompilation and assembly identify caller
 requesting character selection then waiting on opcode 0x7D7 (2007) through
-`0x0094E1F0`. The latter pumps events until field +0x60 becomes -1 and
-invokes `0x00757750(0)` after 30000 ms. This explains a shutdown without
-a new access violation. `0x009443A0` completes a matching wait and is
-called at dispatcher `0x0078747F`, after the event handler returns.
+A client routine. The latter pumps events until field +0x60 becomes -1 and
+invokes a client routine after 30000 ms. This explains a shutdown without
+a new access violation. A client routine completes a matching wait and is
+called, after the event handler returns.
 
 The next hypothesis is that a C++ exception or another early exit prevents
 handler completion; successful parsing does not establish successful handler

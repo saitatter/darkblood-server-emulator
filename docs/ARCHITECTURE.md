@@ -1,9 +1,9 @@
 # Server architecture
 
 The server is a Python package, `src/darkblood`, laid out like
-[MHServerEmu](https://github.com/Crypto137/MHServerEmu) so that it can be
-ported to C#/.NET later. Each top-level subpackage maps to one future C#
-project; folder names inside follow MHServerEmu's (`Network`, `Entities`,
+[MHServerEmu](https://github.com/Crypto137/MHServerEmu). The project is moving
+from Python to Rust (see ROADMAP P10); each top-level subpackage maps to one
+future Rust crate, and folder names inside follow MHServerEmu's (`Network`, `Entities`,
 `Missions`, `GameData`...). Python stays on the standard library (3.8+).
 
 ```
@@ -14,20 +14,20 @@ assets/                          normalized tables the server ships (opcodes, it
 schemas/                         message schemas (*.jsch); tools/codegen/gen_messages.py generates
                                  games/network/messages/<domain>.py from them
 src/darkblood/
-  __main__.py                    python -m darkblood (src/ on sys.path)  -> C#: DarkBlood (host)
-  core/                                                                   -> C#: DarkBlood.Core
-    hashing.py                   JHashString (client 0x00B3B5A0)
+  __main__.py                    python -m darkblood (src/ on sys.path)  -> Rust: darkblood-server (host)
+  core/                                                                   -> Rust: crates/core
+    hashing.py JHashString (client)
     options.py                   server options
     network/proudnet.py          ProudNet framing, scalars, control messages
     network/crypto.py            RSA-OAEP / AES and the ProudNet envelope
     serialization/jser.py        JSerBuffer varuints, J-wstrings, JEvent envelope
-  frontend/                                                               -> C#: DarkBlood.Frontend
+  frontend/                                                               -> Rust: crates/frontend
     server.py                    TCP listeners, handshake, key exchange, wire log
     relay.py                     square/room relay address + relay PIDL (JoinGroup)
-  player_management/                                                      -> C#: DarkBlood.PlayerManagement
+  player_management/                                                      -> Rust: crates/player_management
     characters.py                create-request parser, default inventory, equipment rules
     store.py                     SQLite character store (data/darkblood.db)
-  games/                                                                  -> C#: DarkBlood.Games
+  games/                                                                  -> Rust: crates/games
     session.py                   GameSession and the startup DISPATCHER
     dispatcher.py                opcode -> handler registry (rejects duplicate owners)
     config.py                    local server list, channels, slot count
@@ -45,8 +45,8 @@ src/darkblood/
                                  handlers use `from darkblood.games.network import messages as proto`
     network/results.py           client result codes
     entities/character.py        Character + lobby/world-detail encodings
-    entities/items.py            Item (0x00A53F50), Bag (0x00A1EC30)
-    missions/quests.py           ActiveQuest (2007 map 0x00A3E450)
+    entities/items.py Item, Bag
+    missions/quests.py ActiveQuest (2007 map)
     game_data/client_dict.py     readers for assets/ (or an extracted client override)
     game_data/cash_shop.py       purchase catalog
 tests/                           headless end-to-end tests (no game window)
@@ -116,7 +116,7 @@ sends). This measures the two-peer forwarding path without contention
 or client rendering.
 
 1. **Town playback.** Timestamp the client eligibility check
-   (`0x008464E0`), revision enqueue (`0x0087C25E`), and receiver apply
+, revision enqueue, and receiver apply
    before changing another timer. Measure sender and receiver intervals
    during continuous movement and after direction changes. Any
    interpolation should target the client consumer of actual peer

@@ -1,4 +1,4 @@
-"""Accounts and character persistence (C#: DarkBlood.PlayerManagement)."""
+"""Accounts and character persistence (Rust port: crates/player_management)."""
 from darkblood.player_management.store import ICharacterStore, SqliteCharacterStore
 
 __all__ = [

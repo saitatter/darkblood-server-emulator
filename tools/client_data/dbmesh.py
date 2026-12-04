@@ -6,13 +6,13 @@ the ``xof 0303bzip0032`` magic; those are not handled here). The layout below
 follows the client's own loader (build in docs/STATUS.md), verified by
 disassembly on 2026-11-26 and checked against every extracted mesh:
 
-* ``0x00B1DDB0`` top level. The JPK ``.j`` wrapper is a JSerBuffer sub-buffer
+* `a client routine` top level. The JPK ``.j`` wrapper is a JSerBuffer sub-buffer
   (varint length, u8 flag, bytes); the extractor already removes it. Inside:
-    sub-buffer   mesh stream (varint length, u8 flag, bytes)
-    frame tree   read from the outer stream, see below
-    u32 x4       passed to D3DXCreateAnimationController (max outputs,
+    sub-buffer mesh stream (varint length, u8 flag, bytes)
+    frame tree read from the outer stream, see below
+    u32 x4 passed to D3DXCreateAnimationController (max outputs,
                  animation sets, tracks, events)
-    animations   ``0x00B1CD60``: i32 set_count; per set: string name, f64
+    animations `a client routine`: i32 set_count; per set: string name, f64
                  ticks_per_second, i32 playback type, i32 animation_count ->
                  D3DXCreateKeyframedAnimationSet; per animation (one per frame
                  name): string frame, i32 x3 key counts, then raw rotation keys
@@ -21,7 +21,7 @@ disassembly on 2026-11-26 and checked against every extracted mesh:
                  The three counts were equal in every extracted file, so which
                  count belongs to which key type is not settled.
 * ``.ani`` files use the same layout with an empty mesh stream and no meshes.
-* ``0x00B1D6E0`` frame, recursive (D3DXFRAME):
+* `a client routine` frame, recursive (D3DXFRAME):
     string name; f32[16] TransformationMatrix (row-major, D3D row vectors);
     bool has_mesh; bool has_sibling; bool has_child
     if has_mesh: one mesh container is read from the *mesh stream*
@@ -30,23 +30,23 @@ disassembly on 2026-11-26 and checked against every extracted mesh:
     bool present; i32 unknown; bool valid; bool has_skin
     u32 vertex_count; u32 face_count
     D3DXCreateMeshFVF(faces, vertices, 0x220 MANAGED, FVF 0x112 = XYZ|NORMAL|TEX1)
-    ``0x00B1D530``: vertex bytes (count * 32: pos[3], normal[3], uv[2]),
+    `a client routine`: vertex bytes (count * 32: pos[3], normal[3], uv[2]),
       u16 indices (faces * 3), u32 attribute ids (faces),
       vector<D3DXATTRIBUTERANGE> (varint n; AttribId, FaceStart, FaceCount,
       VertexStart, VertexCount)
     u32 material_count; string name; D3DMATERIAL9[material_count] (68 bytes)
-    vector<string> texture names (``0x008FA810``; one per material)
+    vector<string> texture names (` `; one per material)
     u32 adjacency[faces * 3]
     if has_skin: i32 bone_count -> D3DXCreateSkinInfoFVF(vertices, 0x112, bones)
-      ``0x00B1D2E0``: f32 min_bone_influence; per bone:
+      `a client routine`: f32 min_bone_influence; per bone:
         string name; u32 influence_count; vector<u32> vertices;
         vector<f32> weights; f32[16] offset matrix
 * strings / vectors use JSerBuffer varints (7-bit groups, last byte has bit 7 SET).
   Files are written untagged, so the serializer's type-tag bytes are absent.
 
 Usage:
-    python tools/client_data/dbmesh.py info  <file-or-dir>              # .x / .prt / .ani
-    python tools/client_data/dbmesh.py export <file-or-dir> --out DIR   # Wavefront OBJ + MTL + textures
+    python tools/client_data/dbmesh.py info <file-or-dir> #.x /.prt /.ani
+    python tools/client_data/dbmesh.py export <file-or-dir> --out DIR # Wavefront OBJ + MTL + textures
 """
 import argparse
 import os
@@ -128,7 +128,7 @@ class Reader:
         return n
 
     def sub(self):
-        """JSerBuffer sub-buffer: varint length, u8 flag, bytes (0x00B35E50)."""
+        """JSerBuffer sub-buffer: varint length, u8 flag, bytes."""
         n = self.varint()
         if n == 0:
             return Reader(b''), 0

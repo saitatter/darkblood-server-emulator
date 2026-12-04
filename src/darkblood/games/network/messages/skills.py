@@ -41,8 +41,8 @@ __all__ = [
 
 @dataclass
 class QuickSlot(WireMessage):
-    """2007/2580/2429 quickslot element 0x00A49DC0 (25 bytes, defaults 0x0049F690),
-    loaded by 0x00966080 at 0x007AA8A6 and 0x007A406F.
+    """2007/2580/2429 quickslot element a client routine (25 bytes, defaults),
+    loaded.
     """
     type: u8 = 0  # 0 item, 1 skill
     slot: u8 = 0
@@ -61,14 +61,14 @@ class QuickSlot(WireMessage):
 
 @dataclass
 class LearnedSkill(WireMessage):
-    """Value of the learned-skill map, element reader 0x004ACB80. Shared by 2698
-    (0x007A74A0) and 2007 (0x004B1240 inside 0x00A40760); the map key is the skill index.
+    """Value of the learned-skill map, element reader. Shared by 2698
+    and 2007; the map key is the skill index.
     """
     skill_index: u16 = 0
     level: u8 = 0
     speech: wstr = ''
     locked: bool = False
-    show_cooltime: bool = False  # +0x21, toggled by 2152 (0x00952BD0)
+    show_cooltime: bool = False  # +0x21, toggled by 2152
 
 
 @dataclass
@@ -87,7 +87,7 @@ class SkillLevel(WireMessage):
 class LearnSkillReq(WireMessage):
     """Opcode 2050: eEGS_LEARN_SKILL_REQ (request).
 
-    Sender 0x0078DB30: 0x00B35190 sKindNameIndex, 0x00B35100 ucLevel.
+    Sender: A client routine sKindNameIndex, a client routine ucLevel.
     """
     OPCODE: ClassVar[int] = 2050
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -100,7 +100,7 @@ class LearnSkillReq(WireMessage):
 class LearnSkillAck(WireMessage):
     """Opcode 2051: eEGS_LEARN_SKILL_ACK (reply).
 
-    On_eEGS_LEARN_SKILL_ACK 0x0078DBE0.
+    On_eEGS_LEARN_SKILL_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2051
     result: i32 = 0
@@ -114,7 +114,7 @@ class LearnSkillAck(WireMessage):
 class UpdateSkillLockedReq(WireMessage):
     """Opcode 2117: eEGS_UPDATE_SKILL_LOCKED_REQ (request).
 
-    Sender 0x00791B90: 0x00B35190 sKindNameIndex, 0x00B35630 bLocked.
+    Sender: A client routine sKindNameIndex, a client routine bLocked.
     """
     OPCODE: ClassVar[int] = 2117
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -127,7 +127,7 @@ class UpdateSkillLockedReq(WireMessage):
 class UpdateSkillLockedAck(WireMessage):
     """Opcode 2118: eEGS_UPDATE_SKILL_LOCKED_ACK (reply).
 
-    On_eEGS_UPDATE_SKILL_LOCKED_ACK 0x00752C70.
+    On_eEGS_UPDATE_SKILL_LOCKED_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2118
     result: i32 = 0
@@ -139,7 +139,7 @@ class UpdateSkillLockedAck(WireMessage):
 class ModifySkillSpeechReq(WireMessage):
     """Opcode 2053: eEGS_MODIFY_SKILL_SPEECH_REQ (request).
 
-    Sender 0x0078DE90: 0x00B35190 sKindNameIndex, 0x00B35A40 strSpeech (J-wstring).
+    Sender: A client routine sKindNameIndex, a client routine strSpeech (J-wstring).
     """
     OPCODE: ClassVar[int] = 2053
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -152,7 +152,7 @@ class ModifySkillSpeechReq(WireMessage):
 class ModifySkillSpeechAck(WireMessage):
     """Opcode 2054: eEGS_MODIFY_SKILL_SPEECH_ACK (reply).
 
-    On_eEGS_MODIFY_SKILL_SPEECH_ACK 0x0078E090.
+    On_eEGS_MODIFY_SKILL_SPEECH_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2054
     result: i32 = 0
@@ -164,7 +164,7 @@ class ModifySkillSpeechAck(WireMessage):
 class DeleteSkillSpeechReq(WireMessage):
     """Opcode 2055: eEGS_DELETE_SKILL_SPEECH_REQ (request).
 
-    Sender 0x0078DF40: 0x00B35190 sKindNameIndex.
+    Sender: A client routine sKindNameIndex.
     """
     OPCODE: ClassVar[int] = 2055
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -176,7 +176,7 @@ class DeleteSkillSpeechReq(WireMessage):
 class DeleteSkillSpeechAck(WireMessage):
     """Opcode 2056: eEGS_DELETE_SKILL_SPEECH_ACK (reply).
 
-    On_eEGS_DELETE_SKILL_SPEECH_ACK 0x0078E270.
+    On_eEGS_DELETE_SKILL_SPEECH_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2056
     result: i32 = 0
@@ -187,20 +187,20 @@ class DeleteSkillSpeechAck(WireMessage):
 class InitSkillNot(WireMessage):
     """Opcode 2280: eEGS_INIT_SKILL_NOT (reply).
 
-    Handler 0x00797740. Assert 0x00CFBC88: iMarginAP >> mapSkill.
+    Handler. Assert a client routine: iMarginAP >> mapSkill.
     """
     OPCODE: ClassVar[int] = 2280
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     sp: i32 = 0  # iMarginAP
-    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapSkill (0x004ACB80)
+    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapSkill
 
 
 @dataclass
 class UseLearnSkillItemReq(WireMessage):
     """Opcode 2111: eEGS_USE_LEARN_SKILL_ITEM_REQ (request).
 
-    Sender 0x0078BB60: 0x00B353D0 item uid, 0x00B352B0 skill id (4 bytes).
+    Sender: A client routine item uid, a client routine skill id (4 bytes).
     """
     OPCODE: ClassVar[int] = 2111
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -213,7 +213,7 @@ class UseLearnSkillItemReq(WireMessage):
 class UseLearnSkillItemAck(WireMessage):
     """Opcode 2112: eEGS_USE_LEARN_SKILL_ITEM_ACK (reply).
 
-    Handler 0x0078BCD0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2112
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -230,7 +230,7 @@ class UseLearnSkillItemAck(WireMessage):
 class InsertApNot(WireMessage):
     """Opcode 2109: eEGS_INSERT_AP_NOT (reply).
 
-    Handler 0x00790480: reads iTotalAp (written to player +0x88, delta printed
+    Handler: reads iTotalAp (written to player +0x88, delta printed
     in chat as iTotalAp - old_total) then iMarginAp (written to player +0x8C).
     """
     OPCODE: ClassVar[int] = 2109
@@ -242,7 +242,7 @@ class InsertApNot(WireMessage):
 class LearnSkillListReq(WireMessage):
     """Opcode 2697: eEGS_LEARN_SKILL_LIST_REQ (request).
 
-    Sender 0x007A73D0. Uncompressed captures carry 0x7FFFFFFF; larger batches
+    Sender. Uncompressed captures carry 0x7FFFFFFF; larger batches
     (many skill points) are zlib-compressed by the client and decode without it.
     """
     OPCODE: ClassVar[int] = 2697
@@ -255,7 +255,7 @@ class LearnSkillListReq(WireMessage):
 class LearnSkillListAck(WireMessage):
     """Opcode 2698: eEGS_LEARN_SKILL_LIST_ACK (reply).
 
-    On_opcode_2698 0x007A74A0.
+    On_opcode_2698 a client routine.
     """
     OPCODE: ClassVar[int] = 2698
     result: i32 = 0
@@ -268,8 +268,8 @@ class LearnSkillListAck(WireMessage):
 class SkillUpdateShowCoolTimeReq(WireMessage):
     """Opcode 2152: eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ (request).
 
-    Sender 0x00793450. Assert 0x00CFB250: sSkillKindNameIdx << bShowCoolTime.
-    Fire-and-forget: client applies locally via 0x00952BD0; 2153 has no handler.
+    Sender. Assert a client routine: sSkillKindNameIdx << bShowCoolTime.
+    Fire-and-forget: client applies locally; 2153 has no handler.
     """
     OPCODE: ClassVar[int] = 2152
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -282,7 +282,7 @@ class SkillUpdateShowCoolTimeReq(WireMessage):
 class ReadjustQualityReq(WireMessage):
     """Opcode 2302: eEGS_READJUST_QUALITY_REQ (request).
 
-    Sender 0x007988F0: two i64 item UIDs (target equipment + readjust scroll).
+    Sender: two i64 item UIDs (target equipment + readjust scroll).
     """
     OPCODE: ClassVar[int] = 2302
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -295,19 +295,19 @@ class ReadjustQualityReq(WireMessage):
 class ReadjustQualityAck(WireMessage):
     """Opcode 2303: eEGS_READJUST_QUALITY_ACK (reply).
 
-    JAppPageReadjustQuality::OneEGS_READJUST_QUALITY_ACK 0x00639850.
+    JAppPageReadjustQuality::OneEGS_READJUST_QUALITY_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2303
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210 (must be non-empty on result 0)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine (must be non-empty on result 0)
 
 
 @dataclass
 class InitProficiencyReq(WireMessage):
     """Opcode 2384: eEGS_INIT_PROFICIENCY_REQ (request).
 
-    Sender 0x007979D0: i64 item UID + i32 proficiency index.
+    Sender: i64 item UID + i32 proficiency index.
     """
     OPCODE: ClassVar[int] = 2384
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -320,22 +320,22 @@ class InitProficiencyReq(WireMessage):
 class InitProficiencyAck(WireMessage):
     """Opcode 2385: eEGS_INIT_PROFICIENCY_ACK (reply).
 
-    Handler 0x00797B10. Assert 0x00CFBD80: nItemUID >> vecItem >> iPfIndex >> mapSkill.
+    Handler. Assert a client routine: nItemUID >> vecItem >> iPfIndex >> mapSkill.
     """
     OPCODE: ClassVar[int] = 2385
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     item_uid: i64 = 0  # nItemUID
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (0x004B9210)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem
     pf_index: i32 = 0  # iPfIndex
-    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapSkill (0x004ACB80)
+    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapSkill
 
 
 @dataclass
 class DualSkillExpireNot(WireMessage):
     """Opcode 2577: eEGS_DUALSKILL_EXPIRE_NOT (reply).
 
-    Handler 0x007A3530. Assert 0x00CFEAD0: sCurDualSkillIndex.
+    Handler. Assert a client routine: sCurDualSkillIndex.
     """
     OPCODE: ClassVar[int] = 2577
     cur_dual_skill_index: u16 = 0
@@ -345,7 +345,7 @@ class DualSkillExpireNot(WireMessage):
 class DualSkillActiveNot(WireMessage):
     """Opcode 2578: eEGS_DUALSKILL_ACTIVE_NOT (reply).
 
-    Handler 0x007A3990. Assert 0x00CFEBF0: nExtendTime >> sAddDay >> sCurDualSkillIndex >> nItemID.
+    Handler. Assert a client routine: nExtendTime >> sAddDay >> sCurDualSkillIndex >> nItemID.
     """
     OPCODE: ClassVar[int] = 2578
     extend_time: i64 = 0  # nExtendTime (remaining duration)
@@ -358,7 +358,7 @@ class DualSkillActiveNot(WireMessage):
 class DualSkillChangeIndexReq(WireMessage):
     """Opcode 2579: eEGS_DUALSKILL_CHANGE_INDEX_REQ (request).
 
-    Sender 0x007A3DE0: u16 sDualSkillIndex (0 or 1).
+    Sender: u16 sDualSkillIndex (0 or 1).
     """
     OPCODE: ClassVar[int] = 2579
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -370,12 +370,12 @@ class DualSkillChangeIndexReq(WireMessage):
 class DualSkillChangeIndexAck(WireMessage):
     """Opcode 2580: eEGS_DUALSKILL_CHANGE_INDEX_ACK (reply).
 
-    Handler 0x007A3F00. Assert 0x00CFED58: mapLearnSkill >> vecQuickSlot >> nMarginAP >> sDualSkillIndex.
+    Handler. Assert a client routine: mapLearnSkill >> vecQuickSlot >> nMarginAP >> sDualSkillIndex.
     """
     OPCODE: ClassVar[int] = 2580
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapLearnSkill (0x004ACB80)
-    quickslots: Vector[QuickSlot] = field(default_factory=list)  # vecQuickSlot (0x004B1330)
+    skills: Map[u16, LearnedSkill] = field(default_factory=dict)  # mapLearnSkill
+    quickslots: Vector[QuickSlot] = field(default_factory=list)  # vecQuickSlot
     remain_sp: i32 = 0  # nMarginAP
     dual_skill_index: u16 = 0  # sDualSkillIndex

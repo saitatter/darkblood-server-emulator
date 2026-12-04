@@ -13,30 +13,30 @@ message 2594 HttpNoticeCheckReq bare
 end
 
 message 2595 HttpNoticeCheckAck
-  ## Handler 0x005A5110.
+  ## Handler.
   i32 result
   bool watch                 # bWatch
 end
 
 message 2216 PlayOptionUpdateReq
-  ## Sender 0x00794ED0: 0x00B353D0 uid, then a struct (0x00A488D0) whose 0x1E tag
+  ## Sender: A client routine uid, then a struct whose 0x1E tag
   ## writes no byte. Captures carry no header. The struct is kept raw.
   i64 char_uid
   rest raw
 end
 
 message 2406 CharVerifyStatReq header?
-  ## Sender 0x0079ABF0 writes one struct; captures mostly carry the header.
+  ## Sender writes one struct; captures mostly carry the header.
   rest raw_payload
 end
 
 message 2407 CharVerifyStatAck
-  ## On_eEGS_CHAR_VERIFY_STAT_ACK 0x0074B830.
+  ## On_eEGS_CHAR_VERIFY_STAT_ACK a client routine.
   i32 result
 end
 
 message 5087 LevelUpNot
-  ## On_eERC_LEVEL_UP_NOT 0x0078CCF0. Reader 0x00A49160 reads the AP array first,
+  ## On_eERC_LEVEL_UP_NOT a client routine. Reader reads the AP array first,
   ## then the fixed fields; the handler indexes the array to write the player's
   ## remaining AP. The 0x1E and array tag checks consume no byte.
   ## Build it with darkblood.games.progression.level_up_not.
@@ -49,11 +49,11 @@ message 5087 LevelUpNot
 end
 
 message 5086 ChangeExpNot
-  ## On_eERC_CHANGE_EXP_NOT 0x0078D170 (assert 0x00CF97C0: nExpTotal >> jGainExp).
-  ## jGainExp (0x00A49E20, ctor 0x0074A9A0, formatter 0x007505A0): 8 x i32 + wstr.
+  ## On_eERC_CHANGE_EXP_NOT a client routine (assert: nExpTotal >> jGainExp).
+  ## jGainExp (ctor, formatter): 8 x i32 + wstr.
   ## total_gain_exp == -1 triggers GAME_238 (ascension required to gain EXP).
   i32 exp_total              # nExpTotal, written to player +0x78
-  i32 _                      # jGainExp +0x00 (unreferenced by 0x0078D170 / 0x007505A0)
+  i32 _                      # jGainExp +0x00 (unreferenced)
   i32 basic_exp              # +0x04 GAME_809 ("Basic %d"); nonzero enables breakdown
   i32 total_gain_exp         # +0x08 GAME_038 ("You've Gained %d EXP")
   i32 bonus_exp              # +0x0C GAME_813 ("Bonus %d")
@@ -65,37 +65,37 @@ message 5086 ChangeExpNot
 end
 
 message 2310 CharNickChangeReq header?
-  ## Sender 0x007989B0 (caller 0x004CD7AB): i64 rename item UID (dialog+0xB8),
+  ## Sender: i64 rename item UID (dialog+0xB8),
   ## then J-wstring new nickname (item consumed in 2311 vecItemOut).
   i64 item_uid
   wstr new_name
 end
 
 message 2311 CharNickChangeAck
-  ## Handler 0x00780200.
+  ## Handler.
   i32 result
   vector<Item> items
   wstr new_name
 end
 
 message 2319 KeyboardSetCustomKeyReq header?
-  ## Sender 0x0045FC10: writes REQUEST_HEADER + wstr (0x00B358D0).
+  ## Sender: writes REQUEST_HEADER + wstr.
   wstr keys
 end
 
 message 2320 KeyboardSetCustomKeyAck ok_only
-  ## Handler 0x00753960 (assert: strCustomKey, reads u32 result + wstr 0x00B35AB0).
+  ## Handler (assert: strCustomKey, reads u32 result + wstr).
   u32 result
   wstr keys
 end
 
 message 2335 TitleChangeReq header?
-  ## Sender 0x00799700: one 4-byte value.
+  ## Sender: one 4-byte value.
   i32 title_id
 end
 
 message 2336 TitleChangeAck ok_only
-  ## Handler 0x007751C0.
+  ## Handler.
   i32 result
   i32 title_id
 end
@@ -104,8 +104,8 @@ message 2327 AchieveGetListReq header?
 end
 
 struct AchieveEntry
-  ## Achievement state, struct 0x00A1ED90. The id is JHashString(AchieveID), as
-  ## loaded by 0x00A50DA0. The bool is sent as "completed" and the i32 as 0;
+  ## Achievement state, struct. The id is JHashString(AchieveID), as
+  ## loaded. The bool is sent as "completed" and the i32 as 0;
   ## neither is confirmed. The time is assumed to be Unix seconds.
   h32 achieve_hash
   bool _ = true
@@ -114,26 +114,26 @@ struct AchieveEntry
 end
 
 struct AchieveCompletion
-  ## Title entry (vecTitleList in 2328/2330 asserts 0x00CFD250/0x00CFD170).
-  ## 13-byte raw block (0x00A1E7E0): 0x0079D240 looks up the first u32 (title_id)
-  ## via 0x00AABAB0 and announces UI_2660. Remaining 9 bytes not confirmed.
+  ## Title entry (vecTitleList in 2328/2330 asserts).
+  ## 13-byte raw block: A client routine looks up the first u32 (title_id)
+  ## and announces UI_2660. Remaining 9 bytes not confirmed.
   h32 achieve_hash
   raw[9] _
 end
 
 message 2328 AchieveGetListAck ok_only
-  ## Handler 0x0079D650 (assert 0x00CFD250: jAchieveTotalInfo >> vecTitleList).
-  ## Reader 0x00A3E760 reads divisions, completed, and a trailing bool (+0x18,
-  ## ignored by consumer 0x00481760), then vecTitleList (0x0076B0C0).
+  ## Handler (assert: jAchieveTotalInfo >> vecTitleList).
+  ## Reader reads divisions, completed, and a trailing bool (+0x18,
+  ## ignored by consumer a client routine), then vecTitleList.
   i32 result
-  map<u32,i64> divisions     # 0x005EC140: division -> counter
-  map<h32,AchieveEntry> completed  # 0x00A3DC50
-  bool _                     # 0x00A3E760 +0x18 (read on wire, unused by 0x00481760)
+  map<u32,i64> divisions     # A client routine: division -> counter
+  map<h32,AchieveEntry> completed  # A client routine
+  bool _                     # A client routine +0x18 (read on wire, unused)
   vector<AchieveCompletion> completions
 end
 
 message 2444 AchieveUpdateReq header?
-  ## Sender 0x007992D0: hashes of achievements the client completed itself
+  ## Sender: hashes of achievements the client completed itself
   ## (group/hidden). Answered by 2445. Not yet observed live.
   vector<u32> hashes
 end
@@ -145,34 +145,34 @@ message 2446 AchieveDivUpdateReq
 end
 
 message 2329 AchieveChangeNot
-  ## Handler 0x0076C720 (assert 0x00CF2710: mapAchieveChangeProg >>
+  ## Handler (assert a client routine: mapAchieveChangeProg >>
   ## mapAchieveDailyChangeProg >> mapAchieveDivChangeFailed).
-  ## All 3 maps use 0x005EAAC0 -> 0x005DFBD0 -> 0x005DDBB0 (u32, i64).
-  map<u32,i64> change_prog        # overwrites division counter (0x0048CE80)
+  ## All 3 maps (u32, i64).
+  map<u32,i64> change_prog        # overwrites division counter
   map<u32,i64> daily_change_prog  # read and freed on client
-  map<u32,i64> div_change_failed  # adds delta to division counter (0x0048CE80)
+  map<u32,i64> div_change_failed  # adds delta to division counter
 end
 
 message 2330 AchieveCompleteNot
-  ## Handler 0x0079D240: entries (0x0076EA70 -> 0x00A1ED90) applied to the
-  ## achievement page, then completion blocks (0x00A1E7E0) whose first u32 is
-  ## looked up (0x00AABAB0) to print the completion message.
+  ## Handler: entries applied to the
+  ## achievement page, then completion blocks whose first u32 is
+  ## looked up to print the completion message.
   vector<AchieveEntry> entries
   vector<AchieveCompletion> completions
 end
 
 message 2283 PromotionNot ok_only
-  ## Handler 0x00797F00. Assert 0x00CFBE70: ucJob >> iMarginAp >> mapLearnSkill.
-  ## Calls 0x0080BA60(1, iMarginAp, &mapLearnSkill) to reset/apply skills and prints
+  ## Handler. Assert a client routine: ucJob >> iMarginAp >> mapLearnSkill.
+  ## to reset/apply skills and prints
   ## GAME_241 ("Class has been changed") and UI_1060 ("A skill has been initialized").
   i32 result
   u8 new_class = 1
   i32 sp
-  map<u16,LearnedSkill> skills  # mapLearnSkill (0x004ACB80)
+  map<u16,LearnedSkill> skills  # mapLearnSkill
 end
 
 message 2286 RebirthCoinChangeNot ok_only
-  ## Handler 0x007983B0: owned rebirth coins stored at player +0x7C; a positive
+  ## Handler: owned rebirth coins stored at player +0x7C; a positive
   ## difference shows UI_2653 ("received N coins").
   i32 result
   i16 coins = 10
@@ -183,78 +183,78 @@ message 2709 UseArenaSpItemReq header?
 end
 
 message 2710 UseArenaSpItemAck ok_only
-  ## Handler 0x007A7CA0.
+  ## Handler.
   i32 result
   vector<Item> consumed_items
   i32 arena_sp
 end
 
 message 5256 SecondPassCreateReq header?
-  ## Sender 0x0079AD90 writes a J-wstring.
+  ## Sender writes a J-wstring.
   wstr password
 end
 
 message 5257 SecondPassCreateAck
-  ## Handler 0x0075B020.
+  ## Handler.
   i32 result
 end
 
 message 5258 SecondPassModifyReq header?
-  ## Sender 0x0079AEB0 writes two J-wstrings.
+  ## Sender writes two J-wstrings.
   wstr old_password
   wstr new_password
 end
 
 message 5259 SecondPassModifyAck
-  ## Handler 0x0075B050.
+  ## Handler.
   i32 result
 end
 
 message 5260 SecondPassAuthReq header?
-  ## Sender 0x0079AFE0 writes a J-wstring.
+  ## Sender writes a J-wstring.
   wstr password
 end
 
 message 5261 SecondPassAuthAck
-  ## Handler 0x0075B080.
+  ## Handler.
   i32 result
 end
 
 struct TargetState
-  ## Struct 0x00A49B50 (5125 GTargetListAck & 5046 vecTargetState element).
-  ## Applied by JGTarget::Update (0x007F8CD0, log 0x00D08310).
+  ## Struct (5125 GTargetListAck & 5046 vecTargetState element).
+  ## Applied by JGTarget::Update (log).
   i32 target_uid             # +0x00 GTarget UID (matched against JGTarget+0x1C)
   bool is_active             # +0x04 JGTarget+0x370 (gathering/fishing target active)
   bool is_jackpot            # +0x05 JGTarget+0x371 (", Jackpot" bonus target)
 end
 
 message 5125 GTargetListAck
-  ## Dispatcher 0x00874550 -> 0x00873490 (schema from tools/codegen/extract_schemas.py).
+  ## Dispatcher (schema from tools/codegen/extract_schemas.py).
   u32 result
   vector<TargetState> targets
 end
 
 message 5126 ChangeGTargetNot
-  ## Dispatcher 0x00874550 -> 0x00873620: same reader as 5125 (result via 0x00A1EA20,
-  ## then "jEvt.Read() >> vecTargetState"), applied by 0x0085E150 -> JGTarget::Update.
+  ## Dispatcher: same reader as 5125 (result,
+  ## then "jEvt.Read >> vecTargetState"), applied -> JGTarget::Update.
   u32 result
   vector<TargetState> targets
 end
 
 message 5096 UpdateCharInfoNot
-  ## Handler 0x0078C990. Sent by the world manager as character details
-  ## (0x00A52630) followed by the guild name.
+  ## Handler. Sent by the world manager as character details
+  ## followed by the guild name.
   CharacterWorldDetails character = default_world_details()
   wstr guild_name
 end
 
 message 2020 CloseConnectionNot
-  ## Handler 0x007536A0 (reads u32 result/reason only).
+  ## Handler (reads u32 result/reason only).
   u32 reason
 end
 
 message 2023 StressChangedNot
-  ## Handler 0x00789E00 (assert: sStress >> sStressPcb >> sStressWeek >> nTodayCronosStress).
+  ## Handler (assert: sStress >> sStressPcb >> sStressWeek >> nTodayCronosStress).
   i16 stress
   i16 stress_pcb
   i16 stress_week
@@ -262,11 +262,11 @@ message 2023 StressChangedNot
 end
 
 message 2582 ChangeMainSpiritNot
-  ## Handler 0x007A42F0 (assert: nMainSpiritStoneItemID).
+  ## Handler (assert: nMainSpiritStoneItemID).
   i32 main_spirit_stone_item_id
 end
 
 message 2626 IndulgenceNot
-  ## Handler 0x0075C090 (assert: sAccrueStep).
+  ## Handler (assert: sAccrueStep).
   i16 accrue_step
 end

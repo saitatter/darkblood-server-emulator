@@ -13,8 +13,8 @@ from darkblood.core.hashing import jhash
 from darkblood.games.progression import total_ap
 
 # Life skills (gathering.lua, making.lua, fishing.lua): skill NameIndex <-> ProficiencyType (0..9).
-# Client 0x00A5F610 marks ProficiencyTypes 7, 8, 9 (BaseSupply=1) as always-present base tabs;
-# 0x00572BA0 builds the 5 side tabs as [7, 8, 9] + JProficiencyMgr::vecLearned (max 2 from 0..6)
+# Client a client routine marks ProficiencyTypes 7, 8, 9 (BaseSupply=1) as always-present base tabs;
+# A client routine builds the 5 side tabs as [7, 8, 9] + JProficiencyMgr::vecLearned (max 2 from 0..6)
 # and breaks on the first unlearned skill, so every character must hold BaseSupply skills 9005/9006/9009.
 LIFE_SKILL_TO_PROFICIENCY = {
     9007: 0,  # Mining (Rocks_Collection.tga)
@@ -49,7 +49,7 @@ def ensure_base_life_skills(char: StoredCharacter) -> bool:
 
 
 def proficiency_values_for_char(char: Mapping[str, Any]) -> list:
-    """10 proficiency float values for 2007 SelectCharacterAck (0x00A1E840 -> JProficiencyMgr+0x14)."""
+    """10 proficiency float values for 2007 SelectCharacterAck (-> JProficiencyMgr+0x14)."""
     raw = list(char.get('proficiencies', [])) if isinstance(char, dict) else []
     return [float(raw[i]) if i < len(raw) else 0.0 for i in range(10)]
 
@@ -183,7 +183,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.LearnSkillReq)
     async def handle_learn_skill(self, correlation: int, req: proto.LearnSkillReq) -> None:
-        # eEGS_LEARN_SKILL_REQ (0x00780000.c:9504) -> 2051 eEGS_LEARN_SKILL_ACK (0x0078DBE0).
+        # eEGS_LEARN_SKILL_REQ (.c:9504) -> 2051 eEGS_LEARN_SKILL_ACK.
         char = self.current_char()
         remain_sp = remain_gold = 0
         if char:
@@ -217,7 +217,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.LearnSkillListReq)
     async def handle_learn_skill_list(self, correlation: int, req: proto.LearnSkillListReq) -> None:
-        # eEGS_LEARN_SKILL_LIST_REQ (0x007A73D0) -> 2698 eEGS_LEARN_SKILL_LIST_ACK (0x007A74A0).
+        # eEGS_LEARN_SKILL_LIST_REQ -> 2698 eEGS_LEARN_SKILL_LIST_ACK.
         char = self.current_char()
         remain_sp = remain_gold = 0
         learned_skills = {}
@@ -247,7 +247,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.ModifySkillSpeechReq)
     async def handle_modify_skill_speech(self, correlation: int, req: proto.ModifySkillSpeechReq) -> None:
-        # eEGS_MODIFY_SKILL_SPEECH_REQ (0x00780000.c:9674) -> 2054 eEGS_MODIFY_SKILL_SPEECH_ACK (0x0078E090).
+        # eEGS_MODIFY_SKILL_SPEECH_REQ (.c:9674) -> 2054 eEGS_MODIFY_SKILL_SPEECH_ACK.
         char = self.current_char()
         if char:
             speeches = char.setdefault('skill_speeches', {})
@@ -258,7 +258,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.DeleteSkillSpeechReq)
     async def handle_delete_skill_speech(self, correlation: int, req: proto.DeleteSkillSpeechReq) -> None:
-        # eEGS_DELETE_SKILL_SPEECH_REQ (0x00780000.c:9708) -> 2056 eEGS_DELETE_SKILL_SPEECH_ACK (0x0078E270).
+        # eEGS_DELETE_SKILL_SPEECH_REQ (.c:9708) -> 2056 eEGS_DELETE_SKILL_SPEECH_ACK.
         char = self.current_char()
         if char:
             speeches = char.setdefault('skill_speeches', {})
@@ -269,7 +269,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.UpdateSkillLockedReq)
     async def handle_update_skill_locked(self, correlation: int, req: proto.UpdateSkillLockedReq) -> None:
-        # eEGS_UPDATE_SKILL_LOCKED_REQ (0x00790000.c:1390) -> 2118 eEGS_UPDATE_SKILL_LOCKED_ACK (0x00752C70).
+        # eEGS_UPDATE_SKILL_LOCKED_REQ (.c:1390) -> 2118 eEGS_UPDATE_SKILL_LOCKED_ACK.
         self.transport.record('update-skill-locked-req', req, skill=req.skill_index, locked=req.locked)
         char = self.current_char()
         if char:
@@ -285,7 +285,7 @@ class SkillHandlers(BaseDomainService):
 
     @packet_handler(proto.UseLearnSkillItemReq)
     async def handle_use_learn_skill_item(self, correlation: int, req: proto.UseLearnSkillItemReq) -> None:
-        # eEGS_USE_LEARN_SKILL_ITEM_REQ -> 2112 eEGS_USE_LEARN_SKILL_ITEM_ACK (0x0078BCD0).
+        # eEGS_USE_LEARN_SKILL_ITEM_REQ -> 2112 eEGS_USE_LEARN_SKILL_ITEM_ACK.
         self.transport.record('use-learn-skill-item-req', req, item_uid=req.item_uid, skill_id=req.skill_id)
         char = await self.require_char(correlation, proto.UseLearnSkillItemAck)
         if char is None:

@@ -1,1 +1,1 @@
-"""Client-facing listeners: game connection and relay (C#: DarkBlood.Frontend)."""
+"""Client-facing listeners: game connection and relay (Rust port: crates/frontend)."""

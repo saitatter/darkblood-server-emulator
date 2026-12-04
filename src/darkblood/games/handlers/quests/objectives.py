@@ -89,7 +89,7 @@ class QuestObjectiveHandlers(QuestServiceBase):
 
         Observed body: 0x7FFFFFFF prefix + J-wstring mission id ("QM807",
         MissionType 5, sent after meeting the NPC). The ack (JAppPageTalkBox
-        case 0x00659F00 -> 0x006481E0) reads only u32 result. Progress is
+        case) reads only u32 result. Progress is
         reported like kill counters: 2075 with (quest, objective, count).
         """
         mission = parse_mission_id(body)

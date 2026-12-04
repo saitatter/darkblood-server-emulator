@@ -1,4 +1,4 @@
-"""In-game "Select Character": 5037 -> 5038, then 2008 -> 2009 (SquareToSelChar 0x006FB360)."""
+"""In-game "Select Character": 5037 -> 5038, then 2008 -> 2009 (SquareToSelChar)."""
 import struct
 import unittest
 

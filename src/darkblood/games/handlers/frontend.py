@@ -31,7 +31,7 @@ ACCOUNT_TICKET = b'DBACC:'
 def account_from_auth(body: bytes) -> Optional[str]:
     """Account name from a 5386 eERC_AUTHENTICATE_STEAM_GAMEUSER_REQ body.
 
-    Built by 0x0078A160 after 2 eE_ACCEPT_NOT (handler 0x007AE730): it holds
+    Built after 2 eE_ACCEPT_NOT: it holds
     the SteamID (SteamUser +8) and the auth ticket (SteamUser +0x34). The
     shim's ticket is "DBACC:" + account name (DARKBLOOD_ACCOUNT); the exact
     field layout around it is not recovered, so the marker is searched.
@@ -51,11 +51,11 @@ def account_from_auth(body: bytes) -> Optional[str]:
 
 
 def welcome(account: str = DEFAULT_ACCOUNT, account_uid: int = 1) -> bytes:
-    """5020 eERC_AUTHENTICATE_GAMEUSER_ACK greeting (0x96AF60 / 0xA519A0)."""
+    """5020 eERC_AUTHENTICATE_GAMEUSER_ACK greeting."""
     now = datetime.datetime.now()
     return event(5020, proto.AuthenticateGameUserAck(
         result=0, account_uid=account_uid, account=account,
-        # nAuthLevel=1 unlocks the native GM console (JAppPageCheat / 0x004EF790).
+        # nAuthLevel=1 unlocks the native GM console (JAppPageCheat).
         auth_level=1 if options.get('gm_mode') else 0,
         # m_bAdultUser=True unlocks the Blood Effect in client options.
         adult_user=bool(options.get('adult_content')),
@@ -70,12 +70,12 @@ class FrontendHandlers(BaseDomainService):
     async def handle_get_server_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2402 (eEGS_DB_LIST_GET_REQ) -> 2403 (eEGS_DB_LIST_GET_ACK).
 
-        Client handler: 0x00775340.
+        Client handler: A client routine.
         Returns the list of game server clusters (world entries) with status,
         population, and display tags.
         """
         # The u16 after the name is the account's character count on that
-        # server: the row filler 0x0062E760 prints it, or UI_191 ("None")
+        # server: the row filler a client routine prints it, or UI_191 ("None")
         # when it is below 1. Single offline server, so all characters count.
         char_count = len(self.store().characters(self.account))
         servers = {key: proto.GameServer(**dict(entry, u16=char_count)) for key, entry in SERVERS}
@@ -85,7 +85,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_knock_square_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2001 (eEGS_KNOCK_SQUARELIST_REQ) -> 2002 (eEGS_KNOCK_SQUARELIST_ACK).
 
-        Client handler: 0x00757810.
+        Client handler: A client routine.
         Pings square cluster before requesting the channel list. Result 0 proceeds.
         """
         await self.reply(proto.KnockSquareListAck(), correlation,
@@ -95,7 +95,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_get_square_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2021 (eEGS_SQUARELIST_REQ) -> 2022 (eEGS_SQUARELIST_ACK).
 
-        Client handler: 0x0077A550.
+        Client handler: A client routine.
         Returns available channels (squares) and current player density loads.
         """
         squares = [proto.ChannelSquare(**square) for square in SQUARES]
@@ -105,7 +105,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_join_square(self, correlation: int, body: bytes) -> None:
         """Opcode 5028 (eERC_JOIN_SQUARE_REQ) -> 5029 (eERC_JOIN_SQUARE_ACK).
 
-        Client handler: 0x00757AD0.
+        Client handler: A client routine.
         Connects the client session to a chosen town channel and delivers relay address.
         """
         req = proto.JoinSquareReq.try_decode(body)
@@ -126,7 +126,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_get_char_list(self, correlation: int, body: bytes) -> None:
         """Opcode 2008 (eEGS_GET_CHARLIST_REQ) -> 2009 (eEGS_GET_CHARLIST_ACK).
 
-        Client handler: 0x0077CFA0.
+        Client handler: A client routine.
         Serializes character slots for the account, including 3D model appearances,
         levels, classes, and equipped gear previews.
         """
@@ -138,7 +138,7 @@ class FrontendHandlers(BaseDomainService):
 
     async def _send_character_list(self, correlation: int) -> None:
         chars = self.store().characters(self.account)
-        # Second vector: Item records (0x004B94C0) copied by 0x00538DF0 into
+        # Second vector: Item records copied into
         # the character-select item list. Sent empty, every model showed the
         # bare class default (only the class weapon/shield). Worn items carry
         # their character's id as owner so each model gets its own gear.
@@ -152,7 +152,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_select_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2006 (eEGS_SELECT_CHAR_REQ) -> 2007 (eEGS_SELECT_CHAR_ACK).
 
-        Client handler: 0x007AA4B0.
+        Client handler: A client routine.
         Loads full character data (attributes, active quests, equipment, inventory bags)
         and sends quest completion history refresh (2410).
         """
@@ -206,7 +206,7 @@ class FrontendHandlers(BaseDomainService):
     async def handle_create_character(self, correlation: int, req: proto.CreateCharacterReq) -> None:
         """Opcode 2012 (eEGS_CREATE_CHARACTER_REQ) -> 2013 (eEGS_CREATE_CHARACTER_ACK).
 
-        Client handler: 0x00758070.
+        Client handler: A client routine.
         Validates unique name and custom sliders, creates character record, and assigns
         starter weapon and class armor set.
         """
@@ -227,13 +227,13 @@ class FrontendHandlers(BaseDomainService):
     async def handle_delete_character(self, correlation: int, req: proto.DeleteCharacterReq) -> None:
         """Opcode 2014 (eEGS_DELETE_CHARACTER_REQ) -> 2015 (eEGS_DELETE_CHARACTER_ACK).
 
-        Client handler: 0x00758370. Sent by DeleteSelectedCharacter(true)
-        (0x006F1DD0 -> 0x007892D0) after the second confirmation box.
-        The client then marks the slot as pending deletion (0x006F02E0: +0x5D = 1,
+        Client handler: A client routine. Sent by DeleteSelectedCharacter(true)
+        after the second confirmation box.
+        The client then marks the slot as pending deletion (+0x5D = 1,
         +0x5E = complete_time) and offers "Cancel Delete" (2246).
         The record is kept until the delay ends (purged by handle_get_char_list).
         complete_time is the number of seconds left: the list passes +0x5E to
-        the duration formatter 0x0074F1D0 (divides by 86400/3600/60).
+        the duration formatter a client routine (divides by 86400/3600/60).
         """
         self.transport.record('delete-character', req, char_uid=req.char_uid)
         char = self.store().get(self.account, req.char_uid)
@@ -249,7 +249,7 @@ class FrontendHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatSystemDeleteCharacterReq)
     async def handle_cheat_system_delete_character(self, correlation: int, req: proto.CheatSystemDeleteCharacterReq) -> None:
-        """Opcode 2244 (eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ) -> 2245 (0x0075A9C0).
+        """Opcode 2244 (eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ) -> 2245.
 
         Sent by the "Instant Delete" button on character select. Immediately deletes
         the character record (bypassing the 48h delay) and replies with 2245.
@@ -270,8 +270,8 @@ class FrontendHandlers(BaseDomainService):
     async def handle_undelete_character(self, correlation: int, body: bytes) -> None:
         """Opcode 2246 (eEGS_UNDELETE_CHARACTER_REQ) -> 2247 (eEGS_UNDELETE_CHARACTER_ACK).
 
-        Sent by UndeleteSelectedCharacter (0x006F1FE0 -> 0x00796BA0), body like
-        2014 (live: ffffff7f + i64 uid). Handler 0x0075A8A0 clears the slot's
+        Sent by UndeleteSelectedCharacter, body like
+        2014 (live: ffffff7f + i64 uid). Handler clears the slot's
         pending deletion on result 0.
         """
         req = proto.DeleteCharacterReq.decode(body)
@@ -284,7 +284,7 @@ class FrontendHandlers(BaseDomainService):
 
     @packet_handler(proto.CharNickChangeByIntegrateReq)
     async def handle_char_nick_change_by_integrate(self, correlation: int, req: proto.CharNickChangeByIntegrateReq) -> None:
-        """Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324 (0x0075AD10)."""
+        """Opcode 2323 (eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_REQ) -> 2324."""
         new_nick = req.new_nick.strip()
         char = self.store().get(self.account, req.char_uid)
         if not char or not new_nick:
@@ -299,7 +299,7 @@ class FrontendHandlers(BaseDomainService):
 
     @packet_handler(proto.EventDeleteCharacterReq)
     async def handle_event_delete_character(self, correlation: int, req: proto.EventDeleteCharacterReq) -> None:
-        """Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405 (0x0075AF00)."""
+        """Opcode 2404 (eEGS_EVENT_DELETE_CHARACTER_REQ) -> 2405."""
         deleted = self.store().delete(self.account, req.char_uid)
         await self.reply(
             proto.EventDeleteCharacterAck(result=results.OK if deleted else results.NO_EXIST_CHAR, delete_char_uid=req.char_uid),
@@ -308,12 +308,12 @@ class FrontendHandlers(BaseDomainService):
 
     @packet_handler(proto.CharSlotExtendReq)
     async def handle_char_slot_extend(self, correlation: int, req: proto.CharSlotExtendReq) -> None:
-        """Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442 (0x00781000)."""
+        """Opcode 2441 (eEGS_CHARSLOT_EXTEND_REQ) -> 2442."""
         self.transport.record('char-slot-extend-req', req, item_uid=req.item_uid)
         await self.reply(proto.CharSlotExtendAck(result=0, limit_create_char=CHAR_SLOTS, items=[]), correlation,
                          note='char slot extend ack')
 
     @packet_handler(proto.ImpliedJoinLayerReq)
     async def handle_implied_join_layer(self, correlation: int, req: proto.ImpliedJoinLayerReq) -> None:
-        """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ, 0x00797480) -> 5031 JoinLayerAck."""
+        """Opcode 5128 (eERC_IMPLIED_JOIN_LAYER_REQ) -> 5031 JoinLayerAck."""
         await self.session.square.handle_join_layer(correlation, proto.JoinLayerReq(layer_net_id=req.layer_net_id).encode())

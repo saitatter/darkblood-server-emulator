@@ -1,1 +1,1 @@
-"""Game logic (C#: DarkBlood.Games)."""
+"""Game logic (Rust port: crates/games)."""

@@ -29,7 +29,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatLevelUpReq)
     async def handle_cheat_level_up(self, correlation: int, req: proto.CheatLevelUpReq) -> None:
-        # 2057 -> 2058 (0x004EC120): lv <level>
+        # 2057 -> 2058: lv <level>
         char = await self.require_char(correlation, proto.CheatLevelUpAck)
         if char is None:
             return
@@ -48,12 +48,12 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatLearnAllSkillReq)
     async def handle_cheat_learn_all_skill(self, correlation: int, req: proto.CheatLearnAllSkillReq) -> None:
-        # 2061 -> 2062 (0x004EC950): allskill
+        # 2061 -> 2062: allskill
         await self.reply(proto.CheatLearnAllSkillAck(result=0), correlation, note='cheat learn all skill ack')
 
     @packet_handler(proto.CheatLearnSkillReq)
     async def handle_cheat_learn_skill(self, correlation: int, req: proto.CheatLearnSkillReq) -> None:
-        # 2063 -> 2064 (0x004EC950): skill <id> <lv>
+        # 2063 -> 2064: skill <id> <lv>
         char = self.current_char()
         if char is not None:
             apply_learn_skill(char, req.skill_id, req.skill_level)
@@ -65,7 +65,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatPleaseReq)
     async def handle_cheat_please(self, correlation: int, req: proto.CheatPleaseReq) -> None:
-        # 2088 -> 2089 (0x004ED150): generic GM cheat router
+        # 2088 -> 2089: generic GM cheat router
         self.transport.record('cheat-please-req', req, index=req.cheat.cheat_index,
                               s1=req.cheat.str_arg1, i1=req.cheat.int_arg1)
         await self.reply(proto.CheatPleaseAck(result=0, cheat=req.cheat), correlation,
@@ -74,7 +74,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatInsertCoinReq)
     async def handle_cheat_insert_coin(self, correlation: int, req: proto.CheatInsertCoinReq) -> None:
-        # 2101 -> 2102 (0x004ECD30: u32 result, i16 sTotalRebirthCoin) + 2286
+        # 2101 -> 2102 (u32 result, i16 sTotalRebirthCoin) + 2286
         char = self.current_char()
         total = max(0, int(req.coins))
         if char is not None:
@@ -87,7 +87,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatInsertArReq)
     async def handle_cheat_insert_ar(self, correlation: int, req: proto.CheatInsertArReq) -> None:
-        # 2103 -> 2104 (0x004ECEA0: u32 result, i64 nCurAr): ar <amount>
+        # 2103 -> 2104 (u32 result, i64 nCurAr): ar <amount>
         char = self.current_char()
         cur_ar = 0
         if char is not None:
@@ -98,7 +98,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatInsertApReq)
     async def handle_cheat_insert_ap(self, correlation: int, req: proto.CheatInsertApReq) -> None:
-        # 2105 -> 2106 (0x004CE620: u32 result): ap <amount>
+        # 2105 -> 2106 (u32 result): ap <amount>
         char = self.current_char()
         if char is not None:
             apply_ap_delta(char, req.amount)
@@ -109,7 +109,7 @@ class GmCharacterHandlers(BaseDomainService):
 
     @packet_handler(proto.CheatPromotionReq)
     async def handle_cheat_promotion(self, correlation: int, req: proto.CheatPromotionReq) -> None:
-        # 2124 -> 2125 (0x004ED2E0)
+        # 2124 -> 2125
         char = self.current_char()
         if char is not None:
             char['char_class'] = int(req.target_job) & 0xFF
@@ -159,7 +159,7 @@ class GmCharacterHandlers(BaseDomainService):
                          correlation, note=f'cheat pet satiety ack ({satiety}, cash_food={is_cash_food}, '
                                            f'stored={pet is not None})')
         if summoned and satiety <= 0 and pet is not None and char is not None:
-            # Same as running out of energy: 2479 with 0 makes the client unsummon (0x0079F980).
+            # Same as running out of energy: 2479 with 0 makes the client unsummon.
             pet['satiety'] = 1
             await consume_pet_energy(self.session, char, 1)
             self.save_char()
@@ -170,7 +170,7 @@ class GmCharacterHandlers(BaseDomainService):
                          note=f'cheat pet evolution ack (id={req.pet_id})')
 
 
-    # ---- Cheats recovered from the client's command table (JAppPageCheat 0x004EF790) ----
+    # ---- Cheats recovered from the client's command table (JAppPageCheat) ----
 
 
     @packet_handler(proto.CheatInitSkillReq)

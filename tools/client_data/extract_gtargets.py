@@ -4,12 +4,12 @@ A `.map` file is a 32-byte header followed by one zlib stream (the header holds
 the inflated size at +0x1C). In the inflated data every map object record is
 
     03 80 80 | u32 uid (high byte 0x05) | u32 ResourceNum | u32 ResourceIdx |
-    u32 layer | 01 00 00 00 00 01 | f32 x | f32 y | ...
+    u32 layer | 01 00 00 00 00 01 | f32 x | f32 y |...
 
 (ResourceNum, ResourceIdx) select the DictTarget entry (fishing.lua,
 gathering.lua, making.lua), e.g. 743/0 = Fish_ACT1_N0 and 252/0 = G1mscA01n0.
 The uid is the GTarget UID that 5125/5126 TargetState entries refer to
-(JGTarget+0x1C, matched by JGTarget::Update 0x007F8CD0). The layer field is
+(JGTarget+0x1C, matched by JGTarget::Update). The layer field is
 the town layer (zone) index; it is kept for reference.
 
 Usage: python tools/client_data/extract_gtargets.py [--maps DIR] [--check]

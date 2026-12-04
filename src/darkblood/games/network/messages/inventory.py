@@ -110,15 +110,15 @@ __all__ = [
 
 @dataclass
 class ItemDropEntry(WireMessage):
-    """Dropped item (0x1A bytes, ctor 0x00A4FBA0, reader 0x00A509E0). The element
-    reader 0x004C7F80 checks tag 0x1E without a byte. The client places the drop
-    at the source monster (5064 header id, 0x00859C60), so no position is sent.
+    """Dropped item (0x1A bytes, ctor, reader). The element
+    reader checks tag 0x1E without a byte. The client places the drop
+    at the source monster (5064 header id), so no position is sent.
     """
     drop_uid: u32 = 0  # +0
     item_id: h32 = 0  # +4 item code (jhash)
-    quality: u16 = 0  # +8 (ctor 0; passed to 0x009E5560 item name formatter in 0x008842C0)
-    count: u16 = 1  # +10 (ctor 0xFFFF; passed to 0x004C8CA0 as the amount)
-    owner_uids: Set[i64] = field(default_factory=list)  # +0xE (0x006B9F80 -> 0x006B9200; checked by 0x00A4C7A0 for loot rights)
+    quality: u16 = 0  # +8 (ctor 0; passed to item name formatter)
+    count: u16 = 1  # +10 (ctor 0xFFFF; passed to as the amount)
+    owner_uids: Set[i64] = field(default_factory=list)  # +0xE (checked by for loot rights)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'drop_uid',
         'item_id',
@@ -133,7 +133,7 @@ class ItemDropEntry(WireMessage):
 class DropItemNot(WireMessage):
     """Opcode 5064: eERC_DROP_ITEM_NOT (reply).
 
-    JUserClient::On_eERC_DROP_ITEM_NOT 0x0078A870.
+    JUserClient::On_eERC_DROP_ITEM_NOT a client routine.
     """
     OPCODE: ClassVar[int] = 5064
     source_id: u32 = 0  # 5063 instance id of the monster
@@ -144,7 +144,7 @@ class DropItemNot(WireMessage):
 class OpenBagReq(WireMessage):
     """Opcode 2026: eEGS_OPEN_BAG_REQ (request).
 
-    Sent from 0x0082D34E (sender 0x0082D1C0): uid of the bag item being equipped.
+    Sent: uid of the bag item being equipped.
     """
     OPCODE: ClassVar[int] = 2026
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -156,9 +156,9 @@ class OpenBagReq(WireMessage):
 class OpenBagAck(WireMessage):
     """Opcode 2027: eEGS_OPEN_BAG_ACK (reply).
 
-    Handler 0x00557860 (dispatch 0x0055883F): result (nonzero: error popup), then
-    the implicit bag struct read by 0x00A1EC30 (as the 2007 bag vector). The client
-    inserts it with 0x00836010; 0x0082F060 then finds the cell whose item uid
+    Handler (dispatch): result (nonzero: error popup), then
+    the implicit bag struct read (as the 2007 bag vector). The client
+    inserts it with a client routine; A client routine then finds the cell whose item uid
     equals the bag id, so the bag id is the bag item's uid.
     """
     OPCODE: ClassVar[int] = 2027
@@ -171,7 +171,7 @@ class OpenBagAck(WireMessage):
 class CloseBagReq(WireMessage):
     """Opcode 2028: eEGS_CLOSE_BAG_REQ (request).
 
-    Sender 0x005520B0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2028
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -183,7 +183,7 @@ class CloseBagReq(WireMessage):
 class CloseBagAck(WireMessage):
     """Opcode 2029: eEGS_CLOSE_BAG_ACK (reply).
 
-    Handler 0x00558050 (page dispatch 0x00558830): jInsertBagItem >> vecBagInfo.
+    Handler (page dispatch): jInsertBagItem >> vecBagInfo.
     """
     OPCODE: ClassVar[int] = 2029
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -196,7 +196,7 @@ class CloseBagAck(WireMessage):
 class DragItemReq(WireMessage):
     """Opcode 2036: eEGS_DRAG_ITEM_REQ (request).
 
-    JUserClient::DragItemREQ (sender 0x00795700). Captures carry no header.
+    JUserClient::DragItemREQ. Captures carry no header.
     """
     OPCODE: ClassVar[int] = 2036
     item_uid: i64 = 0
@@ -208,7 +208,7 @@ class DragItemReq(WireMessage):
 class DragItemAck(WireMessage):
     """Opcode 2037: eEGS_DRAG_ITEM_ACK (reply).
 
-    On_eEGS_DRAG_ITEM_ACK 0x0077F570. Also sent unsolicited for inventory changes.
+    On_eEGS_DRAG_ITEM_ACK a client routine. Also sent unsolicited for inventory changes.
     """
     OPCODE: ClassVar[int] = 2037
     result: i32 = 0
@@ -219,7 +219,7 @@ class DragItemAck(WireMessage):
 class UseItemReq(WireMessage):
     """Opcode 2038: eEGS_USE_ITEM_REQ (request).
 
-    Senders 0x0078B910 and 0x007A36F0. Live (2026-11-17): ffffff7f, i64 uid, i32 count.
+    Senders. Live (2026-11-17): ffffff7f, i64 uid, i32 count.
     """
     OPCODE: ClassVar[int] = 2038
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -232,7 +232,7 @@ class UseItemReq(WireMessage):
 class UseItemAck(WireMessage):
     """Opcode 2039: eEGS_USE_ITEM_ACK (reply).
 
-    On_opcode_2039 0x0077D4C0.
+    On_opcode_2039 a client routine.
     """
     OPCODE: ClassVar[int] = 2039
     result: i32 = 0
@@ -256,9 +256,9 @@ class DyeInfo(WireMessage):
 
 @dataclass
 class DyeBlock(WireMessage):
-    """10-byte stored dye block (reader 0x00A49BB0): part, ARGB colour at +2, effect
-    at +6. AdjustDyeingToMesh (0x00828CF0) colours hair (+0x4C), skin (+0x56) and
-    item parts from +2 via 0x00825CD0 (alpha 0 = undyed); the coloring page reads
+    """10-byte stored dye block: part, ARGB colour at +2, effect
+    at +6. AdjustDyeingToMesh colours hair (+0x4C), skin (+0x56) and
+    item parts from +2 (alpha 0 = undyed); the coloring page reads
     +6 of an already dyed part.
     """
     part: u16 = 0
@@ -270,7 +270,7 @@ class DyeBlock(WireMessage):
 class UseDyeingItemReq(WireMessage):
     """Opcode 2210: eEGS_USE_DYEING_ITEM_REQ (request).
 
-    Sent by 0x00505E30 from JAppPageColoring::DecideColor (0x00516590). Captures
+    Sent from JAppPageColoring::DecideColor. Captures
     carry no header. Live: 2800000000000000 ffffffffffffffff 0000 ffffffff 4c5a94ff 00.
     """
     OPCODE: ClassVar[int] = 2210
@@ -284,20 +284,20 @@ class UseDyeingItemReq(WireMessage):
 class UseDyeingItemAck(WireMessage):
     """Opcode 2211: eEGS_USE_DYEING_ITEM_ACK (reply).
 
-    Coloring page dispatch 0x00511E50 -> 0x00511B70. Without this reply the client
+    Coloring page dispatch a client routine. Without this reply the client
     waits on 2211 and then drops the connection.
     """
     OPCODE: ClassVar[int] = 2211
     result: i32 = 0
-    dye: DyeBlock = field(default_factory=DyeBlock)  # 0x00515B40 copies it onto hair (2) / skin (3)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B94C0
+    dye: DyeBlock = field(default_factory=DyeBlock)  # A client routine copies it onto hair (2) / skin (3)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class AssignQuickslotReq(WireMessage):
     """Opcode 2044: eEGS_ASSIGN_QUICKSLOT_REQ (request).
 
-    Sender 0x0078C100. Live: ffffff7f 01 01 9a010000 ffff..ff. Reading from offset 0
+    Sender. Live: ffffff7f 01 01 9a010000 ffff..ff. Reading from offset 0
     (without the header) stored type/slot 255.
     """
     OPCODE: ClassVar[int] = 2044
@@ -313,7 +313,7 @@ class AssignQuickslotReq(WireMessage):
 class AssignQuickslotAck(WireMessage):
     """Opcode 2045: eEGS_ASSIGN_QUICKSLOT_ACK (reply).
 
-    On_eEGS_ASSIGN_QUICKSLOT_ACK 0x0078C4A0.
+    On_eEGS_ASSIGN_QUICKSLOT_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2045
     result: i32 = 0
@@ -340,7 +340,7 @@ class EquipItemReq(WireMessage):
 class EquipItemAck(WireMessage):
     """Opcode 2043: eEGS_EQUIP_ITEM_ACK (reply).
 
-    On_eEGS_EQUIP_ITEM_ACK 0x007AE940.
+    On_eEGS_EQUIP_ITEM_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2043
     result: i32 = 0
@@ -351,7 +351,7 @@ class EquipItemAck(WireMessage):
 class DeleteItemReq(WireMessage):
     """Opcode 2040: eEGS_DELETE_ITEM_REQ (request).
 
-    Sender 0x00550D20: 0x00B353D0 uid, 0x00B352B0 amount.
+    Sender: A client routine uid, a client routine amount.
     """
     OPCODE: ClassVar[int] = 2040
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -364,7 +364,7 @@ class DeleteItemReq(WireMessage):
 class DeleteItemAck(WireMessage):
     """Opcode 2041: eEGS_DELETE_ITEM_ACK (reply).
 
-    Handler 0x00557420.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2041
     result: i32 = 0
@@ -376,7 +376,7 @@ class DeleteItemAck(WireMessage):
 class SwitchBagReq(WireMessage):
     """Opcode 2030: eEGS_SWITCH_BAG_REQ (request).
 
-    Sender 0x00550A70: two 0x00B35190 values.
+    Sender: two a client routine values.
     """
     OPCODE: ClassVar[int] = 2030
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -389,7 +389,7 @@ class SwitchBagReq(WireMessage):
 class SwitchBagAck(WireMessage):
     """Opcode 2031: eEGS_SWITCH_BAG_ACK (reply).
 
-    Handler 0x00557680.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2031
     result: i32 = 0
@@ -401,7 +401,7 @@ class SwitchBagAck(WireMessage):
 class SwitchQuickslotReq(WireMessage):
     """Opcode 2046: eEGS_SWITCH_QUCIKSLOT_REQ (request).
 
-    Sender 0x0078C2E0. Live: ffffff7f 01 02 02. Reading from offset 0 decoded
+    Sender. Live: ffffff7f 01 02 02. Reading from offset 0 decoded
     255/255/255 and the dragged quickslots vanished.
     """
     OPCODE: ClassVar[int] = 2046
@@ -416,7 +416,7 @@ class SwitchQuickslotReq(WireMessage):
 class SwitchQuickslotAck(WireMessage):
     """Opcode 2047: eEGS_SWITCH_QUCIKSLOT_ACK (reply).
 
-    On_eEGS_SWITCH_QUCIKSLOT_ACK 0x0078C790.
+    On_eEGS_SWITCH_QUCIKSLOT_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2047
     result: i32 = 0
@@ -429,7 +429,7 @@ class SwitchQuickslotAck(WireMessage):
 class ChangeBagPropertyReq(WireMessage):
     """Opcode 2048: eEGS_CHANGE_BAG_PROPERTY_REQ (request).
 
-    Sender 0x00550C60: 0x00B353D0 uid, 0x00B35100 property.
+    Sender: A client routine uid, a client routine property.
     """
     OPCODE: ClassVar[int] = 2048
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -442,7 +442,7 @@ class ChangeBagPropertyReq(WireMessage):
 class ChangeBagPropertyAck(WireMessage):
     """Opcode 2049: eEGS_CHANGE_BAG_PROPERTY_ACK (reply).
 
-    On_eEGS_CHANGE_BAG_PROPERTY_ACK 0x00774040.
+    On_eEGS_CHANGE_BAG_PROPERTY_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2049
     result: i32 = 0
@@ -467,7 +467,7 @@ class ChangeBagNameReq(WireMessage):
 class ChangeBagNameAck(WireMessage):
     """Opcode 2033: eEGS_CHANGE_BAG_NAME_ACK (reply).
 
-    On_eEGS_CHANGE_BAG_NAME_ACK 0x007528B0.
+    On_eEGS_CHANGE_BAG_NAME_ACK a client routine.
     """
     OPCODE: ClassVar[int] = 2033
     result: i32 = 0
@@ -479,7 +479,7 @@ class ChangeBagNameAck(WireMessage):
 class DurabilityRepairReq(WireMessage):
     """Opcode 2145: eEGS_DURABILITY_REPAIR_REQ (request).
 
-    Sender 0x00792C80 writes map<i64,f32> (item_uid -> current/target durability).
+    Sender writes map<i64,f32> (item_uid -> current/target durability).
     """
     OPCODE: ClassVar[int] = 2145
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -491,8 +491,8 @@ class DurabilityRepairReq(WireMessage):
 class DurabilityRepairAck(WireMessage):
     """Opcode 2146: eEGS_DURABILITY_REPAIR_ACK (reply).
 
-    On_eEGS_DURABILITY_REPAIR_ACK 0x007930D0: mapRepairItem >> nCurAr.
-    Map reader 0x00763A50 -> 0x00751DB0 -> 0x0074D5B0 reads (i64 item_uid, f32 durability).
+    On_eEGS_DURABILITY_REPAIR_ACK a client routine: mapRepairItem >> nCurAr.
+    Map reader reads (i64 item_uid, f32 durability).
     """
     OPCODE: ClassVar[int] = 2146
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -505,7 +505,7 @@ class DurabilityRepairAck(WireMessage):
 class DurabilityRepairByItemReq(WireMessage):
     """Opcode 2154: eEGS_DURABILITY_REPAIR_BY_ITEM_REQ (request).
 
-    Sender 0x00792E40 writes map<i64,f32> + i64 repair_item_uid.
+    Sender writes map<i64,f32> + i64 repair_item_uid.
     """
     OPCODE: ClassVar[int] = 2154
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -518,7 +518,7 @@ class DurabilityRepairByItemReq(WireMessage):
 class ItemUpgradeReq(WireMessage):
     """Opcode 2115: eEGS_ITEM_UPGRADE_REQ (request).
 
-    Sender 0x00790700: three 0x00B353D0 values.
+    Sender: three a client routine values.
     """
     OPCODE: ClassVar[int] = 2115
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -532,7 +532,7 @@ class ItemUpgradeReq(WireMessage):
 class ItemUpgradeAck(WireMessage):
     """Opcode 2116: eEGS_ITEM_UPGRADE_ACK (reply).
 
-    On_eEGS_ITEM_UPGRADE_ACK 0x007909C0. A nonzero result ends the flow without
+    On_eEGS_ITEM_UPGRADE_ACK a client routine. A nonzero result ends the flow without
     inventory structs.
     """
     OPCODE: ClassVar[int] = 2116
@@ -543,7 +543,7 @@ class ItemUpgradeAck(WireMessage):
 class DurabilityChangeReq(WireMessage):
     """Opcode 2143: eEGS_DURABILITY_CHANGE_REQ (request).
 
-    Sender 0x00792AC0 writes map<i64,f32> (item_uid -> new durability).
+    Sender writes map<i64,f32> (item_uid -> new durability).
     Live captures have both prefixed (0x7FFFFFFF) and bare forms.
     """
     OPCODE: ClassVar[int] = 2143
@@ -556,7 +556,7 @@ class DurabilityChangeReq(WireMessage):
 class DurabilityChangeAck(WireMessage):
     """Opcode 2144: eEGS_DURABILITY_CHANGE_ACK (reply).
 
-    On_eEGS_DURABILITY_CHANGE_ACK 0x00774AE0: vecChangeItem (0x004AFD30 vector<i64>).
+    On_eEGS_DURABILITY_CHANGE_ACK a client routine: vecChangeItem (vector<i64>).
     """
     OPCODE: ClassVar[int] = 2144
     result: i32 = 0
@@ -567,7 +567,7 @@ class DurabilityChangeAck(WireMessage):
 class MagicEnchantEnchantReq(WireMessage):
     """Opcode 2254: eEGS_MAGICENCHANT_ENCHANT_REQ (request).
 
-    Sender 0x00796D00 writes two 0x00B353D0 values (the earlier decoder read three).
+    Sender writes two a client routine values (the earlier decoder read three).
     """
     OPCODE: ClassVar[int] = 2254
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -580,7 +580,7 @@ class MagicEnchantEnchantReq(WireMessage):
 class MagicEnchantEnchantAck(WireMessage):
     """Opcode 2255: eEGS_MAGICENCHANT_ENCHANT_ACK (reply).
 
-    Handler 0x00796DC0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2255
     result: i32 = 0
@@ -592,7 +592,7 @@ class MagicEnchantEnchantAck(WireMessage):
 class MagicEnchantEraseOptionReq(WireMessage):
     """Opcode 2256: eEGS_MAGICENCHANT_ERASE_OPTION_REQ (request).
 
-    Sender 0x00797060: item UID and nEnchantID from the removal dialog.
+    Sender: item UID and nEnchantID from the removal dialog.
     """
     OPCODE: ClassVar[int] = 2256
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -605,7 +605,7 @@ class MagicEnchantEraseOptionReq(WireMessage):
 class MagicEnchantEraseOptionAck(WireMessage):
     """Opcode 2257: eEGS_MAGICENCHANT_ERASE_OPTION_ACK (reply).
 
-    Handler 0x00797120.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2257
     result: i32 = 0
@@ -617,7 +617,7 @@ class MagicEnchantEraseOptionAck(WireMessage):
 class MagicEnchantExpendSlotReq(WireMessage):
     """Opcode 2258: eEGS_MAGICENCHANT_EXPEND_SLOT_REQ (request).
 
-    Sender 0x007973C0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2258
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -630,7 +630,7 @@ class MagicEnchantExpendSlotReq(WireMessage):
 class MagicEnchantExpendSlotAck(WireMessage):
     """Opcode 2259: eEGS_MAGICENCHANT_EXPEND_SLOT_ACK (reply).
 
-    Handler 0x0077FC60.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2259
     result: i32 = 0
@@ -641,7 +641,7 @@ class MagicEnchantExpendSlotAck(WireMessage):
 class RandomItemUpgradeReq(WireMessage):
     """Opcode 2284: eEGS_RANDOM_ITEM_UPGRADE_REQ (request).
 
-    Sender 0x00798630.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2284
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -654,7 +654,7 @@ class RandomItemUpgradeReq(WireMessage):
 class RandomItemUpgradeAck(WireMessage):
     """Opcode 2285: eEGS_RANDOM_ITEM_UPGRADE_ACK (reply).
 
-    Handler 0x0077FED0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2285
     result: i32 = 0
@@ -665,7 +665,7 @@ class RandomItemUpgradeAck(WireMessage):
 class FixItemUpgradeReq(WireMessage):
     """Opcode 2672: eEGS_FIX_ITEM_UPGRADE_REQ (request).
 
-    Sender 0x007A6710.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2672
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -678,7 +678,7 @@ class FixItemUpgradeReq(WireMessage):
 class FixItemUpgradeAck(WireMessage):
     """Opcode 2673: eEGS_FIX_ITEM_UPGRADE_ACK (reply).
 
-    Handler 0x00783C40.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2673
     result: i32 = 0
@@ -689,8 +689,8 @@ class FixItemUpgradeAck(WireMessage):
 class PickUpItemReq(WireMessage):
     """Opcode 5065: eERC_PICK_UP_ITEM_REQ (request).
 
-    JUserClient::PickUpItemREQ (sender 0x0078AB60, push at 0x0078AC3F): drop uid
-    via 0x00B352B0. Captures always carry the header.
+    JUserClient::PickUpItemREQ: drop uid
+    . Captures always carry the header.
     """
     OPCODE: ClassVar[int] = 5065
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -709,9 +709,9 @@ class PickUpItemAck(WireMessage):
 class PickUpItemResultAck(WireMessage):
     """Opcode 5068: eERC_PICK_UP_ITEM_RESULT_ACK (reply).
 
-    Global handler 0x0078AD80: result, picker character UID (0x00866CF0 lookup),
-    then the drop struct (reader 0x00A509E0). The handler removes the drop from
-    the floor (0x0086AFF0) and prints the pick-up message; inventory changes come
+    Global handler: result, picker character UID (lookup),
+    then the drop struct. The handler removes the drop from
+    the floor and prints the pick-up message; inventory changes come
     separately (unsolicited 2037).
     """
     OPCODE: ClassVar[int] = 5068
@@ -724,7 +724,7 @@ class PickUpItemResultAck(WireMessage):
 class GetDropArNot(WireMessage):
     """Opcode 5114: eERC_GET_DROP_AR_NOT (reply).
 
-    Handler 0x00792700.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5114
     result: i32 = 0
@@ -737,7 +737,7 @@ class GetDropArNot(WireMessage):
 class ItemSpiritChangeReq(WireMessage):
     """Opcode 2338: eEGS_ITEM_SPIRIT_CHANGE_REQ (request).
 
-    Sender 0x007998A0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2338
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -750,7 +750,7 @@ class ItemSpiritChangeReq(WireMessage):
 class ItemSpiritChangeAck(WireMessage):
     """Opcode 2339: eEGS_ITEM_SPIRIT_CHANGE_ACK (reply).
 
-    Handler 0x00780860.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2339
     result: i32 = 0
@@ -762,7 +762,7 @@ class ItemSpiritChangeAck(WireMessage):
 class AvatarZamInsertReq(WireMessage):
     """Opcode 2362: eEGS_AVATAR_ZAM_INSERT_REQ (request).
 
-    Sender 0x007A46A0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2362
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -775,7 +775,7 @@ class AvatarZamInsertReq(WireMessage):
 class AvatarZamInsertAck(WireMessage):
     """Opcode 2363: eEGS_AVATAR_ZAM_INSERT_ACK (reply).
 
-    Handler 0x00782D00.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2363
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -787,7 +787,7 @@ class AvatarZamInsertAck(WireMessage):
 class AvatarZamEraseReq(WireMessage):
     """Opcode 2364: eEGS_AVATAR_ZAM_ERASE_REQ (request).
 
-    Sender 0x007A47F0: nTargetItemUID << nZamItemID.
+    Sender: nTargetItemUID << nZamItemID.
     """
     OPCODE: ClassVar[int] = 2364
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -800,7 +800,7 @@ class AvatarZamEraseReq(WireMessage):
 class AvatarZamEraseAck(WireMessage):
     """Opcode 2365: eEGS_AVATAR_ZAM_ERASE_ACK (reply).
 
-    Handler 0x00782F40.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2365
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -812,9 +812,9 @@ class AvatarZamEraseAck(WireMessage):
 class DivideItemReq(WireMessage):
     """Opcode 2250: eEGS_DIVIDE_ITEM_REQ (request).
 
-    Sender 0x007959F0 writes its arguments in order: two 0x00B353D0 (i64), 0x00B352B0
-    (i32), 0x00B35190 (i16). Inventory caller 0x0055D5B3 passes the source item UID,
-    the destination bag id, the free cell from 0x005509F0 (-1 when none) and the
+    Sender writes its arguments in order: two a client routine (i64), a client routine
+    (i32), a client routine (i16). Inventory caller passes the source item UID,
+    the destination bag id, the free cell (-1 when none) and the
     amount (16-bit, > 0 and below the stack). Live: 9, 3, 3, 1 = split 1 of item 9
     into bag 3 cell 3.
     """
@@ -831,7 +831,7 @@ class DivideItemReq(WireMessage):
 class DivideItemAck(WireMessage):
     """Opcode 2251: eEGS_DIVIDE_ITEM_ACK (reply).
 
-    Handler 0x0077F570.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2251
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -841,12 +841,12 @@ class DivideItemAck(WireMessage):
 
 @dataclass
 class AddedItemNotice(WireMessage):
-    """12-byte element of 2092 vecItemAdd (ctor 0x00AC8250, reader 0x00AC82A0,
-    consumer 0x0075FE60 -> 0x00758B80 chat obtain notice).
+    """12-byte element of 2092 vecItemAdd (ctor, reader,
+    consumer a client routine chat obtain notice).
     """
     item_id: h32 = 0  # +0
-    quality: u16 = 0  # +4 passed to 0x009E5560
-    count: u16 = 1  # +6 passed to 0x00758B80
+    quality: u16 = 0  # +4 passed
+    count: u16 = 1  # +6 passed
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'item_id',
         'quality',
@@ -859,7 +859,7 @@ class AddedItemNotice(WireMessage):
 class InventoryUpdatedNot(WireMessage):
     """Opcode 2092: eEGS_INVENTORY_UPDATED_NOT (reply).
 
-    Handler 0x0077F070: vecItemAdd >> vecItemInfo (0x0076E900, 0x004B9210).
+    Handler: vecItemAdd >> vecItemInfo.
     """
     OPCODE: ClassVar[int] = 2092
     added_notices: Vector[AddedItemNotice] = field(default_factory=list)
@@ -870,7 +870,7 @@ class InventoryUpdatedNot(WireMessage):
 class ItemRemainTimeNot(WireMessage):
     """Opcode 2321: eEGS_ITEM_REMAIN_TIME_NOT (reply).
 
-    Handler 0x0077AED0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2321
     item_uid: i64 = 0
@@ -881,7 +881,7 @@ class ItemRemainTimeNot(WireMessage):
 class ItemDeleteNot(WireMessage):
     """Opcode 2322: eEGS_ITEM_DELETE_NOT (reply).
 
-    Handler 0x00774DD0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2322
     item_uid: i64 = 0
@@ -891,7 +891,7 @@ class ItemDeleteNot(WireMessage):
 class RandomboxResultItemNot(WireMessage):
     """Opcode 2196: eEGS_RANDOMBOX_RESULT_ITEM_NOT (reply).
 
-    Handler 0x0075A2E0 (assert 0x00CF0A30: nItemID >> sAmount >> bSelect) -> 0x00614030.
+    Handler (assert: nItemID >> sAmount >> bSelect) -> a client routine.
     """
     OPCODE: ClassVar[int] = 2196
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -905,7 +905,7 @@ class RandomboxResultItemNot(WireMessage):
 class DepotSlotExtendReq(WireMessage):
     """Opcode 2461: eEGS_DEPOT_SLOT_EXTEND_REQ (request).
 
-    Sender near 0x00651718 (not in the xref table).
+    Sender (not in the xref table).
     """
     OPCODE: ClassVar[int] = 2461
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -918,21 +918,21 @@ class DepotSlotExtendReq(WireMessage):
 class DepotSlotExtendAck(WireMessage):
     """Opcode 2462: eEGS_DEPOT_SLOT_EXTEND_ACK (reply).
 
-    Handler 0x00651B20.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2462
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     slot_index: i16 = 0  # sSlotIndex
     expire_time: i64 = 0  # tExtendExpireTime
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class SealItemReq(WireMessage):
     """Opcode 2147: eEGS_SEAL_ITEM_REQ (request).
 
-    Sender 0x0062D1F0 (JAppPageSealing).
+    Sender (JAppPageSealing).
     """
     OPCODE: ClassVar[int] = 2147
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -944,19 +944,19 @@ class SealItemReq(WireMessage):
 class SealItemAck(WireMessage):
     """Opcode 2148: eEGS_SEAL_ITEM_ACK (reply).
 
-    Handler 0x00639C90 (JAppPageSealing::OneEGS_SEAL_ITEM_ACK).
+    Handler (JAppPageSealing::OneEGS_SEAL_ITEM_ACK).
     """
     OPCODE: ClassVar[int] = 2148
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class NotEnoughInvenSpaceNot(WireMessage):
     """Opcode 2287: eEGS_NOT_ENOUGH_INVEN_SPACE_NOT (reply).
 
-    Handler 0x00771790: vecNotEnoughInven (0x004D6E60 vector<h32>).
+    Handler: vecNotEnoughInven (vector<h32>).
     """
     OPCODE: ClassVar[int] = 2287
     item_ids: Vector[h32] = field(default_factory=list)
@@ -966,7 +966,7 @@ class NotEnoughInvenSpaceNot(WireMessage):
 class AvatarZamMergeReq(WireMessage):
     """Opcode 2408: eEGS_AVATAR_ZAM_MERGE_REQ (request).
 
-    Sender 0x0079B100: three 0x00B353D0 values.
+    Sender: three a client routine values.
     """
     OPCODE: ClassVar[int] = 2408
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -980,12 +980,12 @@ class AvatarZamMergeReq(WireMessage):
 class AvatarZamMergeAck(WireMessage):
     """Opcode 2409: eEGS_AVATAR_ZAM_MERGE_ACK (reply).
 
-    Handler 0x00780AF0: vecItemOut >> nResultZamID.
+    Handler: vecItemOut >> nResultZamID.
     """
     OPCODE: ClassVar[int] = 2409
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     result_zam_id: h32 = 0
 
 
@@ -993,7 +993,7 @@ class AvatarZamMergeAck(WireMessage):
 class UseSelectedSkillChangeItemReq(WireMessage):
     """Opcode 2428: eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_REQ (request).
 
-    Sender 0x0079C490: 0x00B353D0, 0x00B35190, 0x00B35100.
+    Sender: A client routine.
     """
     OPCODE: ClassVar[int] = 2428
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1007,14 +1007,14 @@ class UseSelectedSkillChangeItemReq(WireMessage):
 class UseSelectedSkillChangeItemAck(WireMessage):
     """Opcode 2429: eEGS_USE_SELECTED_SKILL_CHANGE_ITEM_ACK (reply).
 
-    Handler 0x0079C5E0: nMarginAP >> mapLearnSkill >> vecItemOut >> vecQuickSlot.
+    Handler: nMarginAP >> mapLearnSkill >> vecItemOut >> vecQuickSlot.
     """
     OPCODE: ClassVar[int] = 2429
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     margin_ap: i32 = 0
     learned_skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     quickslots: Vector[Extern[QuickSlot, 'encode', False]] = field(default_factory=list)
 
 
@@ -1022,7 +1022,7 @@ class UseSelectedSkillChangeItemAck(WireMessage):
 class AvatarMergeReq(WireMessage):
     """Opcode 2432: eEGS_AVATAR_MERGE_REQ (request).
 
-    Sender 0x004A6C10 (JAppPageAvatarMerge): three 0x00B353D0 + 0x00B352B0.
+    Sender (JAppPageAvatarMerge): three a client routine + a client routine.
     """
     OPCODE: ClassVar[int] = 2432
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1037,13 +1037,13 @@ class AvatarMergeReq(WireMessage):
 class AvatarMergeAck(WireMessage):
     """Opcode 2433: eEGS_AVATAR_MERGE_ACK (reply).
 
-    Handler 0x004B9DA0 (JAppPageAvatarMerge::OneEGS_AVATAR_MERGE_ACK):
-    vecItemOut >> nResultAvatarUID >> vecZamID (0x004AFD30 vector<i64>).
+    Handler (JAppPageAvatarMerge::OneEGS_AVATAR_MERGE_ACK):
+    vecItemOut >> nResultAvatarUID >> vecZamID (vector<i64>).
     """
     OPCODE: ClassVar[int] = 2433
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     result_avatar_uid: i64 = 0
     zam_uids: Vector[i64] = field(default_factory=list)
 
@@ -1052,7 +1052,7 @@ class AvatarMergeAck(WireMessage):
 class AvatarChangerReq(WireMessage):
     """Opcode 2543: eEGS_AVATAR_CHANGER_REQ (request).
 
-    Sender 0x004A5B90 (JAppPageAvatarChange): four 0x00B353D0 values.
+    Sender (JAppPageAvatarChange): four a client routine values.
     """
     OPCODE: ClassVar[int] = 2543
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1067,13 +1067,13 @@ class AvatarChangerReq(WireMessage):
 class AvatarChangerAck(WireMessage):
     """Opcode 2544: eEGS_AVATAR_CHANGER_ACK (reply).
 
-    Handler 0x004B99D0 (JAppPageAvatarChange::OneEGS_AVATAR_CHANGER_ACK):
+    Handler (JAppPageAvatarChange::OneEGS_AVATAR_CHANGER_ACK):
     vecItemOut >> nTargetItemUID >> nResultItemID.
     """
     OPCODE: ClassVar[int] = 2544
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     target_item_uid: i64 = 0
     result_item_id: h32 = 0
 
@@ -1082,7 +1082,7 @@ class AvatarChangerAck(WireMessage):
 class ItemDecomposeReq(WireMessage):
     """Opcode 2545: eEGS_ITEM_DECOMPOSE_REQ (request).
 
-    Sender 0x007A26D0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2545
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1094,19 +1094,19 @@ class ItemDecomposeReq(WireMessage):
 class ItemDecomposeAck(WireMessage):
     """Opcode 2546: eEGS_ITEM_DECOMPOSE_ACK (reply).
 
-    Handler 0x00782300 (OneEGS_ITEM_DECOMPOSE_ACK).
+    Handler (OneEGS_ITEM_DECOMPOSE_ACK).
     """
     OPCODE: ClassVar[int] = 2546
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class RandomOptionChangeReq(WireMessage):
     """Opcode 2547: eEGS_RANDOM_OPTION_CHANGE_REQ (request).
 
-    Sender 0x007A2800.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2547
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1118,13 +1118,13 @@ class RandomOptionChangeReq(WireMessage):
 class RandomOptionChangeAck(WireMessage):
     """Opcode 2548: eEGS_RANDOM_OPTION_CHANGE_ACK (reply).
 
-    Handler 0x00782830: nTargetItemUID >> vecOutItem >> nCurrentAr.
+    Handler: nTargetItemUID >> vecOutItem >> nCurrentAr.
     """
     OPCODE: ClassVar[int] = 2548
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     target_item_uid: i64 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     current_gold: i64 = 0
 
 
@@ -1132,7 +1132,7 @@ class RandomOptionChangeAck(WireMessage):
 class UseItemLeaguePointAddReq(WireMessage):
     """Opcode 2573: eEGS_USE_ITEM_LEAGUE_POINT_ADD_REQ (request).
 
-    Sender at 0x0083DCC2.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2573
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1144,12 +1144,12 @@ class UseItemLeaguePointAddReq(WireMessage):
 class UseItemLeaguePointAddAck(WireMessage):
     """Opcode 2574: eEGS_USE_ITEM_LEAGUE_POINT_ADD_ACK (reply).
 
-    Handler 0x007A3140: vecItem >> nLeaguePoint.
+    Handler: vecItem >> nLeaguePoint.
     """
     OPCODE: ClassVar[int] = 2574
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     league_point: i32 = 0
 
 
@@ -1157,7 +1157,7 @@ class UseItemLeaguePointAddAck(WireMessage):
 class RareAvatarChangeLookReq(WireMessage):
     """Opcode 2583: eEGS_RAREAVATAR_CHANGE_LOOK_REQ (request).
 
-    Sender 0x0063A120 (JAppPageRareAvatarChange): two 0x00B353D0 values.
+    Sender (JAppPageRareAvatarChange): two a client routine values.
     """
     OPCODE: ClassVar[int] = 2583
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1170,14 +1170,14 @@ class RareAvatarChangeLookReq(WireMessage):
 class RareAvatarChangeLookAck(WireMessage):
     """Opcode 2584: eEGS_RAREAVATAR_CHANGE_LOOK_ACK (reply).
 
-    Handler 0x006395D0 (JAppPageRareAvatarChange::OneEGS_RAREAVATAR_CHANGE_LOOK_ACK):
+    Handler (JAppPageRareAvatarChange::OneEGS_RAREAVATAR_CHANGE_LOOK_ACK):
     nTargetItemUID >> vecItemOut.
     """
     OPCODE: ClassVar[int] = 2584
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     target_item_uid: i64 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
@@ -1195,7 +1195,7 @@ class BagChangeSellEnableReq(WireMessage):
 class BagChangeSellEnableAck(WireMessage):
     """Opcode 2593: eEGS_BAG_CHANGE_SELL_ENABLE_ACK (reply).
 
-    Handler 0x00557DD0 (JAppPageGameMenuInventory): nBagUID >> bEnble.
+    Handler (JAppPageGameMenuInventory): nBagUID >> bEnble.
     """
     OPCODE: ClassVar[int] = 2593
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1208,7 +1208,7 @@ class BagChangeSellEnableAck(WireMessage):
 class AvatarZamSeparateReq(WireMessage):
     """Opcode 2597: eEGS_AVATAR_ZAM_SEPARATE_REQ (request).
 
-    Sender 0x007A4C30: nTargetItemUID << nZamID << nUseItemID.
+    Sender: nTargetItemUID << nZamID << nUseItemID.
     """
     OPCODE: ClassVar[int] = 2597
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1222,19 +1222,19 @@ class AvatarZamSeparateReq(WireMessage):
 class AvatarZamSeparateAck(WireMessage):
     """Opcode 2598: eEGS_AVATAR_ZAM_SEPARATE_ACK (reply).
 
-    Handler 0x00783190 (OneEGS_AVATAR_ZAM_SEPARATE_ACK).
+    Handler (OneEGS_AVATAR_ZAM_SEPARATE_ACK).
     """
     OPCODE: ClassVar[int] = 2598
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class MarkItemActiveNot(WireMessage):
     """Opcode 2620: eEGS_MARK_ITEM_ACTIVE_NOT (reply).
 
-    Handler 0x00776600: sBaseCnt >> sBonusCnt.
+    Handler: sBaseCnt >> sBonusCnt.
     """
     OPCODE: ClassVar[int] = 2620
     base_count: u16 = 0
@@ -1245,7 +1245,7 @@ class MarkItemActiveNot(WireMessage):
 class MarkTabActiveNot(WireMessage):
     """Opcode 2621: eEGS_MARK_TAB_ACTIVE_NOT (reply).
 
-    Handler 0x007767E0: bActiveMark.
+    Handler: bActiveMark.
     """
     OPCODE: ClassVar[int] = 2621
     active_mark: bool = False
@@ -1255,7 +1255,7 @@ class MarkTabActiveNot(WireMessage):
 class ItemClassSmeltingReq(WireMessage):
     """Opcode 2629: eEGS_ITEM_CLASS_SMELTING_REQ (request).
 
-    Sender 0x007A5440: nUseItemUID << nGetItemID.
+    Sender: nUseItemUID << nGetItemID.
     """
     OPCODE: ClassVar[int] = 2629
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1268,12 +1268,12 @@ class ItemClassSmeltingReq(WireMessage):
 class ItemClassSmeltingAck(WireMessage):
     """Opcode 2630: eEGS_ITEM_CLASS_SMELTING_ACK (reply).
 
-    Handler 0x00783790: vecItemOut >> nCurrentAr.
+    Handler: vecItemOut >> nCurrentAr.
     """
     OPCODE: ClassVar[int] = 2630
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     current_gold: i64 = 0
 
 
@@ -1281,7 +1281,7 @@ class ItemClassSmeltingAck(WireMessage):
 class MarkOptionChangeReq(WireMessage):
     """Opcode 2701: eEGS_MARK_OPTION_CHANGE_REQ (request).
 
-    Sender 0x005E1360 (JAppPageMarkOptionChange): two 0x00B353D0 values.
+    Sender (JAppPageMarkOptionChange): two a client routine values.
     """
     OPCODE: ClassVar[int] = 2701
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1294,14 +1294,14 @@ class MarkOptionChangeReq(WireMessage):
 class MarkOptionChangeAck(WireMessage):
     """Opcode 2702: eEGS_MARK_OPTION_CHANGE_ACK (reply).
 
-    Handler 0x005FADE0 (JAppPageMarkOptionChange::OneEGS_MARK_OPTION_CHANGE_ACK):
+    Handler (JAppPageMarkOptionChange::OneEGS_MARK_OPTION_CHANGE_ACK):
     nTargetItemUID >> vecItemOut >> nCurAr.
     """
     OPCODE: ClassVar[int] = 2702
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     target_item_uid: i64 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
     current_gold: i64 = 0
 
 
@@ -1309,7 +1309,7 @@ class MarkOptionChangeAck(WireMessage):
 class DecreaseUsageLimitNot(WireMessage):
     """Opcode 2703: eEGS_DECREASE_USAGELIMIT_NOT (reply).
 
-    Handler 0x00766EA0: nGroupID >> sUsageCount.
+    Handler: nGroupID >> sUsageCount.
     """
     OPCODE: ClassVar[int] = 2703
     group_id: h32 = 0

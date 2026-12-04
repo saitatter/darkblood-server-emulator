@@ -152,7 +152,7 @@ class DungeonFlowTest(ServerTestCase):
             self.assertEqual(struct.unpack_from('<i', ack5046)[0], 0)
 
             # 12. Party invite to self is rejected with 5050 (error-only ack;
-            # success sends no 5050 because 0x00758700 prints result=0 as an error).
+            # success sends no 5050 because a client routine prints result=0 as an error).
             client.send_event(5049, PartyInviteReq(target_uid=char_id).encode())
             _, ack5050 = await client.expect_event(5050)
             self.assertNotEqual(struct.unpack_from('<i', ack5050)[0], 0)

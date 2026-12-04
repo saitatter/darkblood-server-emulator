@@ -39,7 +39,7 @@ class AchievementFlowTest(ServerTestCase):
             self.assertEqual(done[:2], b'\x10\x81')
             achieve_hash, flag, extra, stamp = struct.unpack_from('<I?iq', done, 2)
             self.assertEqual((achieve_hash, flag), (jhash('OSACHV25Lv1') & 0xFFFFFFFF, True))
-            # Second vector: the 13-byte block 0x0079D240 announces by name.
+            # Second vector: the 13-byte block announces by name.
             self.assertEqual(done[2 + 17:2 + 17 + 6], b'\x10\x81' + struct.pack('<I', achieve_hash))
             self.assertEqual(len(done), 2 + 17 + 2 + 13)
             self.assertEqual(char['achieve_divisions'], {'25': 550, '24': 87})

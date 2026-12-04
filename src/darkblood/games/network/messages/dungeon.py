@@ -125,19 +125,19 @@ __all__ = [
 
 @dataclass
 class RoomInfo(WireMessage):
-    """Untagged jRoomInfo, reader 0x00A49380, shared by 5002, 5004 and 2011.
+    """Untagged jRoomInfo, reader, shared by 5002, 5004 and 2011.
     Destinations: +0, +8, +0x2C, +0x2E, +0x30, +0x24, +0x34, +0x3C, +0x40,
-    +0x44. The find-party row filler (near 0x0062DA71) prints UI_625 with
+    +0x44. The find-party row filler prints UI_625 with
     +0x2E / +0x2C as the player count, picks the status layer from +0x30
     (1 or 2 -> "PLAY", 8 -> waiting/joinable, anything else -> "FULL") and passes
-    +0x44 to 0x0074B3E0. Gate, map and difficulty follow the create order
+    +0x44. Gate, map and difficulty follow the create order
     (szRoomName << nGateID << nMapID << sMapDiff << sMaxNumUser).
     """
     room_id: i64 = 0
     name: wstr = ''
     max_users: i16 = 4
     cur_users: i16 = 1
-    state: i32 = 8  # 8 waiting (Join enabled, 0x0062E422); 1/2 shown as PLAY (live); else FULL
+    state: i32 = 8  # 8 waiting (Join enabled); 1/2 shown as PLAY (live); else FULL
     host_uid: i64 = 0
     gate_id: i32 = -1
     map_id: i32 = -1
@@ -160,7 +160,7 @@ class RoomInfo(WireMessage):
 class RoomInfoListReq(WireMessage):
     """Opcode 2010: eEGS_GET_ROOMINFOLIST_REQ (request).
 
-    Sender 0x007AB140: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
+    Sender: "nPage << bWait << nGateID << nMapID << sDiff" (live: page 0,
     wait 0/1, the gate hash, -1, -1).
     """
     OPCODE: ClassVar[int] = 2010
@@ -177,11 +177,11 @@ class RoomInfoListReq(WireMessage):
 class RoomInfoListAck(WireMessage):
     """Opcode 2011: eEGS_GET_ROOMINFOLIST_ACK (reply).
 
-    JUserClient handler 0x0077A1F0; names from the read-failure messages:
+    JUserClient handler; names from the read-failure messages:
     nOK, m_bShowOnlyWaitRoom, m_iViewRoomPage, m_vecRoomList (0x46-byte
-    elements, reader 0x00778F50), m_iN* (probably the page count). Each element
-    is read by 0x00580B40: a 0x1E tag check that consumes no byte, then
-    jRoomInfo (0x00A49380), the same untagged struct as in 5002.
+    elements, reader), m_iN* (probably the page count). Each element
+    is read: a 0x1E tag check that consumes no byte, then
+    jRoomInfo, the same untagged struct as in 5002.
     """
     OPCODE: ClassVar[int] = 2011
     result: u32 = 0
@@ -195,7 +195,7 @@ class RoomInfoListAck(WireMessage):
 class CreateRoomReq(WireMessage):
     """Opcode 5001: eERC_CREATE_ROOM_REQ (request).
 
-    Sender 0x0058B060: CreateRoomREQ( szRoomTitle, nGateID, nDungeonID,
+    Sender: CreateRoomREQ(szRoomTitle, nGateID, nDungeonID,
     sDiff, sMaxUserCount ) writes a J-wstring, two i32s and two i16s.
     """
     OPCODE: ClassVar[int] = 5001
@@ -212,7 +212,7 @@ class CreateRoomReq(WireMessage):
 class CreateRoomAck(WireMessage):
     """Opcode 5002: eERC_CREATE_ROOM_ACK (reply).
 
-    Handler 0x005984D0: result, room info, team ID, relay endpoint.
+    Handler: result, room info, team ID, relay endpoint.
     """
     OPCODE: ClassVar[int] = 5002
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -226,7 +226,7 @@ class CreateRoomAck(WireMessage):
 class JoinRoomReq(WireMessage):
     """Opcode 5003: eERC_JOIN_ROOM_REQ (request).
 
-    Sender 0x0058B430.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5003
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -236,13 +236,13 @@ class JoinRoomReq(WireMessage):
 
 @dataclass
 class RoomMember(WireMessage):
-    """jNetChar (0x00A533A0, 0x237 bytes). Unmapped fields use constructor
-    0x00486190 defaults. A displacement scan of the mapped image found only the
-    reader, the copy constructors (0x00486450, 0x00487130) and
+    """jNetChar (0x237 bytes). Unmapped fields use constructor
+    A client routine defaults. A displacement scan of the mapped image found only the
+    reader, the copy constructors and
     JNetUserMgr::SetUser_In{Party,Arena,Siege} touching +0x1EB, +0x1F3 and +0x20F.
     """
     character: CharacterWorldDetails = field(default_factory=default_world_details)
-    vip: VipServiceInfo = field(default_factory=VipServiceInfo)  # +0x217 (0x00A4AC80, same struct as 2711)
+    vip: VipServiceInfo = field(default_factory=VipServiceInfo)  # +0x217 (same struct as 2711)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'character',
         Const(i64, -1),
@@ -258,7 +258,7 @@ class RoomMember(WireMessage):
 class JoinRoomAck(WireMessage):
     """Opcode 5004: eERC_JOIN_ROOM_ACK (reply).
 
-    Handler 0x00597C30: result, room info, host UID, roster, relay, two bools.
+    Handler: result, room info, host UID, roster, relay, two bools.
     """
     OPCODE: ClassVar[int] = 5004
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -268,14 +268,14 @@ class JoinRoomAck(WireMessage):
     members: Vector[RoomMember] = field(default_factory=list)
     relay: Raw[6] = bytes(6)
     free_item_obtain: bool = True  # bFreeItemObtain: looting mode (5088 mode 1 = free for all, 0 = random)
-    all_char_same_rate: bool = False  # bIsAllCharSameRate (name from the read-failure text 0x00CB93C0)
+    all_char_same_rate: bool = False  # bIsAllCharSameRate (name from the read-failure text)
 
 
 @dataclass
 class RoomMemberJoinedNot(WireMessage):
     """Opcode 5035: eERC_JOIN_ROOM_NOT (reply).
 
-    Handler 0x00598D90: jNetChar and bIsAllCharSameRate.
+    Handler: jNetChar and bIsAllCharSameRate.
     """
     OPCODE: ClassVar[int] = 5035
     member: RoomMember = field(default_factory=RoomMember)
@@ -286,8 +286,8 @@ class RoomMemberJoinedNot(WireMessage):
 class ChangeRoomHostReq(WireMessage):
     """Opcode 5021: eERC_CHANGE_ROOMHOST_REQ (request).
 
-    JAppPageGameRoom::ChangeHostREQ 0x0058D4C0: refused unless m_bExistRoom
-    (+0xAC); writes one i64 (0x00B353D0).
+    JAppPageGameRoom::ChangeHostREQ a client routine: refused unless m_bExistRoom
+    (+0xAC); writes one i64.
     """
     OPCODE: ClassVar[int] = 5021
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -299,9 +299,9 @@ class ChangeRoomHostReq(WireMessage):
 class ChangeRoomHostAck(WireMessage):
     """Opcode 5022: eERC_CHANGE_ROOMHOST_ACK (reply).
 
-    Game-room dispatcher -> 0x00599630. A nonzero result shows its text
-    (0x00AB29C0) and stops; on success nChangeNewHostUID becomes the room host
-    (0x00944890) and the member's name is announced.
+    Game-room dispatcher -> a client routine. A nonzero result shows its text
+    and stops; on success nChangeNewHostUID becomes the room host
+    and the member's name is announced.
     """
     OPCODE: ClassVar[int] = 5022
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -313,8 +313,8 @@ class ChangeRoomHostAck(WireMessage):
 class RoomMemberLeftNot(WireMessage):
     """Opcode 5036: eERC_LEAVE_ROOM_NOT (reply).
 
-    Handler 0x005991B0: result and departing character UID. A nonzero result
-    shows its text (0x00AB29C0) instead of removing the member.
+    Handler: result and departing character UID. A nonzero result
+    shows its text instead of removing the member.
     """
     OPCODE: ClassVar[int] = 5036
     result: u32 = 0
@@ -323,7 +323,7 @@ class RoomMemberLeftNot(WireMessage):
 
 @dataclass
 class DungeonHistory(WireMessage):
-    """Value of the 5044 history map (0x00A492C0)."""
+    """Value of the 5044 history map."""
     map_id: wstr = ''
     max_diff: u8 = 0  # m_ucDiff: highest cleared difficulty
     cleared: u8 = 0  # with max_diff, see SelectDungeonAck
@@ -333,31 +333,31 @@ class DungeonHistory(WireMessage):
 class SelectDungeonAck(WireMessage):
     """Opcode 5044: eERC_SELECT_DUNGEON_ACK (reply).
 
-    JUserClient handler 0x007702E0. Result 0x94 is a special failure stored on
-    app page 9. On success the gate id goes to JAppStateDungeonGate 0x006B2C00
+    JUserClient handler. Result 0x94 is a special failure stored on
+    app page 9. On success the gate id goes to JAppStateDungeonGate a client routine
     ("Invalidation in m_pjGateProp" if unknown), so it echoes the 5043 request.
-    History map (0x0076AD10): 0x006BCD20 (SetDunHist) copies each entry to the
-    dungeon's gate slot; dungeons without one keep 0/0 (0x00A48970).
-    0x00A4BC00 allows difficulty d when d-1 < m_ucDiff, or d-1 == m_ucDiff with
-    the flag set, and 0x006D1120 auto-selects the map with Difficult == m_ucDiff,
+    History map: A client routine (SetDunHist) copies each entry to the
+    dungeon's gate slot; dungeons without one keep 0/0.
+    A client routine allows difficulty d when d-1 < m_ucDiff, or d-1 == m_ucDiff with
+    the flag set, and a client routine auto-selects the map with Difficult == m_ucDiff,
     one step higher when the flag is set: the entry is the highest cleared
     difficulty. The trailing set (gate +0x218) holds active quest ids; quest
     variant map slots (index 4+) are offered only when the JHashString of the
-    map's QuestLink (+0x44) is in it (0x006B5930, 0x006C77E0, 0x006D1120).
+    map's QuestLink (+0x44) is in it.
     """
     OPCODE: ClassVar[int] = 5044
     result: u32 = 0
     dun_history: Map[wstr, DungeonHistory] = field(default_factory=dict)  # dungeon id -> history
-    cleared_maps: Set[wstr] = field(default_factory=list)  # 0x00765450 (gate +0x268), cleared/unlocked map codes
+    cleared_maps: Set[wstr] = field(default_factory=list)  # A client routine (gate +0x268), cleared/unlocked map codes
     gate_id: wstr = ''
-    quest_ids: Set[h32] = field(default_factory=list)  # 0x005EAB90; pass sorted unique u32 ids
+    quest_ids: Set[h32] = field(default_factory=list)  # A client routine; pass sorted unique u32 ids
 
 
 @dataclass
 class ChangeMapCodeAck(WireMessage):
     """Opcode 5010: eERC_CHANGE_MAPCODE_ACK (reply).
 
-    JAppStateDungeonGate vf20 -> 0x006D4A00. The map code is looked up as a map
+    JAppStateDungeonGate vf20 -> a client routine. The map code is looked up as a map
     property ("Invalidation in pjProp") and joined to "Data/Map/MyWork/". The
     bool's meaning is not recovered; it echoes the trailing byte of 5009.
     """
@@ -371,7 +371,7 @@ class ChangeMapCodeAck(WireMessage):
 class StartGameReq(WireMessage):
     """Opcode 5013: eERC_START_GAME_REQ (request).
 
-    Sender 0x007AD030; captures always carry the header.
+    Sender; captures always carry the header.
     """
     OPCODE: ClassVar[int] = 5013
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -383,27 +383,27 @@ class StartGameReq(WireMessage):
 class StartGameAck(WireMessage):
     """Opcode 5014: eERC_START_GAME_ACK (reply).
 
-    Reader 0x007880A0. Errors contain only the result. In gameplay state 8 the
+    Reader. Errors contain only the result. In gameplay state 8 the
     handler applies peer_skills and proficiencies to every listed peer other than
-    the local character (0x00966470 lookup, own UID skipped).
+    the local character (lookup, own UID skipped).
     """
     OPCODE: ClassVar[int] = 5014
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    player_count: u16 = 0  # [esp+0x54]: <= 1 plays Loading_Single.mp3, else Loading_Party.mp3 (0x00788588)
-    rand_seed: u32 = 0  # -> AppPage(9)+0xB8 -> JAppStateGamePlay +0x174; 0x0078B794 adds it before srand/rand
+    player_count: u16 = 0  # [esp+0x54]: <= 1 plays Loading_Single.mp3, else Loading_Party.mp3
+    rand_seed: u32 = 0  # -> AppPage(9)+0xB8 -> JAppStateGamePlay +0x174; A client routine adds it before srand/rand
     map_code: wstr = ''
-    peer_skills: Map[i64, Map[u16, LearnedSkill]] = field(default_factory=dict)  # 0x004B8B80 -> 0x004B1240; char UID -> learned skills, applied by 0x0095A6A0
-    pets: Map[i64, PetInfo] = field(default_factory=dict)  # 0x0064E7D0 -> 0x00643940 -> 0x00A52CF0; key meaning and consumer not recovered (sent empty)
-    proficiencies: Map[i64, Vector[f32]] = field(default_factory=dict)  # 0x004B7550 (char_uid -> proficiency exp vector)
-    item_updates: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B94C0
+    peer_skills: Map[i64, Map[u16, LearnedSkill]] = field(default_factory=dict)  # A client routine; char UID -> learned skills, applied
+    pets: Map[i64, PetInfo] = field(default_factory=dict)  # A client routine; key meaning and consumer not recovered (sent empty)
+    proficiencies: Map[i64, Vector[f32]] = field(default_factory=dict)  # A client routine (char_uid -> proficiency exp vector)
+    item_updates: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine
 
 
 @dataclass
 class ChangeDungeonLayerNot(WireMessage):
     """Opcode 5095: eERC_CHANGE_DUNGEON_LAYER_NOT (reply).
 
-    JAppStateGamePlay::Initialize -> sender 0x007900B0; captures always carry the
+    JAppStateGamePlay::Initialize -> sender; captures always carry the
     header. layer_net_id is (jhash(map_code) << 32) | layer_id.
     """
     OPCODE: ClassVar[int] = 5095
@@ -416,7 +416,7 @@ class ChangeDungeonLayerNot(WireMessage):
 class MonsterDeadReq(WireMessage):
     """Opcode 5063: eERC_MONSTER_DEAD_REQ (request).
 
-    JUserClient::MonsterDeadREQ 0x0078A690; captures always carry the header.
+    JUserClient::MonsterDeadREQ a client routine; captures always carry the header.
     """
     OPCODE: ClassVar[int] = 5063
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -429,7 +429,7 @@ class MonsterDeadReq(WireMessage):
 class ActiveWarFlagReq(WireMessage):
     """Opcode 2422: eEGS_ACTIVE_WARFLAG_REQ (request).
 
-    0x0087D170 -> sender 0x0079C300; captures always carry the header.
+    A client routine -> sender; captures always carry the header.
     """
     OPCODE: ClassVar[int] = 2422
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -441,7 +441,7 @@ class ActiveWarFlagReq(WireMessage):
 class GameplayDieCharReq(WireMessage):
     """Opcode 5093: eERC_GAMEPLAY_DIE_CHAR_REQ (request).
 
-    Sender 0x0078EDF0; captures have both forms (21 or 25 bytes). Client
+    Sender; captures have both forms (21 or 25 bytes). Client
     assert text: GamePlayDieCharREQ( pjUnit->GetNetID(), false,
     pjMyUserInfo->m_nLayerID, (int)m_vPosition.x, (int)m_vPosition.y ).
     """
@@ -459,13 +459,13 @@ class GameplayDieCharReq(WireMessage):
 class GameplayDieCharAck(WireMessage):
     """Opcode 5094: eERC_GAMEPLAY_DIE_CHAR_ACK (reply).
 
-    Handler 0x0078F090 (assembly-checked). char_uid is compared with the own UID
-    (0x00946570); with bDie set and the own UID the handler opens page 0x6B
-    through 0x008FC100(1). The rebirth coins are read only when bDie is 0 and
+    Handler (assembly-checked). char_uid is compared with the own UID
+    ; with bDie set and the own UID the handler opens page 0x6B
+    . The rebirth coins are read only when bDie is 0 and
     char_uid is the own UID (the revive case).
     Field names from the client's read assert: nFromCharUID >> nToCharUID >>
     bDie >> nLayerID >> nX >> nY >> sCurPartyRebirthLimit (>> sRebirthCoin).
-    The handler converts nX/nY to float and passes them to 0x0055BEF0, which
+    The handler converts nX/nY to float and passes them, which
     places the revived unit, so they must carry a real position.
     """
     OPCODE: ClassVar[int] = 5094
@@ -495,7 +495,7 @@ class GameplayDieCharAck(WireMessage):
 class DailyRebirthCoinUseReq(WireMessage):
     """Opcode 2448: eEGS_DAILY_REBIRTH_COIN_USE_REQ (request).
 
-    Sender 0x0079D8F0. A claim of free daily rebirth coins, not a revive. 0 is
+    Sender. A claim of free daily rebirth coins, not a revive. 0 is
     the daily claim: the sender refuses locally when player +0x7E (received) >= 3
     (UI_2659) or +0x7C (owned) >= 3 (UI_2646). 1 is a PC-bang variant.
     Observed live: ffffff7f 00.
@@ -510,21 +510,21 @@ class DailyRebirthCoinUseReq(WireMessage):
 class DailyRebirthCoinUseAck(WireMessage):
     """Opcode 2449: eEGS_DAILY_REBIRTH_COIN_USE_ACK (reply).
 
-    On_eEGS_DAILY_REBIRTH_COIN_USE_ACK 0x0079DC70. The ack does not change the
+    On_eEGS_DAILY_REBIRTH_COIN_USE_ACK a client routine. The ack does not change the
     owned coin count; 2286 does.
     """
     OPCODE: ClassVar[int] = 2449
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     daily_recv_cnt: u16 = 1  # -> player +0x7E
-    pcbang_coin_remain: u32 = 5  # passed to page 0x12 0x0054A1E0
+    pcbang_coin_remain: u32 = 5  # passed to page 0x12 a client routine
 
 
 @dataclass
 class ChoiceRewardPartyRankReq(WireMessage):
     """Opcode 5090: eERC_CHOICE_REWARD_PARTYRANK_REQ (request).
 
-    Sender 0x0078D5C0; captures always carry the header.
+    Sender; captures always carry the header.
     """
     OPCODE: ClassVar[int] = 5090
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -536,10 +536,10 @@ class ChoiceRewardPartyRankReq(WireMessage):
 class ChoiceRewardPartyRankAck(WireMessage):
     """Opcode 5091: eERC_CHOICE_REWARD_PARTYRANK_ACK (reply).
 
-    On_opcode_5091 0x0078D660. The 12-byte block (0x00AC82A0, ctor 0x00AC8250) is
+    On_opcode_5091 a client routine. The 12-byte block is
     the AddedItemNotice struct of 2092. The handler passes only +0 and +6 on to
-    0x00560A20; the chest display 0x00713AB0 looks +0 up as an item (0x009E53D0)
-    and shows +6 as "xN" when >= 2. Refusals sent by the server exit at 0x0078D6F9.
+    A client routine; the chest display a client routine looks +0 up as an item
+    and shows +6 as "xN" when >= 2. Refusals sent by the server exit.
     Result 294 (JERI_DUN_REWARD_00) carries the whole chest: the client opens it
     and shows UI_3329 (sent via mail).
     """
@@ -549,11 +549,11 @@ class ChoiceRewardPartyRankAck(WireMessage):
     result: i32 = 0
     char_uid: i64 = 0  # nChoiceCharUID
     item_id: h32 = 0  # +0 item code
-    quality: u16 = 0  # +4 (2092 passes it to 0x009E5560); unused by 5091
+    quality: u16 = 0  # +4 (2092 passes it); unused by 5091
     count: u16 = 1  # +6
     box_type: i32 = 0  # nBoxType
     box_cost: i32 = 0  # nBoxCost
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # read when char_uid is the local player (0x004B94C0)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # read when char_uid is the local player
     gold: i64 = 0  # new player gold (+0x70)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
@@ -573,7 +573,7 @@ class ChoiceRewardPartyRankAck(WireMessage):
 class ChangeDungeonPenaltyNot(WireMessage):
     """Opcode 2085: eEGS_CHANGE_DUNGEON_PENALTY_NOT (reply).
 
-    Handler 0x0078FA70.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2085
     in_dungeon: bool = False
@@ -587,7 +587,7 @@ class ChangeDungeonPenaltyNot(WireMessage):
 class LeaveRoomReq(WireMessage):
     """Opcode 5005: eERC_LEAVE_ROOM_REQ (request).
 
-    Sender 0x0058B240; captured bodies are empty.
+    Sender; captured bodies are empty.
     """
     OPCODE: ClassVar[int] = 5005
 
@@ -596,7 +596,7 @@ class LeaveRoomReq(WireMessage):
 class LeaveRoomAck(WireMessage):
     """Opcode 5006: eERC_LEAVE_ROOM_ACK (reply).
 
-    Handler 0x00598A00.
+    Handler.
     """
     OPCODE: ClassVar[int] = 5006
     result: i32 = 0
@@ -606,7 +606,7 @@ class LeaveRoomAck(WireMessage):
 class FinishGameReq(WireMessage):
     """Opcode 5017: eERC_FINISH_GAME_REQ (request).
 
-    Sender 0x007AD380 (assert 0x00D00E08): bVictory << mapPartyScoreList <<
+    Sender (assert): bVictory << mapPartyScoreList <<
     mapPartyDPS << nTotalMosterHP << vecUnderling << nInner.
     Captures carry no header. Tail is parsed defensively in handle_finish_game.
     """
@@ -617,18 +617,18 @@ class FinishGameReq(WireMessage):
 
 @dataclass
 class SingleReward(WireMessage):
-    """mapSingleReward value in 5018: raw 40-byte block (0x00A1E7A0 reads 0x28
-    bytes). 0x0071F9F0 copies it to JResultDirect +0x74 (result page 0x1B, +0xD4).
+    """mapSingleReward value in 5018: raw 40-byte block (a client routine reads 0x28
+    bytes). A client routine copies it to JResultDirect +0x74 (result page 0x1B, +0xD4).
     The stylish/demolition/damage gauges come from party member data.
     """
-    total: i32 = 0  # +0x04 "num_total" (0x00720164)
+    total: i32 = 0  # +0x04 "num_total"
     rate_a: i32 = 100  # +0x08 explist row 1, shown as value / 100.0 after "X"
     rate_b: i32 = 100  # +0x0C explist row 2
     exp: i32 = 0  # +0x10 explist row 0 text
-    bonus_exp: i32 = 0  # +0x14 bonusexplist row 0 (0x00711A30, blue text when != 0)
-    final_total_exp: i32 = 0  # +0x18 final num_total after bonus step (0x00711910)
-    extra_box_count: i32 = 0  # +0x20: 0x0071FF0F adds this many "extra_box" entries; keep small
-    rank: i32 = 0  # +0x24 individual rank 0=D..6=SSS (Lua_OnChecked_5 @ 0x0071F9F0 / 0x00720000:530)
+    bonus_exp: i32 = 0  # +0x14 bonusexplist row 0 (blue text when != 0)
+    final_total_exp: i32 = 0  # +0x18 final num_total after bonus step
+    extra_box_count: i32 = 0  # +0x20: A client routine adds this many "extra_box" entries; keep small
+    rank: i32 = 0  # +0x24 individual rank 0=D..6=SSS (Lua_OnChecked_5 @:530)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         Const(i32, 0),
         'total',
@@ -647,21 +647,21 @@ class SingleReward(WireMessage):
 class FinishGameAck(WireMessage):
     """Opcode 5018: eERC_FINISH_GAME_ACK (reply).
 
-    Handler 0x007ADB60: reads rewards/rank block when (is_clear || is_citadel)
-    (0x007ADDE0..0x007ADE10); normal dungeon fail ignores trailing bytes.
+    Handler: reads rewards/rank block when (is_clear || is_citadel)
+    ; normal dungeon fail ignores trailing bytes.
     """
     OPCODE: ClassVar[int] = 5018
     result: u32 = 0
     is_clear: bool = True  # dungeon clear / victory
     map_code: wstr = ''
     flag: bool = False  # bSamePerson
-    guild_person_counts: Map[u32, i64] = field(default_factory=dict)  # mapGuildPersonCnt: 0x005EAAC0 -> 0x005DFBD0 -> 0x005DDBB0 (u32, i64), sent empty
+    guild_person_counts: Map[u32, i64] = field(default_factory=dict)  # mapGuildPersonCnt: A client routine (u32, i64), sent empty
     rewards: Map[i64, SingleReward] = field(default_factory=dict)  # mapSingleReward: char uid -> block
     rank_first: i32 = 1  # nPartyRankFirst
     rank_final: i32 = 1  # nPartyRankFinal
     box_grade: i32 = 1  # nBoxGrade
     extra_box_cost: i32 = 0  # nExtraBoxCost
-    bonus_monsters: Vector[u32] = field(default_factory=list)  # vecBonusMonster: 0x004D9610 -> 0x004D6E60 (u32 elements), sent empty
+    bonus_monsters: Vector[u32] = field(default_factory=list)  # vecBonusMonster: A client routine (u32 elements), sent empty
 
 
 @dataclass
@@ -679,11 +679,11 @@ class RoomMemInfoReq(WireMessage):
 
 @dataclass
 class RoomMemberInfo(WireMessage):
-    """5061 member entry: 0x0049EA40 checks tag 0x1E without a byte, then reader
-    0x00A49600. Names from the Find party member row (near 0x0062E339):
+    """5061 member entry: A client routine checks tag 0x1E without a byte, then reader
+    A client routine. Names from the Find party member row:
     SquareUID +0, CharUID +8, CharNick +0x14, Class +0x30, CharLevel +0x33.
-    Stress gauge 0x00756F40 (row filler 0x0062E2F4): max = property 0x67, plus
-    0x68 when 0x009B0B90 holds, plus 0x69 when flags & 2, plus a further bonus
+    Stress gauge a client routine (row filler): max = property 0x67, plus
+    0x68 when a client routine holds, plus 0x69 when flags & 2, plus a further bonus
     when stress_bonus is set; stress >= max greys the row and shows UI_2356.
     """
     square_uid: i64 = 0
@@ -693,7 +693,7 @@ class RoomMemberInfo(WireMessage):
     char_class: u8 = 0
     stress: i16 = 0  # +0x31, current stress shown as stress/max
     level: u8 = 0
-    stress_bonus: bool = False  # +0x8E, adds (0x00459A30)+4 minus the base to the max stress
+    stress_bonus: bool = False  # +0x8E, adds+4 minus the base to the max stress
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'square_uid',
         'char_uid',
@@ -713,14 +713,14 @@ class RoomMemberInfo(WireMessage):
 class RoomMemInfoAck(WireMessage):
     """Opcode 5061: eERC_ROOM_MEM_INFO_ACK (reply).
 
-    JUserClient::OneERC_ROOM_MEM_INFO_ACK 0x0076BC60: result peek, then jAck
-    (0x00A53B80): i32 result, i64 room uid, two tagged vectors.
+    JUserClient::OneERC_ROOM_MEM_INFO_ACK a client routine: result peek, then jAck
+    : i32 result, i64 room uid, two tagged vectors.
     """
     OPCODE: ClassVar[int] = 5061
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     room_uid: i64 = 0
-    members: Vector[RoomMemberInfo] = field(default_factory=list)  # +0xC, 0x004B40F0 -> 0x004B1AD0 (0xA6-byte elements)
+    members: Vector[RoomMemberInfo] = field(default_factory=list)  # +0xC, a client routine (0xA6-byte elements)
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'result',
         'room_uid',
@@ -745,8 +745,8 @@ class RequestJoinRoomReq(WireMessage):
 class RequestJoinRoomAck(WireMessage):
     """Opcode 5048: eERC_REQUEST_JOIN_ROOM_ACK (reply).
 
-    Sent to the room host. GameRoom page dispatcher 0x0059D970 (case 46) ->
-    0x005922C0: result, "nRoomUID >> jReqChar" (jReqChar via 0x00A49600, the
+    Sent to the room host. GameRoom page dispatcher (case 46) ->
+    A client routine: result, "nRoomUID >> jReqChar" (jReqChar, the
     5061 member struct), then a confirmation popup for the host.
     """
     OPCODE: ClassVar[int] = 5048
@@ -760,8 +760,8 @@ class RequestJoinRoomAck(WireMessage):
 class ChangeRoomInfoReq(WireMessage):
     """Opcode 5011: eERC_CHANGE_ROOMINFO_REQ (request).
 
-    Party info OK. Sender 0x00597970 (caller 0x0063BB53) writes a whole jRoomInfo
-    (writer 0x00A492F0): room UID, title, max users (control 2), gate, map and
+    Party info OK. Sender writes a whole jRoomInfo
+    : room UID, title, max users (control 2), gate, map and
     difficulty; the caller stores gate/map/diff in its own room (+0x3C/+0x40/+0x44)
     first. Live 2026-11-21: cur_users, state and the two i64s are uninitialised.
     """
@@ -775,8 +775,8 @@ class ChangeRoomInfoReq(WireMessage):
 class ChangeRoomInfoAck(WireMessage):
     """Opcode 5012: eERC_CHANGE_ROOMINFO_ACK (reply).
 
-    Handler 0x00584160 (dispatch 0x0059D970): u32 result (0 = ok), then the room
-    info (0x00A49380). Copies only max users (+0x2C) and the title (+8) into the
+    Handler (dispatch): u32 result (0 = ok), then the room
+    info. Copies only max users (+0x2C) and the title (+8) into the
     party page room; gate/map/diff are not applied. The client waits for it with
     input locked, so a missing reply froze it.
     """
@@ -790,7 +790,7 @@ class ChangeRoomInfoAck(WireMessage):
 class ChangeItemObtainReq(WireMessage):
     """Opcode 5088: eERC_CHANGE_ITEM_OBTAIN_REQ (request).
 
-    Looting mode button. Sender 0x0058B380 (0x13E0), caller 0x0054F86C: one bool,
+    Looting mode button. Sender (0x13E0), caller: one bool,
     1 when the control reads unchecked after its own click toggle. Which value is
     random and which free looting is not recovered.
     """
@@ -804,15 +804,15 @@ class ChangeItemObtainReq(WireMessage):
 class ChangeItemObtainAck(WireMessage):
     """Opcode 5089: eERC_CHANGE_ITEM_OBTAIN_ACK (reply).
 
-    Handler 0x00588B50 (dispatch 0x0059D970 case 0x13E1). It starts with
-    0x00A1EA20(0), which reads an i32 result and returns -1 when the read fails;
+    Handler (dispatch case 0x13E1). It starts with
+    A client routine, which reads an i32 result and returns -1 when the read fails;
     anything but 0 takes the error path. A bool-only body therefore never reached
-    the checkbox (live trace 2026-11-21: 0x0054F910 not called). Then one bool: the
-    page stores (value != 1) at +0xB4 and 0x0054F910 checks the box when +0xB4 == 1.
-    Live trace 2026-11-21: the control flips itself before 0x0054F86C reads it, so
+    the checkbox (live trace 2026-11-21: not called). Then one bool: the
+    page stores (value != 1) at +0xB4 and a client routine checks the box when +0xB4 == 1.
+    Live trace 2026-11-21: the control flips itself before a client routine reads it, so
     the button sends 1 after an inverse ack every time. Echoing the request leaves
     the box opposite to it, and the next click sends the other mode.
-    0x00584460 prints UI_1468 "Random looting" when +0xB4 != 0 and UI_1467 "Free for
+    A client routine prints UI_1468 "Random looting" when +0xB4 != 0 and UI_1467 "Free for
     all" otherwise: mode 0 = random looting, mode 1 = free for all.
     """
     OPCODE: ClassVar[int] = 5089
@@ -824,7 +824,7 @@ class ChangeItemObtainAck(WireMessage):
 class IncreasingStatusNot(WireMessage):
     """Opcode 2110: eEGS_INCREASING_STATUS_NOT (reply).
 
-    Handler 0x007743A0: 8 x i16 bonus stat points written to player +0x110..+0x11E.
+    Handler: 8 x i16 bonus stat points written to player +0x110..+0x11E.
     """
     OPCODE: ClassVar[int] = 2110
     stat_0: i16 = 0
@@ -841,7 +841,7 @@ class IncreasingStatusNot(WireMessage):
 class DungeonExpBonusFinishNot(WireMessage):
     """Opcode 2288: eEGS_DUNGEON_EXP_BONUS_FINISH_NOT (reply).
 
-    Handler 0x007986F0 (empty body). 2288/2301 belong to a timed dungeon bonus-EXP
+    Handler (empty body). 2288/2301 belong to a timed dungeon bonus-EXP
     buff that the server does not implement yet.
     """
     OPCODE: ClassVar[int] = 2288
@@ -851,7 +851,7 @@ class DungeonExpBonusFinishNot(WireMessage):
 class DungeonBonusExpChangeNot(WireMessage):
     """Opcode 2301: eEGS_DUNGEON_BONUS_EXP_CHANGE_NOT (reply).
 
-    Handler 0x007987D0 (assert: fDunBonusExpRate >> nDunBonusExpRemainTime).
+    Handler (assert: fDunBonusExpRate >> nDunBonusExpRemainTime).
     """
     OPCODE: ClassVar[int] = 2301
     bonus_exp_rate: f32 = 0.0
@@ -862,7 +862,7 @@ class DungeonBonusExpChangeNot(WireMessage):
 class DailyDunEnterCountUpdateNot(WireMessage):
     """Opcode 2318: eEGS_DAILY_DUN_ENTER_COUNT_UPDATE_NOT (reply).
 
-    Handler 0x00798D20 (assert: mapDailyDunEnterCount, pair reader 0x00475CB0).
+    Handler (assert: mapDailyDunEnterCount, pair reader).
     """
     OPCODE: ClassVar[int] = 2318
     enter_counts: Map[h32, i16] = field(default_factory=dict)
@@ -872,28 +872,28 @@ class DailyDunEnterCountUpdateNot(WireMessage):
 class ServerBuffAddNot(WireMessage):
     """Opcode 2418: eEGS_SERVERBUFF_ADD_NOT (reply).
 
-    Handler 0x0079B880 (assert: mapNewBuffList, 0x005F6640).
+    Handler (assert: mapNewBuffList).
     """
     OPCODE: ClassVar[int] = 2418
-    new_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # mapNewBuffList (0x005F6640)
+    new_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # mapNewBuffList
 
 
 @dataclass
 class ServerBuffDeleteNot(WireMessage):
     """Opcode 2419: eEGS_SERVERBUFF_DELETE_NOT (reply).
 
-    Handler 0x0079BD10 (assert: mapEndBuffList, 0x005F6640).
+    Handler (assert: mapEndBuffList).
     """
     OPCODE: ClassVar[int] = 2419
-    end_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # mapEndBuffList (0x005F6640)
+    end_buffs: Map[u32, Set[u32]] = field(default_factory=dict)  # mapEndBuffList
 
 
 @dataclass
 class MonsterDeadNot(WireMessage):
     """Opcode 2421: eEGS_MONSTER_DEAD_NOT (reply).
 
-    Handler 0x0076A000 (assert: nDeadMobID >> strMapID >> nSlotID). It discards the
-    fields and only sets byte +0x44 of the 0x00466100 singleton (0x00F37930); no
+    Handler (assert: nDeadMobID >> strMapID >> nSlotID). It discards the
+    fields and only sets byte +0x44 singleton; no
     reader was found near its 17 callers, so the server does not send it yet.
     """
     OPCODE: ClassVar[int] = 2421
@@ -906,7 +906,7 @@ class MonsterDeadNot(WireMessage):
 class DailyDunClearCountUpdateNot(WireMessage):
     """Opcode 2443: eEGS_DAILY_DUN_CLEAR_COUNT_UPDATE_NOT (reply).
 
-    Handler 0x0079D0A0 (assert: mapDailyDunClearCount, pair reader 0x00475CB0).
+    Handler (assert: mapDailyDunClearCount, pair reader).
     """
     OPCODE: ClassVar[int] = 2443
     clear_counts: Map[h32, i16] = field(default_factory=dict)
@@ -914,10 +914,10 @@ class DailyDunClearCountUpdateNot(WireMessage):
 
 @dataclass
 class KeepBuffChange(WireMessage):
-    """32-byte element of 2517 vecKeepBuffChange: 0x0076EB20 -> 0x0074D070 ->
-    0x00A4A030 (i64, i64, i64, 8 bytes; ctor 0x0074DED0: uid -1, rest 0).
+    """32-byte element of 2517 vecKeepBuffChange: A client routine ->
+    A client routine (i64, i64, i64, 8 bytes; ctor: uid -1, rest 0).
     """
-    uid: i64 = -1  # +0x00 map key (0x00764500); 2518 removes by this UID
+    uid: i64 = -1  # +0x00 map key; 2518 removes by this UID
     remain_ms: i64 = 0  # +0x08 the handler sets +0x10 = now_ms + this
     end_time_ms: i64 = 0  # +0x10 overwritten by the client with now_ms + remain_ms
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -930,10 +930,10 @@ class KeepBuffChange(WireMessage):
 
 @dataclass
 class KeepCooltimeInfo(WireMessage):
-    """jKeepCooltimeInfo, reader 0x00A4A070 (applied by 0x0082E690, map 0x0082D470
+    """jKeepCooltimeInfo, reader (applied, map
     keyed by +0). The earlier raw[24] layout was too short.
     """
-    cooltime_id: u32 = 0  # +0x00 map key in 0x0082D470
+    cooltime_id: u32 = 0  # +0x00 map key
     _WIRE_LAYOUT: ClassVar[tuple] = (
         'cooltime_id',
         Const(astr, ''),
@@ -948,7 +948,7 @@ class KeepCooltimeInfo(WireMessage):
 class KeepBuffInsertNot(WireMessage):
     """Opcode 2517: eEGS_KEEP_BUFF_INSERT_NOT (reply).
 
-    Handler 0x007A17F0 (assert: vecKeepBuffChange >> jKeepCooltimeInfo).
+    Handler (assert: vecKeepBuffChange >> jKeepCooltimeInfo).
     """
     OPCODE: ClassVar[int] = 2517
     changes: Vector[KeepBuffChange] = field(default_factory=list)  # vecKeepBuffChange
@@ -959,7 +959,7 @@ class KeepBuffInsertNot(WireMessage):
 class KeepBuffDeleteNot(WireMessage):
     """Opcode 2518: eEGS_KEEP_BUFF_DELETE_NOT (reply).
 
-    Handler 0x007A1C20 (assert: vecKeepBuffUIDDelete).
+    Handler (assert: vecKeepBuffUIDDelete).
     """
     OPCODE: ClassVar[int] = 2518
     keep_buff_uids: Vector[i64] = field(default_factory=list)
@@ -969,7 +969,7 @@ class KeepBuffDeleteNot(WireMessage):
 class KeepBuffClearNot(WireMessage):
     """Opcode 2519: eEGS_KEEP_BUFF_CLEAR_NOT (reply).
 
-    Handler 0x007A1EE0 (empty body).
+    Handler (empty body).
     """
     OPCODE: ClassVar[int] = 2519
 
@@ -978,7 +978,7 @@ class KeepBuffClearNot(WireMessage):
 class KeepCooltimeDeleteNot(WireMessage):
     """Opcode 2520: eEGS_KEEP_COOLTIME_DELETE_NOT (reply).
 
-    Handler 0x00771FD0 (assert: vecExpireCooltimeList).
+    Handler (assert: vecExpireCooltimeList).
     """
     OPCODE: ClassVar[int] = 2520
     expire_cooltime_list: Vector[i32] = field(default_factory=list)
@@ -988,7 +988,7 @@ class KeepCooltimeDeleteNot(WireMessage):
 class KeepCooltimeClearNot(WireMessage):
     """Opcode 2521: eEGS_KEEP_COOLTIME_CLEAR_NOT (reply).
 
-    Handler 0x007641C0 (empty body).
+    Handler (empty body).
     """
     OPCODE: ClassVar[int] = 2521
 
@@ -997,7 +997,7 @@ class KeepCooltimeClearNot(WireMessage):
 class TreasureCountChangeNot(WireMessage):
     """Opcode 2585: eEGS_TREASURE_COUNT_CHANGE_NOT (reply).
 
-    Handler 0x0075BE20 (assert: iAvailableCnt).
+    Handler (assert: iAvailableCnt).
     """
     OPCODE: ClassVar[int] = 2585
     available_count: i32 = 0
@@ -1005,8 +1005,8 @@ class TreasureCountChangeNot(WireMessage):
 
 @dataclass
 class ServerBuffFishingInfo(WireMessage):
-    """8-byte element of vecFishingInfo: 0x0076EBD0 -> 0x0074D0F0 -> 0x00A4A1E0
-    (u32, 4 bytes; locals preset to -1 / 0). 0x00534F90 copies the list to
+    """8-byte element of vecFishingInfo: A client routine
+    (u32, 4 bytes; locals preset to -1 / 0). A client routine copies the list to
     JAppPageFishing +0xE0; no reader of that vector was found in the page.
     """
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -1019,7 +1019,7 @@ class ServerBuffFishingInfo(WireMessage):
 class ServerBuffAdditionFishingNot(WireMessage):
     """Opcode 2641: eEGS_SERVERBUFF_ADDITION_FISHING_NOT (reply).
 
-    Handler 0x00779500 (assert: vecFishingInfo, 0x0076EBD0).
+    Handler (assert: vecFishingInfo).
     """
     OPCODE: ClassVar[int] = 2641
     fishing_infos: Vector[ServerBuffFishingInfo] = field(default_factory=list)  # vecFishingInfo
@@ -1029,7 +1029,7 @@ class ServerBuffAdditionFishingNot(WireMessage):
 class ClearUsageLimitNot(WireMessage):
     """Opcode 2704: eEGS_CLEAR_USAGELIMIT_NOT (reply).
 
-    Handler 0x0075FEA0 (empty body).
+    Handler (empty body).
     """
     OPCODE: ClassVar[int] = 2704
 
@@ -1038,7 +1038,7 @@ class ClearUsageLimitNot(WireMessage):
 class AgainSelectDungeonReq(WireMessage):
     """Opcode 5052: eERC_AGAIN_SELECT_DUNGEON_REQ (request).
 
-    Sender 0x007AC480 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5052
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1049,7 +1049,7 @@ class AgainSelectDungeonReq(WireMessage):
 class AgainSelectDungeonAck(WireMessage):
     """Opcode 5053: eERC_AGAIN_SELECT_DUNGEON_ACK (reply).
 
-    Handler 0x00770A80 (assert: mapMaxDunHistory >> setMinCitadelHistory >> strGateID >> setPerformingQuest).
+    Handler (assert: mapMaxDunHistory >> setMinCitadelHistory >> strGateID >> setPerformingQuest).
     """
     OPCODE: ClassVar[int] = 5053
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1064,7 +1064,7 @@ class AgainSelectDungeonAck(WireMessage):
 class FailDungeonEnterItemNot(WireMessage):
     """Opcode 5136: eERC_FAIL_DUNGEON_ENTER_ITEM_NOT (reply).
 
-    Handler 0x00797550 (assert: nFailCharUID).
+    Handler (assert: nFailCharUID).
     """
     OPCODE: ClassVar[int] = 5136
     fail_char_uid: i64 = 0
@@ -1074,7 +1074,7 @@ class FailDungeonEnterItemNot(WireMessage):
 class FailDungeonEnterLimitNot(WireMessage):
     """Opcode 5222: eERC_FAIL_DUNGEON_ENTER_LIMIT_NOT (reply).
 
-    Handler 0x00798B30 (assert: nFailCharUID).
+    Handler (assert: nFailCharUID).
     """
     OPCODE: ClassVar[int] = 5222
     fail_char_uid: i64 = 0
@@ -1084,7 +1084,7 @@ class FailDungeonEnterLimitNot(WireMessage):
 class TrainingJoinRoomReq(WireMessage):
     """Opcode 5236: eERC_TRAINING_JOIN_ROOM_REQ (request).
 
-    Sender 0x00798F80 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5236
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1095,7 +1095,7 @@ class TrainingJoinRoomReq(WireMessage):
 class TrainingJoinRoomAck(WireMessage):
     """Opcode 5237: eERC_TRAINING_JOIN_ROOM_ACK (reply).
 
-    Handler 0x0075AEC0 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5237
     result: u32 = 0
@@ -1105,7 +1105,7 @@ class TrainingJoinRoomAck(WireMessage):
 class TrainingLeaveRoomReq(WireMessage):
     """Opcode 5238: eERC_TRAINING_LEAVE_ROOM_REQ (request).
 
-    Sender 0x007990D0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 5238
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1116,7 +1116,7 @@ class TrainingLeaveRoomReq(WireMessage):
 class TrainingLeaveRoomAck(WireMessage):
     """Opcode 5239: eERC_TRAINING_LEAVE_ROOM_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5239
     result: u32 = 0
@@ -1126,7 +1126,7 @@ class TrainingLeaveRoomAck(WireMessage):
 class MonsterRegenReq(WireMessage):
     """Opcode 5240: eERC_MONSTER_REGEN_REQ (request).
 
-    Sender 0x00799150 (assert: nRegenMobID << nSlotID).
+    Sender (assert: nRegenMobID << nSlotID).
     """
     OPCODE: ClassVar[int] = 5240
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1139,7 +1139,7 @@ class MonsterRegenReq(WireMessage):
 class MonsterRegenAck(WireMessage):
     """Opcode 5241: eERC_MONSTER_REGEN_ACK (reply).
 
-    Handler 0x0074B830 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 5241
     result: u32 = 0
@@ -1149,7 +1149,7 @@ class MonsterRegenAck(WireMessage):
 class FailDungeonHackDoubtNot(WireMessage):
     """Opcode 5326: eERC_FAIL_DUNGEON_HACKDOUBT_NOT (reply).
 
-    Handler 0x007A1340 (assert: nHackDoubtCharUID).
+    Handler (assert: nHackDoubtCharUID).
     """
     OPCODE: ClassVar[int] = 5326
     hack_doubt_char_uid: i64 = 0
@@ -1159,7 +1159,7 @@ class FailDungeonHackDoubtNot(WireMessage):
 class TreasureFindReq(WireMessage):
     """Opcode 5342: eERC_TREASURE_FIND_REQ (request).
 
-    Sender 0x007A4580.
+    Sender.
     """
     OPCODE: ClassVar[int] = 5342
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -1171,7 +1171,7 @@ class TreasureFindReq(WireMessage):
 class TreasureFindAck(WireMessage):
     """Opcode 5343: eERC_TREASURE_FIND_ACK (reply).
 
-    Handler 0x00782A80 (assert: vecItemOut >> bSuccess).
+    Handler (assert: vecItemOut >> bSuccess).
     """
     OPCODE: ClassVar[int] = 5343
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1197,12 +1197,12 @@ class CronosRewardReq(WireMessage):
 class CronosRewardAck(WireMessage):
     """Opcode 2290: eEGS_CRONOS_TAKE_REWARD_ACK (reply).
 
-    Handler 0x004E4A30 (assert: jInfo >> vecItem >> iIndex >> iRewardSelect).
+    Handler (assert: jInfo >> vecItem >> iIndex >> iRewardSelect).
     """
     OPCODE: ClassVar[int] = 2290
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    info: Raw[28] = bytes(28)  # 0x00A48CD0
+    info: Raw[28] = bytes(28)  # A client routine
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
     index: i32 = 0
     reward_select: i32 = 0
@@ -1212,12 +1212,12 @@ class CronosRewardAck(WireMessage):
 class CronosCalendarNot(WireMessage):
     """Opcode 2291: eEGS_CRONOS_UPDATE_DATA_NOT (reply).
 
-    Handler 0x004D9ED0 (assert: m_jToday >> m_mapDailyInfo >> m_jDataLimit >> m_iCountFrom >> nGMTMinute).
+    Handler (assert: m_jToday >> m_mapDailyInfo >> m_jDataLimit >> m_iCountFrom >> nGMTMinute).
     """
     OPCODE: ClassVar[int] = 2291
-    today: Raw[12] = bytes(12)  # 0x00AC82A0
-    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # m_mapDailyInfo (0x004D4710 -> 0x004CA490 -> 0x004C7FC0): date (0x00AC82A0) -> entry (0x00A48CD0)
-    data_limit: Raw[12] = bytes(12)  # 0x00AC82A0
+    today: Raw[12] = bytes(12)  # A client routine
+    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # m_mapDailyInfo: date -> entry
+    data_limit: Raw[12] = bytes(12)  # A client routine
     count_from: i32 = 0
     gmt_minute: i32 = 0
 
@@ -1237,12 +1237,12 @@ class CronosInfoReq(WireMessage):
 class CronosInfoAck(WireMessage):
     """Opcode 2293: eEGS_CHEAT_CRONOS_INSERT_ACK (reply).
 
-    Handler 0x004D7CE0 (assert: jInfo).
+    Handler (assert: jInfo).
     """
     OPCODE: ClassVar[int] = 2293
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    info: Raw[28] = bytes(28)  # 0x00A48CD0
+    info: Raw[28] = bytes(28)  # A client routine
 
 
 @dataclass
@@ -1260,12 +1260,12 @@ class CronosDateReq(WireMessage):
 class CronosDateAck(WireMessage):
     """Opcode 2295: eEGS_CHEAT_CRONOS_DELETE_ACK (reply).
 
-    Handler 0x004D7F60 (assert: jDate).
+    Handler (assert: jDate).
     """
     OPCODE: ClassVar[int] = 2295
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    date: Raw[12] = bytes(12)  # 0x00AC82A0
+    date: Raw[12] = bytes(12)  # A client routine
 
 
 @dataclass
@@ -1283,7 +1283,7 @@ class CronosTodayTimeReq(WireMessage):
 class CronosTodayTimeAck(WireMessage):
     """Opcode 2297: eEGS_CRONOS_TODAY_TIME_ACK (reply).
 
-    Handler 0x004CBDE0 (assert: m_nTodayLoginSecond).
+    Handler (assert: m_nTodayLoginSecond).
     """
     OPCODE: ClassVar[int] = 2297
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1295,10 +1295,10 @@ class CronosTodayTimeAck(WireMessage):
 class CronosDailyUpdateNot(WireMessage):
     """Opcode 2298: eEGS_CRONOS_UPDATE_TODAY_NOT (reply).
 
-    Handler 0x004D81E0 (assert: jInfo).
+    Handler (assert: jInfo).
     """
     OPCODE: ClassVar[int] = 2298
-    info: Raw[28] = bytes(28)  # 0x00A48CD0
+    info: Raw[28] = bytes(28)  # A client routine
 
 
 @dataclass
@@ -1316,19 +1316,19 @@ class CronosStampReq(WireMessage):
 class CronosStampAck(WireMessage):
     """Opcode 2300: eEGS_CRONOS_STAMP_ACK (reply).
 
-    Handler 0x004E3BA0 (assert: mapInfo >> vecItem >> nItemID).
+    Handler (assert: mapInfo >> vecItem >> nItemID).
     """
     OPCODE: ClassVar[int] = 2300
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # mapInfo (0x004D4710): same date -> entry layout as 2291
+    daily_info: Map[Raw[12], Raw[28]] = field(default_factory=dict)  # mapInfo: same date -> entry layout as 2291
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
     item_id: i32 = 0
 
 
 @dataclass
 class ExploreInfo(WireMessage):
-    """Explore status record, reader 0x00A4AEF0 (2655)."""
+    """Explore status record, reader (2655)."""
     explore_time: i16 = 0
     state: u8 = 0
     complete_date: Raw[12] = bytes(12)
@@ -1353,7 +1353,7 @@ class ExploreStartReq(WireMessage):
 class ExploreStartAck(WireMessage):
     """Opcode 2652: eEGS_EXPLORE_START_ACK (reply).
 
-    Handler 0x00540B00 (assert: nExploreCharUID >> tExploreCompleteDate >> sExploreTime >> vecItemOut >> sStress).
+    Handler (assert: nExploreCharUID >> tExploreCompleteDate >> sExploreTime >> vecItemOut >> sStress).
     """
     OPCODE: ClassVar[int] = 2652
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1381,25 +1381,25 @@ class ExploreCancelReq(WireMessage):
 class ExploreCancelAck(WireMessage):
     """Opcode 2654: eEGS_EXPLORE_CANCEL_ACK (reply).
 
-    Handler 0x00540F90 (assert: nExploreCharUID >> mapReward).
+    Handler (assert: nExploreCharUID >> mapReward).
     """
     OPCODE: ClassVar[int] = 2654
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     explore_char_uid: i64 = 0
-    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 
 
 @dataclass
 class ExploreCompleteNot(WireMessage):
     """Opcode 2655: eEGS_EXPLORE_COMPLETE_NOT (reply).
 
-    Handler 0x0053C470 (assert: nCompleteCharUID >> jExplore >> mapReward).
+    Handler (assert: nCompleteCharUID >> jExplore >> mapReward).
     """
     OPCODE: ClassVar[int] = 2655
     complete_char_uid: i64 = 0
     explore: ExploreInfo = field(default_factory=ExploreInfo)
-    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 
 
 @dataclass
@@ -1418,7 +1418,7 @@ class ExploreGetRewardReq(WireMessage):
 class ExploreGetRewardAck(WireMessage):
     """Opcode 2657: eEGS_EXPLORE_GET_REWARD_ACK (reply).
 
-    Handler 0x00541190 (assert: nRewardUID >> vecItemOut).
+    Handler (assert: nRewardUID >> vecItemOut).
     """
     OPCODE: ClassVar[int] = 2657
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1443,13 +1443,13 @@ class ExploreCancelByUserUidReq(WireMessage):
 class ExploreCancelByUserUidAck(WireMessage):
     """Opcode 2663: eEGS_EXPLORE_CANCEL_BY_USERUID_ACK (reply).
 
-    Handler 0x00541960 (assert: nExploreCharUID >> mapReward).
+    Handler (assert: nExploreCharUID >> mapReward).
     """
     OPCODE: ClassVar[int] = 2663
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     explore_char_uid: i64 = 0
-    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: 0x00532F50 -> 0x0052B070 (i64 key, 12-byte item block 0x00AC82A0); key meaning not recovered
+    rewards: Map[i64, AddedItemNotice] = field(default_factory=dict)  # mapReward: A client routine (i64 key, 12-byte item block); key meaning not recovered
 
 
 @dataclass
@@ -1465,17 +1465,17 @@ class ExploreJoinReq(WireMessage):
 class ExploreJoinAck(WireMessage):
     """Opcode 5359: eERC_EXPLORE_JOIN_ACK (reply).
 
-    Handler 0x006C35B0 (assert 0x00CD9BB8: mapExplorePoint >> mapExploreRewardList
+    Handler (assert a client routine: mapExplorePoint >> mapExploreRewardList
     >> mapSendStressinfo >> sTotalMaxStress): opens page 0x9B and transitions to
     eAS_Explore (Forest of Oblivion). Map keys are i64; their meaning is not recovered.
     """
     OPCODE: ClassVar[int] = 5359
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    explore_points: Map[i64, u32] = field(default_factory=dict)  # mapExplorePoint: 0x006B9060 -> 0x006AD6C0 (i64, u32)
-    explore_rewards: Map[i64, Map[i64, AddedItemNotice]] = field(default_factory=dict)  # mapExploreRewardList: 0x006C2190 -> 0x006BE250 -> 0x00532F50
-    send_stress: Map[i64, u16] = field(default_factory=dict)  # mapSendStressinfo: 0x006B9130 -> 0x006AD750 (i64, u16)
-    total_max_stress: u16 = 0  # sTotalMaxStress (0x00B351E0)
+    explore_points: Map[i64, u32] = field(default_factory=dict)  # mapExplorePoint: A client routine (i64, u32)
+    explore_rewards: Map[i64, Map[i64, AddedItemNotice]] = field(default_factory=dict)  # mapExploreRewardList: A client routine
+    send_stress: Map[i64, u16] = field(default_factory=dict)  # mapSendStressinfo: A client routine (i64, u16)
+    total_max_stress: u16 = 0  # sTotalMaxStress
 
 
 @dataclass
@@ -1491,7 +1491,7 @@ class ExploreLeaveReq(WireMessage):
 class ExploreLeaveAck(WireMessage):
     """Opcode 5361: eERC_EXPLORE_LEAVE_ACK (reply).
 
-    Handler 0x006B5F00: transitions back to eAS_SquarePlay.
+    Handler: transitions back to eAS_SquarePlay.
     """
     OPCODE: ClassVar[int] = 5361
     result: u32 = 0
@@ -1499,7 +1499,7 @@ class ExploreLeaveAck(WireMessage):
 
 @dataclass
 class DungeonClearRankInfo(WireMessage):
-    """Dungeon clear rank record, reader 0x00A51AC0 (2540 / 5229)."""
+    """Dungeon clear rank record, reader (2540 / 5229)."""
     rank_uid: i64 = 0
     map_id: i32 = 0
     clear_time: i32 = 0
@@ -1543,7 +1543,7 @@ class ClearRankHistoryInfoReq(WireMessage):
 class ClearRankHistoryInfoAck(WireMessage):
     """Opcode 2540: eEGS_CLEAR_RANK_HISTORY_INFO_ACK (reply).
 
-    Handler 0x00518630 (assert: tStartTime >> m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
+    Handler (assert: tStartTime >> m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
     """
     OPCODE: ClassVar[int] = 2540
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1572,7 +1572,7 @@ class ClearRankInfoReq(WireMessage):
 class ClearRankInfoAck(WireMessage):
     """Opcode 5229: eERC_CLEAR_RANK_INFO_ACK (reply).
 
-    Handler 0x00518A20 (assert: m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
+    Handler (assert: m_nCurPage >> nMapID >> vecClearRankInfo >> jDungeonClearRankInfo).
     """
     OPCODE: ClassVar[int] = 5229
     _WIRE_OK_INDEX: ClassVar[int] = 1

@@ -1,16 +1,14 @@
 /* Patch: Rune Slate Slot-to-Slot Swap (rune_slot_swap)
  * Config: [client] rune_slot_swap = 1 (default: enabled)
  *
- * In Lua_OnBtnDrop_EquipFrame (0x0055C5D0), the client checks:
- *   0x0055C5E8: mov ecx, [0x00F4C060]        ; picked widget
- *   0x0055C5F6: cmp dword ptr [0x00F4C064], 0 ; 1 = dragged from bag, 0 = from EquipFrame
- *   0x0055C5FD: je 0x0055C754                ; exits immediately when dragged from EquipFrame!
+ * The EquipFrame drop handler exits immediately when the dropped item was
+ * dragged from the EquipFrame itself (its "dragged from bag" flag is 0), so an
+ * equipped rune cannot move to another Rune Slate slot.
  *
- * Detours 0x0055C5F6 (7 bytes): when [0x00F4C064] != 0, resumes normal bag-to-equip
- * logic at 0x0055C603. When [0x00F4C064] == 0 (equipped item dragged onto an equip
- * slot), reads "ItemUID" (0x00C9320C) from the picked widget via 0x00AD6710, resolves
- * the target slot via 0x0070A840, and if it is a Rune Slate slot (23..30), sends
- * DragItemREQ (opcode 2036, 0x00795700) with container=-1 (EQUIPPED) and targetSlot.
+ * Detours that 7-byte check. When the flag is set, normal bag-to-equip logic
+ * resumes. Otherwise the hook reads "ItemUID" from the picked widget, resolves
+ * the target slot and, for a Rune Slate slot (23..30), sends DragItemREQ
+ * (opcode 2036) with container=-1 (EQUIPPED) and the target slot.
  */
 #include "patches.h"
 
@@ -21,24 +19,24 @@ typedef int   (__fastcall *DragItemReqFn)(void* client, void* edx, DWORD uid_lo,
                                           DWORD cont_lo, DWORD cont_hi, int slot);
 
 static void __stdcall TrySwapEquippedRune(void* pickedWidget, void* page, const char* extName) {
-    GetExtraInt64Fn getUid = (GetExtraInt64Fn)0x00AD6710;
-    GetEquipSlotFn getSlot = (GetEquipSlotFn)0x0070A840;
+    GetExtraInt64Fn getUid = (GetExtraInt64Fn)DB_FN_WIDGET_GET_INT64;
+    GetEquipSlotFn getSlot = (GetEquipSlotFn)DB_FN_EQUIP_SLOT_FOR_NAME;
     unsigned __int64 uid;
     int targetSlot;
 
     if (pickedWidget == NULL || page == NULL || extName == NULL) {
         return;
     }
-    uid = getUid(pickedWidget, NULL, (const char*)0x00C9320C);
+    uid = getUid(pickedWidget, NULL, (const char*)DB_STR_ITEM_UID);
     if ((__int64)uid < 0) {
         return;
     }
     targetSlot = getSlot((BYTE*)page + 0xB0, NULL, extName);
     if (targetSlot >= 23 && targetSlot <= 30) {
-        GetUserClientFn getClient = (GetUserClientFn)0x004065F0;
+        GetUserClientFn getClient = (GetUserClientFn)DB_FN_USER_CLIENT;
         void* client = getClient();
         if (client != NULL) {
-            DragItemReqFn dragItem = (DragItemReqFn)0x00795700;
+            DragItemReqFn dragItem = (DragItemReqFn)DB_FN_DRAG_ITEM_REQ;
             dragItem(client, NULL, (DWORD)(uid & 0xFFFFFFFFu), (DWORD)(uid >> 32),
                      0xFFFFFFFFu, 0xFFFFFFFFu, targetSlot);
         }
@@ -47,7 +45,7 @@ static void __stdcall TrySwapEquippedRune(void* pickedWidget, void* page, const 
 
 static __declspec(naked) void Naked_RuneSlotSwap(void) {
     __asm {
-        cmp dword ptr ds:[0x00F4C064], 0
+        cmp dword ptr ds:[DB_RUNE_DRAG_FROM_BAG], 0
         jne normal_bag_drop
 
         /* Equipped item dropped on EquipFrame: ecx = pickedWidget, ebp = page, [esp+8] = extName */
@@ -56,18 +54,18 @@ static __declspec(naked) void Naked_RuneSlotSwap(void) {
         push ecx
         call TrySwapEquippedRune
 
-        mov eax, 0x0055C754
+        mov eax, DB_RUNE_DROP_EXIT
         jmp eax
 
     normal_bag_drop:
-        mov eax, 0x0055C603
+        mov eax, DB_RUNE_DROP_CONTINUE
         jmp eax
     }
 }
 
 void Patch_RuneSlotSwap_Install(void) {
     static const BYTE expected[] = {
-        0x83, 0x3D, 0x64, 0xC0, 0xF4, 0x00, 0x00, /* cmp dword ptr [0x00F4C064], 0 */
+        0x83, 0x3D, DB_LE32(DB_RUNE_DRAG_FROM_BAG), 0x00, /* cmp dword ptr [from_bag], 0 */
     };
     BYTE patched[sizeof(expected)];
     DWORD rel;
@@ -77,11 +75,11 @@ void Patch_RuneSlotSwap_Install(void) {
         return;
     }
 
-    rel = (DWORD)((BYTE*)&Naked_RuneSlotSwap - (BYTE*)0x0055C5FB);
+    rel = (DWORD)((BYTE*)&Naked_RuneSlotSwap - (BYTE*)DB_RUNE_DROP_SITE_END);
     patched[0] = 0xE9; /* jmp rel32 */
     memcpy(patched + 1, &rel, 4);
     patched[5] = 0x90;
     patched[6] = 0x90;
 
-    ApplyBytePatch("rune_slot_swap", 0x0055C5F6, expected, patched, sizeof(expected));
+    ApplyBytePatch("rune_slot_swap", DB_RUNE_DROP_SITE, expected, patched, sizeof(expected));
 }

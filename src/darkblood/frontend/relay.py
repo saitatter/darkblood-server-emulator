@@ -28,14 +28,14 @@ GroupKey = Tuple[int, int, int]
 MAX_RELAY_WRITE_BUFFER = 256 * 1024
 
 
-# Relay PIDL (game-defined, not ProudNet internal). Proxy C2S vtable 0xD1CD80:
-#   1001 JoinGroup  (0x956420/0x956500), 1002 LeaveGroup (0x9565E0/0x9566C0)
-#   args: u32 group type, {i64, i64} (0x977610), i64 character UID (0xB6D3B0)
-# Stub S2C (0x9567A0, JS2CStub 0x96C220):
-#   3001 JoinGroupACK: u32 group HostID (-> factory+0x6C, 0x963CE0),
+# Relay PIDL (game-defined, not ProudNet internal). Proxy C2S vtable:
+# 1001 JoinGroup, 1002 LeaveGroup
+# args: u32 group type, {i64, i64}, i64 character UID
+# Stub S2C (JS2CStub):
+# 3001 JoinGroupACK: u32 group HostID (-> factory+0x6C),
 #   ByteArray (scalar length + bytes) holding a JSerBuffer:
 #   tag 0x10, varuint count, entries {u64 char UID, u32 HostID}
-#   (0x90DD90 / 0x90CC90 / 0x6AD6C0). 0x96BC60 then expects a P2P link to
+#. A client routine then expects a P2P link to
 #   every member except the local character.
 RELAY_RMI = {1001: 'JoinGroup', 1002: 'LeaveGroup'}
 
@@ -46,12 +46,12 @@ RELAY_GROUP_HOST_ID = 0x10000  # local choice; any HostID distinct from peers
 def join_group_ack(group_host_id: int, members: Sequence[Tuple[int, int]]) -> bytes:
     """RMI 3001 JoinGroupACK: i32 group HostID + ByteArray roster.
 
-    The roster is read by 0x00963CE0 -> 0x0090DD90: tag 0x10, varuint count,
-    then per member u64 char UID (0x00B35430) and i32 HostID (0x00B35300).
-    The pair check 0x006AFA10 (type 0x0F) consumes no wire byte, so pairs are
+    The roster is read: tag 0x10, varuint count,
+    then per member u64 char UID and i32 HostID.
+    The pair check (type 0x0F) consumes no wire byte, so pairs are
     untagged: a 0x0F byte here shifted every key (live: key 0x30F for UID 3).
     The client stores the pairs in the JP2PClient map that JP2PClient::SendTo
-    (0x0095C1E0) searches, so a wrong roster silently drops all town P2P.
+    searches, so a wrong roster silently drops all town P2P.
     """
     body = b'\x10' + varuint(len(members))
     for char_uid, host_id in members:
@@ -60,10 +60,10 @@ def join_group_ack(group_host_id: int, members: Sequence[Tuple[int, int]]) -> by
             + scalar(len(body)) + body)
 
 
-# ProudS2C (stub CNetClientImpl::S2CStub, vtable 0x00D6E5CC, dispatch
-# 0x00B445E0) RMI ids start at 0xF619. 0xF619 reads, in order (readers
-# 0x00B70D90 i32, 0x009493F0 ByteArray, 0x00B3F960 u32, 0x00B3F600 16 raw
-# bytes, 0x00B3F930 u8): i32 group HostID, i32 member HostID, ByteArray,
+# ProudS2C (stub CNetClientImpl::S2CStub, vtable, dispatch
+# A client routine) RMI ids start at 0xF619. 0xF619 reads, in order (readers
+# A client routine i32, a client routine ByteArray, a client routine u32, a client routine 16 raw
+# bytes, a client routine u8): i32 group HostID, i32 member HostID, ByteArray,
 # u32, ByteArray, ByteArray, u32, 16 bytes, bool, u32 -- the shape of
 # ProudNet's P2PGroup_MemberJoin (custom field, event id, P2P AES and fast
 # session keys, ...). Fields without a recovered meaning are sent as 0.
@@ -82,13 +82,13 @@ def p2p_member_join(group_host_id: int, member_host_id: int, aes_key: bytes, fas
 # C->S 0x15 (ReliableRelay1, live): scalar destination count, per
 # destination {i32 HostID, u32 frame number}, scalar length, frame bytes of
 # the sender's reliable stream to that peer.
-# S->C 0x19 (ReliableRelay2, handler 0x00B5DA70): i32 sender HostID, u32
-# frame number (0x00B70740, 4 bytes), scalar length (0x00B70A50) + bytes;
-# the client feeds them into that peer's stream (0x00B83EA0) and dispatches
-# the messages inside (0x00B5F900).
+# S->C 0x19 (ReliableRelay2, handler): i32 sender HostID, u32
+# frame number (4 bytes), scalar length + bytes;
+# the client feeds them into that peer's stream and dispatches
+# the messages inside.
 RELIABLE_RELAY1, RELIABLE_RELAY2 = 0x15, 0x19
-# 0x16 writer 0x00B538FB: u8 priority, scalar unique ID, scalar count,
-# i32 destination HostIDs, byte array. 0x1A reader 0x00B5A790 expects
+# 0x16 writer: u8 priority, scalar unique ID, scalar count,
+# i32 destination HostIDs, byte array. 0x1A reader expects
 # i32 sender HostID and a byte array containing one unframed message.
 UNRELIABLE_RELAY1, UNRELIABLE_RELAY2 = 0x16, 0x1A
 

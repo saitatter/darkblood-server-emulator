@@ -175,7 +175,7 @@ class QuestFlowTest(ServerTestCase):
 
         first, second = self.run_async(self.with_server(scenario))
         self.assertNotIn(entry, first)
-        # The 0xA3E450 map now carries one entry; everything else is unchanged.
+        # The a client routine map now carries one entry; everything else is unchanged.
         self.assertEqual(second.replace(b'\x17\x81' + entry, b'\x17\x80', 1), first)
 
     def test_monster_dead_advances_quest_objective(self):

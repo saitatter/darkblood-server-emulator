@@ -63,6 +63,6 @@ def completed_entries(char: StoredCharacter, ids: Optional[Iterable[str]] = None
 
 
 def total_info(char: StoredCharacter) -> Tuple[Dict[int, int], Dict[int, proto.AchieveEntry]]:
-    """(divisions, completed) of jAchieveTotalInfo, shared by 2007 and 2328 (reader 0x00A3E760)."""
+    """(divisions, completed) of jAchieveTotalInfo, shared by 2007 and 2328."""
     entries = [proto.AchieveEntry(h, t) for h, t in completed_entries(char)]
     return division_totals(char), {e.achieve_hash: e for e in entries}

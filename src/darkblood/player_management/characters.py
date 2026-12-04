@@ -1,6 +1,6 @@
 """Local character storage and the client's character struct.
 
-Struct reader 0xA4AB30 (constructor 0x737BD0); offsets are in the client
+Struct reader; offsets are in the client
 object. Field names are only given where the value was observed in a request
 or on screen; the rest are named by offset and sent as zero.
 """
@@ -14,8 +14,8 @@ from darkblood.games.game_data.client_dict import default_equipment, item_max_du
 from darkblood.player_management.character_record import StoredCharacter
 
 
-EQUIP_CONTAINER = 1  # item container treated as worn by the client (0x008354D0)
-# Container value 2 is reserved: 0x008354D0 drops every item whose container
+EQUIP_CONTAINER = 1  # item container treated as worn by the client
+# Container value 2 is reserved: A client routine drops every item whose container
 # is 2 without storing it, so bag ids must avoid it.
 INVENTORY_BAG_CONTAINER = 3
 DEFAULT_BAG_CODE = 'Ibaga0004'
@@ -141,7 +141,7 @@ def ensure_inventory(char: StoredCharacter) -> bool:
     return changed
 
 
-# Equipment container slots, from 0x0070A8C0 (slot -> character-window
+# Equipment container slots, (slot -> character-window
 # widget): 0 Slot_Weapon_1 (right hand), 1 Slot_Weapon_2 (left hand), 2 Armor,
 # 3 Glove, 4 FootWear, 5 Belt, 6 Shoulder, 7 Cloak, 8 NeckLace, 9/10 EarRing,
 # 11/12 Ring, 13 Helmet. Armour parts by item-id prefix, confirmed by each
@@ -152,7 +152,7 @@ ARMOR_SLOTS = {'Abod': 2, 'Aglo': 3, 'Asho': 4, 'Abel': 5, 'Ader': 6, 'Ahel': 13
 # (Cloak_*, Necklace_*, Earring_*, Ring_*).
 ACCESSORY_SLOTS = {'Aclo': (7,), 'Anec': (8,), 'Aear': (9, 10), 'Arin': (11, 12)}
 # Avatar (costume) parts live in the same equipment container. Slot ->
-# widget map from the character window builder (0x009E3A50 calls): 14
+# widget map from the character window builder: 14
 # HairStyle, 15 FaceType, 16 Armor_Avatar, 17 Helmet_Avatar, 18 Glove_Avatar,
 # 19 FootWear_Avatar, 20 Belt_Avatar, 21 Shoulder_Avatar, 22 Cloak_Avatar,
 # 23-30 rune slots. Costume ids are C + part (CbodW1N808 ... CderW1N814), also
@@ -164,7 +164,7 @@ AVATAR_SLOTS = {'bod': 16, 'hel': 17, 'glo': 18, 'sho': 19, 'bel': 20, 'der': 21
 # Type 1 slots 23-27 open with the base count (Lv 30/30/30/40/50), Type 0
 # slots 28-30 with the bonus count (Agreement of Rune). A rune item fits the
 # slots whose Type equals its own mark.lua Type. The client's slate view
-# (0x00723DC0 loop) draws the same split: widgets 0x46-0x4A base, 0x4B-0x4D bonus.
+# draws the same split: widgets 0x46-0x4A base, 0x4B-0x4D bonus.
 MARK_SLOTS = {23: (1, 1), 24: (1, 2), 25: (1, 3), 26: (1, 4), 27: (1, 5),
               28: (0, 1), 29: (0, 2), 30: (0, 3)}
 
@@ -324,7 +324,7 @@ def free_cells(char: Mapping[str, Any]) -> List[Tuple[int, int]]:
 
 
 TEST_BAG_CODE = 'Ibaga0003'  # BagSize 20 in item_disposable.lua
-UI_BAG_SLOTS = 5               # bag bar slots w2a 0..4 (0x00557860)
+UI_BAG_SLOTS = 5               # bag bar slots w2a 0..4
 
 
 def grant_test_bags(char: StoredCharacter, code: str = TEST_BAG_CODE, size: int = 20) -> int:
@@ -396,7 +396,7 @@ def add_reward_items(char: StoredCharacter, items: Iterable[Tuple[str, int]]) ->
     Returns the stored item records. Callers check free_bag_slots first; if
     the bags are still full, the remaining items go past the last bag's
     capacity (not shown by the client). Without an equipped bag the items go
-    to container -1 (client default bag 0x00828600(-1)); their display in the
+    to container -1 (client default bag); their display in the
     inventory window is NOT verified yet.
 
     Stackable items (item_overlap.lua) first top up existing stacks of the same

@@ -1,9 +1,9 @@
 """Loopback ProudNet server for the Dark Blood client.
 
 Handshake recovered from the client (see docs/PROTOCOL.md):
-  C->S 0x30 report      S->C 0x05 settings + RSA public key (handler 0xB5C8D0)
-  C->S 0x06 keys        S->C 0x07 session-key accepted       (handler 0xB5CF80)
-  C->S 0x08 request     S->C 0x0B connection success         (handler 0xB5ED30)
+  C->S 0x30 report S->C 0x05 settings + RSA public key
+  C->S 0x06 keys S->C 0x07 session-key accepted
+  C->S 0x08 request S->C 0x0B connection success
 Application messages from the client arrive AES-wrapped as type 0x26.
 """
 import asyncio
@@ -42,7 +42,7 @@ AES_KEY_BITS = 128
 
 
 def server_settings() -> bytes:
-    # Reader 0xB70DE0 (fixed-width little-endian fields); defaults 0xB82850.
+    # Reader (fixed-width little-endian fields); defaults a client routine.
     return (struct.pack('<B', 0)                     # +00 fallback method
             + struct.pack('<iii', 0x10000, 0x10000, 60000)  # +04 +08 +0C
             + struct.pack('<B', 2)                   # +10 direct-P2P start condition
@@ -160,7 +160,7 @@ class Session:
         elif self.state != 'connected':
             raise ProtocolError('Unexpected message 0x%02x in state %s' % (kind, self.state))
         elif kind == 0x1c and len(payload) == 13:
-            # Client timer at 0xB4A225; pong reader 0xB5F220.
+            # Client timer; pong reader.
             await self.send_payload(b'\x1e' + payload[1:9] + struct.pack('<Q', int(time.monotonic() * 1000)))
         elif payload == b'\x1d':
             await self.send_payload(b'\x1f')
@@ -199,7 +199,7 @@ class Session:
         self.record('unhandled-rmi', payload)
 
     async def handle_encrypted(self, payload: bytes) -> None:
-        # Writer 0xB762C0: type, encryption mode (u8), scalar length, ciphertext.
+        # Writer: type, encryption mode (u8), scalar length, ciphertext.
         if payload[0] != 0x26:
             self.record('unhandled-fast', payload)
             return
@@ -208,7 +208,7 @@ class Session:
         if self.aes is None:
             raise ProtocolError('Received encrypted message before key exchange')
         plain = envelope_decrypt(self.aes, cipher)
-        # Reliable sends prefix a u16 encryption counter (writer 0x955E30).
+        # Reliable sends prefix a u16 encryption counter.
         counter = struct.unpack_from('<H', plain)[0]
         self.record('decrypted', plain, mode=mode, counter=counter)
         await self.handle(plain[2:])
@@ -222,7 +222,7 @@ class BootstrapServer:
         self.host, self.port = host, port
         # 'game': login/lobby server (welcome 5020 and game events).
         # 'relay': square relay endpoint announced by 5134; reached through
-        # JP2PClient::Connect (0x956C80).
+        # JP2PClient::Connect.
         self.role = role
         self.relay_groups = (
             RelayGroups(square_resolver=self._resolve_player_square)

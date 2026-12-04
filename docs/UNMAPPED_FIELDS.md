@@ -11,11 +11,11 @@
 | `ArenaSquare` | `u32` | arena.jsch:121 |  |
 | `ArenaSquare` | `u32` | arena.jsch:123 |  |
 | `ArenaRoomInfo` | `map<?>` | arena.jsch:166 | custom map data (never sent) |
-| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:210 | vecJoinChar (0x004894D0), element layout not recovered |
-| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:221 | vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50) |
+| `5146 ArenaJoinRoomAck` | `vector<?>` | arena.jsch:210 | vecJoinChar, element layout not recovered |
+| `5149 ArenaLeaveRoomAck` | `vector<?>` | arena.jsch:221 | vecCombatResult |
 | `ArenaTeamInfo` | `map<?>` | arena.jsch:250 |  |
-| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:481 | mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered |
-| `5179 ArenaFinishGameNot` | `vector<?>` | arena.jsch:490 | vecResultInfo (0x0048E430 -> 0x00475B20 -> 0x00A52C50, same as 5149) |
+| `5173 ArenaStartGameAck` | `map<?>` | arena.jsch:481 | mapSubCharInfo (-> i64 key,: character details, wstr, skills/quickslot/item/bag containers), not recovered |
+| `5179 ArenaFinishGameNot` | `vector<?>` | arena.jsch:490 | vecResultInfo (same as 5149) |
 
 ## character (21 of 109 fields)
 
@@ -26,15 +26,15 @@
 | `ArenaGradeInfo` | `raw[12]` | character.jsch:25 | +0x3E..+0x49 |
 | `CharacterWorldDetails` | `bool` | character.jsch:99 | +0xCA -> player +0x9C, meaning unknown |
 | `CharacterWorldDetails` | `u32` | character.jsch:101 | +0x115 -> player +0x330, meaning unknown |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:102 | +0x119 (0x0076E5A0 -> 0x00A1E7E0, 13-byte elements -> player +0x334) |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:103 | +0x129 (0x0076D580 -> 0x00A48AD0, 8-byte elements) |
-| `CharacterWorldDetails` | `vector<?>` | character.jsch:106 | +0x159 (0x004D9610 vector<u32> -> AppPage(0x4A) 0x004A9A60) |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:102 | +0x119 (13-byte elements -> player +0x334) |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:103 | +0x129 (8-byte elements) |
+| `CharacterWorldDetails` | `vector<?>` | character.jsch:106 | +0x159 (vector<u32> -> AppPage(0x4A)) |
 | `CharacterWorldDetails` | `u16` | character.jsch:108 | +0x5D, meaning unknown |
 | `CharacterWorldDetails` | `bool` | character.jsch:109 | +0x185 -> player +0x344, meaning unknown |
 | `CharacterWorldDetails` | `u16` | character.jsch:110 | +0x186, meaning unknown |
 | `CharacterWorldDetails` | `u16` | character.jsch:111 | +0x188, meaning unknown |
-| `CharacterWorldDetails` | `map<?>` | character.jsch:112 | +0x16D (0x00959E90 -> 0x00956020 -> player +0x34C) |
-| `CharacterWorldDetails` | `map<?>` | character.jsch:113 | +0x179 (0x00A50470 -> 0x0082D880) |
+| `CharacterWorldDetails` | `map<?>` | character.jsch:112 | +0x16D (-> player +0x34C) |
+| `CharacterWorldDetails` | `map<?>` | character.jsch:113 | +0x179 |
 | `CharacterWorldDetails` | `u64` | character.jsch:115 | +0x18C, meaning unknown |
 | `CharacterWorldDetails` | `u64` | character.jsch:117 | +0x19C, meaning unknown |
 | `CharacterWorldDetails` | `bool` | character.jsch:125 | +0x1C9 -> player +0x389, meaning unknown |
@@ -54,34 +54,34 @@
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `RoomInfo` | `i64` | dungeon.jsch:28 | +0x34: copied by 0x0049D850, not read by 5004 (0x00597C30) or the room row |
+| `RoomInfo` | `i64` | dungeon.jsch:28 | +0x34: copied, not read by 5004 or the room row |
 | `RoomMember` | `i64` | dungeon.jsch:86 | +0x1EB |
-| `RoomMember` | `i64` | dungeon.jsch:88 | +0x207, copied to JNetUser +0x100 by SetUser_In* (0x009666B7) |
-| `RoomMember` | `i64` | dungeon.jsch:89 | +0x20F (0x00B354D0, 8 raw bytes) |
-| `RoomMember` | `u32` | dungeon.jsch:90 | +0x233, stored in JNetUser +0x90 as a protected value (0x0045B840) |
-| `5091 ChoiceRewardPartyRankAck` | `u32` | dungeon.jsch:269 | +8 u16 zero + struct padding (ctor 0x00AC8250), unused by 5091 |
-| `SingleReward` | `i32` | dungeon.jsch:306 | +0x00 -> JResultDirect +0x74: zeroed by ctor 0x0071C0D0, no result-page reader found |
-| `SingleReward` | `i32` | dungeon.jsch:313 | +0x1C -> JResultDirect +0x90: zeroed by ctor 0x0071C0D0, no result-page reader found |
-| `RoomMemberInfo` | `i64` | dungeon.jsch:354 | +0x34, not read by the row filler 0x0062DF90 or 0x00756F40 |
-| `RoomMemberInfo` | `i64` | dungeon.jsch:355 | +0x3C, not read by the row filler 0x0062DF90 or 0x00756F40 |
-| `RoomMemberInfo` | `raw[74]` | dungeon.jsch:356 | +0x44, 0x00A48B40 reads 0x4A raw bytes; not read by the row filler |
-| `5061 RoomMemInfoAck` | `vector<?>` | dungeon.jsch:366 | +0x1C, 0x004B0BB0 -> 0x004AFD30: vector<i64>; the 5061 handler passes only the members to 0x0062DF90 |
-| `KeepBuffChange` | `u64` | dungeon.jsch:480 | +0x18 (0x00B356F0), not recovered |
-| `KeepCooltimeInfo` | `astr` | dungeon.jsch:487 | +0x04 narrow string (0x00B359B0), not recovered |
+| `RoomMember` | `i64` | dungeon.jsch:88 | +0x207, copied to JNetUser +0x100 by SetUser_In* |
+| `RoomMember` | `i64` | dungeon.jsch:89 | +0x20F (8 raw bytes) |
+| `RoomMember` | `u32` | dungeon.jsch:90 | +0x233, stored in JNetUser +0x90 as a protected value |
+| `5091 ChoiceRewardPartyRankAck` | `u32` | dungeon.jsch:269 | +8 u16 zero + struct padding, unused by 5091 |
+| `SingleReward` | `i32` | dungeon.jsch:306 | +0x00 -> JResultDirect +0x74: zeroed, no result-page reader found |
+| `SingleReward` | `i32` | dungeon.jsch:313 | +0x1C -> JResultDirect +0x90: zeroed, no result-page reader found |
+| `RoomMemberInfo` | `i64` | dungeon.jsch:354 | +0x34, not read by the row filler a client routine |
+| `RoomMemberInfo` | `i64` | dungeon.jsch:355 | +0x3C, not read by the row filler a client routine |
+| `RoomMemberInfo` | `raw[74]` | dungeon.jsch:356 | +0x44, a client routine reads 0x4A raw bytes; not read by the row filler |
+| `5061 RoomMemInfoAck` | `vector<?>` | dungeon.jsch:366 | +0x1C, a client routine: vector<i64>; the 5061 handler passes only the members |
+| `KeepBuffChange` | `u64` | dungeon.jsch:480 | +0x18, not recovered |
+| `KeepCooltimeInfo` | `astr` | dungeon.jsch:487 | +0x04 narrow string, not recovered |
 | `KeepCooltimeInfo` | `i64` | dungeon.jsch:488 | +0x20 |
-| `KeepCooltimeInfo` | `f32` | dungeon.jsch:489 | +0x28 (0x00B35560, 4 bytes) |
+| `KeepCooltimeInfo` | `f32` | dungeon.jsch:489 | +0x28 (4 bytes) |
 | `KeepCooltimeInfo` | `f32` | dungeon.jsch:490 | +0x2C copied to the cooltime entry +0x20 |
-| `KeepCooltimeInfo` | `u64` | dungeon.jsch:491 | +0x30 (0x00B356F0) |
+| `KeepCooltimeInfo` | `u64` | dungeon.jsch:491 | +0x30 |
 | `ServerBuffFishingInfo` | `u32` | dungeon.jsch:527 |  |
-| `ServerBuffFishingInfo` | `f32` | dungeon.jsch:528 | 0x00B35560 (4 bytes) |
-| `DungeonClearRankInfo` | `map<?>` | dungeon.jsch:783 | 0x00A51060 -> 0x00A50530 -> 0x00A4B9E0: i64 key, value 0x00A49E90 = |
-| `DungeonClearRankInfo` | `vector<?>` | dungeon.jsch:785 | 0x00A3EA40 -> 0x00A3E600: vector<wstr>, meaning not recovered |
+| `ServerBuffFishingInfo` | `f32` | dungeon.jsch:528 | A client routine (4 bytes) |
+| `DungeonClearRankInfo` | `map<?>` | dungeon.jsch:783 | A client routine: i64 key, value a client routine = |
+| `DungeonClearRankInfo` | `vector<?>` | dungeon.jsch:785 | A client routine: vector<wstr>, meaning not recovered |
 
 ## events (1 of 36 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `5346 CitadelRewardNot` | `map<?>` | events.jsch:68 | mapCitadelRewardItemUnit (0x0077BFB0 -> 0x0076F040), layout not recovered |
+| `5346 CitadelRewardNot` | `map<?>` | events.jsch:68 | mapCitadelRewardItemUnit, layout not recovered |
 
 ## gm (3 of 148 fields)
 
@@ -140,15 +140,15 @@
 | `2013 CreateCharacterAck` | `u8` | lobby.jsch:109 | meaning unknown |
 | `PetDepotSlotInfo` | `u64` | lobby.jsch:130 |  |
 | `DepotInfo` | `i64` | lobby.jsch:141 | +0x54 unknown |
-| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:167 | 0x00A3ED30, max 3 |
+| `2007 SelectCharacterAck` | `array<?>` | lobby.jsch:167 | A client routine, max 3 |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:170 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:171 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:172 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:173 |  |
 | `2007 SelectCharacterAck` | `u8` | lobby.jsch:174 |  |
 | `2007 SelectCharacterAck` | `u8` | lobby.jsch:175 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:180 | 0x00A3EEC0 |
-| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:184 | 0x00A3E410 |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:180 | A client routine |
+| `2007 SelectCharacterAck` | `map<?>` | lobby.jsch:184 | A client routine |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:185 |  |
 | `2007 SelectCharacterAck` | `u32` | lobby.jsch:186 |  |
 | `2007 SelectCharacterAck` | `u32` | lobby.jsch:187 |  |
@@ -157,15 +157,15 @@
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:194 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:196 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:197 |  |
-| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:198 | 0x004B1A60 |
+| `2007 SelectCharacterAck` | `vector<?>` | lobby.jsch:198 | A client routine |
 | `2007 SelectCharacterAck` | `bool` | lobby.jsch:200 |  |
 | `2007 SelectCharacterAck` | `bool` | lobby.jsch:201 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:204 |  |
-| `2007 SelectCharacterAck` | `bool` | lobby.jsch:210 | +0x403, read but unused by 0x00481760 (as in 2328) |
+| `2007 SelectCharacterAck` | `bool` | lobby.jsch:210 | +0x403, read but unused (as in 2328) |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:212 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:219 | +0x442 same reader as 2398 tIncrBrokerExpireTime; login use unconfirmed |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:225 | +0x15 unknown |
-| `2007 SelectCharacterAck` | `u32` | lobby.jsch:227 | +0x48F 0x00A1EEA0: u32, 3 x u64 -> AppPage(0x8A).0x00529110 |
+| `2007 SelectCharacterAck` | `u32` | lobby.jsch:227 | +0x48F a client routine: u32, 3 x u64 -> AppPage(0x8A).a client routine |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:228 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:229 |  |
 | `2007 SelectCharacterAck` | `u64` | lobby.jsch:230 |  |
@@ -199,31 +199,31 @@
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
 | `FriendEntry` | `i64` | social.jsch:22 | +0x4A |
-| `LeagueArenaCharInfo` | `raw[16]` | social.jsch:186 | +0x10..+0x1C (4 x i32 parsed by 0x00A4A0C0, not copied by 0x00944810) |
+| `LeagueArenaCharInfo` | `raw[16]` | social.jsch:186 | +0x10..+0x1C (4 x i32 parsed, not copied) |
 
 ## stalls (11 of 92 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `2341 PersonalShopOpenAck` | `vector<?>` | stalls.jsch:40 | +0x1E vector<u32> (0x004D9610), not recovered |
-| `2341 PersonalShopOpenAck` | `u64` | stalls.jsch:41 | +0x2E (0x00B356F0) |
+| `2341 PersonalShopOpenAck` | `vector<?>` | stalls.jsch:40 | +0x1E vector<u32>, not recovered |
+| `2341 PersonalShopOpenAck` | `u64` | stalls.jsch:41 | +0x2E |
 | `2341 PersonalShopOpenAck` | `u16` | stalls.jsch:42 | +0x36 |
 | `2341 PersonalShopOpenAck` | `bool` | stalls.jsch:44 | +0x3C |
-| `2341 PersonalShopOpenAck` | `u32` | stalls.jsch:45 | +0x3D 4 bytes (0x00B35560) |
-| `5243 PersonalShopBuyAck` | `vector<?>` | stalls.jsch:71 | vector<u32> (0x004D9610) |
+| `2341 PersonalShopOpenAck` | `u32` | stalls.jsch:45 | +0x3D 4 bytes |
+| `5243 PersonalShopBuyAck` | `vector<?>` | stalls.jsch:71 | vector<u32> |
 | `5243 PersonalShopBuyAck` | `u64` | stalls.jsch:72 |  |
 | `5243 PersonalShopBuyAck` | `u16` | stalls.jsch:73 |  |
 | `5243 PersonalShopBuyAck` | `bool` | stalls.jsch:75 |  |
-| `5243 PersonalShopBuyAck` | `u32` | stalls.jsch:76 | 4 bytes (0x00B35560) |
+| `5243 PersonalShopBuyAck` | `u32` | stalls.jsch:76 | 4 bytes |
 | `2269 BrokerBuyItemAck` | `raw[24]` | stalls.jsch:164 |  |
 
 ## system (5 of 84 fields)
 
 | Message / struct | Type | Line | Note |
 | :--- | :--- | ---: | :--- |
-| `5086 ChangeExpNot` | `i32` | system.jsch:56 | jGainExp +0x00 (unreferenced by 0x0078D170 / 0x007505A0) |
+| `5086 ChangeExpNot` | `i32` | system.jsch:56 | jGainExp +0x00 (unreferenced) |
 | `AchieveEntry` | `bool` | system.jsch:111 |  |
 | `AchieveEntry` | `i32` | system.jsch:112 |  |
 | `AchieveCompletion` | `raw[9]` | system.jsch:121 |  |
-| `2328 AchieveGetListAck` | `bool` | system.jsch:131 | 0x00A3E760 +0x18 (read on wire, unused by 0x00481760) |
+| `2328 AchieveGetListAck` | `bool` | system.jsch:131 | A client routine +0x18 (read on wire, unused) |
 

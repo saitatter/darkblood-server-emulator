@@ -25,10 +25,10 @@ class CraftingHandlersMixin(BaseDomainService):
     async def handle_durability_repair(self, correlation: int, req: proto.DurabilityRepairReq) -> None:
         """Opcode 2145 (eEGS_DURABILITY_REPAIR_REQ) -> 2146 (eEGS_DURABILITY_REPAIR_ACK): repair equipment with AR.
 
-        Client formula (0x00525ea0 Lua_ShowMessageRepairEquipItem / 0x00525af0):
-          max_dur = *(short *)(item_dict + 0xBE)  (integer-truncated Durability)
+        Client formula (Lua_ShowMessageRepairEquipItem):
+          max_dur = *(short *)(item_dict + 0xBE) (integer-truncated Durability)
           missing = max(0, max_dur - ceil(cur_dur))
-          cost    = missing * *(short *)(item_dict + 0xC2)  (RepairPrice)
+          cost = missing * *(short *)(item_dict + 0xC2) (RepairPrice)
         """
         self.transport.record('durability-repair-req', req, count=len(req.repair_items))
         char = await self.require_char(correlation, proto.DurabilityRepairAck, remain_gold=0)

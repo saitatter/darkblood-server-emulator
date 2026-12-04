@@ -12,7 +12,7 @@ from darkblood.games.handlers.social.service_base import SocialServiceBase
 class PartyHandlers(SocialServiceBase):
     @packet_handler(proto.RequestTeachingReq)
     async def handle_request_teaching(self, correlation: int, req: proto.RequestTeachingReq) -> None:
-        # eERC_REQUEST_TEACHING_REQ -> 5352 eERC_REQUEST_TEACHING_ACK (0x0075C200).
+        # eERC_REQUEST_TEACHING_REQ -> 5352 eERC_REQUEST_TEACHING_ACK.
         self.transport.record('request-teaching-req', req, target_uid=req.target_uid)
         target = self.find_char(req.target_uid) or {}
         ack = proto.RequestTeachingAck(result=0, target_uid=req.target_uid, target_name=target.get('name', ''),
@@ -22,7 +22,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.AcceptRequestTeachingReq)
     async def handle_accept_request_teaching(self, correlation: int, req: proto.AcceptRequestTeachingReq) -> None:
-        # eERC_ACCEPT_REQUEST_TEACHING_REQ -> 5354 eERC_ACCEPT_REQUEST_TEACHING_ACK (0x0075C430).
+        # eERC_ACCEPT_REQUEST_TEACHING_REQ -> 5354 eERC_ACCEPT_REQUEST_TEACHING_ACK.
         self.transport.record('accept-request-teaching-req', req, mentor_uid=req.mentor_uid)
         ack = proto.AcceptRequestTeachingAck(result=0, accepted=True, mentor_uid=req.mentor_uid, mentor_name='Master')
         await self.reply(ack, correlation, note=f'accept request teaching ack (mentor={req.mentor_uid})')
@@ -32,7 +32,7 @@ class PartyHandlers(SocialServiceBase):
     async def handle_party_invite(self, correlation: int, req: proto.PartyInviteReq) -> None:
         """Opcode 5049 (eERC_INVITE_REQ) -> 5050 (eERC_INVITE_ACK).
 
-        Client handler: 0x00758700. Invites target player to co-op party.
+        Client handler: A client routine. Invites target player to co-op party.
         """
         self.transport.record('party-invite-req', req, target_uid=req.target_uid,
                               is_invite=req.is_invite)
@@ -43,7 +43,7 @@ class PartyHandlers(SocialServiceBase):
     async def handle_party_invite_by_nick(self, correlation: int, body: bytes) -> None:
         """Opcode 5092 (eERC_INVITE_USE_NICK_REQ): party invite by nickname.
 
-        The sender (0x007ABAA0) waits for no dedicated ack; the result goes
+        The sender waits for no dedicated ack; the result goes
         out as 5050, like a 5049 invite.
         """
         try:
@@ -76,15 +76,15 @@ class PartyHandlers(SocialServiceBase):
             # Host accepted a 5047 join request (OnBtn_Party_Accept on the host
             # calls AcceptJoinRoomREQ = 5049): the requester joins at once and gets
             # 5004 for its pending 5047. Do not send 5050 on success: handler
-            # 0x00758700 unconditionally prints FUN_00ab29c0(result) as an error
+            # A client routine unconditionally prints a client routine as an error
             # ("This is an unknown message" for result=0).
             requester, request_correlation = pending
             if requester.dungeon.room is None:
                 await requester.dungeon.join_room(room, request_correlation)
             return
         res, _ = PartyManager.get().invite_player(char_id, target_id, char_name, char_class, level, session=self)
-        # 5050 handler (0x00758700) has no result==0 guard and prints any result
-        # via FUN_00ab29c0(result) in red chat ("This is an unknown message" for 0).
+        # 5050 handler has no result==0 guard and prints any result
+        # in red chat ("This is an unknown message" for 0).
         # Send 5050 only on failure.
         if res != 0:
             await self.reply(proto.PartyInviteAck(result=res), correlation,
@@ -163,7 +163,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuideWaitlistUpdateReq)
     async def handle_guide_waitlist_update(self, correlation: int, req: proto.GuideWaitlistUpdateReq) -> None:
-        # eEGS_GUIDE_WAITLIST_UPDATE_REQ (0x0079A260) -> 2357 eEGS_GUIDE_WAITLIST_UPDATE_ACK.
+        # eEGS_GUIDE_WAITLIST_UPDATE_REQ -> 2357 eEGS_GUIDE_WAITLIST_UPDATE_ACK.
         char = self.current_char()
         if char is not None:
             char['guide_waitlist'] = list(req.guide_ids)
@@ -174,7 +174,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.GuideDonelistUpdateReq)
     async def handle_guide_donelist_update(self, correlation: int, req: proto.GuideDonelistUpdateReq) -> None:
-        # eEGS_GUIDE_DONELIST_UPDATE_REQ (0x0079A110) -> 2361 eEGS_GUIDE_DONELIST_UPDATE_ACK.
+        # eEGS_GUIDE_DONELIST_UPDATE_REQ -> 2361 eEGS_GUIDE_DONELIST_UPDATE_ACK.
         char = self.current_char()
         if char is not None:
             char['guide_donelist'] = list(req.guide_ids)
@@ -185,7 +185,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.TeachingStressRewardReq)
     async def handle_teaching_stress_reward(self, correlation: int, req: proto.TeachingStressRewardReq) -> None:
-        # eEGS_TEACHING_STRESS_REWARD_REQ (0x007A60E0) -> 2649 eEGS_TEACHING_STRESS_REWARD_ACK (0x0075C7B0).
+        # eEGS_TEACHING_STRESS_REWARD_REQ -> 2649 eEGS_TEACHING_STRESS_REWARD_ACK.
         self.transport.record('teaching-stress-reward-req', req, reward_idx=req.reward_idx)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
@@ -195,7 +195,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.TeachingGraduationRewardReq)
     async def handle_teaching_graduation_reward(self, correlation: int, req: proto.TeachingGraduationRewardReq) -> None:
-        # eEGS_TEACHING_GRADUATION_REWARD_REQ (0x007A6180) -> 2659 eEGS_TEACHING_GRADUATION_REWARD_ACK (0x0075C8E0).
+        # eEGS_TEACHING_GRADUATION_REWARD_REQ -> 2659 eEGS_TEACHING_GRADUATION_REWARD_ACK.
         self.transport.record('teaching-graduation-reward-req', req, reward_idx=req.reward_idx)
         # Not implemented: refused (JERI_INVALID_STATE) rather than acknowledged as a
         # success that changes nothing (the client would show a result it never got).
@@ -205,7 +205,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.SummonAcknowledgeReq)
     async def handle_summon_acknowledge(self, correlation: int, req: proto.SummonAcknowledgeReq) -> None:
-        # eERC_SUMMON_ACKNOWLEDGE_REQ (0x004D31D0) -> 5131 eERC_SUMMON_ACKNOWLEDGE_ACK.
+        # eERC_SUMMON_ACKNOWLEDGE_REQ -> 5131 eERC_SUMMON_ACKNOWLEDGE_ACK.
         self.transport.record('summon-acknowledge-req', req, accept=req.accept)
         await self.reply(proto.SummonAcknowledgeAck(result=0), correlation,
                          note=f'summon acknowledge ack (accept={req.accept})')
@@ -213,7 +213,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.TeachingSummonAcceptReq)
     async def handle_teaching_summon_accept(self, correlation: int, req: proto.TeachingSummonAcceptReq) -> None:
-        # eERC_TEACHING_SUMMON_ACCEPT_REQ (0x007A6490) -> 5357 eERC_TEACHING_SUMMON_ACCEPT_ACK (0x0077B780).
+        # eERC_TEACHING_SUMMON_ACCEPT_REQ -> 5357 eERC_TEACHING_SUMMON_ACCEPT_ACK.
         char = self.current_char()
         nick = char.get('name', '') if char else ''
         await self.reply(proto.TeachingSummonAcceptAck(result=0, answer=req.accept, nick=nick), correlation,
@@ -222,7 +222,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.TeachingDeleteReq)
     async def handle_teaching_delete(self, correlation: int, req: proto.TeachingDeleteReq) -> None:
-        # eERT_TEACHING_DELETE_REQ (0x007A5CB0) -> 6031 eERT_TEACHING_DELETE_ACK (0x007A5D60).
+        # eERT_TEACHING_DELETE_REQ -> 6031 eERT_TEACHING_DELETE_ACK.
         target_id = self.char_id_from_uid(req.target_uid)
         _, target = self.store().get_by_id(target_id)
         nick = target.get('name', '') if target else ''
@@ -232,7 +232,7 @@ class PartyHandlers(SocialServiceBase):
 
     @packet_handler(proto.TeachingSummonRequestReq)
     async def handle_teaching_summon_request(self, correlation: int, req: proto.TeachingSummonRequestReq) -> None:
-        # eERT_TEACHING_SUMMON_REQUEST_REQ (0x007A6240) -> 6033 eERT_TEACHING_SUMMON_REQUEST_ACK (0x0075CA40).
+        # eERT_TEACHING_SUMMON_REQUEST_REQ -> 6033 eERT_TEACHING_SUMMON_REQUEST_ACK.
         char = self.current_char()
         my_name = char.get('name', '') if char else ''
         world = GameWorldManager.get()

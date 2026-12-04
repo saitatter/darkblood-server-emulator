@@ -243,7 +243,7 @@ class InventoryFlowTest(ServerTestCase):
             # Item bar slot 1 must not overwrite skill bar slot 1.
             client.send_event(2044, bytes.fromhex('ffffff7f0001') + struct.pack('<iq', 0x1234, 2))
             await client.expect_event(2045)
-            # Both come back on the next selection (2007 vector 0x4B2C30).
+            # Both come back on the next selection (2007 vector).
             client.send_event(2006, struct.pack('<iQ', 0x7fffffff, char_id))
             _, ack2007 = await client.expect_event(2007)
             for entry in ((1, 1, 0x19a, -1), (0, 1, 0x1234, 2)):
@@ -307,7 +307,7 @@ class InventoryFlowTest(ServerTestCase):
             client.send_event(2067, struct.pack('<IIH', 1, jhash('Ihppa0001'), 1))
             _, ack2068 = await client.expect_event(2068)
             self.assertEqual(struct.unpack_from('<i', ack2068)[0], 0)
-            # Verify store_record item_hash, npc_id, and trailing nItemID/sItemNum (0 crashes client 0x0077E2F0)
+            # Verify store_record item_hash, npc_id, and trailing nItemID/sItemNum (0 crashes client)
             rec_hash = struct.unpack_from('<I', ack2068, 4)[0]
             npc_id = struct.unpack_from('<I', ack2068, 36)[0]
             self.assertEqual(npc_id, 1)
@@ -792,7 +792,7 @@ class SkillCostTest(ServerTestCase):
             session.GameSession.store().save()
 
             # Live 2210 body for a skin dye (target -1, effect -1, color 0xFF945A4C). The
-            # ack block is in stored order (colour at +2, read by 0x00825CD0), effect at +6.
+            # ack block is in stored order (colour at +2, read), effect at +6.
             client.send_event(2210, bytes.fromhex('2800000000000000ffffffffffffffff0000ffffffff4c5a94ff00'))
             _, ack2211 = await client.expect_event(2211)
             self.assertEqual(struct.unpack_from('<iHII', ack2211), (0, 0, 0xFF945A4C, 0xFFFFFFFF))
@@ -1055,7 +1055,7 @@ class SkillCostTest(ServerTestCase):
             await client.expect_event(2037)
             self.assertEqual(set(char['quickslots']), {'0:1'})
 
-            # Reopening the shop lists both sales in 2066 vecRePur (RepurchaseItem 0x00A1ECA0):
+            # Reopening the shop lists both sales in 2066 vecRePur (RepurchaseItem):
             # the last field is a two-entry vector (tag 0x10, count 2).
             client.send_event(2065, struct.pack('<iI', 0x7fffffff, 1))
             _, body2066 = await client.expect_event(2066)

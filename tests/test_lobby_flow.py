@@ -56,7 +56,7 @@ class LobbyFlowTest(ServerTestCase):
             _, ack2015 = await client.expect_event(2015)
             result, uid, done_at = struct.unpack_from('<iqi', ack2015)
             self.assertEqual((result, uid), (0, char_id))
-            # Seconds left (duration formatter 0x0074F1D0), two days.
+            # Seconds left (duration formatter), two days.
             self.assertTrue(2 * 86400 - 5 <= done_at <= 2 * 86400)
             self.assertGreater(store.get('OfflinePlayer', char_id)['delete_time'], time.time())
             entry = Character.from_dict(store.get('OfflinePlayer', char_id))
@@ -70,7 +70,7 @@ class LobbyFlowTest(ServerTestCase):
             self.assertNotIn('delete_time', store.get('OfflinePlayer', char_id))
 
             # 2009 carries the worn items for the character-select models,
-            # owned by their character (0x00538DF0).
+            # owned by their character.
             client.send_event(2008, b'')
             _, ack2009 = await client.expect_event(2009)
             worn = [i for i in store.get('OfflinePlayer', char_id)['items'] if i['container'] == 1]
@@ -129,7 +129,7 @@ class LobbyFlowTest(ServerTestCase):
 
 class ServerListCountTest(ServerTestCase):
     def test_server_list_shows_character_count(self):
-        """2403 u16 after the name is the character count (0x0062E760; 0 -> 'None')."""
+        """2403 u16 after the name is the character count (0 -> 'None')."""
         async def scenario(client):
             await lobby_flow(client)
             for name in ('CountA', 'CountB'):

@@ -35,7 +35,7 @@ SWP_NOZORDER, SWP_NOSIZE, SWP_SHOWWINDOW = 0x0004, 0x0001, 0x0040
 SPI_GETWORKAREA = 0x0030
 
 
-# Single-instance check (0x0047254E / 0x00472579): the client creates these
+# Single-instance check: the client creates these
 # named mutexes at start-up and exits when GetLastError() is
 # ERROR_ALREADY_EXISTS (0xB7). Closing them inside a running client lets the
 # next one start; the client does not wait on them later.

@@ -18,13 +18,13 @@ from darkblood.games.handlers.square import waypoint_data
 
 
 def build_char_details(char: Union[Character, Mapping[str, Any]]) -> bytes:
-    """Serialize player details for struct 0x00A52630 using Character model."""
+    """Serialize player details for struct using Character model."""
     c = char if isinstance(char, Character) else Character.from_dict(char)
     return c.encode_world_details()
 
 
 def _build_depot_info(char_dict: StoredCharacter) -> proto.DepotInfo:
-    """Build a DepotInfo entry for 2007 SelectCharacterAck (0x00A40380)."""
+    """Build a DepotInfo entry for 2007 SelectCharacterAck."""
     char_uid = int(char_dict.get('id', 1))
     extend_remain = list(char_dict.get('depot_extend_remain', [0, 0]))
     while len(extend_remain) < 2:
@@ -104,7 +104,7 @@ def build_select_char_ack(char: Union[Character, StoredCharacter], account_chars
 
 
 def _build_quest_special_info(char: StoredCharacter) -> proto.QuestSpecialInfo:
-    """Build 18-byte QuestSpecialInfo for 2007 SelectCharacterAck (0x00641E00 -> JQuestMgr::Init).
+    """Build 18-byte QuestSpecialInfo for 2007 SelectCharacterAck (-> JQuestMgr::Init).
 
     Restores active promotion-trial temporary skills on relog so the HUD TempSkillSet activates.
     """
@@ -132,7 +132,7 @@ def _build_quest_special_info(char: StoredCharacter) -> proto.QuestSpecialInfo:
 
 
 def _build_pet_depot_slots(char: StoredCharacter, *, now: Optional[float] = None) -> List[proto.PetDepotSlotInfo]:
-    """Build 4 PetDepotSlotInfo (0x1B-byte) entries for 2007 SelectCharacterAck (0x00A3EDD0 -> 0x00A1E820)."""
+    """Build 4 PetDepotSlotInfo (0x1B-byte) entries for 2007 SelectCharacterAck."""
     pet_extend = list(char.get('pet_depot_extend', [0, 0, 0, 0]))
     while len(pet_extend) < 4:
         pet_extend.append(0)
@@ -154,7 +154,7 @@ def nurture_pet_uid(char: Mapping[str, Any]) -> int:
     """UID of the pet being trained (2007 pet block +0x0C), 0 without one.
 
     This is the pet in the nurture slot (slot -1), whether or not it is summoned:
-    2471 (0x0079EEE0) only clears the summoned flag (player +0x31C), and a 0 here
+    2471 only clears the summoned flag (player +0x31C), and a 0 here
     makes the pet window show "No Pet being trained." with the pets still owned.
     """
     pets = [p for p in char.get('pets', []) or [] if isinstance(p, dict) and 'uid' in p]
@@ -208,7 +208,7 @@ def normalize_pet_slots(char: StoredCharacter) -> bool:
 
 
 def _build_pets_map(char: StoredCharacter) -> Dict[int, proto.PetInfo]:
-    """Build {pet_uid: PetInfo} for 2007 SelectCharacterAck (0x00A1E8C0 -> 0x00A52CF0)."""
+    """Build {pet_uid: PetInfo} for 2007 SelectCharacterAck."""
     out = {}
     for p in char.get('pets', []) or []:
         if not isinstance(p, dict) or 'uid' not in p:
@@ -230,12 +230,12 @@ def _build_pets_map(char: StoredCharacter) -> Dict[int, proto.PetInfo]:
 
 
 def _build_ridings_map(char: Mapping[str, Any]) -> dict:
-    """Build {jhash(ride_code): RidingInfo} for 2007 SelectCharacterAck (0x0076ABA0)."""
+    """Build {jhash(ride_code): RidingInfo} for 2007 SelectCharacterAck."""
     return build_ridings_map(char)
 
 
 def _build_waypoints_map(char: StoredCharacter) -> Dict[int, proto.WaypointData]:
-    """Build {layer_net_id: WaypointData} for 2007 SelectCharacterAck (0x00A3EA00)."""
+    """Build {layer_net_id: WaypointData} for 2007 SelectCharacterAck."""
     out = {}
     for raw_lid in char.get('waypoints', []):
         lid = int(raw_lid)

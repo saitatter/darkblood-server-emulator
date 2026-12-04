@@ -376,13 +376,13 @@ class RandomAttributeTables(TypedDict):
 
 @lru_cache(maxsize=None)
 def random_attributes() -> RandomAttributeTables:
-    """{'items': {ItemID: GroupID}, 'groups': {GroupID: [[effect, ...] per slot]}}.
+    """{'items': {ItemID: GroupID}, 'groups': {GroupID: [[effect,...] per slot]}}.
 
     Equipment with RandomAttribute = "REG..." gets one effect per slot of its
     group: DictItem:LoadRandomAttribute lists the same GroupID once per slot,
     each with the "REF..." effects it can roll. The item keeps the rolled effect
-    hashes in its +0x32 vector<u32> (reader 0x004D6E60); while that vector is
-    empty the tooltip (0x00687012) prints UI_1355 "Effect when worn: Undecided"
+    hashes in its +0x32 vector<u32>; while that vector is
+    empty the tooltip prints UI_1355 "Effect when worn: Undecided"
     once per slot. No weights are given, so a slot's effects are equally likely.
     """
     override = _env_override('item_equip1_15lv.lua')

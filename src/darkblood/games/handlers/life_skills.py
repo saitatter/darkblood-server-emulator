@@ -83,7 +83,7 @@ class LifeSkillHandlers(BaseDomainService):
     async def handle_get_gtarget_list(self, correlation: int, body: bytes) -> None:
         """Opcode 5124 (eERC_GTARGET_LIST_REQ) -> 5125 (eERC_GTARGET_LIST_ACK).
 
-        Client handler: 0x00873490 -> 0x0085E150 -> JGTarget::Update 0x007F8CD0.
+        Client handler: A client routine -> JGTarget::Update a client routine.
         Sent once a town has loaded: every fishing hole, gathering node and crafting
         station of the square with its active flag.
         """
@@ -136,10 +136,10 @@ class LifeSkillHandlers(BaseDomainService):
     async def handle_gathering(self, correlation: int, req: proto.ActKairoReq) -> None:
         """Opcode 2177 for a gathering Kairo (ge000NN) -> 2178 ActKairoAck.
 
-        Sent by the gathering mini game on success (0x007EAE90 -> 0x007AEE00): the
+        Sent by the gathering mini game on success: the
         Kairo id and an i32 taken from the mini game (param_1[0x16]), read here as
         the node's GTarget UID (assumption; -1 or an unknown UID gathers without
-        depleting a node). The ack's KairoResult is read by 0x0080BC30.
+        depleting a node). The ack's KairoResult is read.
         """
         kairo = gathering_kairo()[req.kairo_id]
         char = await self.require_char(correlation, proto.ActKairoAck)
@@ -216,14 +216,14 @@ class LifeSkillHandlers(BaseDomainService):
     async def handle_making(self, correlation: int, kairo_id: str, ack_cls: Callable[..., WireMessage]) -> None:
         """Craft one DictKairo:LoadMaking recipe: 2177 -> 2178 (station) or 2496 -> 2497 (NPC).
 
-        Client (static, 0x0080BC30 / 0x005C60C0, Kairo kind 1): KairoResult +0x1C set =
+        Client (static, Kairo kind 1): KairoResult +0x1C set =
         success ("Congrats! You've successfully crafted %s!" per notice, GAME_299) and
         the new proficiency at +0x1E is applied; +0x1C clear = failure ("Failed to make
         item and acquired %s!", GAME_300, or GAME_365 "all materials have disappeared"
         without notices). Materials and BuyPrice are consumed either way; ItemIN and
         FailIN weights each sum to 1, so one entry is rolled. Failure proficiency
-        (FailProficiencyUp) is sent with 2529, whose handler 0x00776400 calls the same
-        JProficiencyMgr setter 0x0073A730 for any proficiency type.
+        (FailProficiencyUp) is sent with 2529, whose handler calls the same
+        JProficiencyMgr setter for any proficiency type.
         """
         recipe = making_kairo()[kairo_id]
         char = self.current_char()
@@ -284,7 +284,7 @@ class LifeSkillHandlers(BaseDomainService):
 
     @packet_handler(proto.FishingStartReq)
     async def handle_fishing_start(self, correlation: int, req: proto.FishingStartReq) -> None:
-        """Opcode 2523 (eEGS_FISHING_START_REQ, 0x007A1FF0) -> 2524 (0x0075B0B0), then a cast loop.
+        """Opcode 2523 (eEGS_FISHING_START_REQ) -> 2524, then a cast loop.
 
         Live: the fishing page (Space at a hole) sends the hole id, its hash and the
         Bait slot's ItemID once; 2524 starts the cast motion and the page shows
@@ -512,8 +512,8 @@ class LifeSkillHandlers(BaseDomainService):
     async def use_fishing_proficiency_item(self, char: StoredCharacter, code: str, use_count: int) -> None:
         """Type 46 items: "Increases the proficiency of the fisher by N when used" (AdjValue).
 
-        2529 FishingProficiencyNot carries the new total: its handler 0x00776400 passes
-        it to JProficiencyMgr 0x0073A730, which stores the value and shows UI
+        2529 FishingProficiencyNot carries the new total: its handler passes
+        it to JProficiencyMgr a client routine, which stores the value and shows UI
         "Fishing Experience has increased (N)" with the new whole number.
         """
         gain = fishing_proficiency_gain(code)
@@ -545,7 +545,7 @@ class LifeSkillHandlers(BaseDomainService):
 
     @packet_handler(proto.FishingStopReq)
     async def handle_fishing_stop(self, correlation: int, req: proto.FishingStopReq) -> None:
-        """Opcode 2525 (eEGS_FISHING_STOP_REQ, 0x007A21E0) -> 2526 (0x0075B1C0): cancel the pending cast."""
+        """Opcode 2525 (eEGS_FISHING_STOP_REQ) -> 2526: cancel the pending cast."""
         self.transport.record('fishing-stop-req', req)
         self._cancel_fishing()
         await self.reply(proto.FishingStopAck(result=0), correlation, note='fishing stop ack')

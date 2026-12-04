@@ -7,7 +7,7 @@ from darkblood.core import hashing
 
 class HashingTest(unittest.TestCase):
     def test_jhash_matches_client_djb2(self):
-        # 0x00B3AD70: h = 5381; h = h * 33 + (signed byte) over UTF-16LE bytes.
+        # A client routine: h = 5381; h = h * 33 + (signed byte) over UTF-16LE bytes.
         self.assertEqual(hashing.jhash(''), 5381)
         self.assertEqual(hashing.jhash('A'), ((5381 * 33 + 0x41) * 33) & 0xffffffff)
         self.assertEqual(hashing.jhash('Act1'), 0x5F98AFAE)

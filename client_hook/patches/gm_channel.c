@@ -6,21 +6,16 @@
  * "DarkBloodGmChannel" titled "DarkBloodGm:<pid>" is created on the thread
  * that runs SteamAPI_Init (the game thread). The launcher sends WM_COPYDATA
  * (dwData = GM_CHANNEL_MAGIC, UTF-16 command, '%' optional); the window
- * procedure runs on the game thread and repeats the chat path at 0x00547B38:
+ * procedure runs on the game thread and repeats the chat path: check the GM
+ * authority bit, open the cheat page (id 0x37) and pass it a
+ * std::wstringstream holding "%cmd args".
  *
- *   0x004065F0() -> 0x00450A90 (GM auth, al & 1)
- *   0x004063F0() -> 0x006DBFD0(0x37) = Page_Cheat
- *   Page_Cheat->0x004F2D90(std::wstringstream& of "%cmd args")   (command map +0xC0)
+ * The string and stream are built and destroyed with the game's own MSVCP80
+ * functions, whose addresses are read from live call sites on the chat path
+ * (the packer rewrites import calls to `nop; call rel32`). All four targets
+ * must lie in an msvcp module.
  *
- * The chat path wraps the text in basic_stringstream<wchar_t>(str, in|out)
- * (0x00547B60) and destroys it with ??_D (0x00547B95). The string and stream
- * are built and destroyed with the game's own MSVCP80 functions, whose
- * addresses are read from live call sites (the packer rewrites import calls to
- * `nop; call rel32`): wstring(const wchar_t*) at 0x004DF2F7, ~wstring at
- * 0x00547B29, the stream constructor at 0x00547B60 and ??_D at 0x00547B95.
- * All four targets must lie in an msvcp module.
- *
- * Reply (SendMessage result): 1 executed, 2 GM auth off, 3 no Page_Cheat
+ * Reply (SendMessage result): 1 executed, 2 GM auth off, 3 no cheat page
  * (not in game yet), 4 hook not resolved, 5 exception, 0 bad message.
  */
 #include <string.h>
@@ -70,10 +65,10 @@ static int ResolveStringFunctions(void) {
     void* ssCtor;
     void* ssDtor;
     if (g_wstrCtor && g_wstrDtor && g_ssCtor && g_ssDtor) return 1;
-    ctor = CallTarget(0x004DF2F7);   /* wstring(const wchar_t*) */
-    dtor = CallTarget(0x00547B29);   /* ~wstring() */
-    ssCtor = CallTarget(0x00547B60); /* wstringstream(const wstring&, int) (chat path) */
-    ssDtor = CallTarget(0x00547B95); /* wstringstream ??_D (chat path) */
+    ctor = CallTarget(DB_CALL_WSTRING_CTOR);   /* wstring(const wchar_t*) */
+    dtor = CallTarget(DB_CALL_WSTRING_DTOR);   /* ~wstring() */
+    ssCtor = CallTarget(DB_CALL_WSTREAM_CTOR); /* wstringstream(const wstring&, int) (chat path) */
+    ssDtor = CallTarget(DB_CALL_WSTREAM_DTOR); /* wstringstream ??_D (chat path) */
     if (!InMsvcp(ctor) || !InMsvcp(dtor) || !InMsvcp(ssCtor) || !InMsvcp(ssDtor)) {
         RawLogFmt("[GM] channel: msvcp functions not resolved (%08lX %08lX %08lX %08lX)",
                   (DWORD)ctor, (DWORD)dtor, (DWORD)ssCtor, (DWORD)ssDtor);
@@ -96,13 +91,13 @@ static int RunCommand(const wchar_t* cmd) {
     int result = 5;
     if (!ResolveStringFunctions()) return 4;
     __try {
-        mgr = ((Getter_t)0x004065F0)();
-        if (!mgr || !(((GmAuth_t)0x00450A90)(mgr, NULL) & 1)) return 2;
-        page = ((GetPage_t)0x006DBFD0)(((Getter_t)0x004063F0)(), NULL, 0x37);
+        mgr = ((Getter_t)DB_FN_USER_CLIENT)();
+        if (!mgr || !(((GmAuth_t)DB_FN_GM_AUTH)(mgr, NULL) & 1)) return 2;
+        page = ((GetPage_t)DB_FN_GET_PAGE)(((Getter_t)DB_FN_UI_ROOT)(), NULL, 0x37);
         if (!page) return 3;
         g_wstrCtor(wstr, NULL, cmd);
         g_ssCtor(stream, NULL, wstr, 3 /* in | out */, 1);
-        ((Exec_t)0x004F2D90)(page, NULL, stream);
+        ((Exec_t)DB_FN_CHEAT_EXEC)(page, NULL, stream);
         g_ssDtor(stream, NULL);
         g_wstrDtor(wstr, NULL);
         result = 1;

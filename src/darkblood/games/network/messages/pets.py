@@ -96,7 +96,7 @@ __all__ = [
 class TameingMonsterInsertReq(WireMessage):
     """Opcode 2348: eEGS_TAMEING_MONSTER_INSERT_REQ (request).
 
-    Sender 0x00799BA0 writes a struct (0x00A48AB0) and a 4-byte value; the two
+    Sender writes a struct and a 4-byte value; the two
     i32 below are the earlier guess and are not confirmed.
     """
     OPCODE: ClassVar[int] = 2348
@@ -108,8 +108,8 @@ class TameingMonsterInsertReq(WireMessage):
 
 @dataclass
 class TamedMonster(WireMessage):
-    """8-byte element of vecTameingList (0x0076AF20 -> 0x0083FDB0 -> 0x00A48AD0 raw 8),
-    the same struct the 2348 sender writes with 0x00A48AB0. The split into two i32
+    """8-byte element of vecTameingList (raw 8),
+    the same struct the 2348 sender writes with a client routine. The split into two i32
     follows the request's earlier guess and is not confirmed.
     """
     monster_id: i32 = 0
@@ -120,7 +120,7 @@ class TamedMonster(WireMessage):
 class TamingMonsterInsertAck(WireMessage):
     """Opcode 2349: eEGS_TAMEING_MONSTER_INSERT_ACK (reply).
 
-    Handler 0x00771A00 (assert: vecTameingList).
+    Handler (assert: vecTameingList).
     """
     OPCODE: ClassVar[int] = 2349
     result: u32 = 0
@@ -131,7 +131,7 @@ class TamingMonsterInsertAck(WireMessage):
 class TameingMonsterDeleteReq(WireMessage):
     """Opcode 2350: eEGS_TAMEING_MONSTER_DELETE_REQ (request).
 
-    Sender 0x00799D30: two 4-byte values (0x00B352B0).
+    Sender: two 4-byte values.
     """
     OPCODE: ClassVar[int] = 2350
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -144,7 +144,7 @@ class TameingMonsterDeleteReq(WireMessage):
 class TamingMonsterDeleteAck(WireMessage):
     """Opcode 2351: eEGS_TAMEING_MONSTER_DELETE_ACK (reply).
 
-    Handler 0x00771BB0 (assert: vecTameingList >> nMonsterID).
+    Handler (assert: vecTameingList >> nMonsterID).
     """
     OPCODE: ClassVar[int] = 2351
     result: u32 = 0
@@ -154,8 +154,8 @@ class TamingMonsterDeleteAck(WireMessage):
 
 @dataclass
 class RidingInfo(WireMessage):
-    """Mount record 0x00A4BD80 (40 bytes, used by 2007, 2435, 2436, 2647)."""
-    dye_colors: Array[Raw[10]] = field(default_factory=list)  # +0x0C (0x00A4B250, up to 2 x 10-byte dye blocks)
+    """Mount record a client routine (40 bytes, used by 2007, 2435, 2436, 2647)."""
+    dye_colors: Array[Raw[10]] = field(default_factory=list)  # +0x0C (up to 2 x 10-byte dye blocks)
     riding_id: h32 = 0  # +0x00 (jhash("ridecall2"), matches riding.lua ID)
     remain_sec: i64 = 0  # +0x04 remaining seconds (> 0; 0 triggers dismount in 2436)
     expire_date: u64 = 0  # +0x20 expiration timestamp
@@ -176,19 +176,19 @@ class RidingGetListReq(WireMessage):
 class RidingGetListAck(WireMessage):
     """Opcode 2435: eEGS_RIDING_GET_LIST_ACK (reply).
 
-    Handler 0x0076C5A0 (reader 0x007656E0).
+    Handler.
     """
     OPCODE: ClassVar[int] = 2435
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidingInfo (0x007656E0)
+    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidingInfo
 
 
 @dataclass
 class RidingRideObjectReq(WireMessage):
     """Opcode 2437: eEGS_RIDING_RIDE_OBJECT_REQ (request).
 
-    Sender 0x0079CDE0: one 4-byte value.
+    Sender: one 4-byte value.
     """
     OPCODE: ClassVar[int] = 2437
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -200,7 +200,7 @@ class RidingRideObjectReq(WireMessage):
 class RidingRideObjectAck(WireMessage):
     """Opcode 2438: eEGS_RIDING_RIDE_OBJECT_ACK (reply).
 
-    Handler 0x00753A90.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2438
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -210,15 +210,15 @@ class RidingRideObjectAck(WireMessage):
 
 @dataclass
 class PetInfo(WireMessage):
-    """Pet record 0x00A52CF0 (ctor 0x005014D0, used by 2465 PetCreateAck)."""
-    dye_colors: Array[Raw[10]] = field(default_factory=list)  # +0x42 (0x00A4B250, up to 2 x 10-byte dye blocks)
+    """Pet record a client routine (ctor, used by 2465 PetCreateAck)."""
+    dye_colors: Array[Raw[10]] = field(default_factory=list)  # +0x42 (up to 2 x 10-byte dye blocks)
     pet_uid: i64 = -1  # +0x00
     pet_id: h32 = 0xFFFFFFFF  # +0x08 (jhash("PetCall001"))
     level: u8 = 1  # +0x0C
     exp: i32 = 0  # +0x0D
     satiety: i16 = 100  # +0x11
     name: wstr = ''  # +0x15
-    skills: Vector[u16] = field(default_factory=list)  # +0x31 pet skill indices (0x0076E600 -> 0x0076D610, u16 elements)
+    skills: Vector[u16] = field(default_factory=list)  # +0x31 pet skill indices (u16 elements)
     is_cash_food: bool = False  # +0x41
     slot: i16 = -1  # +0x13 (pet depot slot; -1 = active nurture slot)
 
@@ -227,7 +227,7 @@ class PetInfo(WireMessage):
 class PetCreateReq(WireMessage):
     """Opcode 2464: eEGS_PET_CREATE_REQ (request).
 
-    Sender 0x0079E090: item UID of the Pet Egg being hatched.
+    Sender: item UID of the Pet Egg being hatched.
     """
     OPCODE: ClassVar[int] = 2464
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -239,8 +239,8 @@ class PetCreateReq(WireMessage):
 class PetCreateAck(WireMessage):
     """Opcode 2465: eEGS_PET_CREATE_ACK (reply).
 
-    Handler 0x0079E620 (assert 0x00CFD628: vecItem >> nItemID >> jNewPetInfo).
-    Updates inventory (vecItem), registers jNewPetInfo (0x00A52CF0), refreshes
+    Handler (assert: vecItem >> nItemID >> jNewPetInfo).
+    Updates inventory (vecItem), registers jNewPetInfo, refreshes
     UI [0, 7, 0x15], and opens page 0x7C (Pet window).
     """
     OPCODE: ClassVar[int] = 2465
@@ -248,14 +248,14 @@ class PetCreateAck(WireMessage):
     result: u32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (consumed Pet Egg tombstone)
     item_id: h32 = 0  # nItemID (jhash of consumed Pet Egg code)
-    pet: PetInfo = field(default_factory=PetInfo)  # jNewPetInfo (0x00A52CF0)
+    pet: PetInfo = field(default_factory=PetInfo)  # jNewPetInfo
 
 
 @dataclass
 class PetDeleteReq(WireMessage):
     """Opcode 2466: eEGS_PET_DELETE_REQ (request).
 
-    Sender 0x0079E200.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2466
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -267,7 +267,7 @@ class PetDeleteReq(WireMessage):
 class PetDeleteAck(WireMessage):
     """Opcode 2467: eEGS_PET_DELETE_ACK (reply).
 
-    Handler 0x0079EA50.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2467
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -279,7 +279,7 @@ class PetDeleteAck(WireMessage):
 class PetSummonReq(WireMessage):
     """Opcode 2468: eEGS_PET_SUMMON_REQ (request).
 
-    Sender 0x0079E3C0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2468
 
@@ -288,21 +288,21 @@ class PetSummonReq(WireMessage):
 class PetSummonAck(WireMessage):
     """Opcode 2469: eEGS_PET_SUMMON_ACK (reply).
 
-    Handler 0x0079ECF0 (assert 0x00CFD7A0: sNurturePoint).
-    Updates active pet's sNurturePoint (0x009524F0), sets user+0x31C = 1,
+    Handler (assert: sNurturePoint).
+    Updates active pet's sNurturePoint, sets user+0x31C = 1,
     and broadcasts UI/peer refresh [0x13].
     """
     OPCODE: ClassVar[int] = 2469
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    satiety: u16 = 100  # sNurturePoint (0x0079ECF0)
+    satiety: u16 = 100  # sNurturePoint
 
 
 @dataclass
 class PetReleaseSummonReq(WireMessage):
     """Opcode 2470: eEGS_PET_RELEASE_SUMMON_REQ (request).
 
-    Sender 0x0079E4F0 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2470
 
@@ -311,7 +311,7 @@ class PetReleaseSummonReq(WireMessage):
 class PetReleaseSummonAck(WireMessage):
     """Opcode 2471: eEGS_PET_RELEASE_SUMMON_ACK (reply).
 
-    Handler 0x0079EEE0.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2471
     result: u32 = 0
@@ -321,7 +321,7 @@ class PetReleaseSummonAck(WireMessage):
 class PetSaveReq(WireMessage):
     """Opcode 2473: eEGS_PET_SAVE_REQ (request).
 
-    Sender 0x0079F1E0: one 2-byte value (0x00B35190).
+    Sender: one 2-byte value.
     """
     OPCODE: ClassVar[int] = 2473
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -333,7 +333,7 @@ class PetSaveReq(WireMessage):
 class PetSaveAck(WireMessage):
     """Opcode 2474: eEGS_PET_SAVE_ACK (reply).
 
-    Handler 0x007758B0 (assert: sSlotIndex).
+    Handler (assert: sSlotIndex).
     """
     OPCODE: ClassVar[int] = 2474
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -345,7 +345,7 @@ class PetSaveAck(WireMessage):
 class PetLoadReq(WireMessage):
     """Opcode 2475: eEGS_PET_LOAD_REQ (request).
 
-    Sender 0x0079F300.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2475
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -357,7 +357,7 @@ class PetLoadReq(WireMessage):
 class PetLoadAck(WireMessage):
     """Opcode 2476: eEGS_PET_LOAD_ACK (reply).
 
-    Handler 0x0079F560.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2476
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -369,7 +369,7 @@ class PetLoadAck(WireMessage):
 class PetReplaceReq(WireMessage):
     """Opcode 2477: eEGS_PET_REPLACE_REQ (request).
 
-    Sender 0x0079F430.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2477
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -381,7 +381,7 @@ class PetReplaceReq(WireMessage):
 class PetReplaceAck(WireMessage):
     """Opcode 2478: eEGS_PET_REPLACE_ACK (reply).
 
-    Handler 0x0079F770.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2478
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -393,7 +393,7 @@ class PetReplaceAck(WireMessage):
 class PetEatNormalReq(WireMessage):
     """Opcode 2480: eEGS_PET_EAT_NORMAL_REQ (request).
 
-    Sender 0x0079FB80.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2480
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -405,12 +405,12 @@ class PetEatNormalReq(WireMessage):
 class PetEatNormalAck(WireMessage):
     """Opcode 2481: eEGS_PET_EAT_NORMAL_ACK (reply).
 
-    Handler 0x00781260 (assert 0x00CF6938: vecItem >> sNurturePetSatiety >> bCashFood).
+    Handler (assert: vecItem >> sNurturePetSatiety >> bCashFood).
     """
     OPCODE: ClassVar[int] = 2481
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (0x004B9210): updated food item stacks
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem: updated food item stacks
     satiety: u16 = 100  # sNurturePetSatiety
     cash_food: bool = False  # bCashFood
 
@@ -419,7 +419,7 @@ class PetEatNormalAck(WireMessage):
 class PetEvolutionReq(WireMessage):
     """Opcode 2484: eEGS_PET_EVOLUTION_REQ (request).
 
-    Sender 0x0079FE00 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2484
 
@@ -428,14 +428,14 @@ class PetEvolutionReq(WireMessage):
 class PetEvolutionAck(WireMessage):
     """Opcode 2485: eEGS_PET_EVOLUTION_ACK (reply).
 
-    Handler 0x0079FEF0 (assert 0x00CFDCA8: nPetUID >> nNewPetID >> vecSkill >> nCurAr).
+    Handler (assert: nPetUID >> nNewPetID >> vecSkill >> nCurAr).
     """
     OPCODE: ClassVar[int] = 2485
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
     old_pet_uid: i64 = 0  # nPetUID
     new_pet_id: u32 = 0  # nNewPetID
-    skills: Vector[u16] = field(default_factory=list)  # vecSkill (0x0076D610, u16 skill indices)
+    skills: Vector[u16] = field(default_factory=list)  # vecSkill (u16 skill indices)
     cur_ar: i64 = 0  # nCurAr: the player's AR after the evolution cost (was sent as a pet UID)
 
 
@@ -443,7 +443,7 @@ class PetEvolutionAck(WireMessage):
 class PetNickChangeReq(WireMessage):
     """Opcode 2510: eEGS_PET_NICK_CHANGE_REQ (request).
 
-    Sender 0x007A16B0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2510
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -456,13 +456,13 @@ class PetNickChangeReq(WireMessage):
 class PetNickChangeAck(WireMessage):
     """Opcode 2511: eEGS_PET_NICK_CHANGE_AKC (reply).
 
-    Handler 0x00781CD0 (client name eEGS_PET_NICK_CHANGE_AKC; assert 0x00CF6B70:
+    Handler (client name eEGS_PET_NICK_CHANGE_AKC; assert a client routine:
     vecItemOut >> nPetUID >> strNewNick).
     """
     OPCODE: ClassVar[int] = 2511
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    items_out: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut (0x004B9210): consumed rename item updates
+    items_out: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut: consumed rename item updates
     pet_uid: i64 = 0
     new_name: wstr = ''
 
@@ -471,17 +471,17 @@ class PetNickChangeAck(WireMessage):
 class RidingChangeListNot(WireMessage):
     """Opcode 2436: eEGS_RIDING_CHANGE_LIST_NOT (reply).
 
-    Handler 0x0079C9A0 (assert: mapRidingInfo, reader 0x007656E0).
+    Handler (assert: mapRidingInfo, reader).
     """
     OPCODE: ClassVar[int] = 2436
-    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidingInfo (0x007656E0)
+    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidingInfo
 
 
 @dataclass
 class PetConsumeSatietyNot(WireMessage):
     """Opcode 2479: eEGS_PET_CONSUME_SATIETY_NOT (reply).
 
-    Handler 0x0079F980 (assert: nPetUID >> sConsumeSatiety).
+    Handler (assert: nPetUID >> sConsumeSatiety).
     """
     OPCODE: ClassVar[int] = 2479
     pet_uid: i64 = 0
@@ -492,7 +492,7 @@ class PetConsumeSatietyNot(WireMessage):
 class PetEatCashReq(WireMessage):
     """Opcode 2482: eEGS_PET_EAT_CASH_REQ (request).
 
-    Sender 0x0079FCC0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2482
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -504,7 +504,7 @@ class PetEatCashReq(WireMessage):
 class PetEatCashAck(WireMessage):
     """Opcode 2483: eEGS_PET_EAT_CASH_ACK (reply).
 
-    Handler 0x007815F0 (assert: vecItem >> sNurturePetSatiety >> bCashFood).
+    Handler (assert: vecItem >> sNurturePetSatiety >> bCashFood).
     """
     OPCODE: ClassVar[int] = 2483
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -518,7 +518,7 @@ class PetEatCashAck(WireMessage):
 class PetCashFoodEquipReq(WireMessage):
     """Opcode 2492: eEGS_PET_CASH_FOOD_EQUIP_REQ (request).
 
-    Sender 0x007A07C0.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2492
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -530,7 +530,7 @@ class PetCashFoodEquipReq(WireMessage):
 class PetCashFoodEquipAck(WireMessage):
     """Opcode 2493: eEGS_PET_CASH_FOOD_EQUIP_ACK (reply).
 
-    Handler 0x007A0A20 (assert: nCashFoodItemUID).
+    Handler (assert: nCashFoodItemUID).
     """
     OPCODE: ClassVar[int] = 2493
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -542,7 +542,7 @@ class PetCashFoodEquipAck(WireMessage):
 class PetCashFoodUnequipReq(WireMessage):
     """Opcode 2494: eEGS_PET_CASH_FOOD_UNEQUIP_REQ (request).
 
-    Sender 0x007A0930 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2494
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -553,7 +553,7 @@ class PetCashFoodUnequipReq(WireMessage):
 class PetCashFoodUnequipAck(WireMessage):
     """Opcode 2495: eEGS_PET_CASH_FOOD_UNEQUIP_ACK (reply).
 
-    Handler 0x007A0C30 (reads u32 result only).
+    Handler (reads u32 result only).
     """
     OPCODE: ClassVar[int] = 2495
     result: u32 = 0
@@ -563,7 +563,7 @@ class PetCashFoodUnequipAck(WireMessage):
 class PetExtendDepotReq(WireMessage):
     """Opcode 2498: eEGS_PET_EXTEND_DEPOT_REQ (request).
 
-    Sender 0x007A1030.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2498
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -576,7 +576,7 @@ class PetExtendDepotReq(WireMessage):
 class PetExtendDepotAck(WireMessage):
     """Opcode 2499: eEGS_PET_EXTEND_DEPOT_ACK (reply).
 
-    Handler 0x00781990 (assert: sDepotSlotIndex >> nExtendTime >> vecOutItem).
+    Handler (assert: sDepotSlotIndex >> nExtendTime >> vecOutItem).
     """
     OPCODE: ClassVar[int] = 2499
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -590,7 +590,7 @@ class PetExtendDepotAck(WireMessage):
 class PetSwitchStorageReq(WireMessage):
     """Opcode 2500: eEGS_PET_SWITCH_STORAGE_REQ (request).
 
-    Sender 0x007A0D00.
+    Sender.
     """
     OPCODE: ClassVar[int] = 2500
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -603,7 +603,7 @@ class PetSwitchStorageReq(WireMessage):
 class PetSwitchStorageAck(WireMessage):
     """Opcode 2501: eEGS_PET_SWITCH_STORAGE_ACK (reply).
 
-    Handler 0x007A0E30 (assert: sMoveSlotIndex >> sTargetSlotIndex).
+    Handler (assert: sMoveSlotIndex >> sTargetSlotIndex).
     """
     OPCODE: ClassVar[int] = 2501
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -616,7 +616,7 @@ class PetSwitchStorageAck(WireMessage):
 class PetDepotExtendExpireNot(WireMessage):
     """Opcode 2502: eEGS_PET_DEPOT_EXTEND_EXPIRE_NOT (reply).
 
-    Handler 0x00775EA0 (assert: sPetDepotIndex).
+    Handler (assert: sPetDepotIndex).
     """
     OPCODE: ClassVar[int] = 2502
     pet_depot_index: i16 = 0
@@ -626,17 +626,17 @@ class PetDepotExtendExpireNot(WireMessage):
 class PetDyeingNot(WireMessage):
     """Opcode 2516: eEGS_PET_DYEING_NOT (reply).
 
-    Handler 0x00776080 (assert: jResultPetInfo, reader 0x00A52CF0).
+    Handler (assert: jResultPetInfo, reader).
     """
     OPCODE: ClassVar[int] = 2516
-    dye_colors: Array[Raw[10]] = field(default_factory=list)  # 0x00A4B250 (up to 2 x 10-byte dye blocks)
+    dye_colors: Array[Raw[10]] = field(default_factory=list)  # A client routine (up to 2 x 10-byte dye blocks)
     pet_uid: i64 = 0
     pet_id: i32 = 0
     level: u8 = 1
     exp: i32 = 0
     satiety: i16 = 100
     name: wstr = ''
-    skills: Vector[u16] = field(default_factory=list)  # 0x0076E600 -> 0x0076D610: pet skill indices (u16)
+    skills: Vector[u16] = field(default_factory=list)  # A client routine: pet skill indices (u16)
     is_summoned: bool = False
     status: i16 = 0
 
@@ -645,7 +645,7 @@ class PetDyeingNot(WireMessage):
 class RidingExpireUpdateReq(WireMessage):
     """Opcode 2646: eEGS_RIDING_EXPIRE_UPDATE_REQ (request).
 
-    Sender 0x007A6530 (assert: nItemUID << iRidingID).
+    Sender (assert: nItemUID << iRidingID).
     """
     OPCODE: ClassVar[int] = 2646
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -658,18 +658,18 @@ class RidingExpireUpdateReq(WireMessage):
 class RidingExpireUpdateAck(WireMessage):
     """Opcode 2647: eEGS_RIDING_EXPIRE_UPDATE_ACK (reply).
 
-    Handler 0x007839F0 (assert: mapRidinglist >> vecOutItem).
+    Handler (assert: mapRidinglist >> vecOutItem).
     """
     OPCODE: ClassVar[int] = 2647
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidinglist (0x007656E0)
+    ridings: Map[h32, RidingInfo] = field(default_factory=dict)  # mapRidinglist
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)
 
 
 @dataclass
 class PetLevelUpInfo(WireMessage):
-    """jNot of 5323, reader 0x00A48B80 (21 raw bytes) -> 0x00952300."""
+    """jNot of 5323, reader (21 raw bytes) -> a client routine."""
     char_uid: i64 = 0
     pet_uid: i64 = 0
     level: u8 = 0
@@ -680,7 +680,7 @@ class PetLevelUpInfo(WireMessage):
 class PetLevelUpNot(WireMessage):
     """Opcode 5323: eERC_PET_LEVEL_UP_NOT (reply).
 
-    Handler 0x007754E0 (assert: jNot).
+    Handler (assert: jNot).
     """
     OPCODE: ClassVar[int] = 5323
     level_up_info: PetLevelUpInfo = field(default_factory=PetLevelUpInfo)
@@ -690,7 +690,7 @@ class PetLevelUpNot(WireMessage):
 class PetChangeExpNot(WireMessage):
     """Opcode 5324: eERC_PET_CHANGE_EXP_NOT (reply).
 
-    Handler 0x0079EFA0 (assert: nPetUID >> nChangeExp >> jGainExp, 0x00A49E20).
+    Handler (assert: nPetUID >> nChangeExp >> jGainExp).
     """
     OPCODE: ClassVar[int] = 5324
     pet_uid: i64 = 0
@@ -708,22 +708,22 @@ class PetChangeExpNot(WireMessage):
 
 @dataclass
 class MonsterCardInfo(WireMessage):
-    """Monster card record, reader 0x00A52DB0 (2614)."""
+    """Monster card record, reader (2614)."""
     card_uid: i64 = 0
     card_id: h32 = 0
     level: i16 = 1
     owner_uid: i64 = 0
-    expire_time: DateTime6 = field(default_factory=DateTime6)  # 0x1E + 0x00A49110 (6 x u16)
-    options: Vector[i64] = field(default_factory=list)  # 0x004B0BB0 -> 0x004AFD30; eight-byte options
+    expire_time: DateTime6 = field(default_factory=DateTime6)  # 0x1E + a client routine (6 x u16)
+    options: Vector[i64] = field(default_factory=list)  # A client routine; eight-byte options
 
 
 @dataclass
 class MonsterCardLottoEntry(WireMessage):
-    """Monster card lotto entry, reader 0x00A51C20 (2634)."""
+    """Monster card lotto entry, reader (2634)."""
     reg_uid: i64 = 0
     char_uid: i64 = 0
     lotto_key: i32 = 0
-    numbers: Vector[i32] = field(default_factory=list)  # 0x004D9610
+    numbers: Vector[i32] = field(default_factory=list)  # A client routine
     rewarded: bool = False
 
 
@@ -731,20 +731,20 @@ class MonsterCardLottoEntry(WireMessage):
 class MonsterCardListAck(WireMessage):
     """Opcode 2602: eEGS_MONSTERCARD_GET_LIST_ACK (reply).
 
-    Handler 0x00603C40 (assert: vecDeck >> mapMonCardList).
+    Handler (assert: vecDeck >> mapMonCardList).
     """
     OPCODE: ClassVar[int] = 2602
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    deck_uids: Vector[i64] = field(default_factory=list)  # vecDeck (0x004AFD30)
-    cards: Map[i64, MonsterCardInfo] = field(default_factory=dict)  # mapMonCardList (0x005F6540 -> 0x005DDB20)
+    deck_uids: Vector[i64] = field(default_factory=list)  # vecDeck
+    cards: Map[i64, MonsterCardInfo] = field(default_factory=dict)  # mapMonCardList
 
 
 @dataclass
 class MonsterCardChangeListNot(WireMessage):
     """Opcode 2603: eEGS_MONSTERCARD_CHANGE_LIST_NOT (reply).
 
-    Handler 0x00607BB0 (assert: vecNewCard >> vecDelCard >> bFromRandomCard).
+    Handler (assert: vecNewCard >> vecDelCard >> bFromRandomCard).
     """
     OPCODE: ClassVar[int] = 2603
     new_cards: Vector[MonsterCardInfo] = field(default_factory=list)
@@ -790,7 +790,7 @@ class MonsterCardMergeReq(WireMessage):
 class MonsterCardMergeAck(WireMessage):
     """Opcode 2607: eEGS_MONSTERCARD_MERGE_ACK (reply).
 
-    Handler 0x00603610 (assert: vecNewCard >> vecDelCard >> nCurAr).
+    Handler (assert: vecNewCard >> vecDelCard >> nCurAr).
     """
     OPCODE: ClassVar[int] = 2607
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -804,12 +804,12 @@ class MonsterCardMergeAck(WireMessage):
 class MonsterCardDeckAck(WireMessage):
     """Opcode 2609: eEGS_MONSTERCARD_GET_CHAR_DECK_ACK (reply).
 
-    Handler 0x00603F10.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2609
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    card_uids: Vector[i64] = field(default_factory=list)  # cards (0x004AFD30)
+    card_uids: Vector[i64] = field(default_factory=list)  # cards
 
 
 @dataclass
@@ -828,7 +828,7 @@ class MonsterCardSetCharDeckReq(WireMessage):
 class MonsterCardSetCharDeckAck(WireMessage):
     """Opcode 2611: eEGS_MONSTERCARD_SET_CHAR_DECK_ACK (reply).
 
-    Handler 0x00604100.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2611
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -853,7 +853,7 @@ class MonsterCardReleaseAllCharReq(WireMessage):
 class MonsterCardReleaseAllCharAck(WireMessage):
     """Opcode 2614: eEGS_MONSTERCARD_RELEASE_ALL_CHAR_ACK (reply).
 
-    Handler 0x006043F0 (assert: vecDeck >> jCard).
+    Handler (assert: vecDeck >> jCard).
     """
     OPCODE: ClassVar[int] = 2614
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -866,7 +866,7 @@ class MonsterCardReleaseAllCharAck(WireMessage):
 class MonsterCardExtendSlotReq(WireMessage):
     """Opcode 2615: eEGS_MONSTERCARD_EXTEND_SLOT_REQ (request).
 
-    Sender 0x005FDD6B writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2615
 
@@ -875,7 +875,7 @@ class MonsterCardExtendSlotReq(WireMessage):
 class MonsterCardExtendSlotAck(WireMessage):
     """Opcode 2616: eEGS_MONSTERCARD_EXTEND_SLOT_ACK (reply).
 
-    Handler 0x00604990 (assert: m_sMaxInvenCnt >> nCurAr).
+    Handler (assert: m_sMaxInvenCnt >> nCurAr).
     """
     OPCODE: ClassVar[int] = 2616
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -888,19 +888,19 @@ class MonsterCardExtendSlotAck(WireMessage):
 class MonsterCardAlbumAck(WireMessage):
     """Opcode 2618: eEGS_MONSTERCARD_GET_ALBUM_ACK (reply).
 
-    Handler 0x006046A0 (assert: m_vecAlbum).
+    Handler (assert: m_vecAlbum).
     """
     OPCODE: ClassVar[int] = 2618
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: u32 = 0
-    album_ids: Vector[h32] = field(default_factory=list)  # m_vecAlbum (0x004D6E60)
+    album_ids: Vector[h32] = field(default_factory=list)  # m_vecAlbum
 
 
 @dataclass
 class MonsterCardInsertAlbumNot(WireMessage):
     """Opcode 2619: eEGS_MONSTERCARD_INSERT_ALBUM_NOT (reply).
 
-    Handler 0x00604850 (assert: nAlbumCardID).
+    Handler (assert: nAlbumCardID).
     """
     OPCODE: ClassVar[int] = 2619
     album_card_id: h32 = 0
@@ -910,7 +910,7 @@ class MonsterCardInsertAlbumNot(WireMessage):
 class MonsterCardChangeEventCardListNot(WireMessage):
     """Opcode 2632: eEGS_MONSTERCARD_CHANGE_EVENTCARD_LIST_NOT (reply).
 
-    Handler 0x00604CA0 (assert: mapNewEventCard >> m_nEventPoint).
+    Handler (assert: mapNewEventCard >> m_nEventPoint).
     """
     OPCODE: ClassVar[int] = 2632
     new_event_cards: Map[i32, i32] = field(default_factory=dict)
@@ -933,7 +933,7 @@ class MonsterCardLottoRegReq(WireMessage):
 class MonsterCardLottoRegAck(WireMessage):
     """Opcode 2634: eEGS_MONSTERCARD_LOTTO_REG_ACK (reply).
 
-    Handler 0x00604E90 (assert: jLottoEntry >> mapEventCardOut >> nCurAr).
+    Handler (assert: jLottoEntry >> mapEventCardOut >> nCurAr).
     """
     OPCODE: ClassVar[int] = 2634
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -970,7 +970,7 @@ class MonsterCardGetRewardLottoReq(WireMessage):
 class MonsterCardGetRewardLottoAck(WireMessage):
     """Opcode 2637: eEGS_MONSTERCARD_GET_REWARD_LOTTO_ACK (reply).
 
-    Handler 0x006052C0 (assert: nLottoRegUID >> nRank >> vecItemOut).
+    Handler (assert: nLottoRegUID >> nRank >> vecItemOut).
     """
     OPCODE: ClassVar[int] = 2637
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -996,7 +996,7 @@ class MonsterCardGetRewardPointArrivalReq(WireMessage):
 class MonsterCardGetRewardPointArrivalAck(WireMessage):
     """Opcode 2639: eEGS_MONSTERCARD_GET_REWARD_POINT_ARRIVAL_ACK (reply).
 
-    Handler 0x005FB240 (assert: nChoicePoint >> vecOut).
+    Handler (assert: nChoicePoint >> vecOut).
     """
     OPCODE: ClassVar[int] = 2639
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -1009,15 +1009,15 @@ class MonsterCardGetRewardPointArrivalAck(WireMessage):
 class MonsterCardLottoInfoNot(WireMessage):
     """Opcode 2643: eEGS_MONSTERCARD_LOTTO_INFO_NOT (reply).
 
-    Handler 0x005F9310 (assert: m_nCurLottoKey >> m_tEventStartDate >> m_tEventEndDate >> m_tLottoStartDate >> m_mapWinCardDeck >> m_mapWinCnt).
+    Handler (assert: m_nCurLottoKey >> m_tEventStartDate >> m_tEventEndDate >> m_tLottoStartDate >> m_mapWinCardDeck >> m_mapWinCnt).
     """
     OPCODE: ClassVar[int] = 2643
     cur_lotto_key: i32 = 0
     event_start_date: Raw[12] = bytes(12)
     event_end_date: Raw[12] = bytes(12)
     lotto_start_date: Raw[12] = bytes(12)
-    win_card_decks: Map[u32, Set[u32]] = field(default_factory=dict)  # m_mapWinCardDeck (0x005F6640)
-    win_counts: Map[u32, Vector[u32]] = field(default_factory=dict)  # m_mapWinCnt (0x005F6730 -> 0x005F42B0 -> 0x005F2830)
+    win_card_decks: Map[u32, Set[u32]] = field(default_factory=dict)  # m_mapWinCardDeck
+    win_counts: Map[u32, Vector[u32]] = field(default_factory=dict)  # m_mapWinCnt
 
 
 @dataclass
@@ -1034,7 +1034,7 @@ class MonsterCardLottoNotifyNot(WireMessage):
 class MonsterCardLottoInfoUpdateNot(WireMessage):
     """Opcode 2645: eEGS_MONSTERCARD_LOTTO_INFO_UPDATE_NOT (reply).
 
-    Handler 0x006059C0 (assert: nNewLottoEntryTime >> setWinNum >> vecWinCount).
+    Handler (assert: nNewLottoEntryTime >> setWinNum >> vecWinCount).
     """
     OPCODE: ClassVar[int] = 2645
     new_lotto_entry_time: i32 = 0

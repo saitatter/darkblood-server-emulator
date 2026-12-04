@@ -1,6 +1,6 @@
 # Town duels, arena channels, rooms, teams and league rankings. Format: schemas/README.md.
 # These flows are synthetic (not confirmed with the client). Compared with the
-# earlier encoders: 0x1E bytes before structs are not sent (0x00B35010 consumes
+# earlier encoders: 0x1E bytes before structs are not sent (a client routine consumes
 # none), lists whose element layout is unknown are sent empty instead of as a
 # bare length, and the team map is a valid empty map (17 80, not 17 00).
 # The opcode "aliases" in the earlier docstrings (2446-2457, 2475-2478) belong to
@@ -17,12 +17,12 @@ extern LeagueArenaCharInfo from darkblood.games.network.messages.social readable
 extern ArenaGradeInfo from darkblood.games.network.messages.character readable
 
 message 5100 DuelRequestReq header?
-  ## Sender 0x006B7410.
+  ## Sender.
   i64 target_uid
 end
 
 message 5101 DuelRequestAck ok_only
-  ## Table case in 0x006D2610 -> 0x006C0A10.
+  ## Table case.
   u32 result
   i64 target_uid
   wstr target_name = 'Opponent'
@@ -31,7 +31,7 @@ message 5101 DuelRequestAck ok_only
 end
 
 struct DuelInfo
-  ## jDuel (0x00A489F0, 36 raw bytes), consumed by 0x006CBE60 (5098) and 0x006CCDF0 (5099).
+  ## jDuel (36 raw bytes), consumed (5098) and a client routine (5099).
   i32 duel_uid = -1          # +0x00 -> duel manager +0x74
   i64 challenger_uid         # +0x04 -> raw character ID
   i64 champion_uid           # +0x0C -> raw character ID
@@ -42,7 +42,7 @@ struct DuelInfo
 end
 
 struct DuelResultInfo
-  ## 21-byte duel result record (0x00A48B80), consumed by 0x006CC6B0 (5106).
+  ## 21-byte duel result record, consumed (5106).
   i64 winner_uid = -1        # +0x00
   i64 loser_uid = -1         # +0x08
   u8 end_type = 1            # +0x10 (1=normal, 2=giveup, 3=draw)
@@ -50,30 +50,30 @@ struct DuelResultInfo
 end
 
 message 5097 DuelStartReq header?
-  ## Sender 0x006B74C0: i64 opponent_uid (0x00B353D0), f32 center_x, f32 center_y (0x00B35510).
+  ## Sender: i64 opponent_uid, f32 center_x, f32 center_y.
   i64 opponent_uid
   f32 center_x = 0.0
   f32 center_y = 0.0
 end
 
 message 5098 DuelStartAck
-  ## Table case in 0x006D2610 -> 0x006CBE60 (assert: jDuel >> mapChallengerSkillList >>
+  ## Table case (assert: jDuel >> mapChallengerSkillList >>
   ## mapChampionSkillList >> vecChallengerProficiency >> vecChampionProficiency >>
   ## ucChallengerLevel >> ucChampionLevel >> jRelayAddress). The earlier layout stopped
   ## after one map, so the client read past the end of the reply.
   u32 result
-  DuelInfo duel = DuelInfo() # jDuel (0x00A489F0, 36 raw bytes)
-  map<u16,LearnedSkill> challenger_skills  # mapChallengerSkillList (0x0047EEB0, elements 0x004ACB80)
+  DuelInfo duel = DuelInfo() # jDuel (36 raw bytes)
+  map<u16,LearnedSkill> challenger_skills  # mapChallengerSkillList (elements)
   map<u16,LearnedSkill> champion_skills    # mapChampionSkillList
-  vector<f32> challenger_proficiency       # vecChallengerProficiency (0x004B13E0)
+  vector<f32> challenger_proficiency       # vecChallengerProficiency
   vector<f32> champion_proficiency         # vecChampionProficiency
   u8 challenger_level = 1    # ucChallengerLevel
   u8 champion_level = 1      # ucChampionLevel
-  raw[6] relay               # jRelayAddress (0x00A48910): IPv4 + u16 port
+  raw[6] relay               # jRelayAddress: IPv4 + u16 port
 end
 
 message 5099 DuelStartNot
-  ## Table case in 0x006D2610 -> 0x006CCDF0: 36-byte jDuel struct for spectators.
+  ## Table case: 36-byte jDuel struct for spectators.
   DuelInfo duel = DuelInfo()
 end
 
@@ -88,7 +88,7 @@ message 5105 DuelResultReq header?
 end
 
 message 5106 DuelResultAck
-  ## Table case in 0x006D2610 -> 0x006CC6B0: result, 21-byte DuelResultInfo struct.
+  ## Table case: result, 21-byte DuelResultInfo struct.
   u32 result
   DuelResultInfo duel_result = DuelResultInfo()
 end
@@ -102,7 +102,7 @@ message 5112 DuelRefuseReq header?
 end
 
 message 5113 DuelRefuseAck ok_only
-  ## Table case in 0x006D2610 -> 0x006B4120.
+  ## Table case.
   u32 result
   i64 target_uid
   wstr target_name = 'Opponent'
@@ -115,7 +115,7 @@ message 2304 ArenaSquareListReq bare
 end
 
 struct ArenaSquare
-  ## Element 0x0049F160 -> 0x00A49700 (same reader as the 2022 channel entry).
+  ## Element a client routine (same reader as the 2022 channel entry).
   u64 square_id = 101
   wstr name = 'Arena 1'
   u32 _
@@ -124,7 +124,7 @@ struct ArenaSquare
 end
 
 message 2305 ArenaSquareListAck
-  ## Case in 0x004B7E80 -> 0x004B67F0.
+  ## Case.
   u32 result
   vector<ArenaSquare> squares
 end
@@ -135,14 +135,14 @@ message 5137 ArenaJoinSquareReq header?
 end
 
 message 5138 ArenaJoinSquareAck ok_only
-  ## Channel-selection handler 0x004A3C80 reads m_iCurChannelUID on success.
+  ## Channel-selection handler reads m_iCurChannelUID on success.
   u32 result
   i64 square_id = 101
 end
 
 struct ArenaRoomInfo
-  ## sARENA_ROOM_INFO: base (0x00A49380 / 0x00A492F0) then extension
-  ## (0x00A50A70 / 0x00A4F330). Field meanings beyond the names are guesses.
+  ## sARENA_ROOM_INFO: base then extension
+  ##. Field meanings beyond the names are guesses.
   u64 room_id = 1
   wstr room_name = 'Arena Room'
   u16 map_id = 1
@@ -170,13 +170,13 @@ struct ArenaRoomInfo
 end
 
 message 2306 ArenaGetRoomListReq header?
-  ## Sender 0x004A99A0: 0x00B352B0 (4 bytes), 0x00B35630.
+  ## Sender: A client routine (4 bytes), a client routine.
   i32 page
-  bool waiting_only          # Lua_OnBtn_ShowWait 0x004AB480 -> 0x004AB440 -> 0x004A9A06
+  bool waiting_only          # Lua_OnBtn_ShowWait a client routine
 end
 
 message 2307 ArenaGetRoomListAck
-  ## Case in 0x004C6080 -> 0x004B96D0, item 0x0049E9C0 -> 0x00A50A70.
+  ## Case, item a client routine.
   u32 result
   bool flag = true
   i32 room_count             # sent equal to len(rooms)
@@ -184,52 +184,52 @@ message 2307 ArenaGetRoomListAck
 end
 
 message 5153 ArenaCreateRoomReq header?
-  ## Serializer 0x004C21E0 -> 0x0049E980 -> 0x00A4F330 (sender 0x004C1F70).
+  ## Serializer.
   ArenaRoomInfo room = ArenaRoomInfo()
 end
 
 message 5154 ArenaCreateRoomAck
-  ## Case in 0x004C6080 -> 0x004BCCE0: result, room, 6-byte slot config.
+  ## Case: result, room, 6-byte slot config.
   u32 result
   ArenaRoomInfo room = ArenaRoomInfo()
   raw[6] slot_config
 end
 
 message 5145 ArenaJoinRoomReq header?
-  ## Encoded at 0x004C1C30.
+  ## Encoded.
   u64 room_id
   wstr password
 end
 
 message 5146 ArenaJoinRoomAck
-  ## Handled at 0x004C6080 -> 0x004C5380 (assert: jRoomInfo >> iHostUID >> vecJoinChar
+  ## Handled (assert: jRoomInfo >> iHostUID >> vecJoinChar
   ## >> jRelayAddr). The relay address was missing.
   u32 result
   ArenaRoomInfo room = ArenaRoomInfo()
   u64 host_uid               # iHostUID
-  vector<?> _                # vecJoinChar (0x004894D0), element layout not recovered
-  raw[6] relay               # jRelayAddr (0x00A48910)
+  vector<?> _                # vecJoinChar, element layout not recovered
+  raw[6] relay               # jRelayAddr
 end
 
 message 5148 ArenaLeaveRoomReq header?
 end
 
 message 5149 ArenaLeaveRoomAck ok_only
-  ## Handler 0x004BB4D0: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
+  ## Handler: jNot, vecCombatResult, mapArenaCharInfo, mapLeagueArenaCharInfo.
   u32 result
-  raw[14] leave_info          # jNot, 0x004BB594 -> 0x00A1E720
-  vector<?> _                # vecCombatResult (0x0048E430 -> 0x00475B20 -> 0x00A52C50)
-  map<i64,ArenaGradeInfo> arena_info  # 0x00481EE0 -> 0x00479DF0 -> 0x004781C0 -> 0x00475EC0
-  map<i64,LeagueArenaCharInfo> league_info  # 0x0048C050 -> 0x00478070 -> 0x00475D40 -> 0x004754D0
+  raw[14] leave_info          # jNot, a client routine
+  vector<?> _                # vecCombatResult
+  map<i64,ArenaGradeInfo> arena_info  # A client routine
+  map<i64,LeagueArenaCharInfo> league_info  # A client routine
 end
 
 message 2308 ArenaGetInviteListReq header?
 end
 
 message 2309 ArenaGetInviteListAck
-  ## Case in 0x004C5200 -> 0x004B4680 (assert: m_vecInviteUser >> m_iCurPage).
+  ## Case (assert: m_vecInviteUser >> m_iCurPage).
   u32 result
-  vector<RoomMemberInfo> users  # m_vecInviteUser (0x004B2720 -> 0x004B1AD0, the 5061/2025 member struct)
+  vector<RoomMemberInfo> users  # m_vecInviteUser (the 5061/2025 member struct)
   u32 cur_page               # m_iCurPage (was missing)
 end
 
@@ -256,7 +256,7 @@ message 5269 ArenaTeamCreateReq header?
 end
 
 message 5270 ArenaTeamCreateAck
-  ## Table case in 0x0049D180 -> 0x0049BEF0.
+  ## Table case.
   u32 result
   i64 team_id = 1
   i16 team_type = 1
@@ -272,7 +272,7 @@ message 5271 ArenaTeamJoinReq header?
 end
 
 message 5272 ArenaTeamJoinAck
-  ## Table case in 0x0049D180 -> 0x0049C4B0.
+  ## Table case.
   u32 result
   i64 team_id = 1
   i16 team_type = 1
@@ -287,25 +287,25 @@ message 5274 ArenaTeamLeaveReq header?
 end
 
 message 5275 ArenaTeamLeaveAck
-  ## Table case in 0x0049D180 -> 0x00490100: result, 14 raw bytes.
+  ## Table case: result, 14 raw bytes.
   u32 result
-  raw[14] leave_info          # jNotInfo, shared raw record 0x00A1E720
+  raw[14] leave_info          # jNotInfo, shared raw record a client routine
 end
 
 struct LeagueRankEntry
-  ## Ladder entry, 0x00475AA0 -> 0x00A4A120 (66 bytes). Row renderer 0x00492EF0 draws
+  ## Ladder entry, a client routine (66 bytes). Row renderer a client routine draws
   ## "name (server name)", class, level, UI_3078 "%d wins", rating and UI_ARN_030
   ## "%d Consecutive Wins"; +0x32/+0x36 are not read there (order as LeagueArenaCharInfo).
   u32 rank = 1
   u64 char_uid
   wstr char_name
-  u32 server_id = 1          # +0x28 looked up in the server list (AppPage 0xB, 0x00627DE0); unknown ids show GAME_434 "Other server"
+  u32 server_id = 1          # +0x28 looked up in the server list (AppPage 0xB); unknown ids show GAME_434 "Other server"
   u8 char_class              # +0x2C
   u8 char_level = 1          # +0x2D
   u32 wins                   # +0x2E UI_3078 "%d wins"
   u32 losses                 # +0x32 not drawn by the row
   u32 draws                  # +0x36 not drawn by the row
-  u32 rating = 1300          # +0x3A drawn as a number (0x00AEA7C0)
+  u32 rating = 1300          # +0x3A drawn as a number
   u32 win_streak             # +0x3E UI_ARN_030 "%d Consecutive Wins"
 end
 
@@ -314,11 +314,11 @@ message 2550 LeagueSeasonArenaGetRankReq header?
 end
 
 message 2551 LeagueSeasonArenaGetRankAck
-  ## Case in 0x0049B230 -> 0x00499DC0 (assert: nPageIdx >> m_vecSeasonRank >> jSeasonBeginTime).
+  ## Case (assert: nPageIdx >> m_vecSeasonRank >> jSeasonBeginTime).
   u32 result
   i32 season_id = 1          # nPageIdx (named season_id by the earlier server)
   vector<LeagueRankEntry> ranks  # m_vecSeasonRank
-  DateTime6 season_begin_time = DateTime6()  # jSeasonBeginTime (0x00A49110)
+  DateTime6 season_begin_time = DateTime6()  # jSeasonBeginTime
 end
 
 message 2552 LeagueSeasonArenaGetMyRankReq header?
@@ -326,7 +326,7 @@ message 2552 LeagueSeasonArenaGetMyRankReq header?
 end
 
 message 2553 LeagueSeasonArenaGetMyRankAck
-  ## Table case in 0x0049D180 -> 0x00492A10: shown only when the player's win+lose+draw
+  ## Table case: shown only when the player's win+lose+draw
   ## (JUser +0x2A4/+0x2A8/+0x2AC) exceeds 9; a negative rank shows UI_2933 "Not ranked",
   ## otherwise UI_2364 "%d place".
   u32 result
@@ -334,18 +334,18 @@ message 2553 LeagueSeasonArenaGetMyRankAck
 end
 
 message 2537 LeagueSeasonCharAwardNot
-  ## Handler 0x007A22D0.
+  ## Handler.
   i32 season_id
-  map<u32,u32> awards        # 0x007682A0 -> 0x007657B0 -> 0x00751EB0 -> 0x0074D7F0
+  map<u32,u32> awards        # A client routine
 end
 
 message 2538 LeagueSeasonGuildAwardNot
-  ## Handler 0x007A2560.
+  ## Handler.
   map<u32,u32> guild_awards  # same pair reader as 2537
 end
 
 message 2715 MinigameGbbStartReq header?
-  ## Sender 0x007A8280 writes no fields (Rock-Paper-Scissors minigame).
+  ## Sender writes no fields (Rock-Paper-Scissors minigame).
 end
 
 message 2716 MinigameGbbStartAck
@@ -354,7 +354,7 @@ message 2716 MinigameGbbStartAck
 end
 
 message 2717 GbbChallengeReq header?
-  ## Sender 0x007A8300: choice (0/1/2).
+  ## Sender: choice (0/1/2).
   i16 choice
 end
 
@@ -366,7 +366,7 @@ message 2718 GbbChallengeAck
 end
 
 message 2719 GbbGiveupReq header?
-  ## Sender 0x007A83A0 writes no fields.
+  ## Sender writes no fields.
 end
 
 message 2720 GbbGiveupAck
@@ -375,13 +375,13 @@ message 2720 GbbGiveupAck
 end
 
 message 5135 ArenaSquareChangeRelayAddressNot
-  ## Handler 0x0075AC00 (assert: *m_spArenaSquareP2PAddr, struct 0x00A48910).
-  raw[6] p2p_address         # *m_spArenaSquareP2PAddr: IPv4 + u16 port (0x00A48910 reads 6 bytes; was raw[24])
+  ## Handler (assert: *m_spArenaSquareP2PAddr, struct).
+  raw[6] p2p_address         # *m_spArenaSquareP2PAddr: IPv4 + u16 port (reads 6 bytes; was raw[24])
 end
 
 message 2472 ArenaRandomMatchingUserCntNot
-  ## Handler 0x0048A7A0 (assert: m_vecSeasonRankTop >> m_jSeasonBeginTime).
-  vector<LeagueRankEntry> season_rank_top  # m_vecSeasonRankTop (0x00487F40 -> 0x00475AA0 -> 0x00A4A120)
+  ## Handler (assert: m_vecSeasonRankTop >> m_jSeasonBeginTime).
+  vector<LeagueRankEntry> season_rank_top  # m_vecSeasonRankTop
   DateTime6 season_begin_time = DateTime6()  # m_jSeasonBeginTime (12 bytes, DateTime6 layout as in 2551)
 end
 
@@ -391,7 +391,7 @@ message 2556 LeagueSeasonArenaCharStatUpdateReq header?
 end
 
 message 2557 LeagueSeasonArenaCharStatUpdateAck ok_only
-  ## Handler 0x00499980 (assert: jInfo.m_mapSeasonStat, map<wstr, i16> 0x00481110).
+  ## Handler (assert: jInfo.m_mapSeasonStat, map<wstr, i16>).
   u32 result
   map<wstr,i16> season_stat
 end
@@ -401,7 +401,7 @@ message 2561 LeagueSeasonArenaCharStatInitReq header?
 end
 
 message 2562 LeagueSeasonArenaCharStatInitAck ok_only
-  ## Handler 0x00492BF0 (assert: nCurAr >> nSeasonInitStatCnt).
+  ## Handler (assert: nCurAr >> nSeasonInitStatCnt).
   u32 result
   i64 cur_ar
   i32 season_init_stat_cnt
@@ -412,12 +412,12 @@ message 5139 ArenaLeaveSquareReq bare
 end
 
 message 5140 ArenaLeaveSquareAck
-  ## Handler 0x006A3C50 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5141 ArenaLeaveLayerNot ok_only
-  ## Handler 0x006A4370 (assert: nLeaveCharUID).
+  ## Handler (assert: nLeaveCharUID).
   u32 result
   i64 leave_char_uid
 end
@@ -428,7 +428,7 @@ message 5142 ArenaJoinLayerReq header?
 end
 
 message 5143 ArenaJoinLayerAck ok_only
-  ## Handler 0x006A3E50 (assert: nJoinArenaSquareUID >> nJoinLayerNetID >> nJoinSquareUID).
+  ## Handler (assert: nJoinArenaSquareUID >> nJoinLayerNetID >> nJoinSquareUID).
   u32 result
   i64 arena_square_uid
   i64 join_layer_net_id
@@ -436,12 +436,12 @@ message 5143 ArenaJoinLayerAck ok_only
 end
 
 message 5144 ArenaJoinLayerNot
-  ## Handler 0x006A4170 (assert: vecPageCharTemp).
+  ## Handler (assert: vecPageCharTemp).
   vector<PageCharTemp> players
 end
 
 message 5150 ArenaLeaveRoomNot ok_only
-  ## Handler 0x004C3B50 (assert: jNot, struct 0x00A1E720: 14 raw bytes).
+  ## Handler (assert: jNot, struct: 14 raw bytes).
   u32 result
   raw[14] leave_info
 end
@@ -452,7 +452,7 @@ message 5163 ArenaBanishUserReq header?
 end
 
 message 5164 ArenaBanishUserAck ok_only
-  ## Handler 0x004BBC80 (assert: jNot, struct 0x00A1E720: 14 raw bytes).
+  ## Handler (assert: jNot, struct: 14 raw bytes).
   u32 result
   raw[14] banish_info
 end
@@ -463,7 +463,7 @@ message 5168 ArenaChangeRoomHostReq header?
 end
 
 message 5169 ArenaChangeRoomHostAck ok_only
-  ## Handler 0x004C40C0 (assert: nChangeNewHostUID).
+  ## Handler (assert: nChangeNewHostUID).
   u32 result
   i64 new_host_uid
 end
@@ -473,30 +473,30 @@ message 5172 ArenaStartGameReq header?
 end
 
 message 5173 ArenaStartGameAck ok_only
-  ## Handler 0x004C0160 (assert: nRandSync >> nPlayedMapID >> mapLearnSkill >> mapSubCharInfo >> mapQuickSlot >> mapLeagueArenaCharInfo >> mapProficiency).
+  ## Handler (assert: nRandSync >> nPlayedMapID >> mapLearnSkill >> mapSubCharInfo >> mapQuickSlot >> mapLeagueArenaCharInfo >> mapProficiency).
   u32 result
   i32 rand_sync
   i32 played_map_id
-  map<i64,map<u16,LearnedSkill>> learn_skills  # mapLearnSkill (0x004B8B80, the 5014 peer_skills reader)
-  map<?> _                   # mapSubCharInfo (0x004BA530 -> i64 key, 0x00A55C50: character details, wstr, skills/quickslot/item/bag containers), not recovered
-  map<i64,vector<QuickSlot>> quick_slots  # mapQuickSlot (0x004B7460 -> 0x004B4560: i64, 0x004B2C30 quickslot vector)
-  map<i64,LeagueArenaCharInfo> league_infos  # mapLeagueArenaCharInfo (0x0048B380 -> 0x004754D0 -> 0x00A50B80)
-  map<i64,vector<f32>> proficiencies  # mapProficiency (0x004B7550)
+  map<i64,map<u16,LearnedSkill>> learn_skills  # mapLearnSkill (the 5014 peer_skills reader)
+  map<?> _                   # mapSubCharInfo (-> i64 key,: character details, wstr, skills/quickslot/item/bag containers), not recovered
+  map<i64,vector<QuickSlot>> quick_slots  # mapQuickSlot (i64, quickslot vector)
+  map<i64,LeagueArenaCharInfo> league_infos  # mapLeagueArenaCharInfo
+  map<i64,vector<f32>> proficiencies  # mapProficiency
 end
 
 message 5179 ArenaFinishGameNot ok_only
-  ## Handler 0x00494D10 (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
+  ## Handler (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
   u32 result
-  vector<?> _                # vecResultInfo (0x0048E430 -> 0x00475B20 -> 0x00A52C50, same as 5149)
-  map<i64,ArenaGradeInfo> arena_info  # mapArenaCharInfo (0x004811D0)
-  map<i64,LeagueArenaCharInfo> league_info  # mapLeagueArenaCharInfo (0x0048B380)
+  vector<?> _                # vecResultInfo (same as 5149)
+  map<i64,ArenaGradeInfo> arena_info  # mapArenaCharInfo
+  map<i64,LeagueArenaCharInfo> league_info  # mapLeagueArenaCharInfo
   i32 arena_type = -1        # nArenaType
   i32 arena_mode = -1        # nArenaMode
   i16 streak_win = -1        # sStreakWin
 end
 
 message 5180 ArenaFinishGameReq bare
-  ## Sender 0x0049A341 writes opcode 0x143C with no fields.
+  ## Sender writes opcode 0x143C with no fields.
 end
 
 message 5182 ArenaReadyGameReq header?
@@ -505,7 +505,7 @@ message 5182 ArenaReadyGameReq header?
 end
 
 message 5183 ArenaReadyGameAck ok_only
-  ## Handler 0x004C3F40 (assert: nCharUID >> bIsReady).
+  ## Handler (assert: nCharUID >> bIsReady).
   u32 result
   i64 char_uid
   bool is_ready
@@ -517,16 +517,16 @@ message 5202 ArenaRandomMatchingRequestReq header?
 end
 
 message 5203 ArenaRandomMatchingRequestAck
-  ## Handler 0x0049BC80 (reads u32 result only).
+  ## Handler (reads u32 result only).
   u32 result
 end
 
 message 5220 ArenaRandomMatchingInitAck bare
-  ## Handler 0x0049BE30 (empty body).
+  ## Handler (empty body).
 end
 
 message 5226 ArenaSelectSubCharAck ok_only
-  ## Handler 0x004C5CC0 (assert: nSessionUID >> jSubCharInfo, 0x00A49600).
+  ## Handler (assert: nSessionUID >> jSubCharInfo).
   u32 result
   i64 session_uid
   RoomMemberInfo sub_char_info = RoomMemberInfo()
@@ -539,18 +539,18 @@ message 5265 ArenaChangeRoomCharInfoReq header?
 end
 
 struct ArenaSlotInfo
-  ## 0x004AA240 -> 0x004A20B0 -> 0x004A1300 reads the i16 slot key and
-  ## 0x0049F360 -> 0x00A49430 reads this value.
-  bool is_active = true      # 0x004C37DF checks this before showing the occupant
-  i64 occupant_uid = -1     # 0x004C37DA resolves this UID
+  ## A client routine reads the i16 slot key and
+  ## A client routine reads this value.
+  bool is_active = true      # A client routine checks this before showing the occupant
+  i64 occupant_uid = -1     # A client routine resolves this UID
 end
 
 message 5266 ArenaChangeRoomCharInfoAck ok_only
-  ## Handler 0x004C4A20 (assert: nCharUID >> nTeamID >> mapSlotInfo >> bIsReady).
+  ## Handler (assert: nCharUID >> nTeamID >> mapSlotInfo >> bIsReady).
   u32 result
   i64 char_uid
   i32 team_id
-  map<i16,ArenaSlotInfo> slots  # mapSlotInfo (0x004AA240)
+  map<i16,ArenaSlotInfo> slots  # mapSlotInfo
   bool is_ready
 end
 
@@ -560,13 +560,13 @@ message 5267 ArenaChangeSlotCharInfoReq header?
 end
 
 message 5268 ArenaChangeSlotCharInfoAck ok_only
-  ## Handler 0x004C5010 (assert: m_spCurRoom->m_mapSlotInfo).
+  ## Handler (assert: m_spCurRoom->m_mapSlotInfo).
   u32 result
-  map<i16,ArenaSlotInfo> slots  # m_mapSlotInfo (0x004AA240)
+  map<i16,ArenaSlotInfo> slots  # m_mapSlotInfo
 end
 
 message 5276 ArenaTeamLeaveNot ok_only
-  ## Handler 0x0049C110 (assert: jNotInfo, struct 0x00A1E720: 14 raw bytes).
+  ## Handler (assert: jNotInfo, struct: 14 raw bytes).
   u32 result
   raw[14] not_info
 end
@@ -577,7 +577,7 @@ message 5282 ArenaTeamBanishReq header?
 end
 
 message 5283 ArenaTeamBanishAck ok_only
-  ## Handler 0x00490320 (assert: jNotInfo, struct 0x00A1E720: 14 raw bytes).
+  ## Handler (assert: jNotInfo, struct: 14 raw bytes).
   u32 result
   raw[14] not_info
 end
@@ -588,7 +588,7 @@ message 5286 ArenaTeamChangeHostReq header?
 end
 
 message 5287 ArenaTeamChangeHostAck ok_only
-  ## Handler 0x0049B050 (assert: nNewHostUID).
+  ## Handler (assert: nNewHostUID).
   u32 result
   i64 new_host_uid
 end
@@ -600,7 +600,7 @@ message 5301 ArenaChangeTeamInfoReq header?
 end
 
 message 5302 ArenaChangeTeamInfoAck ok_only
-  ## Handler 0x0049CBB0.
+  ## Handler.
   u32 result
   i32 team_type
   wstr team_name

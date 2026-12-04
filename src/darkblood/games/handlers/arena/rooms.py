@@ -22,7 +22,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_square_list(self, correlation: int, req: proto.ArenaSquareListReq) -> None:
         """Opcode 2304 -> 2305.
 
-        Client handler: 0x004B7E80 -> 0x004B67F0.
+        Client handler: A client routine.
         Returns the list of arena channels / square lobbies.
         """
         self.transport.record('arena-squarelist-req', req)
@@ -43,8 +43,8 @@ class ArenaRoomHandlers(ArenaServiceBase):
                              note=f'arena channel refused (uid={req.channel_uid})')
             return
         self._current_arena_square_id = req.channel_uid
-        # 0x0075AC00 connects Relay Client #1 to m_spArenaSquareP2PAddr so 5143
-        # (0x006A3E50 -> FUN_00944b60(1)) can JoinGroup and finish loading the Arena lobby.
+        # A client routine connects Relay Client #1 to m_spArenaSquareP2PAddr so 5143
+        # can JoinGroup and finish loading the Arena lobby.
         await self.send_msg(proto.ArenaSquareChangeRelayAddressNot(p2p_address=relay_address()),
                             note=f'arena square relay address (uid={req.channel_uid})')
         await self.reply(proto.ArenaJoinSquareAck(square_id=req.channel_uid), correlation,
@@ -63,7 +63,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_get_room_list(self, correlation: int, req: proto.ArenaGetRoomListReq) -> None:
         """Opcode 2306 -> 2307 / 2449.
 
-        Client handler: 0x004C6080 -> 0x004B96D0.
+        Client handler: A client routine.
         Returns list of open arena match rooms.
         """
         self.transport.record('arena-get-roomlist-req', req, page=req.page,
@@ -76,7 +76,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_create_room(self, correlation: int, req: proto.ArenaCreateRoomReq) -> None:
         """Opcode 5153 (eERC_ARENA_CREATE_ROOM_REQ) -> 5154 (eERC_ARENA_CREATE_ROOM_ACK).
 
-        Client handler: 0x004C6080 -> 0x004BCCE0.
+        Client handler: A client routine.
         Creates an arena PvP match room.
         """
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
@@ -106,7 +106,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_join_room(self, correlation: int, req: proto.ArenaJoinRoomReq) -> None:
         """Opcode 5145 (eERC_ARENA_JOIN_ROOM_REQ) -> 5146 (eERC_ARENA_JOIN_ROOM_ACK).
 
-        Client handler: 0x004C6080 -> 0x004C5380.
+        Client handler: A client routine.
         Joins an existing arena PvP match room.
         """
         char_uid, char_name, char_class, char_level = self._get_active_char_info()
@@ -144,7 +144,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_leave_room(self, correlation: int, req: proto.ArenaLeaveRoomReq) -> None:
         """Opcode 5148 (eERC_ARENA_LEAVE_ROOM_REQ) -> 5149 (eERC_ARENA_LEAVE_ROOM_ACK).
 
-        Client handler: 0x004BB5B0.
+        Client handler: A client routine.
         Leaves current match room and updates player count.
         """
         self.leave_room()
@@ -175,7 +175,7 @@ class ArenaRoomHandlers(ArenaServiceBase):
     async def handle_arena_get_invite_list(self, correlation: int, req: proto.ArenaGetInviteListReq) -> None:
         """Opcode 2308 (eEGS_ARENA_GET_INVITELIST_REQ) -> 2309 (eEGS_ARENA_GET_INVITELIST_ACK).
 
-        Client handler: 0x004C5200 -> 0x004B4680.
+        Client handler: A client routine.
         Returns pending arena match invitations.
         """
         ack = proto.ArenaGetInviteListAck(result=0)

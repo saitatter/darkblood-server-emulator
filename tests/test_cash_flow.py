@@ -1,4 +1,4 @@
-"""Cash shop balance: 2369 -> 2370 (u32 result, u64 cash, u32 mileage; 0x004CFDF0)."""
+"""Cash shop balance: 2369 -> 2370 (u32 result, u64 cash, u32 mileage)."""
 import struct
 import unittest
 

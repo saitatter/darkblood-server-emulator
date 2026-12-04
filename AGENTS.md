@@ -20,31 +20,31 @@ Goal: make the supplied Dark Blood client playable with a local offline server. 
 
 ## Machine and repository
 
-- Workspace: `C:\Users\saita\Desktop\repos\darkblood-server-emulator`.
-- Supplied client: `C:\Users\saita\Downloads\Dark Blood\Dark Blood`.
-- Working client: `research/client/`, whose `Data` is a junction to the original game's resources.
-- Ghidra: `C:\Users\saita\tools\ghidra_12.1.4_PUBLIC`.
-- JDK: `C:\Users\saita\.jdks\ms-21.0.9`.
-- Python on PATH: 3.8; `pefile` and `capstone` available. `cryptography`, `Crypto`, `frida`, and `unicorn` absent at handoff.
-- MSVC x86: `C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars32.bat`.
-- Installed REA CLI: `rea`, observed version `6.7.0`.
+Machine-specific paths (workspace, supplied client, Ghidra, JDK, MSVC, REA) live in the gitignored `docs/LOCAL_NOTES.md`. The working client is `research/client/`, whose `Data` is a junction to the original game's resources.
 
 Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not spawn agents unless the user or an applicable skill explicitly asks for delegation.
 
+## Rust migration
+
+The project is moving from Python to Rust, like `tera-server-emulator`. New tools and the launcher are Rust. The launcher lives in `crates/launcher` and is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit pinned by tag; verify it with `cargo test --workspace --locked` and `cargo clippy --workspace --all-targets --locked -- -D warnings`. Keep the Python server and `tools/launcher` working until their Rust replacements reach parity (ROADMAP P10). Shared data such as the option schema `assets/launcher/options.json` is read by both.
+
+## Proprietary details stay local
+
+Tracked files must not contain client memory addresses (VAs, Ghidra labels such as `FUN_...`), decompiled code or local machine paths. Describe the behavior instead. The hook reads addresses from the gitignored `client_hook/addresses.local.h`, the reverse-engineering tools from `research/client_addresses.local.json`, and annotated notes belong in `docs/LOCAL_NOTES.md` (see `docs/CLIENT_HOOK.md`). The annotated sources from before the cleanup are archived locally in `research/address_archive/`.
+
 ## Evidence discipline
 
-- Check the client SHA-256 in `docs/STATUS.md` before using build-specific addresses.
+- Check the client SHA-256 in `docs/STATUS.md` before using build-specific addresses from the local files.
 - Addresses are x86 VAs, image base `0x00400000`. Memory-image offset = VA minus base; original PE file offsets have different mappings.
 - The on-disk EXE is packed. Game code was recovered through a normal launch and mapped-image dump. Debugging from process creation triggered a protection error; normal launch worked.
 - `research/unpacked.analysis.exe` is a derived static-analysis fixture with modified PE headers, removed loader directories, and an artificial entry seed. Never launch it as a playable client.
-- The REA query seeded at `0x92C2E0` starts inside a function; the correct boundary used in focused analysis is `0x92C2C0`. That artificial `entry` is not the original entry point.
 - `FocusedDecompile.java` uses no full auto-analysis, limited callee discovery, and inferred stack-purge metadata. Signatures, stack variables, and function boundaries can be wrong. Confirm key claims with assembly and runtime observations.
 - Distinguish observed behavior, static reconstruction, and hypotheses. A decoded greeting is not login or gameplay.
 
 ## Implementation route
 
 - Current server: `python run_server.py` from the repo root, binding `127.0.0.1:9400` (game) and `9401` (relay).
-- Code layout follows MHServerEmu for a later C# port: `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message schema in `schemas/<domain>.jsch` -> `gen_messages.py` -> `@packet_handler(proto.XReq)` in the domain mixin + headless test). **Never** add new handlers with a hardcoded integer opcode (`@packet_handler(1234)`) — always define a schema message and bind `@packet_handler(proto.XReq)` / `@packet_handler(proto.XNot)`.
+- Code layout follows MHServerEmu for the planned Rust port (ROADMAP P10): `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message schema in `schemas/<domain>.jsch` -> `gen_messages.py` -> `@packet_handler(proto.XReq)` in the domain mixin + headless test). **Never** add new handlers with a hardcoded integer opcode (`@packet_handler(1234)`) — always define a schema message and bind `@packet_handler(proto.XReq)` / `@packet_handler(proto.XNot)`.
 - Drive live tests with `tools/automation/gamectl.py` (or the `darkblood` MCP server): it verifies the client hash, refuses a busy port, and stops only processes it started. Use `enter-lobby` to reach character select.
 - Decompile with `tools/reverse/decomp.ps1 OUT.c 0xADDR...`; dump behaviour with the shim's `bp.txt` tracer and `sample.txt` sampler (see STATUS.md).
 - Opcode names: `assets/protocol/opcodes.tsv`. Handler addresses: `research/client/handler_map.txt` (written by the shim on connect).

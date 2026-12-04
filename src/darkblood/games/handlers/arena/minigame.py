@@ -12,12 +12,12 @@ class GbbHandlers(ArenaServiceBase):
 
     @packet_handler(proto.MinigameGbbStartReq)
     async def handle_minigame_gbb_start(self, correlation: int, req: proto.MinigameGbbStartReq) -> None:
-        """Opcode 2715 (eEGS_MINIGAME_GBB_START_REQ, 0x007A8280) -> 2716."""
+        """Opcode 2715 (eEGS_MINIGAME_GBB_START_REQ) -> 2716."""
         await self.reply(proto.MinigameGbbStartAck(result=0), correlation, note='minigame gbb start ack')
 
     @packet_handler(proto.GbbChallengeReq)
     async def handle_gbb_challenge(self, correlation: int, req: proto.GbbChallengeReq) -> None:
-        """Opcode 2717 (eEGS_GBB_CHALLENGE_REQ, 0x007A8300) -> 2718."""
+        """Opcode 2717 (eEGS_GBB_CHALLENGE_REQ) -> 2718."""
         server_choice = random.randint(0, 2)
         if req.choice == server_choice:
             outcome = 0  # draw
@@ -30,5 +30,5 @@ class GbbHandlers(ArenaServiceBase):
 
     @packet_handler(proto.GbbGiveupReq)
     async def handle_gbb_giveup(self, correlation: int, req: proto.GbbGiveupReq) -> None:
-        """Opcode 2719 (eEGS_GBB_GIVEUP_REQ, 0x007A83A0) -> 2720."""
+        """Opcode 2719 (eEGS_GBB_GIVEUP_REQ) -> 2720."""
         await self.reply(proto.GbbGiveupAck(result=0), correlation, note='gbb giveup ack')

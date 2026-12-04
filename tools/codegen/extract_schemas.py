@@ -5,23 +5,23 @@ For each registered handler in research/opcode_xrefs.tsv (or functions given on
 the command line) the function body is disassembled linearly and every call is
 classified:
 
-  scalar readers (type code passed to 0x00A48AF0, byte size to 0x00B34FC0):
-    0xB350C0 i8   0xB35150 u8   0xB351E0 i16  0xB35270 u16  0xB35300 i32
-    0xB35390 u32  0xB35430 i64  0xB354D0 u64  0xB35560 f32  0xB355F0 f64
-    0xB35680 bool 0xB356F0 time(i64)
-  0xB35AB0 wstring, 0xB35A40/0xB358D0 wstring variants, 0xB35860/0xB35940 string,
-  0xB357F0 varint, 0xB35760 raw bytes, 0xB35010(tag) container tag check,
-  0x00A1EA20 result (u32, peeked by handlers), 0x00A1E6A0/0x00B34F60 reader
+  scalar readers (type code passed, byte size):
+    A client routine i8 a client routine u8 a client routine i16 a client routine u16 a client routine i32
+    a client routine u32 a client routine i64 a client routine u64 a client routine f32 a client routine f64
+    a client routine bool a client routine time(i64)
+  a client routine wstring, a client routine wstring variants, a client routine string,
+  a client routine varint, a client routine raw bytes, a client routine container tag check,
+  a client routine result (u32, peeked by handlers), a client routine reader
   begin/end (omitted; a handler's scan stops at its first reader end).
 
 Calls to other functions are followed (depth-limited) when they themselves read
-fields, producing nested ``struct FUN_xxxxxxxx { ... }`` blocks. Loops and
+fields, producing nested ``struct FUN_xxxxxxxx {... }`` blocks. Loops and
 branches are flattened in address order, so vectors show their element reader
 once and conditional fields appear unconditionally. Treat the output as a
 draft to confirm against the pseudocode and a headless test.
 
-    python tools/codegen/extract_schemas.py                 # all handlers -> research/schemas.txt
-    python tools/codegen/extract_schemas.py 0x77EEB0 ...    # print selected functions
+    python tools/codegen/extract_schemas.py # all handlers -> research/schemas.txt
+    python tools/codegen/extract_schemas.py a client routine... # print selected functions
 """
 import argparse
 import struct
@@ -33,17 +33,14 @@ import capstone
 
 BASE = 0x400000
 ROOT = Path(__file__).resolve().parents[2]
-PRIMS = {
-    0xB350C0: 'i8', 0xB35150: 'u8', 0xB351E0: 'i16', 0xB35270: 'u16',
-    0xB35300: 'i32', 0xB35390: 'u32', 0xB35430: 'i64', 0xB354D0: 'u64',
-    0xB35560: 'f32', 0xB355F0: 'f64', 0xB35680: 'bool', 0xB356F0: 'time64',
-    0xB35AB0: 'wstring', 0xB35A40: 'wstring', 0xB358D0: 'wstring',
-    0xB35860: 'string', 0xB35940: 'string', 0xB357F0: 'varint',
-    0xB35760: 'bytes', 0xA1EA20: 'u32 result',
-}
-TAG = 0xB35010
-READER_END = 0xB34F60
-SKIP = {0xA1E6A0, 0xB34F60, 0xB34F20, 0xB34F40}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from client_addresses import load_addresses  # noqa: E402
+
+_ADDRESSES = load_addresses('extract_schemas')
+PRIMS = _ADDRESSES['prims']  # reader function -> scalar type
+TAG = _ADDRESSES['tag']
+READER_END = _ADDRESSES['reader_end']
+SKIP = set(_ADDRESSES['skip'])
 TAGS = {0x0F: 'tag0F', 0x10: 'vector', 0x13: 'set?', 0x17: 'map', 0x1A: 'tag1A', 0x1E: 'struct'}
 
 
@@ -75,7 +72,7 @@ class Extractor:
             if ins.mnemonic != 'call' or not ins.op_str.startswith('0x'):
                 continue
             tgt = int(ins.op_str, 16)
-            if tgt == 0xB35760 and len(pushes) == 2 and pushes[0] is not None:
+            if PRIMS.get(tgt) == 'bytes' and len(pushes) == 2 and pushes[0] is not None:
                 out.append('bytes[%d]' % pushes[0])  # push size; push dst
             elif tgt in PRIMS:
                 out.append(PRIMS[tgt])

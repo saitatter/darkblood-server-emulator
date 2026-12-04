@@ -158,7 +158,7 @@ def set_stress(char: StoredCharacter, stress: int, stress_pcb: Optional[int] = N
 
 
 def stress_changed_not(char: StoredCharacter) -> proto.StressChangedNot:
-    """Build 2023 StressChangedNot (0x00789E00) for a character dict."""
+    """Build 2023 StressChangedNot for a character dict."""
     return proto.StressChangedNot(
         stress=max(0, min(MAX_STRESS, int(char['stress']))),
         stress_pcb=max(0, min(MAX_STRESS, int(char.get('stress_pcb', 0)))),
@@ -186,7 +186,7 @@ def penalty_step_for_elapsed(elapsed: float) -> int:
 def apply_dungeon_penalty(char: StoredCharacter, penalty_type: int = 0, now: Optional[float] = None) -> proto.ChangeDungeonPenaltyNot:
     """Apply or escalate a dungeon leave/wipeout penalty (Count 1..3) and return 2085 notice.
 
-    Client On_eEGS_CHANGE_DUNGEON_PENALTY_NOT (0x0078FA70) passes duration to FUN_00a8f090:
+    Client On_eEGS_CHANGE_DUNGEON_PENALTY_NOT passes duration:
       end_ms = (total_sec - duration) * 1000 + now_ms
     So duration is ELAPSED seconds (0 on initial application -> full 600s countdown).
     """

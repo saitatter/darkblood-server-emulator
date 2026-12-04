@@ -7,6 +7,7 @@ Sections:
   [server]   - Server-side toggles read by the Python server when used.
 """
 import configparser
+import json
 import os
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Tuple, TypedDict
@@ -45,109 +46,39 @@ LAUNCHER_DEFAULTS: LauncherOptions = {
     'clients': 1,
 }
 
-# key -> (section, default, label, description). Order is the GUI order.
-OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
-    'borderless_fullscreen': (
-        'client', True, 'Borderless fullscreen',
-        'Converts exclusive fullscreen into a monitor-pinned borderless popup window.',
-    ),
-    'auto_reconnect': (
-        'client', True, 'Return to server list on disconnect',
-        'Returns to the lobby on disconnect instead of exiting, with reconnect crash guards.',
-    ),
-    'peer_update_interval': (
-        'client', True, 'Faster town peer sync (100 ms)',
-        'Lowers the town P2P position revision throttle from 2000 ms to 100 ms (0x00966C9C).',
-    ),
-    'char_slots_14': (
-        'client', True, '18 character slots counter (X / 18)',
-        'Updates the character select slot label from "X / 6" to "X / 18" (0x006DD64A).',
-    ),
-    'request_list_view_info': (
-        'client', True, 'Fix View Info on Duel/Trade requests',
-        'Fixes the off-by-one widget index in JAppPageRequestList::OnBtn_OtherInfo (0x0062C1F5) '
-        'so View Info works on Duel, Trade and Party request popups.',
-    ),
-    'rune_slot_swap': (
-        'client', True, 'Swap equipped runes between slate slots',
-        'Allows dragging an equipped rune directly to another Rune Slate slot (0x0055C642 -> 2036) '
-        'without unequipping it to inventory first.',
-    ),
-    'skip_logos': (
-        'client', True, 'Skip start-up logos',
-        'Ends the logo clips at once (JAppStateLogo 0x006F39AB, je -> jmp).',
-    ),
-    'skip_tutorial_always': (
-        'client', True, 'Always allow tutorial skip (Esc)',
-        "Allows skipping the tutorial even on an account's first character (0x006FBCEE).",
-    ),
-    'adult_content': (
-        'server', True, 'Adult content (blood effect)',
-        'Sets m_bAdultUser in the welcome (5020); unlocks the Blood Effect option.',
-    ),
-    'gm_mode': (
-        'server', True, 'GM console & cheat commands',
-        'Sets nAuthLevel=1 in welcome (5020), unlocking the native in-game GM console.',
-    ),
-    'wire_log': (
-        'server', True, 'Wire packet capture (logs/wire.jsonl)',
-        'Records game and relay traffic to logs/wire.jsonl. Disable for lower latency under load.',
-    ),
-    'diagnostic_hooks': (
-        'client', True, 'Protocol & handler diagnostics',
-        'Logs ProudNet join/welcome/messages and writes handler_map.txt on connect.',
-    ),
-    'debug_tools': (
-        'client', True, 'Breakpoint tracer & sampler',
-        'Enables bp.txt INT3 tracer and sample.txt thread sampler when those files exist.',
-    ),
-}
+# The option schema lives in assets/launcher/options.json, shared with the Rust
+# launcher (crates/launcher). Order in the file is the GUI order.
+SCHEMA_PATH = REPO_ROOT / 'assets' / 'launcher' / 'options.json'
 
-# Category and backing implementation file for each option (used by the launcher UI).
-PATCH_META = {
-    'borderless_fullscreen': ('improvement', 'patches/borderless_fullscreen.c'),
-    'auto_reconnect':        ('improvement', 'patches/auto_reconnect.c'),
-    'peer_update_interval':  ('improvement', 'patches/peer_update_interval.c'),
-    'char_slots_14':          ('improvement', 'patches/char_slots.c'),
-    'request_list_view_info': ('improvement', 'patches/request_list_view_info.c'),
-    'rune_slot_swap':         ('improvement', 'patches/rune_slot_swap.c'),
-    'skip_logos':            ('hack',        'patches/skip_logos.c'),
-    'skip_tutorial_always':  ('hack',        'patches/skip_tutorial_always.c'),
-    'adult_content':         ('server',      'server/frontend.py'),
-    'gm_mode':                ('server_cheat', 'server/gm.py'),
-    'wire_log':               ('server',       'frontend/server.py'),
-    'diagnostic_hooks':      ('diagnostic',  'patches/diagnostic_hooks.c'),
-    'debug_tools':           ('diagnostic',  'patches/debug_tools.c'),
-    'life_proficiency_rate': ('multiplier',  'games/handlers/life_skills.py'),
-    'gather_respawn_time':   ('multiplier',  'games/life_targets.py'),
+
+def _load_schema() -> Dict[str, Any]:
+    with open(SCHEMA_PATH, encoding='utf-8') as stream:
+        return json.load(stream)
+
+
+_SCHEMA = _load_schema()
+
+# key -> (section, default, label, description).
+OPTIONS: Dict[str, Tuple[str, bool, str, str]] = {
+    o['key']: (o['section'], bool(o['default']), o['label'], o['description'])
+    for o in _SCHEMA['toggles']
 }
 
 # Numeric server settings: key -> (section, default, label, description, minimum, maximum).
 # Read live by the server (no restart needed after the launcher saves them).
 NUMERIC_OPTIONS: Dict[str, Tuple[Any, ...]] = {
-    'life_proficiency_rate': (
-        'server', 1.0, 'Life skill proficiency rate (x)',
-        'Multiplies the proficiency gained per successful gather/mining (SuccessProficiencyUp in '
-        'gathering.lua) and per used fishing proficiency item. Still capped by the skill level\'s '
-        'MaxProficiency. 1 = original table values.',
-        0.0, 1000.0,
-    ),
-    'gather_respawn_time': (
-        'server', 1.0, 'Gathering node respawn time (x)',
-        'Multiplies the RegenSecond delay of gathering/mining nodes (60 s in gathering.lua). '
-        '0.1 = respawn 10x faster, 2 = twice as slow. RegenProb and EnableRate still apply.',
-        0.01, 100.0,
-    ),
+    o['key']: (o['section'], float(o['default']), o['label'], o['description'],
+               float(o['min']), float(o['max']))
+    for o in _SCHEMA['numbers']
 }
 
-CATEGORIES = (
-    ('improvement',  'Fixes & Improvements (Client)'),
-    ('hack',         'Client-side Cheats & Hacks (Client hooks)'),
-    ('server_cheat', 'Server-side Cheats (Server)'),
-    ('multiplier',   'Game Multipliers (Server, applied live)'),
-    ('server',       'Server Behaviour'),
-    ('diagnostic',   'Diagnostics & Dev Tools (Client)'),
-)
+# Category and backing implementation file for each option (used by the launcher UI).
+PATCH_META: Dict[str, Tuple[str, str]] = {
+    o['key']: (o['category'], o['source'])
+    for o in _SCHEMA['toggles'] + _SCHEMA['numbers']
+}
+
+CATEGORIES = tuple((c['id'], c['title']) for c in _SCHEMA['categories'])
 
 
 def _load_parser() -> configparser.ConfigParser:

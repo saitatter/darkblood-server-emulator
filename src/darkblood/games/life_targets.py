@@ -1,9 +1,8 @@
 """Server-wide state of the town GTargets (fishing holes, gathering nodes, crafting stations).
 
 The client hides a gathering node (DictTarget AlwaysShow=0) until the server marks
-it active (5125 on town load, 5126 afterwards): JGTarget::Update 0x007F8CD0 ->
-0x007F83D0. A type-0 (gathering) target can only be used in state 0, i.e. active
-(0x007F78C0, 0x007F7700). Fishing holes and crafting stations are always active.
+it active (5125 on town load, 5126 afterwards): JGTarget::Update a client routine ->
+A client routine. A type-0 (gathering) target can only be used in state 0, i.e. active. Fishing holes and crafting stations are always active.
 
 Gathering nodes follow their DictTarget entry: EnableRate is read as the share of
 nodes of one kind that are active at a time, RegenSecond as the delay before a

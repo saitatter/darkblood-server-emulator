@@ -11,7 +11,7 @@ from darkblood.player_management.character_record import StoredCharacter
 class DungeonGateHandlers(DungeonServiceBase):
     @packet_handler(5043)
     async def handle_select_dungeon(self, correlation: int, body: bytes) -> None:
-        # eERC_SELECT_DUNGEON_REQ (sender 0x7AC1C0), observed body:
+        # eERC_SELECT_DUNGEON_REQ, observed body:
         # ffffff7f + J-wstring gate id ("Act1_G1") -> 5044.
         gate = ''
         try:
@@ -25,10 +25,10 @@ class DungeonGateHandlers(DungeonServiceBase):
         await self.reply(ack, correlation,
                          note=f'select dungeon ack ({gate}, history {ack.dun_history}, '
                               f'{len(ack.quest_ids)} active quests)')
-        # The whole party enters the gate: entering it (0x006C7920) sends P2P 0x5F
-        # and waits up to 15 s (0x005C6D40(2, 15000)) until every room member has
-        # answered with its own 0x5F (0x009695F0 -> 0x005C4E40). Members only enter
-        # through 5044, whose global handler 0x007702E0 changes the state itself;
+        # The whole party enters the gate: entering it sends P2P 0x5F
+        # and waits up to 15 s until every room member has
+        # answered with its own 0x5F. Members only enter
+        # through 5044, whose global handler changes the state itself;
         # without it the leader sat 10-15 s on a black screen (live 2026-11-21).
         room = self.room
         if room is not None and room.host is self.session and room.info.name != '_singleplay':
@@ -72,7 +72,7 @@ class DungeonGateHandlers(DungeonServiceBase):
         Difficult (e.g. Act1_G1_A16 = Act1_G1_A10: same file, monsters and stats;
         only gold, PlayOrder and QuestLink differ). Such a clear counts as the
         regular map, which the history keeps: the gate auto-selects the history
-        map (0x006D1120). The other quest maps have their own content (own file,
+        map. The other quest maps have their own content (own file,
         or e.g. Act1_G1_A15 at level 35-37 although Difficult is 2) and do not
         advance the dungeon's difficulty.
         """
@@ -88,9 +88,9 @@ class DungeonGateHandlers(DungeonServiceBase):
 
     @packet_handler(5009)
     async def handle_change_map_code(self, correlation: int, body: bytes) -> None:
-        # eERC_CHANGE_MAPCODE_REQ (sender 0x7AD680), observed body: ffffff7f
+        # eERC_CHANGE_MAPCODE_REQ, observed body: ffffff7f
         # + J-wstring map code ("Act1_G1_A10") + bool -> 5010, consumed by
-        # JAppStateDungeonGate vf20 -> 0x6D4A00 (only in app state 8).
+        # JAppStateDungeonGate vf20 -> a client routine (only in app state 8).
         code, flag = '', False
         try:
             length, offset = read_varuint(body, 4)
@@ -110,7 +110,7 @@ class DungeonGateHandlers(DungeonServiceBase):
 
     @packet_handler(proto.AgainSelectDungeonReq)
     async def handle_again_select_dungeon(self, correlation: int, req: proto.AgainSelectDungeonReq) -> None:
-        # eERC_AGAIN_SELECT_DUNGEON_REQ (0x007AC480) -> 5053 eERC_AGAIN_SELECT_DUNGEON_ACK (0x00770A80).
+        # eERC_AGAIN_SELECT_DUNGEON_REQ -> 5053 eERC_AGAIN_SELECT_DUNGEON_ACK.
         char = self.current_char() or {}
         gate_id = self.gate_id or 'Act1_G1'
         history = self._dungeon_history(char)

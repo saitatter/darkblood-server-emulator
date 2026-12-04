@@ -25,7 +25,7 @@ class QuestJournalHandlers(QuestServiceBase):
     async def handle_quest_giveup(self, correlation: int, req: proto.QuestGiveupReq) -> None:
         """Opcode 2078 (eEGS_QUEST_GIVEUP_REQ) -> 2079 (eEGS_QUEST_GIVEUP_ACK).
 
-        Client handler: 0x006223B0.
+        Client handler: A client routine.
         Removes active quest from character's tracked log upon abandonment.
         """
         special_info, cleared = self._drop_active_quest(req.quest_id)
@@ -42,7 +42,7 @@ class QuestJournalHandlers(QuestServiceBase):
     async def handle_quest_fail(self, correlation: int, req: proto.QuestFailReq) -> None:
         """Opcode 2080 (eEGS_QUEST_FAIL_REQ) -> 2081 (eEGS_QUEST_FAIL_ACK).
 
-        Client handler: 0x006223B0.
+        Client handler: A client routine.
         Processes quest objective expiration or failure condition.
         """
         special_info, cleared = self._drop_active_quest(req.quest_id)

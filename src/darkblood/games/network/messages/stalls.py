@@ -76,10 +76,10 @@ class PersonalShopOpenReq(WireMessage):
 class PersonalShopOpenAck(WireMessage):
     """Opcode 2341: eEGS_PERSONALSHOP_START_ACK (reply).
 
-    Reader 0x00601AA0 -> 0x00A55D70: result, jPersonalShop, title. jPersonalShop:
-    i64 owner, 6-byte address (0x00A48910, the 5002/5004 relay reader), item vector
-    (0x00A554A0 -> 0x00A54550: Item + i64 price), vector<u32> (0x004D9610), then
-    +0x2E 8 bytes, +0x36 u16, +0x38 u32, +0x3C bool, +0x3D 4 bytes (0x00B35560).
+    Reader: result, jPersonalShop, title. jPersonalShop:
+    i64 owner, 6-byte address (the 5002/5004 relay reader), item vector
+    (Item + i64 price), vector<u32>, then
+    +0x2E 8 bytes, +0x36 u16, +0x38 u32, +0x3C bool, +0x3D 4 bytes.
     The earlier layout sent a date in place of the address and a bool in place of
     the last 4 bytes, so the client read 3 bytes of the title as shop data.
     """
@@ -87,7 +87,7 @@ class PersonalShopOpenAck(WireMessage):
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
     owner_uid: i64 = 0  # jPersonalShop +0x00
-    owner_address: Raw[6] = bytes(6)  # +0x08 IPv4 + u16 port (0x00A48910); zero = none
+    owner_address: Raw[6] = bytes(6)  # +0x08 IPv4 + u16 port; zero = none
     items: Vector[StallItem] = field(default_factory=list)  # +0x0E
     expire_time: i32 = 86400  # +0x38 remaining seconds (earlier guess)
     title: wstr = ''
@@ -145,7 +145,7 @@ class PersonalShopBuyAck(WireMessage):
     result: i32 = 0
     items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItemOut: granted or updated for the buyer
     seller_uid: i64 = 0  # jPersonalShop (same layout as 2341)
-    seller_address: Raw[6] = bytes(6)  # +0x08 IPv4 + u16 port (0x00A48910)
+    seller_address: Raw[6] = bytes(6)  # +0x08 IPv4 + u16 port
     stall_items: Vector[StallItem] = field(default_factory=list)
     expire_time: i32 = 86400
     gold: i64 = 0  # nCurrentAr
@@ -236,7 +236,7 @@ class BrokerListReq(WireMessage):
 class BrokerListAck(WireMessage):
     """Opcode 2263: eEGS_BROKER_LIST_ACK (reply).
 
-    Reader 0x005ADAC0.
+    Reader.
     """
     OPCODE: ClassVar[int] = 2263
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -258,7 +258,7 @@ class BrokerMyListReq(WireMessage):
 class BrokerMyListAck(WireMessage):
     """Opcode 2265: eEGS_BROKER_MYLIST_ACK (reply).
 
-    Reader 0x005ADFF0.
+    Reader.
     """
     OPCODE: ClassVar[int] = 2265
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -283,7 +283,7 @@ class BrokerRegistItemReq(WireMessage):
 class BrokerRegistItemAck(WireMessage):
     """Opcode 2267: eEGS_BROKER_REGIST_ITEM_ACK (reply).
 
-    Handler 0x005B06A0 -> reader 0x00A40460: i64 cur_ar, vector<Item>, vector<BrokerProduct>.
+    Handler -> reader: i64 cur_ar, vector<Item>, vector<BrokerProduct>.
     """
     OPCODE: ClassVar[int] = 2267
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -297,7 +297,7 @@ class BrokerRegistItemAck(WireMessage):
 class BrokerBuyItemReq(WireMessage):
     """Opcode 2268: eEGS_BROKER_BUY_ITEM_REQ (request).
 
-    Sender 0x005A8656: single i64 item_uid (8 bytes).
+    Sender: single i64 item_uid (8 bytes).
     """
     OPCODE: ClassVar[int] = 2268
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -309,7 +309,7 @@ class BrokerBuyItemReq(WireMessage):
 class BrokerBuyItemAck(WireMessage):
     """Opcode 2269: eEGS_BROKER_BUY_ITEM_ACK (reply).
 
-    Handler 0x005B0980 -> reader 0x00A1E7A0 (0x28 raw bytes): +0x00 i64 cur_ar (player+0x70), +0x08 i64 item_uid.
+    Handler -> reader (0x28 raw bytes): +0x00 i64 cur_ar (player+0x70), +0x08 i64 item_uid.
     """
     OPCODE: ClassVar[int] = 2269
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -328,7 +328,7 @@ class BrokerBuyItemAck(WireMessage):
 class BrokerCancelReq(WireMessage):
     """Opcode 2270: eEGS_BROKER_CANCEL_REQ (request).
 
-    Sender 0x005A8236: single i64 item_uid (8 bytes).
+    Sender: single i64 item_uid (8 bytes).
     """
     OPCODE: ClassVar[int] = 2270
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -340,7 +340,7 @@ class BrokerCancelReq(WireMessage):
 class BrokerCancelAck(WireMessage):
     """Opcode 2271: eEGS_BROKER_CANCEL_ACK (reply).
 
-    Handler 0x005AC9D0 (assert: iItemUID).
+    Handler (assert: iItemUID).
     """
     OPCODE: ClassVar[int] = 2271
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -370,7 +370,7 @@ class BrokerPriceAck(WireMessage):
 class BrokerChangeRegistCountNot(WireMessage):
     """Opcode 2398: eEGS_BROKER_CHANGE_REGIST_COUNT (reply).
 
-    Handler 0x0077B2D0 (assert: sIncrBrokerCount >> nIncrBrokerRemainExpireTime >> tIncrBrokerExpireTime).
+    Handler (assert: sIncrBrokerCount >> nIncrBrokerRemainExpireTime >> tIncrBrokerExpireTime).
     """
     OPCODE: ClassVar[int] = 2398
     incr_broker_count: i16 = 0
@@ -382,7 +382,7 @@ class BrokerChangeRegistCountNot(WireMessage):
 class SaleByBulkOptionReq(WireMessage):
     """Opcode 2586: eEGS_SALEBYBULK_OPTION_REQ (request).
 
-    Sender 0x007A4930 (assert: sEquipIdx << bEnable).
+    Sender (assert: sEquipIdx << bEnable).
     """
     OPCODE: ClassVar[int] = 2586
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -395,7 +395,7 @@ class SaleByBulkOptionReq(WireMessage):
 class SaleByBulkOptionAck(WireMessage):
     """Opcode 2587: eEGS_SALEBYBULK_OPTION_ACK (reply).
 
-    Handler 0x0076CBD0 (assert: mapSellEquipinfo, map<i16, bool> reader 0x00765870).
+    Handler (assert: mapSellEquipinfo, map<i16, bool> reader).
     """
     OPCODE: ClassVar[int] = 2587
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -407,7 +407,7 @@ class SaleByBulkOptionAck(WireMessage):
 class SaleByBulkRegistReq(WireMessage):
     """Opcode 2588: eEGS_SALEBYBULK_REGIST_REQ (request).
 
-    Sender 0x007A4A70 (assert: nRegItemID << bIsAdd).
+    Sender (assert: nRegItemID << bIsAdd).
     """
     OPCODE: ClassVar[int] = 2588
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -420,7 +420,7 @@ class SaleByBulkRegistReq(WireMessage):
 class SaleByBulkRegistAck(WireMessage):
     """Opcode 2589: eEGS_SALEBYBULK_REGIST_ACK (reply).
 
-    Handler 0x007725D0 (assert: vecCustomItemList, vector<i32> reader 0x004D6E60).
+    Handler (assert: vecCustomItemList, vector<i32> reader).
     """
     OPCODE: ClassVar[int] = 2589
     _WIRE_OK_INDEX: ClassVar[int] = 1

@@ -10,7 +10,7 @@ from darkblood.games.network import messages as proto
 from darkblood.player_management.character_record import StoredCharacter
 
 # LeagueArenaCharInfo: win + lose + draw < 10 is the placement phase, and 2553
-# (0x00492A10) shows a rank only above 9 games.
+# shows a rank only above 9 games.
 PLACEMENT_GAMES = 10
 UNRANKED = -1  # 2553: a negative rank shows UI_2933 "Not ranked"
 
@@ -154,7 +154,7 @@ class LeagueHandlers(ArenaServiceBase):
     async def handle_league_season_arena_get_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetRankReq) -> None:
         """Opcode 2550 / 2475 -> 2551 / 2476.
 
-        Client handler: 0x0049B230 -> 0x00499DC0 (nPageIdx >> m_vecSeasonRank >>
+        Client handler: A client routine (nPageIdx >> m_vecSeasonRank >>
         jSeasonBeginTime); the page index is echoed and the whole ladder is sent,
         since the page size is not recovered.
         """
@@ -166,7 +166,7 @@ class LeagueHandlers(ArenaServiceBase):
     async def handle_league_season_arena_get_my_rank(self, correlation: int, req: proto.LeagueSeasonArenaGetMyRankReq) -> None:
         """Opcode 2552 / 2477 -> 2553 / 2478.
 
-        Client handler: 0x0049D180 -> 0x00492A10. The player's place on the
+        Client handler: A client routine. The player's place on the
         ladder, or -1 ("Not ranked") during placement.
         """
         char_uid = self._get_active_char_info()[0]

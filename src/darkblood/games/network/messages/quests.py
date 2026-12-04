@@ -58,7 +58,7 @@ __all__ = [
 
 @dataclass
 class QuestObjective(WireMessage):
-    """Element of 2075 (reader 0x00529010). Its 0x1E check consumes no byte."""
+    """Element of 2075. Its 0x1E check consumes no byte."""
     quest_id: h32 = 0  # jhash, e.g. jhash('Q0882S01')
     objective_index: i32 = 0  # 0-based
     count: i32 = 0  # current progress / kill count
@@ -66,8 +66,8 @@ class QuestObjective(WireMessage):
 
 @dataclass
 class QuestSpecialInfo(WireMessage):
-    """18-byte jInfo block (raw copy 0x00A48A90) shared by 2074, 2077, 2079, 2081, 2091.
-    action_type: 1/2 = quest action (2 = class change), 3 = skill update (0x00622970).
+    """18-byte jInfo block (raw copy) shared by 2074, 2077, 2079, 2081, 2091.
+    action_type: 1/2 = quest action (2 = class change), 3 = skill update.
     """
     action_type: i32 = -1
     skill_1_index: u16 = 0xFFFF
@@ -78,13 +78,13 @@ class QuestSpecialInfo(WireMessage):
 
 @dataclass
 class KairoResult(WireMessage):
-    """Reader 0x00A55AD0, shared by 2178 (ActKairoAck) and 2497 (NpcMakingKairoAck)."""
-    kairo_id: wstr = ''  # DictKairo key (0x0098B860)
-    proficiency_changed: bool = False  # +0x1C: 2178 (0x0080BC30) then sets +0x1E as the Kairo's ProficiencyType value
+    """Reader, shared by 2178 (ActKairoAck) and 2497 (NpcMakingKairoAck)."""
+    kairo_id: wstr = ''  # DictKairo key
+    proficiency_changed: bool = False  # +0x1C: 2178 then sets +0x1E as the Kairo's ProficiencyType value
     jackpot: bool = False  # +0x1D: gathering only, effect + UI_2830 "Your Collection Jackpot has been triggered."
     proficiency: f32 = 0.0  # +0x1E: new proficiency value (applied when +0x1C is set)
-    notices: Vector[Extern[AddedItemNotice, 'encode', False]] = field(default_factory=list)  # +0x22 (0x007738C0, 12-byte item notices)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # +0x32 (0x004B94C0, inventory delta)
+    notices: Vector[Extern[AddedItemNotice, 'encode', False]] = field(default_factory=list)  # +0x22 (12-byte item notices)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # +0x32 (inventory delta)
 
 
 @dataclass
@@ -116,23 +116,23 @@ class QuestStartSpecial(WireMessage):
 class QuestStartAck(WireMessage):
     """Opcode 2074: eEGS_QUEST_START_ACK (reply).
 
-    JAppPageTalkBox, case 0x659F00 -> 0x659790. Field names from the read-failure
+    JAppPageTalkBox, case. Field names from the read-failure
     message "iQuestID >> iQuestUID >> jInfo >> vecItem". The quest UID is a local
-    counter. jInfo is 18 raw bytes (0x00A48A90), sent as the client's defaults.
+    counter. jInfo is 18 raw bytes, sent as the client's defaults.
     """
     OPCODE: ClassVar[int] = 2074
     result: u32 = 0
     quest_id: h32 = 0  # jhash of the quest key, e.g. 'Q0001S01'
     quest_uid: i64 = 1
     info: QuestSpecialInfo = field(default_factory=QuestSpecialInfo)
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem (0x004B9210)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # vecItem
 
 
 @dataclass
 class QuestUpdateNot(WireMessage):
     """Opcode 2075: eEGS_QUEST_UPDATE_NOT (reply).
 
-    JAppPageQuestDlg::On_eEGS_QUEST_UPDATE_NOT (0x0061C7E0).
+    JAppPageQuestDlg::On_eEGS_QUEST_UPDATE_NOT.
     """
     OPCODE: ClassVar[int] = 2075
     updates: Vector[QuestObjective] = field(default_factory=list)
@@ -142,7 +142,7 @@ class QuestUpdateNot(WireMessage):
 class QuestHistoryNot(WireMessage):
     """Opcode 2410: eEGS_QUEST_HISTORY_REFRESH_NOT (reply).
 
-    Handler 0x0076C1E0; names from "setQuestHistory >> bWeekly".
+    Handler; names from "setQuestHistory >> bWeekly".
     """
     OPCODE: ClassVar[int] = 2410
     quest_ids: Set[h32] = field(default_factory=list)  # jhash of 'Q....S..'
@@ -165,18 +165,18 @@ class QuestCompleteReq(WireMessage):
 class QuestCompleteAck(WireMessage):
     """Opcode 2077: eEGS_QUEST_COMPLETE_ACK (reply).
 
-    JAppPageTalkBox, case 0x659F00 -> 0x656870; implicit struct jAck (reader
-    0x00A55B70). The consumer never writes the player's EXP; the server
+    JAppPageTalkBox, case; implicit struct jAck (reader
+    A client routine). The consumer never writes the player's EXP; the server
     persists it and the client sees it at the next selection.
     """
     OPCODE: ClassVar[int] = 2077
     result: u32 = 0
-    quest_id: h32 = 0  # +0x00, 0x00A7B390 lookup
-    select_index: i32 = 0  # +0x04 index for 0x00A88560 (-1 skips its table; 0 observed safe)
+    quest_id: h32 = 0  # +0x00, a client routine lookup
+    select_index: i32 = 0  # +0x04 index for a client routine (-1 skips its table; 0 observed safe)
     info: QuestSpecialInfo = field(default_factory=QuestSpecialInfo)  # +0x08 jInfo (2 = class change)
     total: i64 = 0  # +0x1E new gold total, diff with player +0x70 is announced
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # +0x26 (0x004B94C0) -> inventory insert 0x007741D0
-    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # +0x36 (0x004B0310 -> 0x004ACB80), granted/updated skills
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # +0x26 -> inventory insert a client routine
+    skills: Map[u16, Extern[LearnedSkill, 'encode', False]] = field(default_factory=dict)  # +0x36, granted/updated skills
     exp: i32 = 0  # +0x42 reward EXP (floating number type 0xC)
     gp: i32 = 0  # +0x46 reward GP (floating number type 0xE)
     _WIRE_LAYOUT: ClassVar[tuple] = (
@@ -197,7 +197,7 @@ class QuestCompleteAck(WireMessage):
 class TutorialQuestStartReq(WireMessage):
     """Opcode 2346: eEGS_TUTORIAL_QUEST_START_REQ (request).
 
-    Sender 0x00799A60: J-wstring tag + u32 quest id.
+    Sender: J-wstring tag + u32 quest id.
     """
     OPCODE: ClassVar[int] = 2346
     tag: wstr = ''
@@ -208,7 +208,7 @@ class TutorialQuestStartReq(WireMessage):
 class TutorialQuestStartAck(WireMessage):
     """Opcode 2347: eEGS_TUTORIAL_QUEST_START_ACK (reply).
 
-    Reader 0x006481E0.
+    Reader.
     """
     OPCODE: ClassVar[int] = 2347
     result: u32 = 0
@@ -218,7 +218,7 @@ class TutorialQuestStartAck(WireMessage):
 class TutorialMonsterDeadNot(WireMessage):
     """Opcode 2353: eEGS_TUTORIAL_MONSTER_DEAD_NOT (reply).
 
-    Sender 0x00799E60: u32 monster template hash.
+    Sender: u32 monster template hash.
     """
     OPCODE: ClassVar[int] = 2353
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -241,7 +241,7 @@ class QuestGiveupReq(WireMessage):
 class QuestGiveupAck(WireMessage):
     """Opcode 2079: eEGS_QUEST_GIVEUP_ACK (reply).
 
-    Handler 0x006223B0 (reader 0x00A559F0).
+    Handler.
     """
     OPCODE: ClassVar[int] = 2079
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -267,7 +267,7 @@ class QuestFailReq(WireMessage):
 class QuestFailAck(WireMessage):
     """Opcode 2081: eEGS_QUEST_FAIL_ACK (reply).
 
-    Handler 0x006223B0 (shared with 2079, reader 0x00A559F0).
+    Handler (shared with 2079, reader).
     """
     OPCODE: ClassVar[int] = 2081
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -293,7 +293,7 @@ class QuestDiscardReq(WireMessage):
 class QuestDiscardAck(WireMessage):
     """Opcode 2091: eEGS_QUEST_DISCARD_ACK (reply).
 
-    Handler 0x006223B0 (case 0x82B, shared with 2079/2081, reader 0x00A559F0).
+    Handler (case 0x82B, shared with 2079/2081, reader).
     """
     OPCODE: ClassVar[int] = 2091
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -308,7 +308,7 @@ class QuestDiscardAck(WireMessage):
 class QuestAlimiChangeNot(WireMessage):
     """Opcode 2098: eEGS_QUEST_ALIMI_CHANGE_NOT (reply).
 
-    Sender 0x0078DFF0 (0x00B352B0 quest_id, 0x00B35630 tracked).
+    Sender (quest_id, tracked).
     Fire-and-forget: persists quest tracker (Alimi) checkbox state.
     """
     OPCODE: ClassVar[int] = 2098
@@ -334,11 +334,11 @@ class ClearTutorialReq(WireMessage):
 class ClearTutorialAck(WireMessage):
     """Opcode 2083: eEGS_CLEAR_TUTORIAL_ACK (reply).
 
-    Reader 0x0077EEB0. Moves the client to the town scene (0x006DBFA0(9)).
+    Reader. Moves the client to the town scene.
     """
     OPCODE: ClassVar[int] = 2083
     result: u32 = 0
-    elements: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # applied by 0x0077EEB0; the server resends the inventory
+    elements: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # applied; the server resends the inventory
 
 
 @dataclass
@@ -369,7 +369,7 @@ class QuestUpdateMissionReq(WireMessage):
 class QuestUpdateMissionAck(WireMessage):
     """Opcode 2114: eEGS_QUEST_UPDATE_MISSION_ACK (reply).
 
-    JAppPageTalkBox case 0x842 -> 0x006481E0.
+    JAppPageTalkBox case 0x842 -> a client routine.
     """
     OPCODE: ClassVar[int] = 2114
     result: u32 = 0
@@ -379,7 +379,7 @@ class QuestUpdateMissionAck(WireMessage):
 class GetQuestTagReq(WireMessage):
     """Opcode 2126: eEGS_GET_QUEST_TAG_REQ (request).
 
-    Sender 0x004EA9B3 writes no fields.
+    Sender writes no fields.
     """
     OPCODE: ClassVar[int] = 2126
 
@@ -388,7 +388,7 @@ class GetQuestTagReq(WireMessage):
 class GetQuestTagAck(WireMessage):
     """Opcode 2127: eEGS_GET_QUEST_TAG_ACK (reply).
 
-    JAppPageTalkBox::OneEGS_GET_QUEST_TAG_ACK (0x006482A0).
+    JAppPageTalkBox::OneEGS_GET_QUEST_TAG_ACK.
     """
     OPCODE: ClassVar[int] = 2127
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -400,7 +400,7 @@ class GetQuestTagAck(WireMessage):
 class ActKairoReq(WireMessage):
     """Opcode 2177: eEGS_ACT_KAIRO_REQ (request).
 
-    Sender 0x00727551 / 0x007EB0DD: J-wstring kairo id + i32 param (-1 default).
+    Sender: J-wstring kairo id + i32 param (-1 default).
     """
     OPCODE: ClassVar[int] = 2177
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -413,7 +413,7 @@ class ActKairoReq(WireMessage):
 class ActKairoAck(WireMessage):
     """Opcode 2178: eEGS_ACT_KAIRO_ACK (reply).
 
-    JMyUnitMgr::OneEGS_ACT_KAIRO_ACK (0x0080BC30).
+    JMyUnitMgr::OneEGS_ACT_KAIRO_ACK.
     """
     OPCODE: ClassVar[int] = 2178
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -424,9 +424,9 @@ class ActKairoAck(WireMessage):
 
 @dataclass
 class WaypointData(WireMessage):
-    """Waypoint record 0x00A49700 (used by 2345 WaypointInsertAck and 2007).
-    JAppPageSquarePortal::UpdateList (0x0064FC60) extracts high_dword(layer_net_id)
-    as the SquareID hash and displays `name`; OnTeleportOK (0x00654D80) uses (x, y).
+    """Waypoint record a client routine (used by 2345 WaypointInsertAck and 2007).
+    JAppPageSquarePortal::UpdateList extracts high_dword(layer_net_id)
+    as the SquareID hash and displays `name`; OnTeleportOK uses (x, y).
     """
     layer_net_id: u64 = 0  # +0x00 (high dword = jhash(SquareID), low dword = layer idx)
     name: wstr = ''  # +0x08 (localization key or display name)
@@ -451,8 +451,8 @@ class WaypointInsertReq(WireMessage):
 class WaypointInsertAck(WireMessage):
     """Opcode 2345: eEGS_WAYPOINT_INSERT_ACK (reply).
 
-    Handler 0x0064AE00 (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
-    Assert 0x00CCEBB8: nLayerNetID >> jData (0x00A49700).
+    Handler (JAppPageSquarePortal::OneEGS_WAYPOINT_INSERT_ACK).
+    Assert a client routine: nLayerNetID >> jData.
     """
     OPCODE: ClassVar[int] = 2345
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -465,7 +465,7 @@ class WaypointInsertAck(WireMessage):
 class GuideBeginnerUpdateReq(WireMessage):
     """Opcode 2358: eEGS_GUIDE_BEGINNER_UPDATE_REQ (request).
 
-    Sender 0x0079A3B0. Captures always carry the header.
+    Sender. Captures always carry the header.
     """
     OPCODE: ClassVar[int] = 2358
     _WIRE_HEADER: ClassVar[str] = 'header'
@@ -477,7 +477,7 @@ class GuideBeginnerUpdateReq(WireMessage):
 class AchieveUpdateAck(WireMessage):
     """Opcode 2445: eEGS_ACHIEVE_UPDATE_ACK (reply).
 
-    Handler 0x0074B830.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2445
     result: u32 = 0
@@ -487,7 +487,7 @@ class AchieveUpdateAck(WireMessage):
 class AchieveDivUpdateAck(WireMessage):
     """Opcode 2447: eEGS_ACHIEVE_DIV_UPDATE_ACK (reply).
 
-    Handler 0x0074B830.
+    Handler.
     """
     OPCODE: ClassVar[int] = 2447
     result: u32 = 0
@@ -497,7 +497,7 @@ class AchieveDivUpdateAck(WireMessage):
 class NpcMakingKairoReq(WireMessage):
     """Opcode 2496: eEGS_NPC_MAKING_KAIRO_REQ (request).
 
-    Sender 0x00727510: J-wstring kairo id.
+    Sender: J-wstring kairo id.
     """
     OPCODE: ClassVar[int] = 2496
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -509,7 +509,7 @@ class NpcMakingKairoReq(WireMessage):
 class NpcMakingKairoAck(WireMessage):
     """Opcode 2497: eEGS_NPC_MAKING_KAIRO_ACK (reply).
 
-    JAppPageMakingKairo::OneEGS_NPC_MAKING_KAIRO_ACK (0x005C60C0).
+    JAppPageMakingKairo::OneEGS_NPC_MAKING_KAIRO_ACK.
     """
     OPCODE: ClassVar[int] = 2497
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -522,7 +522,7 @@ class NpcMakingKairoAck(WireMessage):
 class NpcSealItemReq(WireMessage):
     """Opcode 2728: eEGS_NPC_SEAL_ITEM_REQ (request).
 
-    Sender 0x0062D1F0 (case 0xAA8): i64 item uid.
+    Sender (case 0xAA8): i64 item uid.
     """
     OPCODE: ClassVar[int] = 2728
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -534,12 +534,12 @@ class NpcSealItemReq(WireMessage):
 class NpcSealItemAck(WireMessage):
     """Opcode 2729: eEGS_NPC_SEAL_ITEM_ACK (reply).
 
-    JAppPageSealing::OneEGS_NPC_SEAL_ITEM_ACK (0x0063D4B0).
+    JAppPageSealing::OneEGS_NPC_SEAL_ITEM_ACK.
     """
     OPCODE: ClassVar[int] = 2729
     _WIRE_OK_INDEX: ClassVar[int] = 1
     result: i32 = 0
-    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # 0x004B9210 (must be non-empty on result 0)
+    items: Vector[Extern[Item, 'encode', False]] = field(default_factory=list)  # A client routine (must be non-empty on result 0)
     remain_gold: i64 = 0
 
 
@@ -547,7 +547,7 @@ class NpcSealItemAck(WireMessage):
 class QuestItemDropReq(WireMessage):
     """Opcode 5382: eERC_QUESTITEM_DROP_REQ (request).
 
-    Sender 0x007A7710: nMissionID, nLayerID, fPosX, fPosY, bJump.
+    Sender: nMissionID, nLayerID, fPosX, fPosY, bJump.
     """
     OPCODE: ClassVar[int] = 5382
     _WIRE_HEADER: ClassVar[str] = 'header?'
@@ -563,8 +563,8 @@ class QuestItemDropReq(WireMessage):
 class QuestItemDropAck(WireMessage):
     """Opcode 5383: eERC_QUESTITEM_DROP_ACK (reply).
 
-    JUserClient::OneERC_QUESTITEM_DROP_ACK (0x007A78C0).
-    Assert 0x00CFFE70: nMissionID >> nLayerID >> fPosX >> fPosY >> bJump >> vecDropItem.
+    JUserClient::OneERC_QUESTITEM_DROP_ACK.
+    Assert a client routine: nMissionID >> nLayerID >> fPosX >> fPosY >> bJump >> vecDropItem.
     """
     OPCODE: ClassVar[int] = 5383
     _WIRE_OK_INDEX: ClassVar[int] = 1
@@ -574,4 +574,4 @@ class QuestItemDropAck(WireMessage):
     pos_x: f32 = 0.0
     pos_y: f32 = 0.0
     jump: bool = False
-    drops: Vector[Extern[ItemDropEntry, 'encode', False]] = field(default_factory=list)  # 0x004E3AD0 (0x1A-byte drop entries)
+    drops: Vector[Extern[ItemDropEntry, 'encode', False]] = field(default_factory=list)  # A client routine (0x1A-byte drop entries)

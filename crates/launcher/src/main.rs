@@ -1,0 +1,531 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Dark Blood Online custom launcher, built on the shared emu-launcher kit.
+//! It replaces `tools/launcher/launcher.py` step by step; both read the same
+//! `darkblood_options.ini` and option schema.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod client;
+mod gm;
+mod paths;
+mod settings;
+mod views;
+mod win;
+
+use client::{ClientState, Clients};
+use emu_launcher_core::{
+    Brand, ClientLauncher, LaunchRequest,
+    changelog::{self, CommitEntry},
+    probe,
+    process::ManagedProcess,
+};
+use emu_launcher_ui::{
+    GmConsole, GmConsoleEvent, OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme,
+};
+use gpui::{prelude::*, *};
+use paths::Paths;
+use settings::{Schema, Settings};
+use std::{env, process::Command, time::Duration};
+
+const CHANGELOG_LIMIT: usize = 400;
+const COMMITS_PER_PAGE: usize = 15;
+const PROBE_TIMEOUT: Duration = Duration::from_millis(800);
+
+/// The Dark Blood palette: the kit's neutral darks with a crimson accent.
+fn darkblood_theme() -> Theme {
+    Theme {
+        accent: 0xC82333,
+        accent_hover: 0xE02F40,
+        on_accent: 0xFFFFFF,
+        ..Theme::default()
+    }
+}
+
+fn darkblood_brand() -> Brand {
+    Brand {
+        title: "DARK BLOOD ONLINE".into(),
+        subtitle: "OFFLINE SERVER EMULATOR  \u{2022}  CUSTOM LAUNCHER".into(),
+        window_title: "Dark Blood Online \u{2014} Custom Launcher".into(),
+        play_label: "PLAY DARK BLOOD".into(),
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    News,
+    Patches,
+    Gm,
+}
+
+struct Inputs {
+    host: Entity<TextInput>,
+    port: Entity<TextInput>,
+    relay_port: Entity<TextInput>,
+    account: Entity<TextInput>,
+}
+
+struct Launcher {
+    brand: Brand,
+    paths: Paths,
+    schema: Schema,
+    settings: Settings,
+    inputs: Inputs,
+    options: Entity<OptionsPanel>,
+    gm: Entity<GmConsole>,
+    tab: Tab,
+    message: String,
+    clients: Clients,
+    running_clients: usize,
+    launching: bool,
+    building: bool,
+    local_server: Option<ManagedProcess>,
+    game_latency: Option<Duration>,
+    relay_latency: Option<Duration>,
+    players: Vec<gm::BridgePlayer>,
+    client_state: ClientState,
+    branch: String,
+    commits: Vec<CommitEntry>,
+    page: usize,
+    _subscriptions: Vec<Subscription>,
+}
+
+fn port_input(cx: &mut Context<Launcher>, port: u16) -> Entity<TextInput> {
+    cx.new(|cx| {
+        TextInput::new(cx, port.to_string())
+            .accept(|c| c.is_ascii_digit())
+            .max_len(5)
+    })
+}
+
+impl Launcher {
+    fn new(paths: Paths, schema: Schema, settings: Settings, cx: &mut Context<Self>) -> Self {
+        let host = cx.new(|cx| TextInput::new(cx, settings.host.clone()).max_len(253));
+        let port = port_input(cx, settings.port);
+        let relay_port = port_input(cx, settings.relay_port);
+        let account = cx.new(|cx| TextInput::new(cx, settings.account.clone()).max_len(32));
+        let options = cx.new(|cx| {
+            OptionsPanel::new(
+                cx,
+                "MODULAR PATCHES  (CLIENT HOOKS + SERVER OPTIONS)",
+                schema.categories.clone(),
+                schema.specs.clone(),
+                settings.options.clone(),
+            )
+            .note(
+                "Client patches apply when a client starts; server options are read by the server.",
+            )
+        });
+        let gm = cx.new(|cx| {
+            GmConsole::new(
+                cx,
+                gm::load_catalog(&paths.gm_doc),
+                "Runs in the selected client as if typed in chat with '%'; the server GM bridge stands in when the client has no GM channel.",
+                paths.gm_pins.clone(),
+            )
+        });
+        let subscriptions = vec![
+            cx.subscribe(&options, |view, panel, event, cx| {
+                if matches!(event, OptionsEvent::Changed) {
+                    view.settings.options = panel.read(cx).values();
+                    if view.tab == Tab::Gm && !view.settings.gm_enabled(&view.schema) {
+                        view.tab = Tab::News;
+                    }
+                    cx.notify();
+                }
+            }),
+            cx.subscribe(&gm, |view, _, event, cx| match event {
+                GmConsoleEvent::Send { commands, target } => {
+                    view.run_gm(commands.clone(), target.clone(), cx)
+                }
+                GmConsoleEvent::RefreshTargets => view.probe_now(cx),
+            }),
+            cx.subscribe(&host, |view, input, event, cx| {
+                if matches!(event, TextInputEvent::Changed) {
+                    view.settings.host = input.read(cx).text().trim().to_string();
+                }
+            }),
+            cx.subscribe(&port, |view, input, event, cx| {
+                if matches!(event, TextInputEvent::Changed)
+                    && let Ok(port) = input.read(cx).text().parse::<u16>()
+                {
+                    view.settings.port = port;
+                }
+            }),
+            cx.subscribe(&relay_port, |view, input, event, cx| {
+                if matches!(event, TextInputEvent::Changed)
+                    && let Ok(port) = input.read(cx).text().parse::<u16>()
+                {
+                    view.settings.relay_port = port;
+                }
+            }),
+            cx.subscribe(&account, |view, input, event, cx| {
+                if matches!(event, TextInputEvent::Changed) {
+                    view.settings.account = input.read(cx).text().trim().to_string();
+                }
+            }),
+        ];
+        let client_state = client::client_state(&paths);
+        let mut view = Self {
+            brand: darkblood_brand(),
+            clients: Clients::new(paths.clone()),
+            paths,
+            schema,
+            settings,
+            inputs: Inputs {
+                host,
+                port,
+                relay_port,
+                account,
+            },
+            options,
+            gm,
+            tab: Tab::News,
+            message: String::new(),
+            running_clients: 0,
+            launching: false,
+            building: false,
+            local_server: None,
+            game_latency: None,
+            relay_latency: None,
+            players: Vec::new(),
+            client_state,
+            branch: String::new(),
+            commits: Vec::new(),
+            page: 0,
+            _subscriptions: subscriptions,
+        };
+        view.refresh_changelog(cx);
+        view.poll(cx);
+        view
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        let host = &self.settings.host;
+        if host.is_empty() || host.chars().any(char::is_whitespace) {
+            return Err("Server IP/host must be a non-empty hostname or IPv4 address.".into());
+        }
+        if self.settings.port == 0 || self.settings.relay_port == 0 {
+            return Err("Ports must be between 1 and 65535.".into());
+        }
+        Ok(())
+    }
+
+    fn save_config(&mut self, cx: &mut Context<Self>) -> bool {
+        let result = self.validate().and_then(|()| {
+            self.settings
+                .save(&self.paths, &self.schema)
+                .map_err(|e| e.to_string())
+        });
+        let saved = result.is_ok();
+        self.message = match result {
+            Ok(()) => format!("Saved {}", self.paths.display(&self.paths.options_ini)),
+            Err(error) => error,
+        };
+        cx.notify();
+        saved
+    }
+
+    fn launch(&mut self, cx: &mut Context<Self>) {
+        if self.launching || !self.save_config(cx) {
+            return;
+        }
+        let accounts = self.settings.accounts();
+        let request = LaunchRequest {
+            client_exe: self.paths.client_exe.clone(),
+            host: self.settings.host.clone(),
+            port: self.settings.port,
+            accounts: accounts.clone(),
+            args: Vec::new(),
+        };
+        self.launching = true;
+        self.message = format!(
+            "Launching {} client(s) as {}...",
+            accounts.len(),
+            accounts.join(", ")
+        );
+        cx.notify();
+        let mut clients = self.clients.clone();
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let result = executor
+                .spawn(async move { clients.launch(&request) })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.launching = false;
+                view.message = match result {
+                    Ok(ids) => {
+                        let launched: Vec<String> = accounts
+                            .iter()
+                            .zip(&ids)
+                            .map(|(account, pid)| format!("{account} (PID {pid})"))
+                            .collect();
+                        format!("Launched: {}", launched.join(", "))
+                    }
+                    Err(error) => format!("Launch failed: {error}"),
+                };
+                view.running_clients = view.clients.running();
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn build_hook(&mut self, cx: &mut Context<Self>) {
+        if self.building {
+            return;
+        }
+        self.building = true;
+        self.message = "Building modular steam_api.dll...".into();
+        cx.notify();
+        let paths = self.paths.clone();
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let result = executor
+                .spawn(async move { client::build_and_deploy_hook(&paths) })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.building = false;
+                view.message = result.unwrap_or_else(|error| error.to_string());
+                view.client_state = client::client_state(&view.paths);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn setup_client(&mut self, cx: &mut Context<Self>) {
+        let selection = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some("Select DarkBlood.exe (Steam build 1.6.5#0)".into()),
+        });
+        let paths = self.paths.clone();
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let Ok(Ok(Some(chosen))) = selection.await else {
+                return;
+            };
+            let Some(exe) = chosen.into_iter().next() else {
+                return;
+            };
+            let _ = view.update(cx, |view, cx| {
+                view.message = "Staging the client folder and verifying SHA-256...".into();
+                cx.notify();
+            });
+            let staging = paths.clone();
+            let result = executor
+                .spawn(async move { client::stage_client(&staging, &exe) })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.message = match result {
+                    Ok(()) => format!("Client staged in {}", paths.display(&paths.client_dir)),
+                    Err(error) => format!("Client setup failed: {error}"),
+                };
+                view.client_state = client::client_state(&view.paths);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn toggle_local_server(&mut self, cx: &mut Context<Self>) {
+        if let Some(mut server) = self.local_server.take() {
+            self.message = match server.kill() {
+                Ok(()) => "Local server stopped.".into(),
+                Err(error) => format!("Could not stop the server: {error}"),
+            };
+            cx.notify();
+            return;
+        }
+        if self.game_latency.is_some()
+            && matches!(self.settings.host.as_str(), "127.0.0.1" | "localhost")
+        {
+            self.message = format!(
+                "A server is already listening on 127.0.0.1:{}.",
+                self.settings.port
+            );
+            cx.notify();
+            return;
+        }
+        let python = env::var_os("DARKBLOOD_PYTHON").unwrap_or_else(|| "python".into());
+        let mut command = Command::new(python);
+        command.arg("run_server.py").current_dir(&self.paths.root);
+        self.message = match ManagedProcess::spawn(command, &self.paths.server_log) {
+            Ok(server) => {
+                let text = format!(
+                    "Local server started (PID {}); output in {}.",
+                    server.id(),
+                    self.paths.display(&self.paths.server_log)
+                );
+                self.local_server = Some(server);
+                text
+            }
+            Err(error) => format!("Could not start run_server.py: {error}"),
+        };
+        cx.notify();
+    }
+
+    fn refresh_changelog(&mut self, cx: &mut Context<Self>) {
+        let root = self.paths.root.clone();
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let (branch, commits) = executor
+                .spawn(async move { changelog::load_git_log(&root, CHANGELOG_LIMIT) })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.branch = branch;
+                view.commits = commits;
+                view.page = 0;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn probe_summary(&self) -> String {
+        format!(
+            "Game :{} {}  |  Relay :{} {}",
+            self.settings.port,
+            probe::describe(self.game_latency),
+            self.settings.relay_port,
+            probe::describe(self.relay_latency)
+        )
+    }
+
+    fn apply_probe(
+        &mut self,
+        game: Option<Duration>,
+        relay: Option<Duration>,
+        status: Option<gm::BridgeStatus>,
+        cx: &mut Context<Self>,
+    ) {
+        self.game_latency = game;
+        self.relay_latency = relay;
+        self.players = status
+            .filter(|s| s.ok)
+            .map(|s| s.players)
+            .unwrap_or_default();
+        let names = self.players.iter().map(|p| p.name.clone()).collect();
+        self.gm.update(cx, |gm, cx| gm.set_targets(names, cx));
+    }
+
+    fn probe_now(&mut self, cx: &mut Context<Self>) {
+        let host = self.settings.host.clone();
+        let (port, relay) = (self.settings.port, self.settings.relay_port);
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let (game, relay, status) = executor
+                .spawn(async move {
+                    (
+                        probe::tcp_latency(&host, port, PROBE_TIMEOUT),
+                        probe::tcp_latency(&host, relay, PROBE_TIMEOUT),
+                        gm::status().ok(),
+                    )
+                })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.apply_probe(game, relay, status, cx);
+                view.message = format!("Probe complete: {}", view.probe_summary());
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn run_gm(&mut self, commands: Vec<String>, target: Option<String>, cx: &mut Context<Self>) {
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            for command in commands {
+                let target = target.clone();
+                let reply = executor
+                    .spawn(async move { gm::run(&command, target.as_deref()) })
+                    .await;
+                let ok = reply.ok;
+                let updated = view.update(cx, |view, cx| {
+                    view.message = reply.message.clone();
+                    view.gm
+                        .update(cx, |gm, cx| gm.push_output(reply.message, reply.ok, cx));
+                    cx.notify();
+                });
+                if updated.is_err() || !ok {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn poll(&self, cx: &mut Context<Self>) {
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            loop {
+                let Ok((host, port, relay)) = view.read_with(cx, |view, _| {
+                    let s = &view.settings;
+                    (s.host.clone(), s.port, s.relay_port)
+                }) else {
+                    break;
+                };
+                let (game, relay, status) = executor
+                    .spawn(async move {
+                        (
+                            probe::tcp_latency(&host, port, PROBE_TIMEOUT),
+                            probe::tcp_latency(&host, relay, PROBE_TIMEOUT),
+                            gm::status().ok(),
+                        )
+                    })
+                    .await;
+                let updated = view.update(cx, |view, cx| {
+                    view.apply_probe(game, relay, status, cx);
+                    view.running_clients = view.clients.running();
+                    if let Some(server) = &mut view.local_server
+                        && let Ok(Some(exit)) = server.exit_status()
+                    {
+                        view.local_server = None;
+                        view.message = format!(
+                            "The local server exited ({exit}). See {}.",
+                            view.paths.display(&view.paths.server_log)
+                        );
+                    }
+                    cx.notify();
+                });
+                if updated.is_err() {
+                    break;
+                }
+                executor.timer(Duration::from_secs(2)).await;
+            }
+        })
+        .detach();
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let paths = Paths::discover()?;
+    let schema = Schema::load(&paths)?;
+    let settings = Settings::load(&paths, &schema)?;
+    Application::new().run(move |cx: &mut App| {
+        emu_launcher_ui::init(cx, darkblood_theme());
+        let bounds = Bounds::centered(None, size(px(1000.), px(660.)), cx);
+        cx.on_window_closed(|cx| {
+            if cx.windows().is_empty() {
+                cx.quit()
+            }
+        })
+        .detach();
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(880.), px(580.))),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(darkblood_brand().window_title.into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            move |_, cx| cx.new(move |cx| Launcher::new(paths, schema, settings, cx)),
+        )
+        .expect("open launcher window");
+        cx.activate(true);
+    });
+    Ok(())
+}
