@@ -1,8 +1,10 @@
 """Tests for Arena matches, teams, ladder rankings, and 1v1 town duels."""
 from __future__ import annotations
 
+import sqlite3
 import struct
 import unittest
+from unittest.mock import patch
 
 from tests.common import ServerTestCase, create_request, lobby_flow, create_and_select
 from darkblood.core.serialization.jser import varuint
@@ -497,7 +499,7 @@ class ArenaFlowTest(ServerTestCase):
 
             client.send_event(5172, ArenaStartGameReq().encode())
             _, r = await client.expect_event(5173)
-            self.assertEqual(ArenaStartGameAck.decode(r).result, 0)
+            self.assertEqual(ArenaStartGameAck.decode(r).result, results.INVALID_STATE)  # no room
 
             client.send_event(5182, ArenaReadyGameReq(is_ready=True).encode())
             _, r = await client.expect_event(5183)
@@ -657,11 +659,32 @@ class ArenaFlowTest(ServerTestCase):
                 rival.send_event(5145, messages.ArenaJoinRoomReq(room_id=room_id).encode())
                 await rival.expect_event(5146)
 
-                for _ in range(10):
+                host.send_event(5180, messages.ArenaFinishGameReq().encode())
+                _, premature = await host.expect_event(5179)
+                self.assertEqual(messages.ArenaFinishGameNot.decode(premature).result, results.INVALID_STATE)
+
+                for match_number in range(10):
+                    host.send_event(5172, messages.ArenaStartGameReq().encode())
+                    _, start = await host.expect_event(5173)
+                    self.assertEqual(messages.ArenaStartGameAck.decode(start).result, 0)
+                    if match_number == 0:
+                        host.send_event(5172, messages.ArenaStartGameReq().encode())
+                        _, repeated_start = await host.expect_event(5173)
+                        self.assertEqual(messages.ArenaStartGameAck.decode(repeated_start).result, results.ALREADY_PLAY_GAME)
+                        with patch.object(GameSession.store(), 'save_chars', side_effect=sqlite3.OperationalError):
+                            host.send_event(5180, messages.ArenaFinishGameReq().encode())
+                            _, failed_result = await host.expect_event(5179)
+                            self.assertEqual(messages.ArenaFinishGameNot.decode(failed_result).result, results.INVALID_STATE)
                     host.send_event(5180, messages.ArenaFinishGameReq().encode())
                     _, fin_host = await host.expect_event(5179)
                     _, fin_rival = await rival.expect_event(5179)
                     self.assertEqual(fin_host, fin_rival)
+                    if match_number == 0:
+                        self.assertEqual(messages.ArenaFinishGameNot.decode(fin_host).league_info[host_id].win_count, 1)
+                        # A second client reporting the same result gets the settled snapshot.
+                        rival.send_event(5180, messages.ArenaFinishGameReq().encode())
+                        _, repeat_result = await rival.expect_event(5179)
+                        self.assertEqual(repeat_result, fin_rival)
 
                 fin = messages.ArenaFinishGameNot.decode(fin_host)
                 self.assertEqual(fin.result, 0)
