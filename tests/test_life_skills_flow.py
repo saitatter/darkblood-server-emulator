@@ -539,16 +539,27 @@ class LifeSkillsFlowTest(ServerTestCase):
             self.assertEqual(FishingLicenseChangeNot.decode(synced_raw).fishing_hole_id,
                              life_handlers._i32_hash('Fish_ACT1_S1'))
 
-            # Special hole now accepts fishing; expiring the permit triggers 2542 and stops casts.
-            with patch.object(life_handlers, 'FISHING_TIME_SCALE', 0.001):
+            # Expire the permit after a cast has begun and before it can finish.
+            cast_started = asyncio.Event()
+
+            def cast_seconds(kairo, bait):
+                cast_started.set()
+                return 0.1
+
+            items_before_cast = [item.copy() for item in char['items']]
+            with patch.object(life_handlers.LifeSkillHandlers, 'cast_seconds', side_effect=cast_seconds), \
+                 patch.object(life_handlers.LifeSkillHandlers, '_roll_catch', return_value=None) as roll_catch:
                 client.send_event(2523, start_req)
                 _, started = await client.expect_event(2524)
                 self.assertEqual(FishingStartAck.decode(started).result, 0)
-                await client.expect_event(2527)
+                await asyncio.wait_for(cast_started.wait(), 1)
                 char['fishing_licenses']['Fish_ACT1_S1']['expires_at'] = 0.0
                 _, expired_raw = await client.expect_event(2542)
                 self.assertEqual(FishingLicenseExpireNot.decode(expired_raw).expire_fishing_hole_id,
                                  life_handlers._i32_hash('Fish_ACT1_S1'))
+                roll_catch.assert_not_called()
+            self.assertEqual(char['items'], items_before_cast)
+            self.assertNotIn('Fish_ACT1_S1', char['fishing_licenses'])
 
         self.run_async(self.with_server(scenario))
 
