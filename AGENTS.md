@@ -3,9 +3,14 @@
 ## Start here
 
 Read `docs/SESSION_HANDOFF.md` first for the latest local setup, user preferences,
-verified findings and next investigation target. Update that handoff before ending
-each session, along with roadmap/status and relevant evidence notes, then commit
-and push the updates (directly on `main` for owner `saitatter`, or via PR for other contributors).
+verified findings and next investigation target. Update that handoff, roadmap/status and
+relevant evidence notes in the same commit as the feature, fix or refactor they describe,
+then push (directly on `main` for owner `saitatter`, or via PR for other contributors).
+
+- **Never make a docs-only commit.** Documentation, handoff and status updates are always
+  included in the commit of the change they document.
+- **Committed handoff and session docs never exceed 200 lines.** Condense, or move older
+  sessions to a gitignored `*.local.md` file; git history keeps the rest.
 
 
 Read `README.md`, `docs/STATUS.md`, `docs/PROTOCOL.md`, and `ROADMAP.md` before resuming implementation.
@@ -26,7 +31,7 @@ Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not sp
 
 ## Rust migration
 
-The project is moving from Python to Rust, like `tera-server-emulator`. New tools and the launcher are Rust. The launcher lives in `crates/launcher` and is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit pinned by tag; verify it with `cargo test --workspace --locked` and `cargo clippy --workspace --all-targets --locked -- -D warnings`. Keep the Python server and `tools/launcher` working until their Rust replacements reach parity (ROADMAP P10). Shared data such as the option schema `assets/launcher/options.json` is read by both.
+The project is moving from Python to Rust, like `tera-server-emulator`. New tools and the launcher are Rust. The launcher lives in `crates/launcher` and is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit (`emu-launcher-core` and `emu-launcher-ui` from crates.io; bump the version after a kit release, and use a local `[patch.crates-io]` override to work on both); verify it with `cargo test --workspace --locked` and `cargo clippy --workspace --all-targets --locked -- -D warnings`. Keep the Python server and `tools/launcher` working until their Rust replacements reach parity (ROADMAP P10). Shared data such as the option schema `assets/launcher/options.json` is read by both.
 
 ## Proprietary details stay local
 

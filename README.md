@@ -1,54 +1,45 @@
-# Dark Blood Online — Offline Server Emulator
+# Dark Blood Online: Offline & LAN Server Emulator
 
-An open-source offline and LAN server emulator, modular client hook, and reverse-engineering project for **Dark Blood Online** (Steam build `1.6.5#0`).
+[![CI](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/saitatter/darkblood-server-emulator?include_prereleases&label=release)](https://github.com/saitatter/darkblood-server-emulator/releases)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-Run the original game client locally or over LAN with ProudNet cryptography (RSA-OAEP + AES), SQLite persistence, schema-generated typed wire messages, a custom launcher, and an automated headless test suite. The server runs on the Python standard library.
+An open-source server emulator, client hook and launcher that lets the original **Dark Blood Online** Steam client (build `1.6.5#0`) play offline or over a LAN.
 
-## Supported client
+> **Alpha.** Towns, dungeons, quests, inventory, economy, guilds and two-client town play work; shared dungeon instances and some fields are still missing. See [what works](#status) and the [roadmap](ROADMAP.md).
 
-The server targets exactly one build of the Steam client. All hardcoded addresses, opcode handlers and
-struct layouts were recovered from it, and other builds are not supported.
+## Install
 
-| | |
-| :--- | :--- |
-| File | `DarkBlood.exe` (PE32 x86, 5,509,120 bytes, packed on disk) |
-| SHA-256 | `a82ae3d71b596418c1f3593cb63d3f9746318d452143c2e88f6ebbaff339c931` |
-| Steam app id | `267790` |
-| Version label | `1.6.5#0` (from early notes; not independently verified, so rely on the hash) |
+1. You need the Dark Blood Online Steam client ([supported build](#supported-client)); no game files are included.
+2. Download the latest [release](https://github.com/saitatter/darkblood-server-emulator/releases) (`DarkBlood-Emulator-<version>-win32.zip`) and unpack it anywhere writable. Python is not needed.
+3. Start `DarkBloodLauncher.exe` and select your client folder; the launcher checks the client's SHA-256.
+4. Start the local server, choose your patches, and press **Play**. The launcher deploys the client hook (`steam_api.dll`) and can start 1 to 4 clients.
 
-`tools/automation/gamectl.py` refuses to start a client whose hash differs. The client files are not part of this repository.
+The launcher updates itself from GitHub Releases and keeps your characters and settings.
 
-## Custom Launcher
+![Dark Blood launcher: News & Server](docs/images/launcher_news_server.png)
 
-Launch and configure the emulator using **`DarkBloodLauncher.exe`** (standalone release ZIP, no Python required) or `python tools/launcher/launcher.py` (from source).
+<details>
+<summary><b>The Patches & Hacks page</b></summary>
 
-The project is moving from Python to Rust. The Rust launcher, `cargo run --release -p darkblood-launcher` (from the repository root), is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit and has the same News & Server, Patches & Hacks and GM Commands pages. It reads the same `darkblood_options.ini` and the shared option schema `assets/launcher/options.json`. The Python launcher stays until the Rust one also has the self-updater and release packaging (see ROADMAP P10). The launcher verifies the client binary, probes game/relay server latency, starts/stops the local server, rebuilds and deploys the modular `steam_api.dll` hook, and launches 1–4 clients in a 2×2 grid with automatic multibox mutex release.
+Individual client hooks (`client_hook/patches/*.c`) and server toggles: borderless fullscreen, auto-reconnect to the lobby, 100 ms town peer sync, skip logos and tutorial, adult blood effect, native GM console and diagnostics, without editing INI files by hand.
 
-If the latest available release is older than the installed version, the
-updater skips the download and the launcher keeps showing the installed version.
+![Dark Blood launcher: Patches & Hacks](docs/images/launcher_patches_hacks.png)
 
-### News & Server
+</details>
 
-Shows the installed release's changelog and uses the bundled `RELEASE_NOTES.md`
-when offline. The launcher reads local Git history when running from a
-development checkout and considers only release tags reachable from that checkout.
-This tab also shows server settings (`host`, `port`,
-`relay_port`), account and multibox settings, TCP latency, and enabled patches.
+## Status
 
-![Dark Blood Custom Launcher — News & Server](docs/images/launcher_news_server.png)
+Working, with headless tests and desktop checks:
 
-The self-updater checks the downloaded byte count when the release or server
-reports a size. A download with a different size leaves the current installation intact.
+- ProudNet transport and crypto (RSA-OAEP + AES); the client hook redirects the client to the local server.
+- Server and channel lists, character creation for every class, SQLite persistence.
+- Towns with two live clients seeing and following each other; channel and layer changes.
+- Dungeons from the tutorial through Act 1: gates, combat, EXP and level-ups, loot, result screen, death and revive.
+- Quests, achievements, skills, inventory, equipment, crafting, depot, NPC stores, offline cash shop, trade, friends, guilds, mail, pets, fishing and the GM console.
 
-Invalid toggle values in `darkblood_options.ini` use that toggle's default.
-Other valid settings are still loaded.
-
-### Patches & Hacks
-Configure individual modular client hooks (`client_hook/patches/*.c`) and server-side toggles (borderless fullscreen, auto-reconnect to lobby on disconnect, 100 ms town peer sync, skip logos/tutorial, adult blood effect, native GM console, and diagnostics) without editing INI files by hand.
-
-![Dark Blood Custom Launcher — Patches & Hacks](docs/images/launcher_patches_hacks.png)
-
-## Progress by system
+<details>
+<summary><b>Protocol coverage</b> (generated)</summary>
 
 <!-- PROGRESS:START -->
 _Generated by `tools/codegen/gen_progress.py` on every push to main; do not edit by hand._
@@ -144,9 +135,10 @@ Every unmapped field, with the reader-address note recorded next to it, is in [d
 </details>
 <!-- PROGRESS:END -->
 
----
+</details>
 
-## Current Status & Implemented Features
+<details>
+<summary><b>Feature details by system</b></summary>
 
 ### 1. Connection & Protocol Security
 * **ProudNet Transport & Cryptography**: Authentic RSA-OAEP + AES key exchange, packet framing, scalar/varint handling, and TCP stream reassembly.
@@ -190,9 +182,66 @@ Every unmapped field, with the reader-address note recorded next to it, is in [d
 * **Player-to-Player Trade**: Request, accept, item placement, gold stakes, lock, and completion (`5069`–`5084`).
 * **Social & Guilds**: Friend list management, online presence notifications, memos, guild creation, guild bank deposits/withdrawals, guild level-up, and duel requests.
 
----
+</details>
 
-## Architecture & Codebase
+## Supported client
+
+The server targets exactly one build of the Steam client; addresses, handlers and layouts come from it.
+
+| | |
+| :--- | :--- |
+| File | `DarkBlood.exe` (PE32 x86, 5,509,120 bytes, packed on disk) |
+| SHA-256 | `a82ae3d71b596418c1f3593cb63d3f9746318d452143c2e88f6ebbaff339c931` |
+| Steam app id | `267790` |
+| Version label | `1.6.5#0` (rely on the hash) |
+
+## Building from source
+
+Windows, Python 3.8+ (`pefile`, `capstone`), MSVC x86 build tools for the hook, and Rust 1.93+ for the new launcher.
+
+```powershell
+python -m unittest discover -s tests -v        # headless tests
+client_hook\build.bat                           # x86 hook, with the client closed
+Copy-Item client_hook\steam_api.dll research\client\steam_api.dll
+python run_server.py                             # game :9400, relay :9401
+python tools\launcher\launcher.py                # Python launcher
+cargo run --release -p darkblood-launcher        # Rust launcher (emu-launcher kit)
+```
+
+The project is moving from Python to Rust: the Rust launcher has the same pages and reads the same `darkblood_options.ini`; the Python launcher stays until the Rust one also has the self-updater and packaging ([ROADMAP](ROADMAP.md) P10).
+
+<details>
+<summary><b>Automation, cash shop catalog, game data and model viewer</b></summary>
+
+**Automation (`gamectl`)**
+
+```powershell
+python tools\automation\gamectl.py start          # server + client
+python tools\automation\gamectl.py enter-lobby    # skip the intro, pick server and channel
+python tools\automation\gamectl.py events         # tail decoded protocol events
+python tools\automation\gamectl.py stop
+```
+
+An MCP stdio server (`.mcp.json`, `tools/automation/mcp_server.py`) exposes gameplay automation, screenshots, scratch characters, the hook's breakpoint tracer, client look-ups and `codegen_check`. `gamectl` refuses a client whose hash differs.
+
+**Cash shop catalog.** The default catalog is `assets/cash_shop.tsv`. A complete replacement goes in `data/cash_shop.tsv` (or `$DARKBLOOD_DATA/cash_shop.tsv`): UTF-8 tab-separated `product_id`, `item_code`, `quantity`, matching the client's product IDs. `python tools/client_data/import_cash_shop.py` builds one from an extracted `item_cash.lua` (`DARKBLOOD_CLIENT_DATA`, the adjacent `darkblood-client-data`, or `--source`). Packages and random boxes come from `assets/cash_packages.tsv` and `assets/random_boxes.json`. Offline purchases are free; restart the server after editing.
+
+**Game data.** The server runs from the normalized tables in `assets/` and needs no extracted client data. `python tools/client_data/export_assets.py` regenerates them from an extracted client.
+
+**3D model viewer**
+
+```powershell
+py -3.13 -m pip install -r tools\model_viewer\requirements.txt
+py -3.13 tools\model_viewer
+python tools\client_data\dbmesh.py export <file-or-dir> --out out\
+```
+
+Format notes: [docs/MODEL_FORMAT.md](docs/MODEL_FORMAT.md).
+
+</details>
+
+<details>
+<summary><b>Code layout</b> (generated)</summary>
 
 <!-- ARCHITECTURE:START -->
 _Generated by `tools/codegen/gen_progress.py` on every push to main; do not edit by hand._
@@ -337,131 +386,26 @@ tools/                           # automation/ (gamectl, multibox, mcp_server, h
 ```
 <!-- ARCHITECTURE:END -->
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules and the porting plan, and
-[docs/OPCODE_REGISTRY.md](docs/OPCODE_REGISTRY.md) (generated) for every opcode's status.
+Rules and the porting plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
----
-
-## Automated Test Suite
-
-The emulator includes **headless integration and unit tests** for network handshakes and protocol flows without launching graphics windows:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-* Tests cover: lobby handshake, character creation, SQLite storage, world entrance, monster EXP, dungeon gate history and result screen, inventory, depot and dyeing, quest progression, achievements, party invites, cash shop, arena duels, and wire serialization.
-
----
-
-## Running Locally
-
-### Prerequisites
-* Windows OS
-* Python 3.8+ (with `pefile` and `capstone`)
-* MSVC x86 build tools (Visual Studio Community 2022)
-
-### Cash Shop catalog
-
-The repo ships the default purchase catalog at `assets/cash_shop.tsv`.
-To replace it on your server, put a complete catalog in `data/cash_shop.tsv`
-(or `$DARKBLOOD_DATA/cash_shop.tsv` when the server data directory is configured).
-Use UTF-8 tab-separated columns `product_id`, `item_code`, and `quantity` and
-match the product IDs sent by the client. Restart the server after editing a
-loaded catalog. Offline purchases are free.
-
-To populate a new catalog from an existing local extraction, run
-`python tools/client_data/import_cash_shop.py`. The importer searches
-`lua_src/data/dict/item_cash.lua` under `DARKBLOOD_CLIENT_DATA` or the adjacent
-`darkblood-client-data` directory. It also accepts an explicit `--source` path
-and creates a local override without overwriting an existing catalog.
-
-Purchases use the TSV at runtime. Package and random box contents come from
-`assets/cash_packages.tsv` and `assets/random_boxes.json`. Players connecting
-to the server need no Cash Shop configuration.
-
-### Game data
-
-The server runs from the normalized tables in `assets/` and needs no extracted
-client data. `python tools/client_data/export_assets.py` regenerates them from an extracted
-client (`DARKBLOOD_CLIENT_DATA` or the adjacent `darkblood-client-data`).
-
-### 1. Build & Deploy Client Hook
-Build the x86 redirect hook with the game client closed:
-
-```powershell
-client_hook\build.bat
-Copy-Item client_hook\steam_api.dll research\client\steam_api.dll
-```
-
-### 2. Start the Server
-Run the local server from the repository root:
-
-```powershell
-python run_server.py
-```
-*Port `9400` handles game traffic; port `9401` handles relay traffic.*
-
-### 3. Launch Client (Custom Launcher)
-Use the custom launcher (`DarkBloodLauncher.exe` in releases, or `python tools\launcher\launcher.py` from source) to configure the target server IP/port, toggle individual client patches (`client_hook/patches/*.c`) and server options, rebuild/deploy `steam_api.dll`, and launch 1–4 clients:
-
-```powershell
-python tools\launcher\launcher.py
-```
-
-Or launch the working client in `research\client\` directly:
-
-```powershell
-$env:__COMPAT_LAYER = 'RunAsInvoker'
-.\research\client\DarkBlood.exe
-```
-
-### 4. CLI & MCP Automation (`gamectl`)
-Manage server and game automation with `tools/automation/gamectl.py`:
-
-```powershell
-python tools\automation\gamectl.py start          # Start server + client
-python tools\automation\gamectl.py enter-lobby    # Skip intro, pick server and channel
-python tools\automation\gamectl.py events         # Tail decoded protocol events
-python tools\automation\gamectl.py stop           # Stop processes
-```
-
-*An MCP stdio server is available via `.mcp.json` (`tools/automation/mcp_server.py`) exposing automated gameplay, screenshot, and inspection tools, plus scratch test characters (`test_character_create`, `game_start data_dir`), the shim breakpoint tracer (`client_breakpoints`), client look-ups (`client_strings`, `client_text`, `client_callers`, `client_decompile`) and `codegen_check`.*
-
-### 5. 3D Model Viewer & Extractor
-Browse, animate and export the client's meshes from the private extracted data workspace (`tools/client_data/build_client_data.py` output):
-
-```powershell
-py -3.13 -m pip install -r tools\model_viewer\requirements.txt
-py -3.13 tools\model_viewer                       # Blender-like viewer (asset browser, skinning, animations)
-python tools\client_data\dbmesh.py export <file-or-dir> --out out\   # OBJ/MTL + textures
-```
-
-Format notes: [docs/MODEL_FORMAT.md](docs/MODEL_FORMAT.md).
-
----
+</details>
 
 ## Documentation
 
-* [Session Handoff](docs/SESSION_HANDOFF.md): Latest findings, active tasks, and verified breakthroughs.
-* [Research Status](docs/STATUS.md): Reverse-engineering notes, evidence logs, and memory offsets.
-* [Recovered Protocol](docs/PROTOCOL.md): Wire framing, opcode tables, and client handler addresses.
-* [Opcode Registry](docs/OPCODE_REGISTRY.md): Generated per-opcode status (`python tools/codegen/gen_opcode_registry.py`).
-* [GM Console Commands](docs/GM_COMMANDS.md): Reference for all 123 native GM console commands and chat slash commands.
-* [Unmapped Fields](docs/UNMAPPED_FIELDS.md): Generated list of wire fields whose meaning is not recovered (`python tools/codegen/gen_progress.py`).
-* [Architecture](docs/ARCHITECTURE.md): Package layout, rules, and porting notes.
-* [Roadmap](ROADMAP.md): Milestones, priority items, and development trajectory.
-* [Agent Guidelines](AGENTS.md): Working instructions, commit conventions, and synchronization rules.
+| Document | Contents |
+| :--- | :--- |
+| [STATUS](docs/STATUS.md) | Reverse-engineering notes and evidence |
+| [ROADMAP](ROADMAP.md) | Milestones and priorities |
+| [PROTOCOL](docs/PROTOCOL.md) | Wire framing and opcode tables |
+| [OPCODE_REGISTRY](docs/OPCODE_REGISTRY.md) | Generated status of every opcode |
+| [UNMAPPED_FIELDS](docs/UNMAPPED_FIELDS.md) | Generated list of fields whose meaning is unknown |
+| [GM_COMMANDS](docs/GM_COMMANDS.md) | The 123 native GM console commands and chat commands |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Package layout, rules and the Rust port |
+| [SESSION_HANDOFF](docs/SESSION_HANDOFF.md) | Latest findings and the next target |
 
----
+## Contributing
 
-## Next Steps
-
-The open work (shared dungeon instances, town movement desync, guild war, Rust port) is tracked in
-[ROADMAP.md](ROADMAP.md). The fields still sent as zero are listed in
-[docs/UNMAPPED_FIELDS.md](docs/UNMAPPED_FIELDS.md).
-
----
+Contributions are welcome through pull requests; read [CONTRIBUTING.md](CONTRIBUTING.md). [AGENTS.md](AGENTS.md) holds the working rules for coding agents.
 
 ## License
 
