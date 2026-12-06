@@ -391,7 +391,7 @@ pub fn handle_arena_finish_game(state: &Arc<ServerState>, sess: &mut GameSession
 /// `2550 LeagueSeasonArenaGetRankReq` -> `2551 LeagueSeasonArenaGetRankAck`.
 pub fn handle_league_rank(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
     let mut chars = state.db.all_characters().unwrap_or_default();
-    chars.sort_by(|a, b| b.league_arena.rating.cmp(&a.league_arena.rating));
+    chars.sort_by_key(|c| std::cmp::Reverse(c.league_arena.rating));
     let ranks: Vec<LeagueRankEntry> = chars
         .into_iter()
         .take(50)
