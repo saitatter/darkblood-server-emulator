@@ -160,6 +160,10 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
     let cr1 = lobby::CreateCharacterReq {
         char_class: 1,
         name: "HeroOne".to_owned(),
+        face: 0x7e01_bf4a,
+        hair: 0xbc20_c6cc,
+        body_sliders: [100, 100, 100, 100, 100],
+        extra: 0,
         ..Default::default()
     };
     c.send_event(lobby::CreateCharacterReq::OPCODE, &cr1.to_bytes(), 6)
@@ -173,6 +177,21 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
     )
     .unwrap();
     assert_eq!(ack1.result, 0);
+    assert_eq!(ack1.character.face, 0x7e01_bf4a);
+    assert_eq!(ack1.character.hair, 0xbc20_c6cc);
+    assert_eq!(ack1.character.guild_uid, -1);
+
+    // 2013 is immediately followed by 2009 CharListAck with matching correlation and worn gear
+    let cl_after_create_ev = c.recv_opcode(lobby::CharListAck::OPCODE).await.unwrap();
+    assert_eq!(cl_after_create_ev.correlation, 6);
+    let cl_after_create = lobby::CharListAck::from_bytes(&cl_after_create_ev.body).unwrap();
+    assert_eq!(cl_after_create.characters.len(), 1);
+    assert_eq!(cl_after_create.characters[0].face, 0x7e01_bf4a);
+    assert_eq!(cl_after_create.characters[0].hair, 0xbc20_c6cc);
+    assert!(
+        !cl_after_create.worn_items.is_empty(),
+        "starter armor must be sent in 2009 worn_items"
+    );
 
     c.send_event(lobby::CreateCharacterReq::OPCODE, &cr1.to_bytes(), 7)
         .await

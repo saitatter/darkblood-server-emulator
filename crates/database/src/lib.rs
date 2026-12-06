@@ -13,9 +13,9 @@ use parking_lot::Mutex;
 use rusqlite::{Connection, OptionalExtension, params};
 
 pub use models::{
-    AccountRecord, ActiveQuestRecord, BagRecord, BrokerListingRecord, CharacterRecord,
-    FriendRecord, GuildMemberRecord, GuildRecord, ItemRecord, LeagueArenaRecord, MailRecord,
-    PetRecord, QuickSlotRecord,
+    AccountRecord, ActiveQuestRecord, BagRecord, BrokerListingRecord, CharacterAppearance,
+    CharacterRecord, FriendRecord, GuildMemberRecord, GuildRecord, ItemRecord, LeagueArenaRecord,
+    MailRecord, PetRecord, QuickSlotRecord,
 };
 
 #[derive(Debug)]
@@ -189,7 +189,7 @@ impl Database {
         account: &str,
         name: &str,
         char_class: u8,
-        appearance: [u8; 8],
+        mut appearance: CharacterAppearance,
         game_data: Option<&GameData>,
     ) -> Result<CharacterRecord, DbError> {
         self.ensure_account(account)?;
@@ -205,28 +205,43 @@ impl Database {
             return Err(DbError::DuplicateName(name.to_owned()));
         }
 
+        // Stock Knight face and hair fallback when missing (matches Python KNIGHT_APPEARANCE).
+        if (char_class & 0x0f) == 1 {
+            if appearance.face == 0 {
+                appearance.face = 0x7e01_bf4a;
+            }
+            if appearance.hair == 0 {
+                appearance.hair = 0xbc20_c6cc;
+            }
+        }
+
         let mut ch = CharacterRecord::new(0, account.to_owned(), name.to_owned(), char_class);
         ch.appearance = appearance;
 
-        // Populate starter equipment in canonical equipment slots.
+        // Populate starter equipment in canonical equipment slots (matching Python ensure_inventory).
         if let Some(gd) = game_data
             && let Some(starter) = gd.character.starter_equipment.get(&(char_class & 0x0f))
         {
-            let mut right_hand_used = false;
-            let mut left_hand_used = false;
+            let mut equipped_slots = std::collections::HashSet::new();
             let mut bag_slot = 0u8;
             for code in starter {
+                // Skip costume package entries (C* prefix), matching Python's ensure_inventory.
+                if code.starts_with('C') {
+                    continue;
+                }
                 let uid = ch.alloc_item_uid();
                 let dur = gd.items.max_durability(code);
-                let (container, slot) =
-                    match equip_slot_for_code(code, &mut right_hand_used, &mut left_hand_used) {
-                        Some(s) => (EQUIPPED_CONTAINER, s),
-                        None => {
-                            let s = bag_slot;
-                            bag_slot = bag_slot.saturating_add(1);
-                            (3, s)
-                        }
-                    };
+                let (container, slot) = match equip_slot_for_code(code, &equipped_slots) {
+                    Some(s) => {
+                        equipped_slots.insert(s);
+                        (EQUIPPED_CONTAINER, s)
+                    }
+                    None => {
+                        let s = bag_slot;
+                        bag_slot = bag_slot.saturating_add(1);
+                        (3, s)
+                    }
+                };
                 ch.items.push(ItemRecord {
                     uid,
                     code: code.clone(),
@@ -466,8 +481,13 @@ impl Database {
 }
 
 /// Map a Dark Blood starter item code prefix to its canonical equipment slot.
-fn equip_slot_for_code(code: &str, right_hand: &mut bool, left_hand: &mut bool) -> Option<u8> {
-    if code.starts_with("Abod") {
+///
+/// Main weapons take the right hand (slot 0). Shields (`Ashi`), books (`Abok`),
+/// and dual-wield offhands (`Wshu`, `WTof`) take the left hand (slot 1).
+/// Single-weapon classes never occupy slot 1; alternate weapons (e.g. Warrior
+/// `Waxew0000`) return `None` so they go to the starter bag.
+fn equip_slot_for_code(code: &str, taken: &std::collections::HashSet<u8>) -> Option<u8> {
+    let slot = if code.starts_with("Abod") {
         Some(2)
     } else if code.starts_with("Aglo") {
         Some(3)
@@ -477,7 +497,7 @@ fn equip_slot_for_code(code: &str, right_hand: &mut bool, left_hand: &mut bool) 
         Some(5)
     } else if code.starts_with("Ader") {
         Some(6)
-    } else if code.starts_with("Aclk") {
+    } else if code.starts_with("Aclo") {
         Some(7)
     } else if code.starts_with("Anec") {
         Some(8)
@@ -487,26 +507,18 @@ fn equip_slot_for_code(code: &str, right_hand: &mut bool, left_hand: &mut bool) 
         Some(11)
     } else if code.starts_with("Ahel") {
         Some(13)
-    } else if code.starts_with("Ashi") || code.starts_with("Wboo") {
-        if !*left_hand {
-            *left_hand = true;
-            Some(1)
-        } else {
-            None
-        }
+    } else if code.starts_with("Ashi")
+        || code.starts_with("Abok")
+        || code.starts_with("Wshu")
+        || code.starts_with("WTof")
+    {
+        Some(1)
     } else if code.starts_with('W') {
-        if !*right_hand {
-            *right_hand = true;
-            Some(0)
-        } else if !*left_hand {
-            *left_hand = true;
-            Some(1)
-        } else {
-            None
-        }
+        Some(0)
     } else {
         None
-    }
+    };
+    slot.filter(|s| !taken.contains(s))
 }
 
 #[cfg(test)]
@@ -527,18 +539,44 @@ mod tests {
                 "OfflinePlayer",
                 "WarriorOne",
                 0,
-                [1, 2, 3, 4, 0, 0, 0, 0],
+                CharacterAppearance {
+                    body_sliders: [100, 100, 100, 100, 100],
+                    face: 0x7e01_bf4a,
+                    hair: 0xbc20_c6cc,
+                    extra: 0,
+                },
                 Some(&gd),
             )
             .unwrap();
         assert!(!c1.items.is_empty(), "starter gear populated");
+        assert_eq!(c1.appearance.face, 0x7e01_bf4a);
+        assert_eq!(c1.appearance.hair, 0xbc20_c6cc);
+        // Warrior's alternate weapon Waxew0000 goes to bag container 3, not offhand slot 1.
         assert!(
-            db.create_character("OfflinePlayer", "warriorone", 0, [0; 8], None)
-                .is_err()
+            c1.items
+                .iter()
+                .any(|i| i.code == "Waxew0000" && i.container == 3)
+        );
+        assert!(!c1.items.iter().any(|i| i.code.starts_with('C')));
+        assert!(
+            db.create_character(
+                "OfflinePlayer",
+                "warriorone",
+                0,
+                CharacterAppearance::default(),
+                None
+            )
+            .is_err()
         );
 
         let mut c2 = db
-            .create_character("OfflinePlayer", "MageTwo", 3, [0; 8], Some(&gd))
+            .create_character(
+                "OfflinePlayer",
+                "MageTwo",
+                3,
+                CharacterAppearance::default(),
+                Some(&gd),
+            )
             .unwrap();
 
         c1.gold = 500;

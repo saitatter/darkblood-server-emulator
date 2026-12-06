@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::net::Ipv4Addr;
 use std::sync::Arc;
 
-use darkblood_database::DbError;
+use darkblood_database::{CharacterAppearance, DbError};
 use darkblood_protocol::messages::lobby::{
     AuthenticateGameUserAck, ChannelSquare, CharListAck, CharSlotExtendAck,
     CheatSystemDeleteCharacterAck, CheatSystemDeleteCharacterReq, CreateCharacterAck,
@@ -170,11 +170,12 @@ pub fn handle_create_character(
         return;
     };
     let account = sess.account.as_deref().unwrap_or("OfflinePlayer");
-    let mut appearance = [0u8; 8];
-    appearance[..5].copy_from_slice(&req.body_sliders);
-    appearance[5] = req.face as u8;
-    appearance[6] = req.hair as u8;
-    appearance[7] = req.extra;
+    let appearance = CharacterAppearance {
+        body_sliders: req.body_sliders,
+        face: req.face,
+        hair: req.hair,
+        extra: req.extra,
+    };
 
     match state.db.create_character(
         account,
@@ -190,8 +191,8 @@ pub fn handle_create_character(
             };
             sess.handle
                 .send_event(CreateCharacterAck::OPCODE, &ack.to_bytes(), corr);
-            // Send updated roster so starter armor renders immediately in lobby.
-            send_char_list(state, sess, 0);
+            // 2013 adds the new model; 2009 applies its worn-item previews (matching Python).
+            send_char_list(state, sess, corr);
         }
         Err(DbError::DuplicateName(_)) => {
             let ack = CreateCharacterAck {

@@ -37,27 +37,48 @@ use crate::state::ServerState;
 
 pub const CHAR_SLOTS: u8 = 18;
 
+/// Default 24-byte `GameOption` block (matches Python `Character.DEFAULT_PLAY_OPTION`).
+/// Enables party invites, trade/guild, whisper, 0.5f sliders, and helmet display.
+const DEFAULT_PLAY_OPTION: [u8; 24] = [
+    1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, // 15 option booleans
+    0x00, 0x00, 0x00, 0x3f, // 0.5f32
+    0x00, 0x00, 0x00, 0x3f, // 0.5f32
+    0,    // ShowHelmet
+];
+
 /// Build a `LobbyCharacterEntry` from a persisted `CharacterRecord`.
 pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
+    let s49 = if ch.hair_dye == (0, 0, 0) {
+        (23, 25, 27)
+    } else {
+        ch.hair_dye
+    };
+    let s53 = if ch.skin_dye == (0, 0, 0) {
+        (29, 31, 33)
+    } else {
+        ch.skin_dye
+    };
     LobbyCharacterEntry {
-        body_sliders: ch.appearance[..5].to_vec(),
+        body_sliders: ch.appearance.body_sliders.to_vec(),
         char_id: ch.id as u64,
         level: ch.level.min(255) as u8,
         char_class: ch.char_class,
         name: ch.name.clone(),
-        face: u32::from(ch.appearance[5]),
-        hair: u32::from(ch.appearance[6]),
-        u2e: u32::from(ch.appearance[7]),
+        face: ch.appearance.face,
+        hair: ch.appearance.hair,
+        u2e: 7,
         join_layer_net_id: layer_net_id(&ch.square, ch.layer),
-        s49_a: ch.hair_dye.0,
-        s49_b: ch.hair_dye.1,
-        s49_c: ch.hair_dye.2,
-        s53_a: ch.skin_dye.0,
-        s53_b: ch.skin_dye.1,
-        s53_c: ch.skin_dye.2,
+        s49_a: s49.0,
+        s49_b: s49.1,
+        s49_c: s49.2,
+        s53_a: s53.0,
+        s53_b: s53.1,
+        s53_c: s53.2,
         pending_delete: ch.delete_time.is_some(),
-        delete_seconds_left: 0,
-        guild_uid: ch.guild_id.unwrap_or(0),
+        delete_seconds_left: if ch.delete_time.is_some() { 0 } else { 9 },
+        guild_uid: ch.guild_id.unwrap_or(-1),
+        bonus_rate: 1.0,
+        u6e: 15,
         ..Default::default()
     }
 }
@@ -66,21 +87,22 @@ pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
 pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> CharacterWorldDetails {
     let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
     let remaining_ap = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
-    let mut play_option = [0u8; 24];
-    let copy_len = ch.play_options.len().min(24);
-    play_option[..copy_len].copy_from_slice(&ch.play_options[..copy_len]);
+    let mut play_option = DEFAULT_PLAY_OPTION;
+    if ch.play_options.len() == 24 {
+        play_option.copy_from_slice(&ch.play_options);
+    }
 
     CharacterWorldDetails {
-        body_sliders: ch.appearance[..5].to_vec(),
-        sp_values: vec![remaining_ap],
+        body_sliders: ch.appearance.body_sliders.to_vec(),
+        sp_values: vec![remaining_ap, remaining_ap],
         name: ch.name.clone(),
         char_id: ch.id as u64,
-        guild_uid: ch.guild_id.unwrap_or(0),
+        guild_uid: ch.guild_id.unwrap_or(-1),
         char_id_2c: ch.id as u64,
         char_class: ch.char_class,
-        face: u32::from(ch.appearance[5]),
-        hair: u32::from(ch.appearance[6]),
-        u2e: u32::from(ch.appearance[7]),
+        face: ch.appearance.face,
+        hair: ch.appearance.hair,
+        u2e: 7,
         level: ch.level.min(255) as u8,
         exp: ch.exp.max(0) as u32,
         gold: ch.gold.max(0) as u64,

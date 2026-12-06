@@ -93,6 +93,26 @@ impl ItemRecord {
     }
 }
 
+/// Persisted character appearance parameters from `2012 CreateCharacterReq`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CharacterAppearance {
+    pub body_sliders: [u8; 5],
+    pub face: u32,
+    pub hair: u32,
+    pub extra: u8,
+}
+
+impl Default for CharacterAppearance {
+    fn default() -> Self {
+        Self {
+            body_sliders: [100, 100, 100, 100, 100],
+            face: 0,
+            hair: 0,
+            extra: 0,
+        }
+    }
+}
+
 /// Persisted equipped bag container.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BagRecord {
@@ -100,12 +120,30 @@ pub struct BagRecord {
     pub code: String,
     pub slot: u16,
     #[serde(default)]
+    pub b28: u8,
+    #[serde(default = "default_bag_capacity")]
+    pub capacity: u8,
+    #[serde(default)]
     pub name: String,
+}
+
+fn default_bag_capacity() -> u8 {
+    5
 }
 
 impl BagRecord {
     pub fn to_wire(&self) -> Bag {
-        let mut b = Bag::with_code_str(self.bag_id, &self.code);
+        let mut b = if self.code.is_empty() {
+            Bag {
+                bag_id: self.bag_id,
+                code: -1,
+                ..Bag::default()
+            }
+        } else {
+            Bag::with_code_str(self.bag_id, &self.code)
+        };
+        b.b28 = self.b28;
+        b.b29 = self.capacity;
         b.w2a = self.slot;
         b.name = self.name.clone();
         b
@@ -158,7 +196,7 @@ pub struct CharacterRecord {
     pub tutorial_cleared: bool,
     pub square: String,
     pub layer: u32,
-    pub appearance: [u8; 8],
+    pub appearance: CharacterAppearance,
     pub hair_dye: (u16, u32, u32),
     pub skin_dye: (u16, u32, u32),
     pub rebirth_coins: u16,
@@ -201,7 +239,7 @@ impl CharacterRecord {
             tutorial_cleared: false,
             square: DEFAULT_SQUARE.to_owned(),
             layer: DEFAULT_LAYER,
-            appearance: [0u8; 8],
+            appearance: CharacterAppearance::default(),
             hair_dye: (0, 0, 0),
             skin_dye: (0, 0, 0),
             rebirth_coins: 3,
@@ -210,12 +248,24 @@ impl CharacterRecord {
             guild_id: None,
             delete_time: None,
             next_item_uid: 100,
-            bags: vec![BagRecord {
-                bag_id: 3,
-                code: "Ibaga0004".to_owned(),
-                slot: 0,
-                name: String::new(),
-            }],
+            bags: vec![
+                BagRecord {
+                    bag_id: 1,
+                    code: String::new(),
+                    slot: 0xffff,
+                    b28: 0xff,
+                    capacity: 0,
+                    name: String::new(),
+                },
+                BagRecord {
+                    bag_id: 3,
+                    code: "Ibaga0004".to_owned(),
+                    slot: 0,
+                    b28: 0,
+                    capacity: 5,
+                    name: String::new(),
+                },
+            ],
             items: Vec::new(),
             skills: BTreeMap::new(),
             quickslots: Vec::new(),

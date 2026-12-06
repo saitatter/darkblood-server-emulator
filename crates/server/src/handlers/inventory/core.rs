@@ -190,11 +190,13 @@ pub fn handle_open_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
         return;
     };
     let item = ch.items.remove(idx);
-    let next_slot = ch.bags.len() as u16;
+    let next_slot = ch.bags.iter().filter(|b| b.bag_id != 1).count() as u16;
     let bag = BagRecord {
         bag_id: item.uid,
         code: item.code.clone(),
         slot: next_slot,
+        b28: 0,
+        capacity: 5,
         name: String::new(),
     };
     let wire_bag = bag.to_wire();
