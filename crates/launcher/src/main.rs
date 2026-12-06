@@ -7,7 +7,6 @@
 
 mod client;
 mod gm;
-mod gm_tab;
 mod paths;
 mod settings;
 mod views;
@@ -20,8 +19,9 @@ use emu_launcher_core::{
     probe,
     process::ManagedProcess,
 };
-use emu_launcher_ui::{OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme};
-use gm_tab::{DarkBloodGmTab, GmTabEvent};
+use emu_launcher_ui::{
+    GmConsole, GmConsoleEvent, OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme, shell,
+};
 use gpui::{prelude::*, *};
 use paths::Paths;
 use settings::{Schema, Settings};
@@ -71,7 +71,7 @@ struct Launcher {
     settings: Settings,
     inputs: Inputs,
     options: Entity<OptionsPanel>,
-    gm: Entity<DarkBloodGmTab>,
+    gm: Entity<GmConsole>,
     tab: Tab,
     message: String,
     clients: Clients,
@@ -115,7 +115,14 @@ impl Launcher {
                 "Client patches apply when a client starts; server options are read by the server.",
             )
         });
-        let gm = cx.new(|cx| DarkBloodGmTab::new(cx, gm::load_rich_catalog(&paths.gm_doc)));
+        let gm = cx.new(|cx| {
+            GmConsole::new(
+                cx,
+                gm::load_catalog(&paths.gm_doc),
+                "Sent to the targeted client or server GM bridge (127.0.0.1:9402).",
+                paths.gm_pins.clone(),
+            )
+        });
         let subscriptions = vec![
             cx.subscribe(&options, |view, panel, event, cx| {
                 if matches!(event, OptionsEvent::Changed) {
@@ -127,10 +134,10 @@ impl Launcher {
                 }
             }),
             cx.subscribe(&gm, |view, _, event, cx| match event {
-                GmTabEvent::Send { commands, target } => {
+                GmConsoleEvent::Send { commands, target } => {
                     view.run_gm(commands.clone(), target.clone(), cx)
                 }
-                GmTabEvent::RefreshTargets => view.probe_now(cx),
+                GmConsoleEvent::RefreshTargets => view.probe_now(cx),
             }),
             cx.subscribe(&host, |view, input, event, cx| {
                 if matches!(event, TextInputEvent::Changed) {
@@ -553,7 +560,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             move |_, cx| cx.new(move |cx| Launcher::new(paths, schema, settings, cx)),
         )
         .expect("open launcher window");
-        win::apply_window_icon(&icon_path, &win_title);
+        shell::apply_window_icon(&icon_path, &win_title);
         cx.activate(true);
     });
     Ok(())

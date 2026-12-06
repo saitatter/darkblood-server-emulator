@@ -22,31 +22,7 @@ impl Launcher {
     }
 
     fn emblem(&self, t: &Theme) -> AnyElement {
-        let fallback = shell::initials_emblem(t, "DB");
-        let path = if self.paths.emblem.is_file() {
-            &self.paths.emblem
-        } else if self.paths.icon.is_file() {
-            &self.paths.icon
-        } else {
-            return fallback.into_any_element();
-        };
-        let (accent, on_accent, radius) = (t.accent, t.on_accent, t.radius);
-        img(path.clone())
-            .size(px(46.))
-            .flex_none()
-            .with_fallback(move || {
-                div()
-                    .size(px(44.))
-                    .rounded(px(radius))
-                    .bg(rgb(accent))
-                    .text_color(rgb(on_accent))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child("DB")
-                    .into_any_element()
-            })
-            .into_any_element()
+        shell::image_emblem(t, &self.paths.emblem, "DB")
     }
 
     fn render_header(&self, t: &Theme, cx: &mut Context<Self>) -> Div {

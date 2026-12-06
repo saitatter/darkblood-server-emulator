@@ -21,9 +21,8 @@ use windows_sys::Win32::{
         Threading::{GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE},
     },
     UI::WindowsAndMessaging::{
-        FindWindowExW, FindWindowW, GetWindowTextW, HWND_MESSAGE, ICON_BIG, ICON_SMALL, IMAGE_ICON,
-        LR_DEFAULTSIZE, LR_LOADFROMFILE, LoadImageW, SMTO_ABORTIFHUNG, SPI_GETWORKAREA,
-        SendMessageTimeoutW, SendMessageW, SystemParametersInfoW, WM_COPYDATA, WM_SETICON,
+        FindWindowExW, GetWindowTextW, HWND_MESSAGE, SMTO_ABORTIFHUNG, SPI_GETWORKAREA,
+        SendMessageTimeoutW, SystemParametersInfoW, WM_COPYDATA,
     },
 };
 
@@ -357,45 +356,6 @@ pub fn send_gm_channel(hwnd: usize, text: &str) -> io::Result<usize> {
         return Err(io::Error::last_os_error());
     }
     Ok(result)
-}
-
-/// Applies `icon_path` (`.ico`) as both small (titlebar) and big (taskbar/Alt-Tab)
-/// Win32 icons on the launcher window matching `window_title`.
-pub fn apply_window_icon(icon_path: &std::path::Path, window_title: &str) {
-    if !icon_path.is_file() {
-        return;
-    }
-    let title_w = wide(window_title);
-    let path_w = wide(&icon_path.to_string_lossy());
-    // SAFETY: valid NUL-terminated UTF-16 paths and window titles.
-    unsafe {
-        let hwnd = FindWindowW(ptr::null(), title_w.as_ptr());
-        if hwnd.is_null() {
-            return;
-        }
-        let hicon_big = LoadImageW(
-            ptr::null_mut(),
-            path_w.as_ptr(),
-            IMAGE_ICON,
-            32,
-            32,
-            LR_LOADFROMFILE | LR_DEFAULTSIZE,
-        );
-        if !hicon_big.is_null() {
-            SendMessageW(hwnd, WM_SETICON, ICON_BIG as usize, hicon_big as isize);
-        }
-        let hicon_small = LoadImageW(
-            ptr::null_mut(),
-            path_w.as_ptr(),
-            IMAGE_ICON,
-            16,
-            16,
-            LR_LOADFROMFILE,
-        );
-        if !hicon_small.is_null() {
-            SendMessageW(hwnd, WM_SETICON, ICON_SMALL as usize, hicon_small as isize);
-        }
-    }
 }
 
 #[cfg(test)]
