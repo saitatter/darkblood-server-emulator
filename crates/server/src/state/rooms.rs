@@ -26,7 +26,9 @@ pub struct DungeonRoom {
     pub state: u8, // 0 = waiting, 1 = playing, 2 = finished
     pub members: Vec<i64>,
     pub rand_seed: u32,
-    pub claimed_rewards: HashSet<i64>,
+    pub claimed_rewards: HashSet<(i64, i32)>,
+    pub extra_box_cost: i32,
+    pub extra_boxes: i32,
     pub dead_monsters: HashSet<(u32, u32)>,
     pub kill_count: u32,
     pub score: u32,

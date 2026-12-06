@@ -85,6 +85,8 @@ pub fn handle_create_room(
         members: vec![char_id],
         rand_seed: rand::random(),
         claimed_rewards: HashSet::new(),
+        extra_box_cost: 0,
+        extra_boxes: 0,
         dead_monsters: HashSet::new(),
         kill_count: 0,
         score: 0,
@@ -242,6 +244,8 @@ pub fn handle_start_game(state: &Arc<ServerState>, sess: &mut GameSession, corr:
                 members: vec![char_id],
                 rand_seed: seed,
                 claimed_rewards: HashSet::new(),
+                extra_box_cost: 0,
+                extra_boxes: 0,
                 dead_monsters: HashSet::new(),
                 kill_count: 0,
                 score: 0,
@@ -282,6 +286,47 @@ pub fn handle_start_game(state: &Arc<ServerState>, sess: &mut GameSession, corr:
     }
 }
 
+fn ratio_to_rank(ratio: f64) -> i32 {
+    if ratio >= 0.9 {
+        6
+    } else if ratio >= 0.75 {
+        5
+    } else if ratio >= 0.625 {
+        4
+    } else if ratio >= 0.375 {
+        3
+    } else if ratio >= 0.225 {
+        2
+    } else if ratio >= 0.1 {
+        1
+    } else {
+        0
+    }
+}
+
+fn parse_finish_game_tail(tail: &[u8]) -> (BTreeMap<i64, i32>, i32) {
+    if tail.is_empty() {
+        return (BTreeMap::new(), 0);
+    }
+    let mut r = darkblood_protocol::jser::JSerReader::new(tail);
+    let Ok(party_scores) = r.read_tagged_map(
+        darkblood_protocol::jser::JSerReader::read_i64,
+        darkblood_protocol::jser::JSerReader::read_i32,
+    ) else {
+        return (BTreeMap::new(), 0);
+    };
+    let _ = r.read_tagged_map(
+        darkblood_protocol::jser::JSerReader::read_i64,
+        darkblood_protocol::jser::JSerReader::read_i32,
+    );
+    let total_monster_hp = if r.remaining() >= 4 {
+        r.read_i32().unwrap_or(0)
+    } else {
+        0
+    };
+    (party_scores, total_monster_hp)
+}
+
 /// `5017 FinishGameReq` -> `5018 FinishGameAck`.
 pub fn handle_finish_game(
     state: &Arc<ServerState>,
@@ -293,50 +338,68 @@ pub fn handle_finish_game(
         return;
     };
     let req = FinishGameReq::from_bytes(body).unwrap_or_default();
-    let (map_code, members, kill_count, score) = {
+    let (room_id, map_code, members, kill_count, score) = {
         let room_id = state.char_room.lock().get(&char_id).copied();
         if let Some(rid) = room_id
             && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
         {
             room.state = 2;
             (
+                Some(rid),
                 room.map_id.clone(),
                 room.members.clone(),
                 room.kill_count,
                 room.score,
             )
         } else {
-            (String::new(), vec![char_id], 0, 0)
+            (None, String::new(), vec![char_id], 0, 0)
         }
     };
 
-    let rank = fallback_rank_from_stats(score, kill_count);
-    let box_grade = match rank {
-        0..=2 => 0,
-        3 => 1,
-        4 => 2,
-        5 => 3,
-        _ => 4,
-    };
-    let extra_boxes = match rank {
-        0 => 0,
-        1..=3 => 1,
-        4..=5 => 2,
-        _ => 3,
-    };
-    let exp_bonus_rate = match rank {
-        0 => 0.065,
-        1 => 0.07,
-        2 => 0.075,
-        3 => 0.10,
-        4 => 0.13,
-        5 => 0.17,
-        _ => 0.20,
-    };
+    let (party_scores, total_monster_hp) = parse_finish_game_tail(&req.tail);
+    let fallback_rank = fallback_rank_from_stats(score, kill_count);
 
     let mut rewards = BTreeMap::new();
+    let mut member_ranks = Vec::new();
+    let mut extra_box_cost = 0i32;
+    let mut max_extra_boxes = 0i32;
+
     for &m in &members {
         if let Ok(Some(mut ch)) = state.db.get_character(m) {
+            let member_rank = if total_monster_hp > 0
+                && let Some(&mscore) = party_scores.get(&m)
+            {
+                ratio_to_rank(f64::from(mscore) / f64::from(total_monster_hp))
+            } else {
+                fallback_rank
+            };
+            member_ranks.push(member_rank);
+
+            let extra_boxes = if req.is_clear {
+                match member_rank {
+                    0 => 0,
+                    1..=3 => 1,
+                    4..=5 => 2,
+                    _ => 3,
+                }
+            } else {
+                0
+            };
+            max_extra_boxes = max_extra_boxes.max(extra_boxes);
+            if req.is_clear {
+                let member_cost = (i32::from(ch.level) * 200).max(500);
+                extra_box_cost = extra_box_cost.max(member_cost);
+            }
+            let exp_bonus_rate = match member_rank {
+                0 => 0.065,
+                1 => 0.07,
+                2 => 0.075,
+                3 => 0.10,
+                4 => 0.13,
+                5 => 0.17,
+                _ => 0.20,
+            };
+
             let clear_exp = if req.is_clear {
                 let base = (score as i64).max(200);
                 let bonus = (base as f64 * exp_bonus_rate) as i64;
@@ -372,10 +435,33 @@ pub fn handle_finish_game(
                     bonus_exp: clear_exp.1,
                     final_total_exp: clear_exp.0 + clear_exp.1,
                     extra_box_count: extra_boxes,
-                    ..Default::default()
+                    rank: member_rank,
                 },
             );
         }
+    }
+
+    let party_rank = if total_monster_hp > 0 && !party_scores.is_empty() {
+        let sum: i64 = party_scores.values().map(|&v| i64::from(v)).sum();
+        ratio_to_rank(sum as f64 / f64::from(total_monster_hp))
+    } else if !member_ranks.is_empty() {
+        (member_ranks.iter().sum::<i32>() as f64 / member_ranks.len() as f64).round() as i32
+    } else {
+        fallback_rank
+    };
+    let box_grade = match party_rank {
+        0..=2 => 0,
+        3 => 1,
+        4 => 2,
+        5 => 3,
+        _ => 4,
+    };
+
+    if let Some(rid) = room_id
+        && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
+    {
+        room.extra_box_cost = extra_box_cost;
+        room.extra_boxes = max_extra_boxes;
     }
 
     let ack = FinishGameAck {
@@ -387,9 +473,10 @@ pub fn handle_finish_game(
         } else {
             BTreeMap::new()
         },
-        rank_first: rank,
-        rank_final: rank,
+        rank_first: party_rank,
+        rank_final: party_rank,
         box_grade,
+        extra_box_cost: if req.is_clear { extra_box_cost } else { 0 },
         ..Default::default()
     };
     let bytes = ack.to_bytes();
@@ -402,7 +489,7 @@ pub fn handle_finish_game(
     }
 }
 
-/// `5090 ChoiceRewardPartyRankReq` -> `5091 ChoiceRewardPartyRankAck` (one claim per char, broadcast to peers).
+/// `5090 ChoiceRewardPartyRankReq` -> `5091 ChoiceRewardPartyRankAck` (free + paid bonus chests, broadcast to peers).
 pub fn handle_choice_reward(
     state: &Arc<ServerState>,
     sess: &mut GameSession,
@@ -413,15 +500,21 @@ pub fn handle_choice_reward(
         return;
     };
     let req = ChoiceRewardPartyRankReq::from_bytes(body).unwrap_or_default();
-    let (already_claimed, peers) = {
+    let (already_claimed, peers, map_code, extra_box_cost, extra_boxes) = {
         let room_id = state.char_room.lock().get(&char_id).copied();
         if let Some(rid) = room_id
             && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
         {
-            let inserted = room.claimed_rewards.insert(char_id);
-            (!inserted, room.members.clone())
+            let inserted = room.claimed_rewards.insert((char_id, req.card_index));
+            (
+                !inserted,
+                room.members.clone(),
+                room.map_id.clone(),
+                room.extra_box_cost,
+                room.extra_boxes,
+            )
         } else {
-            (false, vec![char_id])
+            (false, vec![char_id], String::new(), 500, 2)
         }
     };
     if already_claimed {
@@ -434,18 +527,115 @@ pub fn handle_choice_reward(
         return;
     }
 
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let cost = if req.card_index >= 2 && req.card_index < 2 + extra_boxes {
+        i64::from(extra_box_cost.max(0))
+    } else {
+        0
+    };
+    if cost > 0 && ch.gold < cost {
+        let ack = ChoiceRewardPartyRankAck {
+            result: 102, // NOT_ENOUGH_AR
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(ChoiceRewardPartyRankAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+
+    // Roll a non-money item reward from the dungeon's loot rules, falling back to a potion.
+    let mut reward_code = "Ihppa0001".to_owned();
+    if let Some(rules) = dungeon_loot_rules(state, &map_code) {
+        let non_ar: Vec<_> = rules
+            .iter()
+            .filter(|r| !r.looting_id.ends_with("_Ar"))
+            .collect();
+        if !non_ar.is_empty() {
+            let pick = non_ar[rand::thread_rng().gen_range(0..non_ar.len())];
+            if let Some(code) = pick_loot_item(state, &pick.looting_id, ch.char_class)
+                && !state.game_data.world.money_drops.contains_key(&code)
+            {
+                reward_code = code;
+            }
+        }
+    }
+
+    // Find a free cell across all equipped non-equipment bags.
+    let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+    inv_bags.sort_by_key(|b| b.slot);
+    let mut free_cell = None;
+    'outer: for b in &inv_bags {
+        let cap = b.capacity.max(5);
+        for s in 0..cap {
+            if !ch
+                .items
+                .iter()
+                .any(|i| i.container == b.bag_id && i.slot == s)
+            {
+                free_cell = Some((b.bag_id, s));
+                break 'outer;
+            }
+        }
+    }
+    let Some((container, slot)) = free_cell else {
+        let ack = ChoiceRewardPartyRankAck {
+            result: 52, // INVEN_FULL
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(ChoiceRewardPartyRankAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    ch.gold -= cost;
+    let uid = ch.alloc_item_uid();
+    let rec = ItemRecord {
+        uid,
+        code: reward_code.clone(),
+        container,
+        slot,
+        count: 1,
+        durability: state.game_data.items.max_durability(&reward_code),
+        upgrade: 0xffff,
+        quality: 0,
+        rand_attrs: Vec::new(),
+        dyes: Vec::new(),
+    };
+    let wire_item = rec.to_wire(UPDATE_OWNER);
+    ch.items.push(rec);
+    let _ = state.db.save_character(&ch);
+
     let ack = ChoiceRewardPartyRankAck {
         result: 0,
         char_uid: char_id,
+        item_id: jhash(&reward_code),
+        quality: 0,
+        count: 1,
         box_type: req.card_index,
-        ..Default::default()
+        box_cost: cost as i32,
+        items: vec![wire_item],
+        gold: ch.gold,
     };
-    let bytes = ack.to_bytes();
     sess.handle
-        .send_event(ChoiceRewardPartyRankAck::OPCODE, &bytes, corr);
+        .send_event(ChoiceRewardPartyRankAck::OPCODE, &ack.to_bytes(), corr);
+
+    let peer_ack = ChoiceRewardPartyRankAck {
+        result: 0,
+        char_uid: char_id,
+        item_id: jhash(&reward_code),
+        quality: 0,
+        count: 1,
+        box_type: req.card_index,
+        box_cost: 0,
+        items: Vec::new(),
+        gold: 0,
+    };
+    let peer_bytes = peer_ack.to_bytes();
     for m in peers {
         if m != char_id {
-            state.send_to_char(m, ChoiceRewardPartyRankAck::OPCODE, &bytes);
+            state.send_to_char(m, ChoiceRewardPartyRankAck::OPCODE, &peer_bytes);
         }
     }
 }
@@ -678,7 +868,7 @@ fn advance_monster_kill_quests(
             let Some(m) = state.game_data.quests.missions.get(mission_id) else {
                 continue;
             };
-            if m.mission_type != 1 {
+            if m.mission_type != 0 {
                 continue;
             }
             let matches = m.target_hash == monster_hash
@@ -1039,14 +1229,30 @@ pub fn handle_pickup_item(state: &Arc<ServerState>, sess: &mut GameSession, body
             }
         }
     } else {
-        let next_slot = (0u8..30)
-            .find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
-            .unwrap_or(0);
+        let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+        inv_bags.sort_by_key(|b| b.slot);
+        let mut free_cell = None;
+        'outer: for b in &inv_bags {
+            let cap = b.capacity.max(5);
+            for s in 0..cap {
+                if !ch
+                    .items
+                    .iter()
+                    .any(|i| i.container == b.bag_id && i.slot == s)
+                {
+                    free_cell = Some((b.bag_id, s));
+                    break 'outer;
+                }
+            }
+        }
+        let Some((container, next_slot)) = free_cell else {
+            return;
+        };
         let uid = ch.alloc_item_uid();
         let rec = ItemRecord {
             uid,
             code: code.clone(),
-            container: 3,
+            container,
             slot: next_slot,
             count: 1,
             durability: state.game_data.items.max_durability(&code),
