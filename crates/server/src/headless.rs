@@ -148,7 +148,10 @@ impl HeadlessClient {
     }
 }
 
-async fn recv_payload_raw(stream: &mut TcpStream, read_buf: &mut Vec<u8>) -> Result<Vec<u8>, String> {
+async fn recv_payload_raw(
+    stream: &mut TcpStream,
+    read_buf: &mut Vec<u8>,
+) -> Result<Vec<u8>, String> {
     let mut tmp = [0u8; 8192];
     loop {
         if let Some(p) = pop_frame(read_buf).map_err(|e| e.to_string())? {

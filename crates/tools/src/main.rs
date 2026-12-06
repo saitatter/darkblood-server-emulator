@@ -75,10 +75,7 @@ async fn main() {
             println!("Wrote {} ({} bytes)", args[2], data.len());
         }
         "probe" => {
-            let addr_str = args
-                .get(1)
-                .map(String::as_str)
-                .unwrap_or("127.0.0.1:9400");
+            let addr_str = args.get(1).map(String::as_str).unwrap_or("127.0.0.1:9400");
             let addr: SocketAddr = addr_str.parse().unwrap_or_else(|e| {
                 eprintln!("invalid addr {addr_str}: {e}");
                 process::exit(1);

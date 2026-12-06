@@ -53,12 +53,7 @@ pub fn handle_friend_list(state: &Arc<ServerState>, sess: &mut GameSession, corr
 }
 
 /// `2139 FriendListAddReq` -> `2140 FriendListAddAck`.
-pub fn handle_friend_add(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_friend_add(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, FriendListAddReq::from_bytes(body)) else {
         return;
     };
@@ -143,12 +138,7 @@ pub fn handle_post_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
 }
 
 /// `2221 PostSendReq` -> `2222 PostSendAck` (atomic sender/recipient update).
-pub fn handle_post_send(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_post_send(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, PostSendReq::from_bytes(body)) else {
         return;
     };
@@ -204,12 +194,7 @@ pub fn handle_post_send(
 }
 
 /// `6011 RequestCharInfoReq` -> `6012 RequestCharInfoAck`.
-pub fn handle_char_info(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_char_info(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let Ok(req) = RequestCharInfoReq::from_bytes(body) else {
         return;
     };
@@ -292,12 +277,7 @@ fn extract_chat_text(body: &[u8]) -> Result<String, ()> {
 }
 
 /// `2223 PostReadReq` -> `2224 PostReadAck`.
-pub fn handle_post_read(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_post_read(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, PostReadReq::from_bytes(body)) else {
         return;
     };

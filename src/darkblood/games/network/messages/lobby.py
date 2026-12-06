@@ -182,7 +182,7 @@ class CreateCharacterReq(WireMessage):
     Native character creation request (observed in the local client).
     """
     OPCODE: ClassVar[int] = 2012
-    _WIRE_HEADER: ClassVar[str] = 'header'
+    _WIRE_HEADER: ClassVar[str] = 'header?'
     header: i32 = REQUEST_HEADER
     char_class: u8 = 0
     name: wstr = ''

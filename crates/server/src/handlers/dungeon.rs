@@ -91,12 +91,7 @@ pub fn handle_create_room(
 }
 
 /// `5003 JoinRoomReq` -> `5004 JoinRoomAck`.
-pub fn handle_join_room(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_join_room(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, JoinRoomReq::from_bytes(body)) else {
         return;
     };
@@ -194,12 +189,7 @@ pub fn handle_change_map_code(
 }
 
 /// `5013 StartGameReq` -> `5014 StartGameAck` (broadcast to all room members).
-pub fn handle_start_game(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_start_game(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let Some(char_id) = sess.char_id else {
         return;
     };
@@ -326,12 +316,7 @@ pub fn handle_choice_reward(
 }
 
 /// `5093 GameplayDieCharReq` -> `5094 GameplayDieCharAck` (supports teammate revive + party broadcast).
-pub fn handle_die_char(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_die_char(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let Some(char_id) = sess.char_id else {
         return;
     };

@@ -43,12 +43,7 @@ pub fn handle_current_cash(state: &Arc<ServerState>, sess: &mut GameSession, cor
 }
 
 /// `2065 GetStoreInfoReq` -> `2066 StoreInfoAck`.
-pub fn handle_store_info(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_store_info(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let Ok(req) = GetStoreInfoReq::from_bytes(body) else {
         return;
     };
@@ -84,12 +79,7 @@ pub fn handle_store_info(
 }
 
 /// `2067 BuyItemReq` -> `2068 BuyItemAck`.
-pub fn handle_buy_item(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_buy_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, BuyItemReq::from_bytes(body)) else {
         return;
     };
@@ -123,8 +113,7 @@ pub fn handle_buy_item(
             .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
         return;
     }
-    let Some(slot) =
-        (0u8..24).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
+    let Some(slot) = (0u8..24).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
     else {
         let ack = BuyItemAck {
             result: 1,
@@ -165,12 +154,7 @@ pub fn handle_buy_item(
 }
 
 /// `2069 SellItemReq` -> `2070 SellItemAck` (+ clears UID-bound quickslots when sold out).
-pub fn handle_sell_item(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_sell_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, SellItemReq::from_bytes(body)) else {
         return;
     };
@@ -261,7 +245,15 @@ pub fn handle_depot_save_ar(
     let Ok(mut acc) = state.db.ensure_account(&ch.account) else {
         return;
     };
-    if req.gold <= 0 || ch.gold < req.gold {
+    const MAX_WIRE_AR: i64 = i32::MAX as i64;
+    if req.depot_uid != char_id
+        || req.gold <= 0
+        || ch.gold < req.gold
+        || acc
+            .depot_ar
+            .checked_add(req.gold)
+            .is_none_or(|v| v > MAX_WIRE_AR)
+    {
         let ack = DepotSaveArAck {
             result: 1,
             ..Default::default()
@@ -302,7 +294,15 @@ pub fn handle_depot_load_ar(
     let Ok(mut acc) = state.db.ensure_account(&ch.account) else {
         return;
     };
-    if req.gold <= 0 || acc.depot_ar < req.gold {
+    const MAX_WIRE_AR: i64 = i32::MAX as i64;
+    if req.depot_uid != char_id
+        || req.gold <= 0
+        || acc.depot_ar < req.gold
+        || ch
+            .gold
+            .checked_add(req.gold)
+            .is_none_or(|v| v > MAX_WIRE_AR)
+    {
         let ack = DepotLoadArAck {
             result: 1,
             ..Default::default()
@@ -371,7 +371,8 @@ pub fn handle_trade_request(
         job: target.char_class,
     };
     let bytes = ack.to_bytes();
-    sess.handle.send_event(RequestTradeAck::OPCODE, &bytes, corr);
+    sess.handle
+        .send_event(RequestTradeAck::OPCODE, &bytes, corr);
     state.send_to_char(target.id, RequestTradeAck::OPCODE, &bytes);
 }
 
@@ -544,12 +545,7 @@ pub fn handle_trade_cancel(state: &Arc<ServerState>, sess: &mut GameSession, cor
 }
 
 /// `2340 PersonalShopOpenReq` -> `2341 PersonalShopOpenAck`.
-pub fn handle_stall_open(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_stall_open(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, PersonalShopOpenReq::from_bytes(body)) else {
         return;
     };

@@ -10,6 +10,7 @@
 
 pub mod hashing;
 pub mod jser;
+#[rustfmt::skip]
 pub mod messages;
 pub mod opcodes;
 pub mod proudnet;

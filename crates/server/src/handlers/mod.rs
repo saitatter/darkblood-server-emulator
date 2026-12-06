@@ -163,7 +163,10 @@ pub fn collect_worn_items(chars: &[CharacterRecord]) -> Vec<darkblood_protocol::
 pub fn on_disconnect(state: &Arc<ServerState>, char_id: i64, host_id: u32) {
     let departed = {
         let mut online = state.online.write();
-        if online.get(&char_id).is_some_and(|p| p.handle.host_id == host_id) {
+        if online
+            .get(&char_id)
+            .is_some_and(|p| p.handle.host_id == host_id)
+        {
             online.remove(&char_id)
         } else {
             None

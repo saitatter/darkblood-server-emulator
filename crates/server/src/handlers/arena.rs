@@ -88,10 +88,15 @@ pub fn handle_duel_result(
         return;
     };
     duel.finished = true;
-    let winner_uid = if req.duel_result.winner_uid > 0 {
+    let winner_uid = if req.duel_result.winner_uid == duel.challenger_id
+        || req.duel_result.winner_uid == duel.target_id
+    {
         req.duel_result.winner_uid
-    } else {
+    } else if req.duel_result.winner_uid <= 0 {
         char_id
+    } else {
+        // Reject spoofed winner UID outside the active duel participants (PR #155)
+        return;
     };
     let loser_uid = if winner_uid == duel.challenger_id {
         duel.target_id
@@ -347,12 +352,28 @@ pub fn handle_arena_change_host(
     }
 }
 
-/// `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` + Elo persistence (`K=32`).
+/// `5180 ArenaFinishGameReq` -> `5179 ArenaFinishGameNot` + Elo persistence (`K=32`, settled once per match).
 pub fn handle_arena_finish_game(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
     let Some(char_id) = sess.char_id else {
         return;
     };
-    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
+    // If inside an active Arena room, settle each started match at most once (PR #190).
+    let should_settle = if let Some(&rid) = state.char_arena_room.lock().get(&char_id) {
+        let mut rooms = state.arena_rooms.lock();
+        if let Some(room) = rooms.get_mut(&rid) {
+            if room.playing {
+                room.playing = false;
+                true
+            } else {
+                false
+            }
+        } else {
+            true
+        }
+    } else {
+        true
+    };
+    if should_settle && let Ok(Some(mut ch)) = state.db.get_character(char_id) {
         ch.league_arena.wins += 1;
         ch.league_arena.win_streak += 1;
         ch.league_arena.rating += 16; // K=32 against equal opponent

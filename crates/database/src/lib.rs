@@ -218,14 +218,15 @@ impl Database {
             for code in starter {
                 let uid = ch.alloc_item_uid();
                 let dur = gd.items.max_durability(code);
-                let (container, slot) = match equip_slot_for_code(code, &mut right_hand_used, &mut left_hand_used) {
-                    Some(s) => (EQUIPPED_CONTAINER, s),
-                    None => {
-                        let s = bag_slot;
-                        bag_slot = bag_slot.saturating_add(1);
-                        (3, s)
-                    }
-                };
+                let (container, slot) =
+                    match equip_slot_for_code(code, &mut right_hand_used, &mut left_hand_used) {
+                        Some(s) => (EQUIPPED_CONTAINER, s),
+                        None => {
+                            let s = bag_slot;
+                            bag_slot = bag_slot.saturating_add(1);
+                            (3, s)
+                        }
+                    };
                 ch.items.push(ItemRecord {
                     uid,
                     code: code.clone(),
@@ -257,7 +258,8 @@ impl Database {
 
     pub fn list_characters(&self, account: &str) -> Result<Vec<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT data FROM characters WHERE account = ?1 ORDER BY id")?;
+        let mut stmt =
+            conn.prepare("SELECT data FROM characters WHERE account = ?1 ORDER BY id")?;
         let rows = stmt.query_map(params![account], |r| r.get::<_, String>(0))?;
         let mut out = Vec::new();
         for row in rows {
@@ -280,9 +282,11 @@ impl Database {
     pub fn get_character(&self, id: i64) -> Result<Option<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
         let json: Option<String> = conn
-            .query_row("SELECT data FROM characters WHERE id = ?1", params![id], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT data FROM characters WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )
             .optional()?;
         match json {
             Some(j) => Ok(Some(serde_json::from_str(&j)?)),
@@ -310,7 +314,13 @@ impl Database {
         let json = serde_json::to_string(ch)?;
         conn.execute(
             "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
-            params![ch.name, i64::from(ch.char_class), i64::from(ch.level), json, ch.id],
+            params![
+                ch.name,
+                i64::from(ch.char_class),
+                i64::from(ch.level),
+                json,
+                ch.id
+            ],
         )?;
         Ok(())
     }
@@ -338,7 +348,11 @@ impl Database {
 
     // ------------------------------------------------------------------ Guilds
 
-    pub fn create_guild(&self, name: &str, leader: &CharacterRecord) -> Result<GuildRecord, DbError> {
+    pub fn create_guild(
+        &self,
+        name: &str,
+        leader: &CharacterRecord,
+    ) -> Result<GuildRecord, DbError> {
         let conn = self.conn.lock();
         let exists: Option<i64> = conn
             .query_row(
@@ -414,7 +428,10 @@ impl Database {
 
     // ------------------------------------------------------------------ Broker
 
-    pub fn add_broker_listing(&self, mut listing: BrokerListingRecord) -> Result<BrokerListingRecord, DbError> {
+    pub fn add_broker_listing(
+        &self,
+        mut listing: BrokerListingRecord,
+    ) -> Result<BrokerListingRecord, DbError> {
         let conn = self.conn.lock();
         let json = serde_json::to_string(&listing)?;
         conn.execute(
@@ -506,12 +523,19 @@ mod tests {
         let gd = GameData::load(&gd_dir).unwrap();
 
         let mut c1 = db
-            .create_character("OfflinePlayer", "WarriorOne", 0, [1, 2, 3, 4, 0, 0, 0, 0], Some(&gd))
+            .create_character(
+                "OfflinePlayer",
+                "WarriorOne",
+                0,
+                [1, 2, 3, 4, 0, 0, 0, 0],
+                Some(&gd),
+            )
             .unwrap();
         assert!(!c1.items.is_empty(), "starter gear populated");
-        assert!(db
-            .create_character("OfflinePlayer", "warriorone", 0, [0; 8], None)
-            .is_err());
+        assert!(
+            db.create_character("OfflinePlayer", "warriorone", 0, [0; 8], None)
+                .is_err()
+        );
 
         let mut c2 = db
             .create_character("OfflinePlayer", "MageTwo", 3, [0; 8], Some(&gd))

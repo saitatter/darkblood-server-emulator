@@ -241,10 +241,7 @@ pub fn handle_select_character(
     }
 
     sess.char_id = Some(ch.id);
-    let account = sess
-        .account
-        .clone()
-        .unwrap_or_else(|| ch.account.clone());
+    let account = sess.account.clone().unwrap_or_else(|| ch.account.clone());
 
     state.online.write().insert(
         ch.id,
@@ -348,7 +345,10 @@ fn extract_account_from_ticket(body: &[u8]) -> Option<String> {
     let marker = b"DBACC:";
     let pos = body.windows(marker.len()).position(|w| w == marker)?;
     let rest = &body[pos + marker.len()..];
-    let end = rest.iter().position(|&b| b == b';' || b == 0).unwrap_or(rest.len());
+    let end = rest
+        .iter()
+        .position(|&b| b == b';' || b == 0)
+        .unwrap_or(rest.len());
     let name = std::str::from_utf8(&rest[..end]).ok()?.trim();
     if name.is_empty() {
         None

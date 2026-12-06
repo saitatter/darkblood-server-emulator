@@ -457,7 +457,10 @@ mod tests {
         // r1 receives JoinGroupACK (3001)
         let ack1 = r1.recv_payload().await.unwrap();
         assert_eq!(ack1[0], 0x01);
-        assert_eq!(u16::from_le_bytes([ack1[1], ack1[2]]), relay::RMI_JOIN_GROUP_ACK);
+        assert_eq!(
+            u16::from_le_bytes([ack1[1], ack1[2]]),
+            relay::RMI_JOIN_GROUP_ACK
+        );
 
         srv.shutdown();
     }

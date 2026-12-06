@@ -25,10 +25,7 @@ mod tests {
         assert_eq!(jhash(""), 5381);
         assert_eq!(
             jhash("A"),
-            5381u32
-                .wrapping_mul(33)
-                .wrapping_add(0x41)
-                .wrapping_mul(33)
+            5381u32.wrapping_mul(33).wrapping_add(0x41).wrapping_mul(33)
         );
         assert_eq!(jhash("Act1"), 0x5f98_afae);
         assert_eq!(jhash("Act1_G1_A10"), 0x32ad_cd46);

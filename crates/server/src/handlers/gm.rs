@@ -11,7 +11,11 @@ use darkblood_protocol::types::UPDATE_OWNER;
 use crate::state::ServerState;
 
 /// Execute a GM command against `target_name` (or the sole online player if empty).
-pub fn execute_gm_command(state: &Arc<ServerState>, target_name: &str, cmd: &str) -> (bool, String) {
+pub fn execute_gm_command(
+    state: &Arc<ServerState>,
+    target_name: &str,
+    cmd: &str,
+) -> (bool, String) {
     let tokens: Vec<&str> = cmd.split_whitespace().collect();
     if tokens.is_empty() {
         return (false, "Empty GM command".to_owned());
@@ -62,11 +66,17 @@ pub fn execute_gm_command(state: &Arc<ServerState>, target_name: &str, cmd: &str
             state.send_to_char(ch.id, ChangeExpNot::OPCODE, &not.to_bytes());
             (
                 true,
-                format!("{} gained {} EXP (Lv {}, total {})", ch.name, amount, ch.level, ch.exp),
+                format!(
+                    "{} gained {} EXP (Lv {}, total {})",
+                    ch.name, amount, ch.level, ch.exp
+                ),
             )
         }
         "level" | "lv" => {
-            let lv: u16 = tokens.get(1).and_then(|s| s.parse().ok()).unwrap_or(ch.level + 1);
+            let lv: u16 = tokens
+                .get(1)
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(ch.level + 1);
             ch.level = lv.clamp(1, 60);
             let _ = state.db.save_character(&ch);
             (true, format!("{} set to Lv {}", ch.name, ch.level))

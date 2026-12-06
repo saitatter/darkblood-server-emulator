@@ -33,12 +33,7 @@ fn square_from_net_id(net_id: u64) -> &'static str {
 }
 
 /// `5030 JoinLayerReq` -> `5031` + `5027 JoinLayerNot` (both ways) + `5039 LeaveLayerNot` to old layer.
-pub fn handle_join_layer(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_join_layer(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let Some(char_id) = sess.char_id else {
         return;
     };
@@ -124,7 +119,12 @@ pub fn handle_join_layer(
 }
 
 /// `5032` Leave square / `5037` Leave layer.
-pub fn handle_leave_square(state: &Arc<ServerState>, sess: &mut GameSession, opcode: u32, corr: u64) {
+pub fn handle_leave_square(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    opcode: u32,
+    corr: u64,
+) {
     if let Some(char_id) = sess.char_id {
         crate::handlers::on_disconnect(state, char_id, sess.handle.host_id);
     }

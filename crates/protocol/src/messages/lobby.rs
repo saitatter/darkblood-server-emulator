@@ -472,9 +472,7 @@ impl CreateCharacterReq {
 
     pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
         let mut out = Self::default();
-        let hdr = r.read_u32()?;
-        if hdr != REQUEST_HEADER { return Err(WireError::InvalidHeader(hdr)); }
-        out.header = hdr;
+        if r.peek(4) == REQUEST_HEADER_BYTES { out.header = r.read_u32()?; }
         out.char_class = r.read_u8()?;
         out.name = r.read_wstring()?;
         out.face = r.read_u32()?;

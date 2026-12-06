@@ -147,12 +147,7 @@ impl Aes {
         let total_words = 4 * (rounds + 1);
         let mut words = Vec::with_capacity(total_words);
         for i in 0..nk {
-            words.push([
-                key[4 * i],
-                key[4 * i + 1],
-                key[4 * i + 2],
-                key[4 * i + 3],
-            ]);
+            words.push([key[4 * i], key[4 * i + 1], key[4 * i + 2], key[4 * i + 3]]);
         }
 
         let mut rcon = 1u8;

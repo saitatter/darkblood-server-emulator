@@ -55,10 +55,7 @@ impl fmt::Display for WireError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Truncated { needed, remaining } => {
-                write!(
-                    f,
-                    "truncated read: needed {needed} bytes, have {remaining}"
-                )
+                write!(f, "truncated read: needed {needed} bytes, have {remaining}")
             }
             Self::TruncatedVaruint => write!(f, "truncated J-varuint"),
             Self::VaruintTooLong => write!(f, "J-varuint too long"),
@@ -75,10 +72,15 @@ impl fmt::Display for WireError {
             ),
             Self::UnexpectedBytes { offset } => write!(f, "unexpected literal bytes at {offset}"),
             Self::NonEmptyUnknownContainer { tag, count } => {
-                write!(f, "container {tag:?} with {count} elements of unknown layout")
+                write!(
+                    f,
+                    "container {tag:?} with {count} elements of unknown layout"
+                )
             }
             Self::TrailingBytes(n) => write!(f, "{n} unexpected trailing bytes"),
-            Self::InvalidHeader(h) => write!(f, "expected request header 0x7fffffff, got 0x{h:08x}"),
+            Self::InvalidHeader(h) => {
+                write!(f, "expected request header 0x7fffffff, got 0x{h:08x}")
+            }
         }
     }
 }

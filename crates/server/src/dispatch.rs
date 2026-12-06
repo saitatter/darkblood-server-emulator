@@ -24,9 +24,13 @@ pub fn dispatch_event(
         // Lobby & Auth
         handlers::lobby::OPCODE_AUTH_REQ => handlers::lobby::handle_auth(state, sess, corr, body),
         handlers::lobby::OPCODE_SERVER_LIST_REQ => handlers::lobby::handle_knock_server(sess, corr),
-        handlers::lobby::OPCODE_CHANNEL_LIST_REQ => handlers::lobby::handle_channel_list(sess, corr),
+        handlers::lobby::OPCODE_CHANNEL_LIST_REQ => {
+            handlers::lobby::handle_channel_list(sess, corr)
+        }
         lobby::JoinSquareReq::OPCODE => handlers::lobby::handle_join_square(sess, corr, body),
-        handlers::lobby::OPCODE_CHAR_LIST_REQ => handlers::lobby::handle_char_list(state, sess, corr),
+        handlers::lobby::OPCODE_CHAR_LIST_REQ => {
+            handlers::lobby::handle_char_list(state, sess, corr)
+        }
         lobby::CreateCharacterReq::OPCODE => {
             handlers::lobby::handle_create_character(state, sess, corr, body)
         }
@@ -268,7 +272,9 @@ pub fn dispatch_event(
         commerce::UpdateTradeArReq::OPCODE => {
             handlers::commerce::handle_trade_update_ar(state, sess, corr, body)
         }
-        commerce::AcceptTradeReq::OPCODE => handlers::commerce::handle_trade_lock(state, sess, corr),
+        commerce::AcceptTradeReq::OPCODE => {
+            handlers::commerce::handle_trade_lock(state, sess, corr)
+        }
         commerce::FinallyAcceptTradeReq::OPCODE => {
             handlers::commerce::handle_trade_confirm(state, sess, corr)
         }
@@ -281,9 +287,7 @@ pub fn dispatch_event(
         stalls::PersonalShopCloseReq::OPCODE => {
             handlers::commerce::handle_stall_close(state, sess, corr)
         }
-        stalls::BrokerListReq::OPCODE => {
-            handlers::commerce::handle_broker_list(state, sess, corr)
-        }
+        stalls::BrokerListReq::OPCODE => handlers::commerce::handle_broker_list(state, sess, corr),
         fishing::FishingStartReq::OPCODE => handlers::commerce::handle_fishing_start(sess, corr),
         pets::PetSummonReq::OPCODE => handlers::pets_life::handle_pet_summon(state, sess, corr),
 

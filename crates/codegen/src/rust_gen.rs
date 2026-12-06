@@ -78,7 +78,10 @@ fn parse_default_expr(def: &str, ty: &TypeKind) -> String {
     if def == "default_world_details()" {
         return "crate::messages::character::CharacterWorldDetails::default()".to_owned();
     }
-    if let Some(inner) = def.strip_prefix("layer_net_id(").and_then(|s| s.strip_suffix(')')) {
+    if let Some(inner) = def
+        .strip_prefix("layer_net_id(")
+        .and_then(|s| s.strip_suffix(')'))
+    {
         let args: Vec<&str> = inner.split(',').map(str::trim).collect();
         if args.len() == 2 {
             let sq = args[0].trim_matches('\'');
@@ -176,10 +179,7 @@ fn parse_default_expr(def: &str, ty: &TypeKind) -> String {
 
 fn extern_use_path(name: &str, module: &str) -> String {
     if module.starts_with("darkblood.games.network.messages.") {
-        let dom = module
-            .rsplit('.')
-            .next()
-            .expect("domain name");
+        let dom = module.rsplit('.').next().expect("domain name");
         format!("crate::messages::{dom}::{name}")
     } else {
         format!("crate::types::{name}")

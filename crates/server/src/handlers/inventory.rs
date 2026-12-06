@@ -6,9 +6,9 @@ use std::sync::Arc;
 use darkblood_database::{BagRecord, QuickSlotRecord};
 use darkblood_protocol::messages::inventory::{
     AssignQuickslotAck, AssignQuickslotReq, ChangeBagNameAck, ChangeBagNameReq, DeleteItemAck,
-    DeleteItemReq, DragItemAck, DragItemReq, DurabilityRepairAck, DurabilityRepairReq,
-    DyeBlock, EquipItemAck, EquipItemReq, OpenBagAck, OpenBagReq, UseDyeingItemAck,
-    UseDyeingItemReq, UseItemAck, UseItemReq,
+    DeleteItemReq, DragItemAck, DragItemReq, DurabilityRepairAck, DurabilityRepairReq, DyeBlock,
+    EquipItemAck, EquipItemReq, OpenBagAck, OpenBagReq, UseDyeingItemAck, UseDyeingItemReq,
+    UseItemAck, UseItemReq,
 };
 use darkblood_protocol::types::{EQUIPPED_CONTAINER, Item, UPDATE_OWNER};
 
@@ -16,12 +16,7 @@ use crate::state::ServerState;
 use crate::transport::GameSession;
 
 /// `2036 DragItemReq` -> `2037 DragItemAck` (move or swap items across containers/slots).
-pub fn handle_drag_item(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_drag_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, DragItemReq::from_bytes(body)) else {
         return;
     };
@@ -74,12 +69,7 @@ pub fn handle_drag_item(
 }
 
 /// `2038 UseItemReq` -> `2039 UseItemAck` + `2037 DragItemAck`.
-pub fn handle_use_item(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, UseItemReq::from_bytes(body)) else {
         return;
     };
@@ -183,12 +173,7 @@ pub fn handle_delete_item(
 }
 
 /// `2026 OpenBagReq` -> `2027 OpenBagAck`.
-pub fn handle_open_bag(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_open_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, OpenBagReq::from_bytes(body)) else {
         return;
     };
@@ -261,12 +246,7 @@ pub fn handle_assign_quickslot(
 }
 
 /// `2042 EquipItemReq` -> `2043 EquipItemAck`.
-pub fn handle_equip_item(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_equip_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, EquipItemReq::from_bytes(body)) else {
         return;
     };
@@ -378,12 +358,7 @@ pub fn handle_durability_repair(
 }
 
 /// `2210 UseDyeingItemReq` -> `2211 UseDyeingItemAck`.
-pub fn handle_use_dyeing(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_use_dyeing(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, UseDyeingItemReq::from_bytes(body)) else {
         return;
     };

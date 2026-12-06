@@ -92,7 +92,7 @@ message 2009 CharListAck
   set<?> _                   # layout unknown, sent empty
 end
 
-message 2012 CreateCharacterReq header
+message 2012 CreateCharacterReq header?
   ## Native character creation request (observed in the local client).
   u8 char_class
   wstr name

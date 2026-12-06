@@ -27,12 +27,21 @@ async fn start_server() -> RunningServer {
     .unwrap()
 }
 
-async fn login_select(srv: &RunningServer, account: &str, name: &str, class: u8) -> (HeadlessClient, i64) {
+async fn login_select(
+    srv: &RunningServer,
+    account: &str,
+    name: &str,
+    class: u8,
+) -> (HeadlessClient, i64) {
     let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
     c.recv_opcode(2).await.unwrap();
     let ticket = format!("DBACC:{account};");
-    c.send_event(OPCODE_AUTH_REQ, ticket.as_bytes(), 1).await.unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE).await.unwrap();
+    c.send_event(OPCODE_AUTH_REQ, ticket.as_bytes(), 1)
+        .await
+        .unwrap();
+    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
+        .await
+        .unwrap();
 
     let create = lobby::CreateCharacterReq {
         char_class: class,
@@ -43,7 +52,10 @@ async fn login_select(srv: &RunningServer, account: &str, name: &str, class: u8)
         .await
         .unwrap();
     let cr = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE).await.unwrap().body,
+        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
     )
     .unwrap();
     let cid = cr.character.char_id as i64;
@@ -55,7 +67,9 @@ async fn login_select(srv: &RunningServer, account: &str, name: &str, class: u8)
     c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
         .await
         .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE).await.unwrap();
+    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
+        .await
+        .unwrap();
     (c, cid)
 }
 
@@ -76,7 +90,10 @@ async fn guild_founding_funds_and_membership_flow() {
         .await
         .unwrap();
     let ack = guild::GuildCreateAck::from_bytes(
-        &c1.recv_opcode(guild::GuildCreateAck::OPCODE).await.unwrap().body,
+        &c1.recv_opcode(guild::GuildCreateAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
     )
     .unwrap();
     assert_eq!(ack.result, 0);
@@ -93,7 +110,10 @@ async fn guild_founding_funds_and_membership_flow() {
         .unwrap();
     assert_eq!(
         guild::GuildPersonJoinAck::from_bytes(
-            &c2.recv_opcode(guild::GuildPersonJoinAck::OPCODE).await.unwrap().body,
+            &c2.recv_opcode(guild::GuildPersonJoinAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
         )
         .unwrap()
         .result,
@@ -109,7 +129,10 @@ async fn guild_founding_funds_and_membership_flow() {
         .await
         .unwrap();
     let dep_ack = guild::GuildMoneyInAck::from_bytes(
-        &c1.recv_opcode(guild::GuildMoneyInAck::OPCODE).await.unwrap().body,
+        &c1.recv_opcode(guild::GuildMoneyInAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
     )
     .unwrap();
     assert_eq!(dep_ack.result, 0);
@@ -127,7 +150,10 @@ async fn guild_founding_funds_and_membership_flow() {
         .unwrap();
     assert_eq!(
         guild::GuildPersonGradeModifyAck::from_bytes(
-            &c1.recv_opcode(guild::GuildPersonGradeModifyAck::OPCODE).await.unwrap().body,
+            &c1.recv_opcode(guild::GuildPersonGradeModifyAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
         )
         .unwrap()
         .new_grade,
@@ -157,7 +183,10 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
         .unwrap();
     assert_eq!(
         commerce::DepotSaveArAck::from_bytes(
-            &c1.recv_opcode(commerce::DepotSaveArAck::OPCODE).await.unwrap().body,
+            &c1.recv_opcode(commerce::DepotSaveArAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
         )
         .unwrap()
         .new_gold,
@@ -172,7 +201,9 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     c1.send_event(commerce::RequestTradeReq::OPCODE, &treq.to_bytes(), 11)
         .await
         .unwrap();
-    c1.recv_opcode(commerce::RequestTradeAck::OPCODE).await.unwrap();
+    c1.recv_opcode(commerce::RequestTradeAck::OPCODE)
+        .await
+        .unwrap();
 
     c1.send_event(
         commerce::UpdateTradeArReq::OPCODE,
@@ -196,13 +227,25 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     )
     .await
     .unwrap();
-    c1.recv_opcode(commerce::UpdateTradeArAck::OPCODE).await.unwrap();
-    c2.recv_opcode(commerce::UpdateTradeArAck::OPCODE).await.unwrap();
+    c1.recv_opcode(commerce::UpdateTradeArAck::OPCODE)
+        .await
+        .unwrap();
+    c2.recv_opcode(commerce::UpdateTradeArAck::OPCODE)
+        .await
+        .unwrap();
 
-    c1.send_event(commerce::AcceptTradeReq::OPCODE, &[], 14).await.unwrap();
-    c2.send_event(commerce::AcceptTradeReq::OPCODE, &[], 15).await.unwrap();
-    c1.recv_opcode(commerce::AcceptTradeAck::OPCODE).await.unwrap();
-    c2.recv_opcode(commerce::AcceptTradeAck::OPCODE).await.unwrap();
+    c1.send_event(commerce::AcceptTradeReq::OPCODE, &[], 14)
+        .await
+        .unwrap();
+    c2.send_event(commerce::AcceptTradeReq::OPCODE, &[], 15)
+        .await
+        .unwrap();
+    c1.recv_opcode(commerce::AcceptTradeAck::OPCODE)
+        .await
+        .unwrap();
+    c2.recv_opcode(commerce::AcceptTradeAck::OPCODE)
+        .await
+        .unwrap();
 
     c1.send_event(commerce::FinallyAcceptTradeReq::OPCODE, &[], 16)
         .await
@@ -210,8 +253,12 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     c2.send_event(commerce::FinallyAcceptTradeReq::OPCODE, &[], 17)
         .await
         .unwrap();
-    c1.recv_opcode(commerce::FinallyAcceptTradeAck::OPCODE).await.unwrap();
-    c2.recv_opcode(commerce::FinallyAcceptTradeAck::OPCODE).await.unwrap();
+    c1.recv_opcode(commerce::FinallyAcceptTradeAck::OPCODE)
+        .await
+        .unwrap();
+    c2.recv_opcode(commerce::FinallyAcceptTradeAck::OPCODE)
+        .await
+        .unwrap();
 
     assert_eq!(srv.state.db.get_character(id1).unwrap().unwrap().gold, 5500);
     assert_eq!(srv.state.db.get_character(id2).unwrap().unwrap().gold, 3500);
@@ -226,7 +273,10 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
         .unwrap();
     assert_eq!(
         stalls::PersonalShopOpenAck::from_bytes(
-            &c1.recv_opcode(stalls::PersonalShopOpenAck::OPCODE).await.unwrap().body,
+            &c1.recv_opcode(stalls::PersonalShopOpenAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
         )
         .unwrap()
         .result,
@@ -263,7 +313,10 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     .unwrap();
     assert_eq!(
         mail::PostReturnAck::from_bytes(
-            &c2.recv_opcode(mail::PostReturnAck::OPCODE).await.unwrap().body,
+            &c2.recv_opcode(mail::PostReturnAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
         )
         .unwrap()
         .result,
@@ -289,9 +342,13 @@ async fn ten_simultaneous_clients_town_presence() {
             layer_net_id: layer_net_id("Act1", 0),
             ..Default::default()
         };
-        c.send_event(lobby::JoinLayerReq::OPCODE, &join.to_bytes(), 100 + i as u64)
-            .await
-            .unwrap();
+        c.send_event(
+            lobby::JoinLayerReq::OPCODE,
+            &join.to_bytes(),
+            100 + i as u64,
+        )
+        .await
+        .unwrap();
         c.recv_opcode(OPCODE_JOIN_LAYER_ACK).await.unwrap();
         clients.push(c);
     }

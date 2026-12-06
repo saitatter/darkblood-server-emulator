@@ -130,12 +130,7 @@ pub fn handle_guild_invite(
 }
 
 /// `2155 GuildPersonJoinReq` -> `2156 GuildPersonJoinAck` + roster broadcast.
-pub fn handle_guild_join(
-    state: &Arc<ServerState>,
-    sess: &mut GameSession,
-    corr: u64,
-    body: &[u8],
-) {
+pub fn handle_guild_join(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
     let (Some(char_id), Ok(req)) = (sess.char_id, GuildPersonJoinReq::from_bytes(body)) else {
         return;
     };
