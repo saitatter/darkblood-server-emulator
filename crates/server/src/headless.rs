@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Rust ProudNet + RSA/AES headless client for end-to-end tests and automation.
 
 use std::net::SocketAddr;

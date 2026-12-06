@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! `JSerBuffer` and `JEvent` binary serialization primitives.
 //!
 //! `JSerBuffer` varuints use 7-bit groups terminated by a byte with bit 7 **set**

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Typed opcode dispatcher routing incoming `JEvent`s to domain handlers.
 
 use std::sync::Arc;

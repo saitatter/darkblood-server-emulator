@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Fishing, gathering, crafting (making), life skills, and town GTargets.
 
 use std::collections::HashMap;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Skill learning costs and skill damage/cooldown formulas.
 
 use std::collections::HashMap;

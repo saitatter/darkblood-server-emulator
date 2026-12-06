@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! CLI entry point for `darkblood-codegen`.
 //!
 //! Usage:

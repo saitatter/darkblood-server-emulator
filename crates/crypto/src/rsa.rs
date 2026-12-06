@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! RSA-OAEP-SHA1 session key exchange matching libtomcrypt in the Dark Blood client.
 
 use std::fs;

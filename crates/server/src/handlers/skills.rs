@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Skill learning (`2050`/`2697`) and skill reset (`2283`).
 
 use std::collections::BTreeMap;

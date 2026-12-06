@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Inventory, equipment, bags, quickslots, consumables, and item deletion.
 
 use std::sync::Arc;

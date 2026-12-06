@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! JPK archive entry cipher (subtract-1 + 73-byte repeating XOR).
 
 /// 73-byte key recovered from the Dark Blood client's JPK archive reader.

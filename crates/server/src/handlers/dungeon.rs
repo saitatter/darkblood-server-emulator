@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Dungeons & shared party rooms (`2010`, `5001`, `5003`, `5043`, `5009`, `5013`, `5017`, `5090`, `5093`, `5052`, `2448`).
 
 use std::collections::HashSet;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // DO NOT EDIT — generated from schemas/mail.jsch by darkblood-codegen.
 #![allow(clippy::all, dead_code, non_snake_case, unused_imports, unused_variables, unused_mut)]
 //! Mailbox wire messages (eEGS_POST_*).

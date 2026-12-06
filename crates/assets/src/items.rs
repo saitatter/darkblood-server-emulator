@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Item fields, durabilities, stack limits, equipment index, dyes, mounts, runes, and random boxes.
 
 use std::collections::{HashMap, HashSet};

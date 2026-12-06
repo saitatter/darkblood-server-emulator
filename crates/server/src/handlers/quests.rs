@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Quests: NPC first meet (`2094`), accept (`2073`), complete (`2076`), abandon (`2078`).
 
 use std::sync::Arc;

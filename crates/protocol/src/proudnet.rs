@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood's observed ProudNet framing (x86 client 1.6.5#0).
 //!
 //! ProudNet scalars are width-prefixed signed little-endian integers (`1`, `2`, `4`, or `8` bytes),

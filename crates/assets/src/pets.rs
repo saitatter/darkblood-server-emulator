@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Pet forms, feed energy, level EXP curves, and satiety thresholds.
 
 use std::collections::HashMap;

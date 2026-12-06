@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! ProudNet TCP transport loop: handshake, AES/RSA session crypto, ping/pong, and event dispatch.
 
 use std::net::SocketAddr;

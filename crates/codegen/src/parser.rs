@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Parser for Dark Blood `schemas/*.jsch` files.
 
 use std::collections::HashMap;

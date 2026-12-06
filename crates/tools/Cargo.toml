@@ -1,0 +1,14 @@
+[package]
+name = "darkblood-tools"
+description = "Dark Blood Online Rust CLI utilities (JPK cipher, jhash, asset check, headless server probe)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+darkblood-assets = { path = "../assets" }
+darkblood-crypto = { path = "../crypto" }
+darkblood-protocol = { path = "../protocol" }
+darkblood-server = { path = "../server" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

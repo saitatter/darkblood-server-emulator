@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood Online session and asset cryptography.
 //!
 //! Covers:

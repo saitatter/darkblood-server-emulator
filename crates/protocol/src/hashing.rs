@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! `JHashString` (client string hash).
 //!
 //! DJB2 (`seed = 5381`, `h = h * 33 + c`) over the UTF-16LE bytes of the string,

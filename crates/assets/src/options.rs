@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Server & client options loaded from `darkblood_options.ini` and `assets/launcher/options.json`.
 
 use std::collections::HashMap;

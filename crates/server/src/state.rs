@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Shared server state, world presence, party/dungeon/arena/trade/stall registries.
 
 use std::collections::{HashMap, HashSet};

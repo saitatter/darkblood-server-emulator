@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Domain packet handlers for `darkblood-server`.
 
 pub mod arena;

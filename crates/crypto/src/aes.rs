@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! FIPS-197 AES-128/192/256 ECB and ProudNet CRC-32 envelope cipher.
 //!
 //! Envelope layout written before in-place ECB encryption:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood Online SQLite persistence layer (`rusqlite` bundled).
 
 pub mod models;

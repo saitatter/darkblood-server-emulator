@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Frontend auth, server/channel selection, character list/create/delete/select, and tutorial exit.
 
 use std::collections::BTreeMap;

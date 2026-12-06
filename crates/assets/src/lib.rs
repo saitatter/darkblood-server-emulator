@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood Online normalized TSV asset loaders and server options.
 
 pub mod character;

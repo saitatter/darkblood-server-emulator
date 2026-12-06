@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Client result-code table (`assets/protocol/result_codes.tsv`).
 
 use std::collections::HashMap;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // DO NOT EDIT — generated from schemas/*.jsch by darkblood-codegen.
 
 pub mod arena;

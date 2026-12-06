@@ -1,4 +1,18 @@
-# Session handoff — 2026-12-04
+# Session handoff — 2026-12-06
+
+## Full Rust workspace port on `feat/rust-port` (2026-12-06)
+
+- **Workspace layout (`tera-server-emulator` model, all `.rs` files carry `SPDX-License-Identifier: AGPL-3.0-only`)**:
+  - `crates/crypto` (`darkblood-crypto`): FIPS-197 AES-128/192/256 ECB + CRC-32 ProudNet envelope, RSA-OAEP-SHA1 (`PKCS#1` DER), JPK 73-byte cipher.
+  - `crates/codegen` (`darkblood-codegen`): parses all 18 `schemas/*.jsch` + `assets/protocol/opcodes.tsv` and emits `crates/protocol/src/messages/*.rs` (906 structs / 835 messages) with `--check` drift verification.
+  - `crates/protocol` (`darkblood-protocol`): `jhash`, ProudNet framing/scalars, `JSerReader`/`JSerWriter`/`JEvent` (with zlib), `OpcodeTable`, `ResultCodeTable`, `types::{Item, Bag, ActiveQuest}`, and all 18 generated message domains.
+  - `crates/assets` (`darkblood-assets`): loads all 61 `assets/game/**/*.tsv` tables, protocol TSVs, and `darkblood_options.ini`.
+  - `crates/database` (`darkblood-database`): `rusqlite` (`bundled`) SQLite persistence with WAL mode and atomic multi-character saves.
+  - `crates/server` (`darkblood-server`): Tokio async game server (`:9400`), ProudNet P2P relay (`:9401`), GM TCP bridge (`:9402`), typed opcode dispatcher, domain handlers (lobby, square/town presence, inventory, skills, quests, dungeon rooms/rewards/revive, social/mail/party/chat, arena/duels/league Elo, commerce/fishing, GM), plus Rust `HeadlessClient` integration test suite.
+  - `crates/tools` (`darkblood-tools`): CLI for `jhash`, `verify-assets`, `jpk-decrypt`/`jpk-encrypt`, and live `probe`.
+  - `crates/launcher`: now prefers `darkblood-server.exe` when built and falls back to `run_server.py`.
+- **Verification**: `cargo test --workspace` (28/28 passed), `cargo clippy --workspace --all-targets -- -D warnings` (0 warnings), `darkblood-codegen --check` OK, `darkblood-tools verify-assets` OK.
+- **Next**: live client (`DarkBlood.exe`) verification against `darkblood-server`, port remaining secondary Python handlers/edge-case tests to reach 100% parity, then merge `feat/rust-port` into `main` and retire `src/darkblood/`.
 
 ## Rust launcher, shared emu-launcher kit and local-only addresses (2026-12-04)
 

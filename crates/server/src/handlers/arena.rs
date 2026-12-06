@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Arena squares, rooms, duels (`5100`..`5113`), League Elo ladder (`2550`..`2553`, `5180` -> `5179`), and GBB minigame.
 
 use std::sync::Arc;

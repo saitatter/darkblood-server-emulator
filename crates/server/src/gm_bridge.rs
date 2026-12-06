@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Local TCP GM command bridge (`:9402`) used by `darkblood-launcher`.
 //!
 //! Accepts newline-delimited JSON requests `{"cmd": "...", "target": "..."}` or plain command lines,

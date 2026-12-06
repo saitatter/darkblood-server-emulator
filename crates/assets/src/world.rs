@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Monsters, dungeon maps/gates/rewards/entry rules, loot tables, money drops, and waypoints.
 
 use std::collections::HashMap;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Cash shop balance (`2369` -> `2370`), fishing (`2523` -> `2524`), and crafting (`2177` / `2496`).
 
 use std::sync::Arc;

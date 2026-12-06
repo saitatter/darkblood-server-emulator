@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Shared hand-written wire entity types referenced by `schemas/*.jsch` via `extern` / `import`.
 
 use crate::hashing::jhash;

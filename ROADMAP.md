@@ -118,11 +118,10 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 
 ### Rust port (P10)
 The project moves from Python to Rust, following `tera-server-emulator`. The earlier C#/.NET plan is retired.
-- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, reading the same `darkblood_options.ini` and `assets/launcher/options.json` schema as the Python tools.
+- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, reading `darkblood_options.ini` and `assets/launcher/options.json`, launching `darkblood-server` when built (falling back to `run_server.py`).
+- [x] Rust workspace (`feat/rust-port`): `crates/crypto` (AES-ECB envelope, RSA-OAEP-SHA1, JPK cipher), `crates/protocol` (ProudNet, JSerBuffer, JEvent, `jhash`, opcodes/results, 906 generated structs across 18 domains), `crates/codegen` (`schemas/*.jsch` -> Rust with `--check`), `crates/assets` (all bundled TSV tables + options), `crates/database` (`rusqlite` bundled SQLite store), `crates/server` (Tokio game `:9400`, relay `:9401`, GM bridge `:9402`, core handlers + Rust headless client tests), and `crates/tools` (JPK/jhash/asset/probe CLI).
 - [ ] Launcher parity before retiring `tools/launcher`: release self-updater, portable release packaging, GM catalog ID pickers and parameter hints.
-- [ ] Rust message codegen from `schemas/*.jsch`, then `crates/core` (JSerBuffer, ProudNet framing, RSA/AES session crypto).
-- [ ] `crates/frontend`, `crates/player_management` (SQLite) and `crates/games`, ported domain by domain with the headless tests replicated in Rust.
-- [ ] Live client against the Rust server, then retire the Python server and tools.
+- [ ] Expand `crates/server` handler & test parity to cover every remaining secondary opcode from `src/darkblood/`, verify live client against `darkblood-server`, then retire the Python server and tools.
 
 ---
 

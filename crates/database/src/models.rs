@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Persisted domain records for accounts, characters, inventory, quests, social, guilds, and arena.
 
 use std::collections::{BTreeMap, HashMap};

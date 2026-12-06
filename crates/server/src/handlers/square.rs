@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Town square & layer presence (`5030`, `5031`, `5027`, `5039`, `5045`/`5046`, `5124`/`5125`).
 
 use std::sync::Arc;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Character progression, achievements, starter gear, and tutorial rewards.
 
 use std::collections::HashMap;

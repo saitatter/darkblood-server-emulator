@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Quest definitions, mission chains, item groups, subclass promotions, and trial skills.
 
 use std::collections::HashMap;

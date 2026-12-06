@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Rust source code generator for parsed `schemas/*.jsch` definitions.
 
 use std::collections::BTreeSet;
@@ -341,6 +342,7 @@ fn emit_read_expr(ty: &TypeKind) -> String {
 
 pub fn generate_domain_rs(schema: &Schema) -> String {
     let mut out = String::new();
+    writeln!(out, "// SPDX-License-Identifier: AGPL-3.0-only").unwrap();
     writeln!(
         out,
         "// DO NOT EDIT — generated from schemas/{}.jsch by darkblood-codegen.",
@@ -623,6 +625,7 @@ fn cond_truth_expr(st: &StructDef, ident: &str, positive: bool, is_self: bool) -
 
 pub fn generate_mod_rs(domains: &[String]) -> String {
     let mut out = String::new();
+    writeln!(out, "// SPDX-License-Identifier: AGPL-3.0-only").unwrap();
     writeln!(
         out,
         "// DO NOT EDIT — generated from schemas/*.jsch by darkblood-codegen."

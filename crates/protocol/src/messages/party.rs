@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // DO NOT EDIT — generated from schemas/party.jsch by darkblood-codegen.
 #![allow(clippy::all, dead_code, non_snake_case, unused_imports, unused_variables, unused_mut)]
 //! Dark Blood wire messages - Party and Spatial Movement domain.

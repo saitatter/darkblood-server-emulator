@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! ProudNet P2P relay listener (`:9401`): group membership, P2P key exchange, and forwarding.
 
 use std::collections::HashMap;

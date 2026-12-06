@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! GM command processor shared by the TCP GM bridge (`:9402`) and in-game `/gm` chat.
 
 use std::sync::Arc;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! NPC stores, Cash Shop catalog, cash items/packages, and life water costs.
 
 use std::collections::HashMap;

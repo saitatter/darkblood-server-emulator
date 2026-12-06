@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Social: friends (`2132`, `2139`/`2140`), mail (`2219`/`2220`, `2221`/`2222`), inspect (`6011`/`6012`), party (`5050`..`5055`), and chat (`5025`).
 
 use std::collections::BTreeMap;

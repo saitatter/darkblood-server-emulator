@@ -348,20 +348,37 @@ impl Launcher {
             cx.notify();
             return;
         }
-        let python = env::var_os("DARKBLOOD_PYTHON").unwrap_or_else(|| "python".into());
-        let mut command = Command::new(python);
-        command.arg("run_server.py").current_dir(&self.paths.root);
+        let server_exe = find_rust_server_exe(&self.paths.root);
+        let (label, mut command) = if let Some(exe) = server_exe {
+            let mut cmd = Command::new(&exe);
+            cmd.args([
+                "--host",
+                &self.settings.host,
+                "--port",
+                &self.settings.port.to_string(),
+                "--relay-port",
+                &self.settings.relay_port.to_string(),
+            ])
+            .current_dir(&self.paths.root);
+            (exe.display().to_string(), cmd)
+        } else {
+            let python = env::var_os("DARKBLOOD_PYTHON").unwrap_or_else(|| "python".into());
+            let mut cmd = Command::new(python);
+            cmd.arg("run_server.py").current_dir(&self.paths.root);
+            ("run_server.py".to_owned(), cmd)
+        };
+        let _ = &mut command;
         self.message = match ManagedProcess::spawn(command, &self.paths.server_log) {
             Ok(server) => {
                 let text = format!(
-                    "Local server started (PID {}); output in {}.",
+                    "Local server started ({label}, PID {}); output in {}.",
                     server.id(),
                     self.paths.display(&self.paths.server_log)
                 );
                 self.local_server = Some(server);
                 text
             }
-            Err(error) => format!("Could not start run_server.py: {error}"),
+            Err(error) => format!("Could not start {label}: {error}"),
         };
         cx.notify();
     }
@@ -497,6 +514,23 @@ impl Launcher {
         })
         .detach();
     }
+}
+
+fn find_rust_server_exe(root: &std::path::Path) -> Option<std::path::PathBuf> {
+    let exe_name = if cfg!(windows) {
+        "darkblood-server.exe"
+    } else {
+        "darkblood-server"
+    };
+    let mut candidates = Vec::new();
+    if let Ok(cur) = env::current_exe()
+        && let Some(dir) = cur.parent()
+    {
+        candidates.push(dir.join(exe_name));
+    }
+    candidates.push(root.join("target/release").join(exe_name));
+    candidates.push(root.join("target/debug").join(exe_name));
+    candidates.into_iter().find(|p| p.is_file())
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

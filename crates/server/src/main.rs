@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Standalone `darkblood-server` binary (game `:9400`, relay `:9401`, GM bridge `:9402`).
 
 use std::env;
