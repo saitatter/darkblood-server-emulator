@@ -4,7 +4,7 @@
 
 domain character Dark Blood protocol wire messages - Character records.
 
-extern DyeBlock from darkblood.games.network.messages.inventory readable
+extern DyeBlock from inventory readable
 
 struct ArenaGradeInfo
   ## jInfo, 0x4A raw bytes read. A client routine copies it to the player

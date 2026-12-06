@@ -3,10 +3,10 @@
 
 domain quests Dark Blood protocol wire messages - Quests domain.
 
-extern Item from darkblood.games.entities.items
-extern AddedItemNotice from darkblood.games.network.messages.inventory
-extern ItemDropEntry from darkblood.games.network.messages.inventory
-extern LearnedSkill from darkblood.games.network.messages.skills
+extern Item from types
+extern AddedItemNotice from inventory
+extern ItemDropEntry from inventory
+extern LearnedSkill from skills
 
 struct QuestObjective
   ## Element of 2075. Its 0x1E check consumes no byte.

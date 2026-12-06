@@ -8,13 +8,13 @@
 
 domain arena Dark Blood protocol wire messages - Arena, PvP Duels, and League domain.
 
-extern PageCharTemp from darkblood.games.network.messages.lobby readable
-extern RoomMemberInfo from darkblood.games.network.messages.dungeon readable
-extern LearnedSkill from darkblood.games.network.messages.skills readable
-extern DateTime6 from darkblood.games.network.messages.commerce readable
-extern QuickSlot from darkblood.games.network.messages.skills readable
-extern LeagueArenaCharInfo from darkblood.games.network.messages.social readable
-extern ArenaGradeInfo from darkblood.games.network.messages.character readable
+extern PageCharTemp from lobby readable
+extern RoomMemberInfo from dungeon readable
+extern LearnedSkill from skills readable
+extern DateTime6 from commerce readable
+extern QuickSlot from skills readable
+extern LeagueArenaCharInfo from social readable
+extern ArenaGradeInfo from character readable
 
 message 5100 DuelRequestReq header?
   ## Sender.

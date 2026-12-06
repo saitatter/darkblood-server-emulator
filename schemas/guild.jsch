@@ -4,8 +4,8 @@
 
 domain guild Dark Blood protocol wire messages - Guild domain.
 
-extern Item from darkblood.games.entities.items
-extern AddedItemNotice from darkblood.games.network.messages.inventory readable
+extern Item from types
+extern AddedItemNotice from inventory readable
 
 message 2150 GuildCreateReq header?
   ## No sender recovered; kept as the earlier raw UTF-16 form.

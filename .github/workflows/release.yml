@@ -22,16 +22,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.8'
-
-      - name: Verify generated files and headless tests
+      - name: Verify Rust workspace
         shell: pwsh
         run: |
-          python tools/codegen/gen_messages.py --check
-          python tools/codegen/gen_progress.py --check
-          python -m unittest discover -s tests -v
+          cargo run -p darkblood-codegen --locked -- --check
+          cargo fmt --all -- --check
+          cargo test --workspace --locked
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Build release binaries
+        shell: pwsh
+        run: cargo build --release --workspace --locked
 
       - name: Setup MSVC x86 toolchain
         uses: ilammy/msvc-dev-cmd@v1
@@ -66,17 +67,25 @@ jobs:
             patches\debug_tools.c ^
             /Fe:steam_api.dll /link ws2_32.lib user32.lib d3d9.lib
 
-      - name: Install PyInstaller
-        shell: pwsh
-        run: python -m pip install --upgrade pyinstaller
-
-      - name: Build standalone launcher EXE & package release ZIP
+      - name: Package portable release ZIP
         id: pkg
         shell: pwsh
         run: |
           $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
-          python tools/launcher/build_release.py --version $tag --skip-build
-          ./dist/DarkBloodLauncher.exe --check
+          $stage = "dist/stage"
+          New-Item -ItemType Directory -Force -Path $stage, "$stage/client_hook" | Out-Null
+          Copy-Item target/release/darkblood-launcher.exe $stage/
+          Copy-Item target/release/darkblood-server.exe $stage/
+          Copy-Item target/release/darkblood-tools.exe $stage/
+          Copy-Item client_hook/steam_api.dll "$stage/client_hook/"
+          Copy-Item -Recurse assets "$stage/assets"
+          Copy-Item docs/GM_COMMANDS.md "$stage/docs/" -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
+          Copy-Item docs/GM_COMMANDS.md "$stage/docs/"
+          $zip = "dist/DarkBloodServer-$tag-win64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $zip)" | Set-Content "$zip.sha256" -Encoding ascii
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
@@ -84,8 +93,6 @@ jobs:
         with:
           tag_name: ${{ steps.pkg.outputs.tag }}
           name: Dark Blood Offline Server Emulator ${{ steps.pkg.outputs.tag }}
-          body_path: dist/RELEASE_NOTES.md
           files: |
             dist/*.zip
             dist/*.sha256
-            dist/manifest.json

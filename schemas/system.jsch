@@ -3,10 +3,10 @@
 
 domain system Dark Blood protocol wire messages - System domain.
 
-extern CharacterWorldDetails from darkblood.games.network.messages.character readable
-import default_world_details from darkblood.games.entities.character
-extern Item from darkblood.games.entities.items
-extern LearnedSkill from darkblood.games.network.messages.skills
+extern CharacterWorldDetails from character readable
+import default_world_details from types
+extern Item from types
+extern LearnedSkill from skills
 
 message 2594 HttpNoticeCheckReq bare
   ## Captured bodies are empty.

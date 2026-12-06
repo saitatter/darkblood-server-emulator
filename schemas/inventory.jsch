@@ -4,10 +4,10 @@
 
 domain inventory Dark Blood protocol wire messages - Inventory domain.
 
-extern Item from darkblood.games.entities.items
-extern Bag from darkblood.games.entities.items
-extern QuickSlot from darkblood.games.network.messages.skills
-extern LearnedSkill from darkblood.games.network.messages.skills
+extern Item from types
+extern Bag from types
+extern QuickSlot from skills
+extern LearnedSkill from skills
 
 struct ItemDropEntry
   ## Dropped item (0x1A bytes, ctor, reader). The element

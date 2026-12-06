@@ -2,7 +2,7 @@
 
 domain fishing Dark Blood protocol wire messages - Fishing domain.
 
-extern Item from darkblood.games.entities.items
+extern Item from types
 
 message 2523 FishingStartReq header?
   ## Sender, called from the fishing page

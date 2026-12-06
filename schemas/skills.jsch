@@ -4,7 +4,7 @@
 
 domain skills Dark Blood protocol wire messages - Skills domain.
 
-extern Item from darkblood.games.entities.items
+extern Item from types
 
 struct QuickSlot
   ## 2007/2580/2429 quickslot element a client routine (25 bytes, defaults),

@@ -3,7 +3,7 @@
 
 domain commerce Dark Blood protocol wire messages - Commerce domain.
 
-extern Item from darkblood.games.entities.items
+extern Item from types
 
 struct StoreRecord
   ## 32-byte store record (raw copy), found by item hash a client routine.

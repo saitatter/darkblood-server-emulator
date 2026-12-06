@@ -2,12 +2,12 @@
 
 domain gm Dark Blood protocol wire messages - GM Console & Cheat domain.
 
-extern CharacterWorldDetails from darkblood.games.network.messages.character
-extern ArenaGradeInfo from darkblood.games.network.messages.character readable readable
-import default_world_details from darkblood.games.entities.character
-extern Item from darkblood.games.entities.items
-extern LearnedSkill from darkblood.games.network.messages.skills readable
-extern ItemDropEntry from darkblood.games.network.messages.inventory readable
+extern CharacterWorldDetails from character
+extern ArenaGradeInfo from character readable readable
+import default_world_details from types
+extern Item from types
+extern LearnedSkill from skills readable
+extern ItemDropEntry from inventory readable
 
 message 2057 CheatLevelUpReq header?
   ## Sender (console: lv <level>).

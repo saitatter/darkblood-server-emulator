@@ -2,7 +2,7 @@
 
 domain mail Mailbox wire messages (eEGS_POST_*).
 
-extern Item from darkblood.games.entities.items
+extern Item from types
 
 struct PostEntry
   ## Mail header and payload (deserializer, 0x8C bytes in memory).

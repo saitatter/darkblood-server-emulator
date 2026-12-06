@@ -2,23 +2,23 @@
 
 domain lobby Dark Blood protocol wire messages - Lobby domain.
 
-extern CharacterWorldDetails from darkblood.games.network.messages.character readable
-import default_world_details from darkblood.games.entities.character
-extern LobbyCharacterEntry from darkblood.games.network.messages.character readable
-extern Bag from darkblood.games.entities.items
-extern Item from darkblood.games.entities.items
-extern ActiveQuest from darkblood.games.missions.quests encode=encode_entry
-extern LearnedSkill from darkblood.games.network.messages.skills
-extern QuickSlot from darkblood.games.network.messages.skills
-extern WaypointData from darkblood.games.network.messages.quests
-extern QuestSpecialInfo from darkblood.games.network.messages.quests
-extern RidingInfo from darkblood.games.network.messages.pets
-extern PetInfo from darkblood.games.network.messages.pets
-extern AchieveEntry from darkblood.games.network.messages.system readable
-extern TargetState from darkblood.games.network.messages.system readable
-extern DungeonHistory from darkblood.games.network.messages.dungeon readable
-extern MonsterCardInfo from darkblood.games.network.messages.pets
-import layer_net_id from darkblood.games.entities.character
+extern CharacterWorldDetails from character readable
+import default_world_details from types
+extern LobbyCharacterEntry from character readable
+extern Bag from types
+extern Item from types
+extern ActiveQuest from types encode=encode_entry
+extern LearnedSkill from skills
+extern QuickSlot from skills
+extern WaypointData from quests
+extern QuestSpecialInfo from quests
+extern RidingInfo from pets
+extern PetInfo from pets
+extern AchieveEntry from system readable
+extern TargetState from system readable
+extern DungeonHistory from dungeon readable
+extern MonsterCardInfo from pets
+import layer_net_id from types
 
 struct GameServer
   ## Server List entry of 2403.

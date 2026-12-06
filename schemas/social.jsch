@@ -1,12 +1,12 @@
 # Friends, chat, speaker items, contracts and remote inspection. Format: schemas/README.md.
 
 domain social Dark Blood protocol wire messages - Social domain.
-extern CharacterWorldDetails from darkblood.games.network.messages.character readable
-import default_world_details from darkblood.games.entities.character
-extern Item from darkblood.games.entities.items
-extern RoomMemberInfo from darkblood.games.network.messages.dungeon readable
-extern LearnedSkill from darkblood.games.network.messages.skills
-extern GuildSkillEntry from darkblood.games.network.messages.guild
+extern CharacterWorldDetails from character readable
+import default_world_details from types
+extern Item from types
+extern RoomMemberInfo from dungeon readable
+extern LearnedSkill from skills
+extern GuildSkillEntry from guild
 
 struct FriendEntry
   ## Friend struct, reader (2140 and the 2132 map).

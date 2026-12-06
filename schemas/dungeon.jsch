@@ -3,13 +3,13 @@
 
 domain dungeon Dark Blood protocol wire messages - Dungeon domain.
 
-extern CharacterWorldDetails from darkblood.games.network.messages.character readable
-import default_world_details from darkblood.games.entities.character
-extern Item from darkblood.games.entities.items
-extern VipServiceInfo from darkblood.games.network.messages.commerce readable
-extern LearnedSkill from darkblood.games.network.messages.skills readable
-extern PetInfo from darkblood.games.network.messages.pets readable
-extern AddedItemNotice from darkblood.games.network.messages.inventory readable
+extern CharacterWorldDetails from character readable
+import default_world_details from types
+extern Item from types
+extern VipServiceInfo from commerce readable
+extern LearnedSkill from skills readable
+extern PetInfo from pets readable
+extern AddedItemNotice from inventory readable
 
 struct RoomInfo
   ## Untagged jRoomInfo, reader, shared by 5002, 5004 and 2011.

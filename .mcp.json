@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "darkblood": {
-      "command": "python",
-      "args": ["tools/automation/mcp_server.py"]
-    }
-  }
-}

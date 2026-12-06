@@ -1,31 +1,23 @@
 # Message schemas
 
 `schemas/*.jsch` describe every wire message the server encodes or decodes.
-`tools/codegen/gen_messages.py` turns each file into
-`src/darkblood/games/network/messages/<domain>.py`. All 15 domain modules are
-generated and start with `DO NOT EDIT`; only `messages/__init__.py` is written by
-hand. To change a message, edit the schema and run:
+`crates/codegen` (`darkblood-codegen`) turns each file into
+`crates/protocol/src/messages/<domain>.rs`. All 18 domain modules are
+generated and start with `DO NOT EDIT`. To change a message, edit the schema
+and run:
 
 ```
-python tools/codegen/gen_messages.py           # regenerate
-python tools/codegen/gen_messages.py --check   # fail when a module is stale (also a unit test)
+cargo run -p darkblood-codegen           # regenerate
+cargo run -p darkblood-codegen -- --check   # fail when a module is stale (also run in CI)
 ```
-
-This mirrors MHServerEmu, which keeps the `.proto` files it extracted from its
-client in `proto/` and generates C# with protogen. Dark Blood uses JSerBuffer,
-not protobuf, so it ships no schemas. These files are written by hand from the
-recovered readers and writers. Only the opcode names come from the client
-(`assets/opcodes.tsv`): the generator checks each opcode against that table,
-which is how the invented party opcodes in `party.jsch` were found. A C# backend
-for the port can be added to the generator; the schemas stay as they are.
 
 ## Format
 
 ```
 # line comment
 domain mail Module docstring text.
-extern Item from darkblood.games.entities.items [readable] [encode=METHOD]
-import layer_net_id from darkblood.games.entities.character
+extern Item from types
+import layer_net_id from types
 
 struct PostEntry
   ## docstring line

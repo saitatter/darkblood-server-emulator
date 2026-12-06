@@ -3,7 +3,7 @@
 
 domain events Dark Blood protocol wire messages - Events domain.
 
-extern Item from darkblood.games.entities.items
+extern Item from types
 
 message 2391 RouletteManagerInfoAck
   ## JAppPageRoulette::OneEGS_ROULETTE_MANAGER_INFO_ACK:

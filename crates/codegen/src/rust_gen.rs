@@ -178,11 +178,14 @@ fn parse_default_expr(def: &str, ty: &TypeKind) -> String {
 }
 
 fn extern_use_path(name: &str, module: &str) -> String {
-    if module.starts_with("darkblood.games.network.messages.") {
-        let dom = module.rsplit('.').next().expect("domain name");
-        format!("crate::messages::{dom}::{name}")
-    } else {
+    if module == "types" {
         format!("crate::types::{name}")
+    } else if let Some(dom) = module.strip_prefix("darkblood.games.network.messages.") {
+        format!("crate::messages::{dom}::{name}")
+    } else if module.contains('.') {
+        format!("crate::types::{name}")
+    } else {
+        format!("crate::messages::{module}::{name}")
     }
 }
 

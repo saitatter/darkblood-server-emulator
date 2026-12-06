@@ -6,8 +6,8 @@
 
 domain pets Dark Blood protocol wire messages - Pet, Mount and Taming domain.
 
-extern Item from darkblood.games.entities.items
-extern DateTime6 from darkblood.games.network.messages.commerce readable
+extern Item from types
+extern DateTime6 from commerce readable
 
 message 2348 TameingMonsterInsertReq header?
   ## Sender writes a struct and a 4-byte value; the two
