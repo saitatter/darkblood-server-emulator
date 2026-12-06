@@ -1323,9 +1323,9 @@ dependencies = [
 
 [[package]]
 name = "emu-launcher-core"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2462becb824052d3346f9b01ee55d0cf420c9dd3d05027c322bd305bc3785809"
+checksum = "b1523f8c202080d9d76232207659e839e6c9d677468a650dbd8022434bf86ebf"
 dependencies = [
  "semver",
  "serde",
@@ -1337,9 +1337,9 @@ dependencies = [
 
 [[package]]
 name = "emu-launcher-ui"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "504c82682ead5a30a1546a0ed9e482e6765745fac4d01248e440f7df6621576c"
+checksum = "643ce4dc528fabe8aa104f2253b02868cf9dedd581f639c29c0325954b7eb769"
 dependencies = [
  "emu-launcher-core",
  "gpui",

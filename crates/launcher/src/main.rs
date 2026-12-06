@@ -81,7 +81,7 @@ struct Launcher {
     local_server: Option<ManagedProcess>,
     game_latency: Option<Duration>,
     relay_latency: Option<Duration>,
-    players: Vec<gm::BridgePlayer>,
+    players: Vec<gm::OnlinePlayer>,
     client_state: ClientState,
     branch: String,
     commits: Vec<CommitEntry>,
@@ -413,15 +413,12 @@ impl Launcher {
         &mut self,
         game: Option<Duration>,
         relay: Option<Duration>,
-        status: Option<gm::BridgeStatus>,
+        status: Option<gm::ServerStatus>,
         cx: &mut Context<Self>,
     ) {
         self.game_latency = game;
         self.relay_latency = relay;
-        self.players = status
-            .filter(|s| s.ok)
-            .map(|s| s.players)
-            .unwrap_or_default();
+        self.players = status.map(|s| s.players).unwrap_or_default();
         let names = self.players.iter().map(|p| p.name.clone()).collect();
         self.gm.update(cx, |gm, cx| gm.set_targets(names, cx));
     }

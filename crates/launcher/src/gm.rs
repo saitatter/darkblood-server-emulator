@@ -3,20 +3,21 @@
 //! bridge (JSON lines on 127.0.0.1:9402) and the hook's in-client channel.
 
 use crate::win;
-use emu_launcher_core::gm::{Delivery, GmCommand, GmParam};
-use serde::Deserialize;
-use serde_json::{Value, json};
-use std::{
-    io::{self, BufRead, BufReader, Write},
-    net::{SocketAddr, TcpStream},
-    path::Path,
-    time::Duration,
+pub use emu_launcher_core::gm_bridge::{OnlinePlayer, ServerStatus};
+use emu_launcher_core::{
+    gm::{Delivery, GmCommand, GmParam},
+    gm_bridge::{GmBridgeClient, GmCommandReply, GmCommandRequest},
 };
+use std::{io, path::Path, time::Duration};
 
-const BRIDGE: ([u8; 4], u16) = ([127, 0, 0, 1], 9402);
+const BRIDGE_PORT: u16 = 9402;
 const BRIDGE_TIMEOUT: Duration = Duration::from_millis(2500);
 /// Commands the client console does not know; only the GM bridge runs them.
 const BRIDGE_ONLY: [&str; 1] = ["dualskill"];
+
+fn bridge_client() -> GmBridgeClient {
+    GmBridgeClient::localhost(BRIDGE_PORT).timeout(BRIDGE_TIMEOUT)
+}
 
 fn strip_markdown(text: &str) -> String {
     let mut out = String::new();
@@ -252,55 +253,18 @@ pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
         .unwrap_or_default()
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct BridgePlayer {
-    pub char_id: i64,
-    pub name: String,
-    #[serde(default)]
-    pub client_port: u16,
+pub fn status() -> io::Result<ServerStatus> {
+    bridge_client().status()
 }
 
-#[derive(Debug, Default, Deserialize)]
-pub struct BridgeStatus {
-    #[serde(default)]
-    pub ok: bool,
-    #[serde(default)]
-    pub players: Vec<BridgePlayer>,
-    #[serde(default)]
-    pub live_commands: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Reply {
-    #[serde(default)]
-    pub ok: bool,
-    #[serde(default)]
-    pub message: String,
-}
-
-fn bridge(payload: &Value) -> io::Result<String> {
-    let mut stream = TcpStream::connect_timeout(&SocketAddr::from(BRIDGE), BRIDGE_TIMEOUT)?;
-    stream.set_read_timeout(Some(BRIDGE_TIMEOUT))?;
-    stream.write_all(format!("{payload}\n").as_bytes())?;
-    let mut line = String::new();
-    BufReader::new(stream).read_line(&mut line)?;
-    if line.trim().is_empty() {
-        return Err(io::Error::other("Empty response from the server."));
-    }
-    Ok(line)
-}
-
-pub fn status() -> io::Result<BridgeStatus> {
-    serde_json::from_str(&bridge(&json!({ "action": "status" }))?).map_err(io::Error::from)
-}
-
-fn bridge_exec(command: &str, char_id: Option<i64>) -> Reply {
-    match bridge(&json!({ "action": "exec", "command": command, "char_id": char_id })) {
-        Ok(line) => serde_json::from_str(&line).unwrap_or_else(|e| Reply {
-            ok: false,
-            message: e.to_string(),
-        }),
-        Err(e) => Reply {
+fn bridge_exec(command: &str, player: Option<&str>, char_id: Option<i64>) -> GmCommandReply {
+    match bridge_client().send_request(&GmCommandRequest {
+        player: player.unwrap_or_default().to_string(),
+        char_id,
+        command: command.to_string(),
+    }) {
+        Ok(reply) => reply,
+        Err(e) => GmCommandReply {
             ok: false,
             message: format!("Server GM bridge offline ({e})."),
         },
@@ -324,10 +288,10 @@ fn channel_message(code: usize) -> &'static str {
 /// character). Console commands go through the client's GM channel, exactly
 /// as if typed in chat; the bridge runs launcher-only commands and stands in
 /// when the client has no channel.
-pub fn run(command: &str, target: Option<&str>) -> Reply {
+pub fn run(command: &str, target: Option<&str>) -> GmCommandReply {
     let text = command.trim().trim_start_matches('%').trim();
     let Some(name) = text.split_whitespace().next().map(str::to_ascii_lowercase) else {
-        return Reply {
+        return GmCommandReply {
             ok: false,
             message: "Empty command.".into(),
         };
@@ -340,14 +304,14 @@ pub fn run(command: &str, target: Option<&str>) -> Reply {
     };
     let char_id = player.map(|p| p.char_id);
     if BRIDGE_ONLY.contains(&name.as_str()) {
-        return bridge_exec(text, char_id);
+        return bridge_exec(text, target, char_id);
     }
     let live = status
         .live_commands
         .iter()
         .any(|c| c.eq_ignore_ascii_case(&name));
     if target.is_none() && status.players.len() > 1 {
-        return Reply {
+        return GmCommandReply {
             ok: false,
             message: "Several characters are online; select the target character.".into(),
         };
@@ -361,9 +325,9 @@ pub fn run(command: &str, target: Option<&str>) -> Reply {
         });
     let Some(hwnd) = pid.and_then(|pid| channels.get(&pid)) else {
         if live {
-            return bridge_exec(text, char_id);
+            return bridge_exec(text, target, char_id);
         }
-        return Reply {
+        return GmCommandReply {
             ok: false,
             message: if channels.is_empty() {
                 "No running client with the GM channel (start the game; rebuild the hook if it is old).".into()
@@ -373,15 +337,15 @@ pub fn run(command: &str, target: Option<&str>) -> Reply {
         };
     };
     match win::send_gm_channel(*hwnd, text) {
-        Ok(code) => Reply {
+        Ok(code) => GmCommandReply {
             ok: code == 1,
             message: channel_message(code).into(),
         },
-        Err(error) if error.raw_os_error() == Some(5) => Reply {
+        Err(error) if error.raw_os_error() == Some(5) => GmCommandReply {
             ok: false,
             message: "Windows blocked the command because the client runs as administrator. Rebuild and deploy the hook, then restart the client.".into(),
         },
-        Err(_) => Reply {
+        Err(_) => GmCommandReply {
             ok: false,
             message: "The client did not answer in time.".into(),
         },

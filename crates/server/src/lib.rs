@@ -149,7 +149,7 @@ mod tests {
 
     use darkblood_protocol::messages::{arena, dungeon, inventory, lobby, mail, quests, social};
     use darkblood_protocol::types::layer_net_id;
-    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::io::AsyncWriteExt;
     use tokio::net::TcpStream;
 
     use super::*;
@@ -288,16 +288,17 @@ mod tests {
 
         // GM bridge test: grant 5000 AR to WarriorOne
         let mut gm_stream = TcpStream::connect(srv.gm_addr.unwrap()).await.unwrap();
-        gm_stream
-            .write_all(b"{\"target\":\"WarriorOne\",\"cmd\":\"gold 5000\"}\n")
+        let gm_body = r#"{"player":"WarriorOne","command":"gold 5000"}"#;
+        let gm_req = format!(
+            "POST /api/gm/command HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{gm_body}",
+            gm_body.len()
+        );
+        gm_stream.write_all(gm_req.as_bytes()).await.unwrap();
+        let mut gm_resp = String::new();
+        tokio::io::AsyncReadExt::read_to_string(&mut gm_stream, &mut gm_resp)
             .await
             .unwrap();
-        let mut gm_line = String::new();
-        BufReader::new(&mut gm_stream)
-            .read_line(&mut gm_line)
-            .await
-            .unwrap();
-        assert!(gm_line.contains("5000 AR"), "gm output: {gm_line}");
+        assert!(gm_resp.contains("5000 AR"), "gm output: {gm_resp}");
 
         // Send mail with 1000 AR from WarriorOne to MageTwo (atomic)
         let send_mail = mail::PostSendReq {
