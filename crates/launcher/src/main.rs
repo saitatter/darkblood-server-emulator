@@ -7,6 +7,7 @@
 
 mod client;
 mod gm;
+mod gm_tab;
 mod paths;
 mod settings;
 mod views;
@@ -19,9 +20,8 @@ use emu_launcher_core::{
     probe,
     process::ManagedProcess,
 };
-use emu_launcher_ui::{
-    GmConsole, GmConsoleEvent, OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme,
-};
+use emu_launcher_ui::{OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme};
+use gm_tab::{DarkBloodGmTab, GmTabEvent};
 use gpui::{prelude::*, *};
 use paths::Paths;
 use settings::{Schema, Settings};
@@ -71,7 +71,7 @@ struct Launcher {
     settings: Settings,
     inputs: Inputs,
     options: Entity<OptionsPanel>,
-    gm: Entity<GmConsole>,
+    gm: Entity<DarkBloodGmTab>,
     tab: Tab,
     message: String,
     clients: Clients,
@@ -115,14 +115,7 @@ impl Launcher {
                 "Client patches apply when a client starts; server options are read by the server.",
             )
         });
-        let gm = cx.new(|cx| {
-            GmConsole::new(
-                cx,
-                gm::load_catalog(&paths.gm_doc),
-                "Runs in the selected client as if typed in chat with '%'; the server GM bridge stands in when the client has no GM channel.",
-                paths.gm_pins.clone(),
-            )
-        });
+        let gm = cx.new(|cx| DarkBloodGmTab::new(cx, gm::load_rich_catalog(&paths.gm_doc)));
         let subscriptions = vec![
             cx.subscribe(&options, |view, panel, event, cx| {
                 if matches!(event, OptionsEvent::Changed) {
@@ -134,10 +127,10 @@ impl Launcher {
                 }
             }),
             cx.subscribe(&gm, |view, _, event, cx| match event {
-                GmConsoleEvent::Send { commands, target } => {
+                GmTabEvent::Send { commands, target } => {
                     view.run_gm(commands.clone(), target.clone(), cx)
                 }
-                GmConsoleEvent::RefreshTargets => view.probe_now(cx),
+                GmTabEvent::RefreshTargets => view.probe_now(cx),
             }),
             cx.subscribe(&host, |view, input, event, cx| {
                 if matches!(event, TextInputEvent::Changed) {
@@ -545,12 +538,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         })
         .detach();
+        let icon_path = paths.icon.clone();
+        let win_title = darkblood_brand().window_title.clone();
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(880.), px(580.))),
                 titlebar: Some(TitlebarOptions {
-                    title: Some(darkblood_brand().window_title.into()),
+                    title: Some(win_title.clone().into()),
                     ..Default::default()
                 }),
                 ..Default::default()
@@ -558,6 +553,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             move |_, cx| cx.new(move |cx| Launcher::new(paths, schema, settings, cx)),
         )
         .expect("open launcher window");
+        win::apply_window_icon(&icon_path, &win_title);
         cx.activate(true);
     });
     Ok(())

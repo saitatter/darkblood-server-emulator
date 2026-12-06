@@ -17,8 +17,8 @@ pub struct Paths {
     pub options_ini: PathBuf,
     pub options_schema: PathBuf,
     pub gm_doc: PathBuf,
-    pub gm_pins: PathBuf,
     pub icon: PathBuf,
+    pub emblem: PathBuf,
     pub server_log: PathBuf,
 }
 
@@ -63,8 +63,8 @@ impl Paths {
             hook_dll: root.join("client_hook").join("steam_api.dll"),
             options_schema: root.join("assets").join("launcher").join("options.json"),
             gm_doc: root.join("docs").join("GM_COMMANDS.md"),
-            gm_pins: root.join("data").join("gm_pins.json"),
             icon: root.join("assets").join("ui").join("darkblood.ico"),
+            emblem: root.join("assets").join("ui").join("darkblood.png"),
             server_log: root.join("logs").join("launcher_server.log"),
             options_ini,
             client_dir,

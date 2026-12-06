@@ -49,6 +49,7 @@ pub struct OnlinePlayer {
     pub square: String,
     pub layer: u32,
     pub channel_id: u32,
+    pub client_port: u16,
     pub handle: SessionHandle,
 }
 

@@ -254,6 +254,7 @@ pub fn handle_select_character(
             square: ch.square.clone(),
             layer: ch.layer,
             channel_id: sess.channel_id,
+            client_port: sess.client_port,
             handle: sess.handle.clone(),
         },
     );

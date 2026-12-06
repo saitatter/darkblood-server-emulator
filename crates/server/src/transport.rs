@@ -42,16 +42,18 @@ pub struct GameSession {
     pub account_uid: i64,
     pub char_id: Option<i64>,
     pub channel_id: u32,
+    pub client_port: u16,
 }
 
 impl GameSession {
-    pub fn new(handle: SessionHandle) -> Self {
+    pub fn new(handle: SessionHandle, client_port: u16) -> Self {
         Self {
             handle,
             account: None,
             account_uid: 0,
             char_id: None,
             channel_id: 1,
+            client_port,
         }
     }
 }
@@ -107,7 +109,8 @@ pub async fn run_connection(
 
     let mut hs = HandshakeState::New;
     let mut aes: Option<Aes> = None;
-    let mut game_session = (role == ListenerRole::Game).then(|| GameSession::new(handle.clone()));
+    let mut game_session =
+        (role == ListenerRole::Game).then(|| GameSession::new(handle.clone(), peer.port()));
     let start_time = Instant::now();
     let mut buf = Vec::with_capacity(8192);
     let mut tmp = [0u8; 65536];

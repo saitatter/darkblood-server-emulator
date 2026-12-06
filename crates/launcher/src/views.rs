@@ -23,11 +23,15 @@ impl Launcher {
 
     fn emblem(&self, t: &Theme) -> AnyElement {
         let fallback = shell::initials_emblem(t, "DB");
-        if !self.paths.icon.is_file() {
+        let path = if self.paths.emblem.is_file() {
+            &self.paths.emblem
+        } else if self.paths.icon.is_file() {
+            &self.paths.icon
+        } else {
             return fallback.into_any_element();
-        }
+        };
         let (accent, on_accent, radius) = (t.accent, t.on_accent, t.radius);
-        img(self.paths.icon.clone())
+        img(path.clone())
             .size(px(46.))
             .flex_none()
             .with_fallback(move || {
