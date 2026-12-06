@@ -1,0 +1,20 @@
+[package]
+name = "darkblood-server"
+description = "Dark Blood Online offline/LAN game and ProudNet relay server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+darkblood-assets = { path = "../assets" }
+darkblood-crypto = { path = "../crypto" }
+darkblood-database = { path = "../database" }
+darkblood-protocol = { path = "../protocol" }
+parking_lot = "0.12"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "signal", "sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "env-filter", "fmt", "std"] }

@@ -5,6 +5,7 @@ members = [
     "crates/crypto",
     "crates/database",
     "crates/protocol",
+    "crates/server",
     "crates/launcher",
 ]
 resolver = "3"

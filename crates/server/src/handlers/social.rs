@@ -1,0 +1,285 @@
+//! Social: friends (`2132`, `2139`/`2140`), mail (`2219`/`2220`, `2221`/`2222`), inspect (`6011`/`6012`), party (`5050`..`5055`), and chat (`5025`).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use darkblood_database::{FriendRecord, MailRecord};
+use darkblood_protocol::messages::mail::{PostEntry, PostListAck, PostSendAck, PostSendReq};
+use darkblood_protocol::messages::party::{PartyAcceptInviteAck, PartyAcceptInviteReq};
+use darkblood_protocol::messages::social::{
+    FriendEntry, FriendListAck, FriendListAddAck, FriendListAddReq, RequestCharInfoAck,
+    RequestCharInfoReq,
+};
+
+use crate::handlers::build_world_details;
+use crate::state::ServerState;
+use crate::transport::GameSession;
+
+pub const OPCODE_FRIEND_LIST_REQ: u32 = 2131;
+pub const OPCODE_CHAT_REQ: u32 = 5025;
+
+/// `2131` Friend list -> `2132 FriendListAck`.
+pub fn handle_friend_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let mut friends = BTreeMap::new();
+    if let Ok(Some(ch)) = state.db.get_character(char_id) {
+        let online = state.online.read();
+        for f in &ch.friends {
+            let loc = if online.contains_key(&f.uid) { 1 } else { -1 };
+            friends.insert(
+                f.uid,
+                FriendEntry {
+                    uid: f.uid,
+                    name: f.name.clone(),
+                    location: loc,
+                    memo: f.memo.clone(),
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    let ack = FriendListAck { result: 0, friends };
+    sess.handle
+        .send_event(FriendListAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2139 FriendListAddReq` -> `2140 FriendListAddAck`.
+pub fn handle_friend_add(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, FriendListAddReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(target) = state
+        .db
+        .find_character_by_name(&req.char_name)
+        .ok()
+        .flatten()
+    else {
+        let ack = FriendListAddAck {
+            result: 0xce, // not found
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(FriendListAddAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && !ch.friends.iter().any(|f| f.uid == target.id)
+    {
+        ch.friends.push(FriendRecord {
+            uid: target.id,
+            name: target.name.clone(),
+            memo: String::new(),
+        });
+        let _ = state.db.save_character(&ch);
+    }
+
+    let loc = if state.online.read().contains_key(&target.id) {
+        1
+    } else {
+        -1
+    };
+    let ack = FriendListAddAck {
+        result: 0,
+        friend: FriendEntry {
+            uid: target.id,
+            name: target.name,
+            char_class: target.char_class,
+            level: target.level as u8,
+            location: loc,
+            ..Default::default()
+        },
+    };
+    sess.handle
+        .send_event(FriendListAddAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2219 PostListReq` -> `2220 PostListAck`.
+pub fn handle_post_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let mut inbox = BTreeMap::new();
+    let mut unread = 0u32;
+    if let Ok(Some(ch)) = state.db.get_character(char_id) {
+        for m in &ch.inbox {
+            if !m.read {
+                unread += 1;
+            }
+            inbox.insert(
+                m.uid,
+                PostEntry {
+                    uid: m.uid,
+                    is_read: m.read,
+                    has_item: !m.items.is_empty() || m.gold > 0,
+                    can_return: m.can_return,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    let ack = PostListAck {
+        result: 0,
+        inbox,
+        unread_count: unread,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(PostListAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2221 PostSendReq` -> `2222 PostSendAck` (atomic sender/recipient update).
+pub fn handle_post_send(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PostSendReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut sender) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(mut recipient) = state
+        .db
+        .find_character_by_name(&req.recipient)
+        .ok()
+        .flatten()
+    else {
+        let ack = PostSendAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(PostSendAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    if req.gold < 0 || sender.gold < req.gold {
+        let ack = PostSendAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(PostSendAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+
+    sender.gold -= req.gold;
+    let mail_uid = state.alloc_uid();
+    recipient.inbox.push(MailRecord {
+        uid: mail_uid,
+        sender: sender.name.clone(),
+        title: req.title.clone(),
+        body: String::new(),
+        gold: req.gold,
+        items: Vec::new(),
+        read: false,
+        can_return: true,
+        sent_at: 0,
+    });
+    let _ = state.db.save_characters_atomic(&[&sender, &recipient]);
+
+    let ack = PostSendAck {
+        result: 0,
+        remain_gold: sender.gold,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(PostSendAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `6011 RequestCharInfoReq` -> `6012 RequestCharInfoAck`.
+pub fn handle_char_info(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let Ok(req) = RequestCharInfoReq::from_bytes(body) else {
+        return;
+    };
+    let Some(target) = state.db.get_character(req.char_uid).ok().flatten() else {
+        let ack = RequestCharInfoAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(RequestCharInfoAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let ack = RequestCharInfoAck {
+        result: 0,
+        is_other: req.is_other,
+        character: build_world_details(state, &target),
+        items: target.items.iter().map(|i| i.to_wire(target.id)).collect(),
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(RequestCharInfoAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5054 PartyAcceptInviteReq` -> `5055 PartyAcceptInviteAck`.
+pub fn handle_party_accept(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PartyAcceptInviteReq::from_bytes(body)) else {
+        return;
+    };
+    let mut parties = state.parties.lock();
+    let mut joined = false;
+    if let Some(party) = parties.values_mut().find(|p| p.host_id == req.host_uid)
+        && party.pending_invites.remove(&char_id)
+    {
+        if !party.members.contains(&char_id) {
+            party.members.push(char_id);
+        }
+        state.char_party.lock().insert(char_id, party.id);
+        joined = true;
+    }
+    let ack = PartyAcceptInviteAck {
+        result: if joined { 0 } else { 7 },
+    };
+    sess.handle
+        .send_event(PartyAcceptInviteAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5025` Town chat (also supports `/gm <cmd>` when `gm_mode` is enabled).
+pub fn handle_chat(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let loc = state
+        .online
+        .read()
+        .get(&char_id)
+        .map(|p| (p.square.clone(), p.layer, p.name.clone()));
+    if let Some((sq, ly, name)) = loc {
+        if let Ok(text) = extract_chat_text(body)
+            && let Some(cmd) = text.strip_prefix("/gm ")
+            && state.options.read().gm_mode
+        {
+            let _ = crate::handlers::gm::execute_gm_command(state, &name, cmd);
+            return;
+        }
+        state.broadcast_layer(&sq, ly, OPCODE_CHAT_REQ, body, None);
+    }
+}
+
+fn extract_chat_text(body: &[u8]) -> Result<String, ()> {
+    let mut r = darkblood_protocol::jser::JSerReader::new(body);
+    if r.peek(4) == darkblood_protocol::jser::REQUEST_HEADER_BYTES {
+        let _ = r.read_u32();
+    }
+    r.read_wstring().map_err(|_| ())
+}
