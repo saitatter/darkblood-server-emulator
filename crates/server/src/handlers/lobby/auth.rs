@@ -318,8 +318,10 @@ pub fn handle_select_character(
         .as_ref()
         .map(|a| a.cash_items.clone())
         .unwrap_or_default();
+    let pet_depot_slots = vec![darkblood_protocol::messages::lobby::PetDepotSlotInfo::default(); 4];
     let ack = SelectCharacterAck {
         result: 0,
+        proficiencies: vec![0.0; 10],
         character: build_world_details(state, &ch),
         depots,
         bags: ch.bags.iter().map(|b| b.to_wire()).collect(),
@@ -335,6 +337,7 @@ pub fn handle_select_character(
         achieve_divisions,
         achieve_completed,
         cash_items,
+        pet_depot_slots,
         ..Default::default()
     };
     sess.handle

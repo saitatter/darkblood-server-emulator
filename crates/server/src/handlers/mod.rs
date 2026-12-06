@@ -121,6 +121,13 @@ pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> Charact
             color: ch.skin_dye.1,
             effect: ch.skin_dye.2,
         },
+        active_mark: ch.level >= 30,
+        mark_base_count: match ch.level {
+            50.. => 3,
+            40..=49 => 2,
+            30..=39 => 1,
+            _ => 0,
+        },
         greeting: ch.greeting.clone(),
         ..Default::default()
     }

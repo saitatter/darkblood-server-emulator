@@ -815,6 +815,8 @@ pub fn handle_cheat_level_up(
     corr: u64,
     body: &[u8],
 ) {
+    use darkblood_protocol::messages::system::LevelUpNot;
+
     let (Some(char_id), Ok(req)) = (sess.char_id, CheatLevelUpReq::from_bytes(body)) else {
         return;
     };
@@ -822,13 +824,32 @@ pub fn handle_cheat_level_up(
         return;
     };
     ch.level = u16::from(req.target_level).clamp(1, 60);
+    ch.exp = 0;
     let _ = state.db.save_character(&ch);
+    if let Some(p) = state.online.write().get_mut(&ch.id) {
+        p.level = ch.level;
+    }
+
     let ack = CheatLevelUpAck {
         result: 0,
         character: build_world_details(state, &ch),
     };
     sess.handle
         .send_event(CheatLevelUpAck::OPCODE, &ack.to_bytes(), corr);
+
+    // Send 5096 LevelUpNot so the client recalculates level stats, HP/MP, and AP.
+    let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
+    let remaining_ap = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
+    let lvl_not = LevelUpNot {
+        ap_slots: vec![remaining_ap, remaining_ap],
+        char_uid: ch.id,
+        new_level: ch.level as u8,
+        exp: ch.exp as u32,
+        total_ap,
+        flag: false,
+    };
+    sess.handle
+        .send_event(LevelUpNot::OPCODE, &lvl_not.to_bytes(), 0);
 }
 
 pub fn handle_cheat_insert_ar(

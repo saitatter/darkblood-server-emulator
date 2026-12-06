@@ -113,10 +113,25 @@ pub fn handle_buy_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
             .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
         return;
     }
-    let Some(slot) = (0u8..24).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
-    else {
+    let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+    inv_bags.sort_by_key(|b| b.slot);
+    let mut free_cell = None;
+    'outer: for b in &inv_bags {
+        let cap = b.capacity.max(5);
+        for s in 0..cap {
+            if !ch
+                .items
+                .iter()
+                .any(|i| i.container == b.bag_id && i.slot == s)
+            {
+                free_cell = Some((b.bag_id, s));
+                break 'outer;
+            }
+        }
+    }
+    let Some((container, slot)) = free_cell else {
         let ack = BuyItemAck {
-            result: 1,
+            result: 52, // INVEN_FULL
             ..Default::default()
         };
         sess.handle
@@ -129,7 +144,7 @@ pub fn handle_buy_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
     let rec = ItemRecord {
         uid,
         code: code.to_owned(),
-        container: 3,
+        container,
         slot,
         count,
         durability: state.game_data.items.max_durability(code),
@@ -182,8 +197,15 @@ pub fn handle_sell_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
     let gain = unit_price.saturating_mul(i64::from(sell_count));
     ch.gold += gain;
 
+    let whole_stack = ch.items[idx].count <= sell_count;
+    let mut sold_record = ch.items[idx].clone();
+    sold_record.count = sell_count;
+    if !whole_stack {
+        sold_record.uid = ch.alloc_item_uid();
+    }
+
     let mut cleared_slots = Vec::new();
-    let wire_update = if ch.items[idx].count <= sell_count {
+    let wire_update = if whole_stack {
         let removed = ch.items.remove(idx);
         cleared_slots = ch
             .quickslots
@@ -199,11 +221,19 @@ pub fn handle_sell_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
     };
     let _ = state.db.save_character(&ch);
 
+    let sell_time = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    // On_eEGS_SELL_ITEM_ACK looks up repurchase_item's item_id and dereferences it unconditionally.
     let ack = SellItemAck {
         result: 0,
         items: vec![wire_update],
         gold: ch.gold,
-        ..Default::default()
+        repurchase_item: sold_record.to_wire(0),
+        repurchase_price: gain.min(i64::from(i32::MAX)) as i32,
+        sell_time,
+        expired_uids: Vec::new(),
     };
     sess.handle
         .send_event(SellItemAck::OPCODE, &ack.to_bytes(), corr);
