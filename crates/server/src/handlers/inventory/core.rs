@@ -68,8 +68,134 @@ pub fn handle_drag_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
         .send_event(DragItemAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-/// `2038 UseItemReq` -> `2039 UseItemAck` + `2037 DragItemAck`.
+/// Pick a weighted index from `weights`, defaulting to 0.
+fn weighted_index(weights: &[f64]) -> usize {
+    use rand::Rng;
+    let total: f64 = weights.iter().copied().filter(|w| *w > 0.0).sum();
+    if total <= 0.0 || weights.is_empty() {
+        return 0;
+    }
+    let mut r = rand::thread_rng().gen_range(0.0..total);
+    for (idx, &w) in weights.iter().enumerate() {
+        if w <= 0.0 {
+            continue;
+        }
+        if r < w {
+            return idx;
+        }
+        r -= w;
+    }
+    weights.len() - 1
+}
+
+/// Roll rewards for a cash package or random box item, returning `(rewards, is_random_box)`.
+fn roll_box_rewards(
+    state: &ServerState,
+    item_code: &str,
+    char_class: u8,
+) -> (Vec<(String, u16)>, bool) {
+    use rand::Rng;
+    let Some(cash_def) = state.game_data.economy.cash_items.get(item_code) else {
+        return (Vec::new(), false);
+    };
+    let adj = cash_def.adj.as_str();
+    if adj.is_empty() {
+        return (Vec::new(), false);
+    }
+    if adj.starts_with("PACKAGE") {
+        let items = state
+            .game_data
+            .economy
+            .cash_packages
+            .get(adj)
+            .map(|list| {
+                list.iter()
+                    .map(|p| (p.item_code.clone(), p.count.max(1)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        return (items, false);
+    }
+    if let Some(states) = state.game_data.items.random_box_states.get(adj)
+        && !states.is_empty()
+    {
+        let weights: Vec<f64> = states.iter().map(|s| s.prob).collect();
+        let chosen = &states[weighted_index(&weights)];
+        let mut pool: Vec<(String, u16)> = Vec::new();
+        for g in &chosen.groups {
+            if let Some(entries) = state.game_data.items.random_box_groups.get(g) {
+                for e in entries {
+                    pool.push((e.item_code.clone(), e.count.max(1)));
+                }
+            }
+        }
+        if !pool.is_empty() {
+            let pick = &pool[rand::thread_rng().gen_range(0..pool.len())];
+            return (vec![pick.clone()], true);
+        }
+        return (Vec::new(), true);
+    }
+    if let Some(crit) = state.game_data.items.random_box_criteria.get(adj)
+        && !crit.grades.is_empty()
+    {
+        let base_class = if crit.base_class >= 0 {
+            crit.base_class as usize
+        } else {
+            usize::from(char_class & 0x0f)
+        };
+        let mut remaining = crit.grades.clone();
+        while !remaining.is_empty() {
+            let weights: Vec<f64> = remaining.iter().map(|(p, _)| *p).collect();
+            let idx = weighted_index(&weights);
+            let (_, grade) = remaining.remove(idx);
+            let pool: Vec<&str> = state
+                .game_data
+                .items
+                .equip_index
+                .values()
+                .filter(|row| {
+                    if row.grade != grade
+                        || row.demand_lv < crit.lv_min
+                        || row.demand_lv > crit.lv_max
+                    {
+                        return false;
+                    }
+                    let fits_type = match crit.item_type {
+                        0 => row.item_id.starts_with('W'),
+                        1 => matches!(
+                            row.item_id.get(..4),
+                            Some("Abod" | "Aglo" | "Asho" | "Abel" | "Ader" | "Ahel")
+                        ),
+                        2 => matches!(
+                            row.item_id.get(..4),
+                            Some("Aclo" | "Anec" | "Aear" | "Arin")
+                        ),
+                        _ => false,
+                    };
+                    if !fits_type {
+                        return false;
+                    }
+                    row.demand_bclass.is_empty()
+                        || row.demand_bclass.as_bytes().get(base_class) == Some(&b'1')
+                })
+                .map(|row| row.item_id.as_str())
+                .collect();
+            if !pool.is_empty() {
+                let pick = pool[rand::thread_rng().gen_range(0..pool.len())];
+                return (vec![(pick.to_owned(), 1)], true);
+            }
+        }
+        return (Vec::new(), true);
+    }
+    (Vec::new(), false)
+}
+
+/// `2038 UseItemReq` -> `2039 UseItemAck` + `2037 DragItemAck` (+ `RandomboxResultItemNot` for boxes).
 pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_database::ItemRecord;
+    use darkblood_protocol::hashing::jhash;
+    use darkblood_protocol::messages::inventory::RandomboxResultItemNot;
+
     let (Some(char_id), Ok(req)) = (sess.char_id, UseItemReq::from_bytes(body)) else {
         return;
     };
@@ -78,7 +204,7 @@ pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
     };
     let Some(idx) = ch.items.iter().position(|i| i.uid == req.item_uid) else {
         let ack = UseItemAck {
-            result: 1,
+            result: 51, // INVEN_ITEM_NOT_FOUND
             ..Default::default()
         };
         sess.handle
@@ -86,18 +212,77 @@ pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
         return;
     };
 
-    let item_wire = if ch.items[idx].count <= 1 {
+    let code = ch.items[idx].code.clone();
+    let (rewards, is_random_box) = roll_box_rewards(state, &code, ch.char_class);
+    if is_random_box && rewards.is_empty() {
+        let ack = UseItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(UseItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+
+    // Consume one unit of the item first (freeing its cell if count == 1).
+    let consumed_wire = if ch.items[idx].count <= 1 {
         let removed = ch.items.remove(idx);
         Item::vacated_slot(removed.container, removed.slot, UPDATE_OWNER)
     } else {
         ch.items[idx].count -= 1;
         ch.items[idx].to_wire(UPDATE_OWNER)
     };
+
+    // Place any box/package rewards into free bag cells.
+    let mut inv_updates = vec![consumed_wire];
+    if !rewards.is_empty() {
+        let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+        inv_bags.sort_by_key(|b| b.slot);
+        let mut free_cells = Vec::new();
+        for b in &inv_bags {
+            let cap = b.capacity.max(5);
+            for s in 0..cap {
+                if !ch
+                    .items
+                    .iter()
+                    .any(|i| i.container == b.bag_id && i.slot == s)
+                {
+                    free_cells.push((b.bag_id, s));
+                }
+            }
+        }
+        if free_cells.len() < rewards.len() {
+            let ack = UseItemAck {
+                result: 52, // INVEN_FULL
+                ..Default::default()
+            };
+            sess.handle
+                .send_event(UseItemAck::OPCODE, &ack.to_bytes(), corr);
+            return;
+        }
+        for ((rc, qty), (container, slot)) in rewards.iter().zip(free_cells.into_iter()) {
+            let uid = ch.alloc_item_uid();
+            let rec = ItemRecord {
+                uid,
+                code: rc.clone(),
+                container,
+                slot,
+                count: (*qty).max(1),
+                durability: state.game_data.items.max_durability(rc),
+                upgrade: 0xffff,
+                quality: 0,
+                rand_attrs: Vec::new(),
+                dyes: Vec::new(),
+            };
+            inv_updates.push(rec.to_wire(UPDATE_OWNER));
+            ch.items.push(rec);
+        }
+    }
     let _ = state.db.save_character(&ch);
 
     let ack = UseItemAck {
         result: 0,
-        items: vec![item_wire.clone()],
+        items: inv_updates.clone(),
         ..Default::default()
     };
     sess.handle
@@ -105,10 +290,21 @@ pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
 
     let sync = DragItemAck {
         result: 0,
-        items: vec![item_wire],
+        items: inv_updates,
     };
     sess.handle
         .send_event(DragItemAck::OPCODE, &sync.to_bytes(), 0);
+
+    if is_random_box && let Some((reward_code, reward_count)) = rewards.first() {
+        let rbox = RandomboxResultItemNot {
+            result: 0,
+            item_code: jhash(reward_code) as i32,
+            count: (*reward_count).min(i16::MAX as u16) as i16,
+            is_jackpot: true,
+        };
+        sess.handle
+            .send_event(RandomboxResultItemNot::OPCODE, &rbox.to_bytes(), 0);
+    }
 }
 
 /// `2040 DeleteItemReq` -> `2041 DeleteItemAck` + quickslot clear (`2045`) + empty `2037` UI refresh.

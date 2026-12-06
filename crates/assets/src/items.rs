@@ -56,6 +56,15 @@ pub struct RandomBoxGroupEntry {
     pub count: u16,
 }
 
+#[derive(Debug, Clone)]
+pub struct RandomBoxCriteria {
+    pub base_class: i32,
+    pub item_type: u8,
+    pub lv_min: u16,
+    pub lv_max: u16,
+    pub grades: Vec<(f64, i32)>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ItemAssets {
     pub fields: HashMap<String, ItemFields>,
@@ -71,6 +80,7 @@ pub struct ItemAssets {
     pub random_attr_groups: HashMap<String, Vec<Vec<String>>>,
     pub random_box_states: HashMap<String, Vec<RandomBoxState>>,
     pub random_box_groups: HashMap<String, Vec<RandomBoxGroupEntry>>,
+    pub random_box_criteria: HashMap<String, RandomBoxCriteria>,
     pub code_by_hash: HashMap<u32, String>,
 }
 
@@ -218,6 +228,33 @@ impl ItemAssets {
                         item_code: row[1].clone(),
                         count: parse_i32(&row[2]).max(1) as u16,
                     });
+            }
+        }
+
+        if let Ok(rows) = read_tsv_rows(&dir.join("random_box_criteria.tsv")) {
+            for row in rows {
+                if row.len() >= 6 {
+                    let mut grades = Vec::new();
+                    for pair in row[5].split(',') {
+                        if let Some((p, g)) = pair.split_once(':') {
+                            let prob = parse_f64(p);
+                            let grade = parse_i32(g);
+                            if prob > 0.0 {
+                                grades.push((prob, grade));
+                            }
+                        }
+                    }
+                    out.random_box_criteria.insert(
+                        row[0].clone(),
+                        RandomBoxCriteria {
+                            base_class: parse_i32(&row[1]),
+                            item_type: parse_i32(&row[2]).max(0) as u8,
+                            lv_min: parse_i32(&row[3]).max(0) as u16,
+                            lv_max: parse_i32(&row[4]).max(0) as u16,
+                            grades,
+                        },
+                    );
+                }
             }
         }
 

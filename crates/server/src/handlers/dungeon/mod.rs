@@ -833,15 +833,32 @@ pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, bod
         let mut rng = rand::thread_rng();
         let mut entries = Vec::new();
         if let Some(room) = state.dungeon_rooms.lock().get_mut(&rid) {
-            // Guaranteed small AR drop if money_drops table has entries
-            if let Some((money_code, &(lo, hi))) = state.game_data.world.money_drops.iter().next() {
+            // Select AR drop tier by the killed monster's level (Gmar{level}M in money_drops.tsv).
+            let mon_lv = mon.map(|m| m.level).unwrap_or(1).clamp(1, 60);
+            let money_key = format!("Gmar{mon_lv}M");
+            let money_entry = state
+                .game_data
+                .world
+                .money_drops
+                .get(&money_key)
+                .map(|bounds| (money_key.as_str(), bounds))
+                .or_else(|| {
+                    state
+                        .game_data
+                        .world
+                        .money_drops
+                        .get("Gmar1M")
+                        .map(|bounds| ("Gmar1M", bounds))
+                });
+            if let Some((money_code, &(lo, hi))) = money_entry {
+                let gold_mult = state.options.read().gold_multiplier.max(0.0);
                 let uid = room.next_drop_uid;
                 room.next_drop_uid = room.next_drop_uid.saturating_add(1);
-                let lo_i = (lo as i64).max(1);
-                let hi_i = (hi as i64).max(lo_i);
-                let amount = rng.gen_range(lo_i..=hi_i);
+                let lo_i = (lo.round() as i64).max(1);
+                let hi_i = (hi.round() as i64).max(lo_i);
+                let amount = ((rng.gen_range(lo_i..=hi_i) as f64) * gold_mult).round() as i64;
                 room.floor_drops
-                    .insert(uid, (money_code.clone(), Some(amount)));
+                    .insert(uid, (money_code.to_owned(), Some(amount.max(1))));
                 entries.push(ItemDropEntry {
                     drop_uid: uid,
                     item_id: jhash(money_code),
