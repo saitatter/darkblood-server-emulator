@@ -294,7 +294,7 @@ async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
     let (mut c, cid) = login_select(&srv, "DunAcc", "Slayer", 1).await;
 
     let start = dungeon::StartGameReq {
-        map_code: "D01_N".to_owned(),
+        map_code: "Act1_G1_A10".to_owned(),
         ..Default::default()
     };
     c.send_event(dungeon::StartGameReq::OPCODE, &start.to_bytes(), 10)
@@ -318,39 +318,63 @@ async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
         .iter()
         .next()
         .expect("monsters loaded");
-    let kill = dungeon::MonsterDeadReq {
-        monster_id: mon_hash,
-        param: 42,
-        ..Default::default()
-    };
-    c.send_event(dungeon::MonsterDeadReq::OPCODE, &kill.to_bytes(), 11)
+    let mut ar_drop_uid = None;
+    for i in 0u32..80 {
+        let kill = dungeon::MonsterDeadReq {
+            monster_id: mon_hash,
+            param: 42 + i,
+            ..Default::default()
+        };
+        c.send_event(
+            dungeon::MonsterDeadReq::OPCODE,
+            &kill.to_bytes(),
+            11 + u64::from(i),
+        )
         .await
         .unwrap();
-    let exp_not = system::ChangeExpNot::from_bytes(
-        &c.recv_opcode(system::ChangeExpNot::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert!(exp_not.total_gain_exp > 0);
+        let exp_not = system::ChangeExpNot::from_bytes(
+            &c.recv_opcode(system::ChangeExpNot::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap();
+        assert!(exp_not.total_gain_exp > 0);
 
-    let drop_not = inventory::DropItemNot::from_bytes(
-        &c.recv_opcode(inventory::DropItemNot::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert!(!drop_not.drops.is_empty());
+        if let Ok(ev) = tokio::time::timeout(
+            std::time::Duration::from_millis(40),
+            c.recv_opcode(inventory::DropItemNot::OPCODE),
+        )
+        .await
+            && let Ok(ev) = ev
+        {
+            let drop_not = inventory::DropItemNot::from_bytes(&ev.body).unwrap();
+            for d in &drop_not.drops {
+                let is_money = srv
+                    .state
+                    .game_data
+                    .world
+                    .money_drops
+                    .keys()
+                    .any(|k| darkblood_protocol::hashing::jhash(k) == d.item_id);
+                if is_money {
+                    ar_drop_uid = Some(d.drop_uid);
+                    break;
+                }
+            }
+            if ar_drop_uid.is_some() {
+                break;
+            }
+        }
+    }
 
     // Pick up the dropped AR
-    let drop_uid = drop_not.drops[0].drop_uid;
+    let drop_uid = ar_drop_uid.expect("dungeon looting_monsters.tsv must drop AR");
     let pick = inventory::PickUpItemReq {
         drop_uid,
         ..Default::default()
     };
-    c.send_event(inventory::PickUpItemReq::OPCODE, &pick.to_bytes(), 12)
+    c.send_event(inventory::PickUpItemReq::OPCODE, &pick.to_bytes(), 100)
         .await
         .unwrap();
     let ar_not = inventory::GetDropArNot::from_bytes(

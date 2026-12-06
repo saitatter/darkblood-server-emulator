@@ -782,6 +782,104 @@ pub fn handle_change_dungeon_layer(state: &Arc<ServerState>, sess: &mut GameSess
     }
 }
 
+/// Resolve the `looting_monsters` table for a dungeon `map_code` (matches Python `dungeon_tables`).
+fn dungeon_loot_rules<'a>(
+    state: &'a ServerState,
+    map_code: &str,
+) -> Option<&'a [darkblood_assets::world::LootRule]> {
+    let mon_tbl = &state.game_data.world.looting_monsters;
+    if let Some(rules) = mon_tbl.get(map_code) {
+        return Some(rules.as_slice());
+    }
+    if let Some(dm) = state.game_data.world.dungeon_maps.get(map_code)
+        && let Some(rules) = mon_tbl.get(&dm.dungeon_id)
+    {
+        return Some(rules.as_slice());
+    }
+    // Strip trailing `_A<digits>` and fall back to `_A1`.
+    if let Some(pos) = map_code.rfind("_A")
+        && map_code[pos + 2..].bytes().all(|b| b.is_ascii_digit())
+    {
+        let fallback = format!("{}_A1", &map_code[..pos]);
+        if let Some(rules) = mon_tbl.get(&fallback) {
+            return Some(rules.as_slice());
+        }
+    }
+    None
+}
+
+/// Pick one item code from a `looting_id` (direct item, item group, or `LvGrade_Kind` criteria).
+fn pick_loot_item(state: &ServerState, looting_id: &str, char_class: u8) -> Option<String> {
+    let mut rng = rand::thread_rng();
+    if let Some(def) = state.game_data.world.looting_items.get(looting_id) {
+        if !def.one_item.is_empty() {
+            return Some(def.one_item.clone());
+        }
+        let mut pool: Vec<&str> = Vec::new();
+        for g in &def.groups {
+            if let Some(items) = state.game_data.world.looting_groups.get(g) {
+                for it in items {
+                    pool.push(it.as_str());
+                }
+            }
+        }
+        if !pool.is_empty() {
+            return Some(pool[rng.gen_range(0..pool.len())].to_owned());
+        }
+    }
+    // Parse criteria looting_id like `5N_Weapon`, `10R_Armor`, `15S_Accessory`.
+    let (prefix, kind) = looting_id.split_once('_')?;
+    if !matches!(kind, "Weapon" | "Armor" | "Accessory") || prefix.len() < 2 {
+        return None;
+    }
+    let grade_ch = prefix.chars().last()?;
+    let grade = match grade_ch {
+        'N' => 0,
+        'S' => 1,
+        'R' => 2,
+        'U' => 3,
+        'M' => 4,
+        _ => return None,
+    };
+    let lo: u16 = prefix[..prefix.len() - 1].parse().ok()?;
+    let hi = lo.saturating_add(4);
+    let base_class = usize::from(char_class & 0x0f);
+    let pool: Vec<&str> = state
+        .game_data
+        .items
+        .equip_index
+        .values()
+        .filter(|row| {
+            if row.grade != grade || row.demand_lv < lo || row.demand_lv > hi {
+                return false;
+            }
+            let fits_kind = match kind {
+                "Weapon" => row.item_id.starts_with('W'),
+                "Armor" => matches!(
+                    row.item_id.get(..4),
+                    Some("Abod" | "Aglo" | "Asho" | "Abel" | "Ader" | "Ahel")
+                ),
+                "Accessory" => matches!(
+                    row.item_id.get(..4),
+                    Some("Aclo" | "Anec" | "Aear" | "Arin")
+                ),
+                _ => false,
+            };
+            if !fits_kind {
+                return false;
+            }
+            row.demand_bclass.is_empty()
+                || row.demand_bclass.as_bytes().get(base_class) == Some(&b'1')
+        })
+        .map(|row| row.item_id.as_str())
+        .collect();
+    if pool.is_empty() {
+        None
+    } else {
+        Some(pool[rng.gen_range(0..pool.len())].to_owned())
+    }
+}
+
 /// `5063 MonsterDeadReq` -> EXP (`5086`), LevelUp (`5087`), Quest kill progress (`2075`), Loot drops (`5064`).
 pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
     let Some(char_id) = sess.char_id else {
@@ -792,10 +890,10 @@ pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, bod
     };
     let mon = state.game_data.world.monsters.get(&req.monster_id);
     let exp_gain = mon.map(|m| m.exp.round() as i64).unwrap_or(50).max(1);
-    let drop_count = mon.map(|m| m.drop_count).unwrap_or(1);
     let mon_id_str = mon.map(|m| m.monster_id.as_str());
+    let mon_hp = mon.map(|m| f64::from(m.hp)).unwrap_or(0.0);
 
-    let (members, room_id) = {
+    let (members, room_id, map_code) = {
         let rid = state.char_room.lock().get(&char_id).copied();
         if let Some(rid) = rid {
             let mut rooms = state.dungeon_rooms.lock();
@@ -805,17 +903,21 @@ pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, bod
                 }
                 room.kill_count = room.kill_count.saturating_add(1);
                 room.score = room.score.saturating_add(exp_gain.max(100) as u32);
-                (room.members.clone(), Some(rid))
+                (room.members.clone(), Some(rid), room.map_id.clone())
             } else {
-                (vec![char_id], None)
+                (vec![char_id], None, String::new())
             }
         } else {
-            (vec![char_id], None)
+            (vec![char_id], None, String::new())
         }
     };
 
+    let mut killer_class = 0u8;
     for &m in &members {
         if let Ok(Some(mut ch)) = state.db.get_character(m) {
+            if m == char_id {
+                killer_class = ch.char_class;
+            }
             let handle = state
                 .online
                 .read()
@@ -828,58 +930,47 @@ pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, bod
         }
     }
 
-    // Roll floor drops (AR money drop + optional item drops) and broadcast 5064 DropItemNot.
+    // Roll floor drops from the dungeon's real looting_monsters.tsv table (matching Python loot.py).
     if let Some(rid) = room_id {
         let mut rng = rand::thread_rng();
+        let gold_mult = state.options.read().gold_multiplier.max(0.0);
+        let mut dropped_codes: Vec<String> = Vec::new();
+        if let Some(rules) = dungeon_loot_rules(state, &map_code) {
+            for rule in rules {
+                if !rule.mon_id.is_empty() && mon_id_str != Some(rule.mon_id.as_str()) {
+                    continue;
+                }
+                let mut prob = rule.prob;
+                if rule.adjust_hp && rule.ave_hp > 0.0 && mon_hp > 0.0 {
+                    prob *= mon_hp / rule.ave_hp;
+                }
+                for _ in 0..rule.rotate.max(1) {
+                    if rng.gen_bool(prob.clamp(0.0, 1.0))
+                        && let Some(code) = pick_loot_item(state, &rule.looting_id, killer_class)
+                    {
+                        dropped_codes.push(code);
+                    }
+                }
+            }
+        }
+
         let mut entries = Vec::new();
         if let Some(room) = state.dungeon_rooms.lock().get_mut(&rid) {
-            // Select AR drop tier by the killed monster's level (Gmar{level}M in money_drops.tsv).
-            let mon_lv = mon.map(|m| m.level).unwrap_or(1).clamp(1, 60);
-            let money_key = format!("Gmar{mon_lv}M");
-            let money_entry = state
-                .game_data
-                .world
-                .money_drops
-                .get(&money_key)
-                .map(|bounds| (money_key.as_str(), bounds))
-                .or_else(|| {
-                    state
-                        .game_data
-                        .world
-                        .money_drops
-                        .get("Gmar1M")
-                        .map(|bounds| ("Gmar1M", bounds))
-                });
-            if let Some((money_code, &(lo, hi))) = money_entry {
-                let gold_mult = state.options.read().gold_multiplier.max(0.0);
+            for code in dropped_codes {
                 let uid = room.next_drop_uid;
                 room.next_drop_uid = room.next_drop_uid.saturating_add(1);
-                let lo_i = (lo.round() as i64).max(1);
-                let hi_i = (hi.round() as i64).max(lo_i);
-                let amount = ((rng.gen_range(lo_i..=hi_i) as f64) * gold_mult).round() as i64;
-                room.floor_drops
-                    .insert(uid, (money_code.to_owned(), Some(amount.max(1))));
+                if let Some(&(lo, hi)) = state.game_data.world.money_drops.get(&code) {
+                    let lo_i = (lo.round() as i64).max(1);
+                    let hi_i = (hi.round() as i64).max(lo_i);
+                    let amount = ((rng.gen_range(lo_i..=hi_i) as f64) * gold_mult).round() as i64;
+                    room.floor_drops
+                        .insert(uid, (code.clone(), Some(amount.max(1))));
+                } else {
+                    room.floor_drops.insert(uid, (code.clone(), None));
+                }
                 entries.push(ItemDropEntry {
                     drop_uid: uid,
-                    item_id: jhash(money_code),
-                    quality: 0,
-                    count: 1,
-                    owner_uids: members.clone(),
-                });
-            }
-            if drop_count > 0
-                && !state.game_data.world.looting_groups.is_empty()
-                && rng.gen_bool(0.35)
-                && let Some(items) = state.game_data.world.looting_groups.values().next()
-                && !items.is_empty()
-            {
-                let code = &items[rng.gen_range(0..items.len())];
-                let uid = room.next_drop_uid;
-                room.next_drop_uid = room.next_drop_uid.saturating_add(1);
-                room.floor_drops.insert(uid, (code.clone(), None));
-                entries.push(ItemDropEntry {
-                    drop_uid: uid,
-                    item_id: jhash(code),
+                    item_id: jhash(&code),
                     quality: 0,
                     count: 1,
                     owner_uids: members.clone(),

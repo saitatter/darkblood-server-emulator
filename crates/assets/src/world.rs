@@ -49,6 +49,22 @@ pub struct WaypointDef {
     pub y: f32,
 }
 
+#[derive(Debug, Clone)]
+pub struct LootRule {
+    pub mon_id: String,
+    pub looting_id: String,
+    pub prob: f64,
+    pub ave_hp: f64,
+    pub adjust_hp: bool,
+    pub rotate: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct LootItemDef {
+    pub one_item: String,
+    pub groups: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct WorldAssets {
     pub monsters: HashMap<u32, MonsterDef>,
@@ -56,6 +72,8 @@ pub struct WorldAssets {
     pub dungeon_maps: HashMap<String, DungeonMapDef>,
     pub dungeon_entry_rules: HashMap<String, DungeonEntryRule>,
     pub money_drops: HashMap<String, (f64, f64)>,
+    pub looting_monsters: HashMap<String, Vec<LootRule>>,
+    pub looting_items: HashMap<String, LootItemDef>,
     pub looting_groups: HashMap<String, Vec<String>>,
     pub waypoints: Vec<WaypointDef>,
     pub waypoint_costs: HashMap<(String, String), i32>,
@@ -131,6 +149,43 @@ impl WorldAssets {
             if row.len() >= 3 {
                 out.money_drops
                     .insert(row[0].clone(), (parse_f64(&row[1]), parse_f64(&row[2])));
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("looting_monsters.tsv"))? {
+            if row.len() >= 7 {
+                out.looting_monsters
+                    .entry(row[0].clone())
+                    .or_default()
+                    .push(LootRule {
+                        mon_id: row[1].clone(),
+                        looting_id: row[2].clone(),
+                        prob: parse_f64(&row[3]),
+                        ave_hp: parse_f64(&row[4]),
+                        adjust_hp: row[5] == "1",
+                        rotate: parse_i32(&row[6]).max(1) as u32,
+                    });
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("looting_items.tsv"))? {
+            if !row.is_empty() {
+                let groups = row
+                    .get(2)
+                    .map(|s| {
+                        s.split(',')
+                            .filter(|v| !v.is_empty())
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                out.looting_items.insert(
+                    row[0].clone(),
+                    LootItemDef {
+                        one_item: row.get(1).cloned().unwrap_or_default(),
+                        groups,
+                    },
+                );
             }
         }
 
