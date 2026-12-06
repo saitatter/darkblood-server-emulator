@@ -5,10 +5,12 @@ use std::sync::Arc;
 
 use darkblood_database::{BagRecord, QuickSlotRecord};
 use darkblood_protocol::messages::inventory::{
-    AssignQuickslotAck, AssignQuickslotReq, DeleteItemAck, DeleteItemReq, DragItemAck, DragItemReq,
-    OpenBagAck, OpenBagReq, UseItemAck, UseItemReq,
+    AssignQuickslotAck, AssignQuickslotReq, ChangeBagNameAck, ChangeBagNameReq, DeleteItemAck,
+    DeleteItemReq, DragItemAck, DragItemReq, DurabilityRepairAck, DurabilityRepairReq,
+    DyeBlock, EquipItemAck, EquipItemReq, OpenBagAck, OpenBagReq, UseDyeingItemAck,
+    UseDyeingItemReq, UseItemAck, UseItemReq,
 };
-use darkblood_protocol::types::{Item, UPDATE_OWNER};
+use darkblood_protocol::types::{EQUIPPED_CONTAINER, Item, UPDATE_OWNER};
 
 use crate::state::ServerState;
 use crate::transport::GameSession;
@@ -256,4 +258,154 @@ pub fn handle_assign_quickslot(
     };
     sess.handle
         .send_event(AssignQuickslotAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2042 EquipItemReq` -> `2043 EquipItemAck`.
+pub fn handle_equip_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, EquipItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(src_idx) = ch.items.iter().position(|i| i.uid == req.item_uid) else {
+        let ack = EquipItemAck {
+            result: 1,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(EquipItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let old_c = ch.items[src_idx].container;
+    let old_s = ch.items[src_idx].slot;
+    let dst_s = req.equip_slot.max(0) as u8;
+    let mut updates = Vec::new();
+    if let Some(prev_idx) = ch
+        .items
+        .iter()
+        .position(|i| i.container == EQUIPPED_CONTAINER && i.slot == dst_s && i.uid != req.item_uid)
+    {
+        ch.items[prev_idx].container = old_c;
+        ch.items[prev_idx].slot = old_s;
+        ch.items[src_idx].container = EQUIPPED_CONTAINER;
+        ch.items[src_idx].slot = dst_s;
+        updates.push(ch.items[src_idx].to_wire(UPDATE_OWNER));
+        updates.push(ch.items[prev_idx].to_wire(UPDATE_OWNER));
+    } else {
+        ch.items[src_idx].container = EQUIPPED_CONTAINER;
+        ch.items[src_idx].slot = dst_s;
+        updates.push(Item::vacated_slot(old_c, old_s, UPDATE_OWNER));
+        updates.push(ch.items[src_idx].to_wire(UPDATE_OWNER));
+    }
+    let _ = state.db.save_character(&ch);
+    let ack = EquipItemAck {
+        result: 0,
+        items: updates,
+    };
+    sess.handle
+        .send_event(EquipItemAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2032 ChangeBagNameReq` -> `2033 ChangeBagNameAck`.
+pub fn handle_change_bag_name(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, ChangeBagNameReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(bag) = ch.bags.iter_mut().find(|b| b.bag_id == req.bag_uid) else {
+        let ack = ChangeBagNameAck {
+            result: 1,
+            bag_uid: req.bag_uid,
+            name: String::new(),
+        };
+        sess.handle
+            .send_event(ChangeBagNameAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    bag.name = req.name.clone();
+    let _ = state.db.save_character(&ch);
+    let ack = ChangeBagNameAck {
+        result: 0,
+        bag_uid: req.bag_uid,
+        name: req.name,
+    };
+    sess.handle
+        .send_event(ChangeBagNameAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2145 DurabilityRepairReq` -> `2146 DurabilityRepairAck`.
+pub fn handle_durability_repair(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, DurabilityRepairReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let mut repaired = std::collections::BTreeMap::new();
+    for &uid in req.repair_items.keys() {
+        if let Some(it) = ch.items.iter_mut().find(|i| i.uid == uid) {
+            let max_d = state.game_data.items.max_durability(&it.code);
+            it.durability = max_d;
+            repaired.insert(uid, max_d);
+        }
+    }
+    let _ = state.db.save_character(&ch);
+    let ack = DurabilityRepairAck {
+        result: 0,
+        repaired_items: repaired,
+        remain_gold: ch.gold,
+    };
+    sess.handle
+        .send_event(DurabilityRepairAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2210 UseDyeingItemReq` -> `2211 UseDyeingItemAck`.
+pub fn handle_use_dyeing(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, UseDyeingItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let dye_block = DyeBlock {
+        part: req.dye.part,
+        color: req.dye.color,
+        effect: req.dye.effect as u32,
+    };
+    let mut updated = Vec::new();
+    if let Some(it) = ch.items.iter_mut().find(|i| i.uid == req.target_uid) {
+        it.dyes = vec![(dye_block.part, dye_block.color, dye_block.effect)];
+        updated.push(it.to_wire(UPDATE_OWNER));
+    }
+    let _ = state.db.save_character(&ch);
+    let ack = UseDyeingItemAck {
+        result: 0,
+        dye: dye_block,
+        items: updated,
+    };
+    sess.handle
+        .send_event(UseDyeingItemAck::OPCODE, &ack.to_bytes(), corr);
 }

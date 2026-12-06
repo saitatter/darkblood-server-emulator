@@ -1,12 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Cash shop balance (`2369` -> `2370`), fishing (`2523` -> `2524`), and crafting (`2177` / `2496`).
+//! Commerce: NPC stores, Cash Shop balance, Depot AR, two-player atomic Trade, Personal Stalls, and Broker.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use darkblood_protocol::messages::commerce::CurrentCashAck;
+use darkblood_database::ItemRecord;
+use darkblood_protocol::hashing::jhash;
+use darkblood_protocol::messages::commerce::{
+    AcceptRequestTradeAck, AcceptRequestTradeReq, AcceptTradeAck, BuyItemAck, BuyItemReq,
+    CancelTradeAck, CurrentCashAck, DepotLoadArAck, DepotLoadArReq, DepotSaveArAck, DepotSaveArReq,
+    FinallyAcceptTradeAck, GetStoreInfoReq, RequestTradeAck, RequestTradeReq, SellItemAck,
+    SellItemReq, StoreInfoAck, StoreRecord, UpdateTradeArAck, UpdateTradeArReq,
+};
 use darkblood_protocol::messages::fishing::FishingStartAck;
+use darkblood_protocol::messages::inventory::{AssignQuickslotAck, DragItemAck};
+use darkblood_protocol::messages::stalls::{
+    BrokerListAck, BrokerProduct, PersonalShopCloseAck, PersonalShopOpenAck, PersonalShopOpenReq,
+};
+use darkblood_protocol::proudnet::relay_address;
+use darkblood_protocol::types::{Item, UPDATE_OWNER};
 
-use crate::state::ServerState;
+use crate::state::{PersonalStall, ServerState, TradeSession};
 use crate::transport::GameSession;
 
 pub const OPCODE_CURRENT_CASH_REQ: u32 = 2369;
@@ -26,6 +40,582 @@ pub fn handle_current_cash(state: &Arc<ServerState>, sess: &mut GameSession, cor
     };
     sess.handle
         .send_event(CurrentCashAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2065 GetStoreInfoReq` -> `2066 StoreInfoAck`.
+pub fn handle_store_info(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let Ok(req) = GetStoreInfoReq::from_bytes(body) else {
+        return;
+    };
+    let mut records = Vec::new();
+    if let Some(store_name) = state.game_data.economy.stores_by_hash.get(&req.npc_id)
+        && let Some(entries) = state.game_data.economy.stores.get(store_name)
+    {
+        for e in entries {
+            let price = state
+                .game_data
+                .items
+                .fields
+                .get(&e.item_code)
+                .map(|f| f.buy_price.max(0) as u32)
+                .unwrap_or(100);
+            records.push(StoreRecord {
+                item_hash: jhash(&e.item_code),
+                price,
+                stock: e.count,
+                max_buy_count: -1,
+                ..Default::default()
+            });
+        }
+    }
+    let ack = StoreInfoAck {
+        result: 0,
+        npc_id: req.npc_id,
+        records,
+        repurchase: Vec::new(),
+    };
+    sess.handle
+        .send_event(StoreInfoAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2067 BuyItemReq` -> `2068 BuyItemAck`.
+pub fn handle_buy_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, BuyItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let count = req.count.max(1);
+    let Some(code) = state.game_data.items.resolve_hash(req.item_id as u32) else {
+        let ack = BuyItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let unit_price = state
+        .game_data
+        .items
+        .fields
+        .get(code)
+        .map(|f| f.buy_price.max(0))
+        .unwrap_or(0);
+    let total_cost = unit_price.saturating_mul(i64::from(count));
+    if ch.gold < total_cost {
+        let ack = BuyItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    let Some(slot) =
+        (0u8..24).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
+    else {
+        let ack = BuyItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    ch.gold -= total_cost;
+    let uid = ch.alloc_item_uid();
+    let rec = ItemRecord {
+        uid,
+        code: code.to_owned(),
+        container: 3,
+        slot,
+        count,
+        durability: state.game_data.items.max_durability(code),
+        upgrade: 0xffff,
+        quality: 0,
+        rand_attrs: Vec::new(),
+        dyes: Vec::new(),
+    };
+    let wire = rec.to_wire(UPDATE_OWNER);
+    ch.items.push(rec);
+    let _ = state.db.save_character(&ch);
+
+    let ack = BuyItemAck {
+        result: 0,
+        npc_id: req.store_id as u32,
+        gold: ch.gold,
+        items: vec![wire],
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(BuyItemAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2069 SellItemReq` -> `2070 SellItemAck` (+ clears UID-bound quickslots when sold out).
+pub fn handle_sell_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, SellItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(idx) = ch.items.iter().position(|i| i.uid == req.item_uid) else {
+        let ack = SellItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(SellItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    let sell_count = req.count.max(1).min(ch.items[idx].count);
+    let unit_price = state
+        .game_data
+        .items
+        .fields
+        .get(&ch.items[idx].code)
+        .map(|f| f.sell_price.max(0))
+        .unwrap_or(1);
+    let gain = unit_price.saturating_mul(i64::from(sell_count));
+    ch.gold += gain;
+
+    let mut cleared_slots = Vec::new();
+    let wire_update = if ch.items[idx].count <= sell_count {
+        let removed = ch.items.remove(idx);
+        cleared_slots = ch
+            .quickslots
+            .iter()
+            .filter(|q| q.ref_uid == removed.uid)
+            .map(|q| (q.kind, q.slot))
+            .collect();
+        ch.quickslots.retain(|q| q.ref_uid != removed.uid);
+        Item::vacated_slot(removed.container, removed.slot, UPDATE_OWNER)
+    } else {
+        ch.items[idx].count -= sell_count;
+        ch.items[idx].to_wire(UPDATE_OWNER)
+    };
+    let _ = state.db.save_character(&ch);
+
+    let ack = SellItemAck {
+        result: 0,
+        items: vec![wire_update],
+        gold: ch.gold,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(SellItemAck::OPCODE, &ack.to_bytes(), corr);
+
+    if !cleared_slots.is_empty() {
+        for (kind, slot) in cleared_slots {
+            let q_ack = AssignQuickslotAck {
+                result: 0,
+                slot_type: kind,
+                slot_num: slot,
+                ref_id: -1,
+                ref_uid: -1,
+            };
+            sess.handle
+                .send_event(AssignQuickslotAck::OPCODE, &q_ack.to_bytes(), 0);
+        }
+        let refresh = DragItemAck {
+            result: 0,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(DragItemAck::OPCODE, &refresh.to_bytes(), 0);
+    }
+}
+
+/// `2228 DepotSaveArReq` -> `2229 DepotSaveArAck`.
+pub fn handle_depot_save_ar(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, DepotSaveArReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Ok(mut acc) = state.db.ensure_account(&ch.account) else {
+        return;
+    };
+    if req.gold <= 0 || ch.gold < req.gold {
+        let ack = DepotSaveArAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(DepotSaveArAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    ch.gold -= req.gold;
+    acc.depot_ar += req.gold;
+    let _ = state.db.save_character(&ch);
+    let _ = state.db.save_account(&acc);
+
+    let mut map = BTreeMap::new();
+    map.insert(req.depot_uid, acc.depot_ar);
+    let ack = DepotSaveArAck {
+        result: 0,
+        depot_ar: map,
+        new_gold: ch.gold,
+    };
+    sess.handle
+        .send_event(DepotSaveArAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2230 DepotLoadArReq` -> `2231 DepotLoadArAck`.
+pub fn handle_depot_load_ar(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, DepotLoadArReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Ok(mut acc) = state.db.ensure_account(&ch.account) else {
+        return;
+    };
+    if req.gold <= 0 || acc.depot_ar < req.gold {
+        let ack = DepotLoadArAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(DepotLoadArAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    acc.depot_ar -= req.gold;
+    ch.gold += req.gold;
+    let _ = state.db.save_account(&acc);
+    let _ = state.db.save_character(&ch);
+
+    let mut map = BTreeMap::new();
+    map.insert(req.depot_uid, acc.depot_ar);
+    let ack = DepotLoadArAck {
+        result: 0,
+        depot_ar: map,
+        new_gold: ch.gold,
+    };
+    sess.handle
+        .send_event(DepotLoadArAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5069 RequestTradeReq` -> `5070 RequestTradeAck`.
+pub fn handle_trade_request(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, RequestTradeReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(target) = state.db.get_character(req.target_uid).ok().flatten() else {
+        let ack = RequestTradeAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(RequestTradeAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let trade_id = state.alloc_uid();
+    state.trades.lock().insert(
+        trade_id,
+        TradeSession {
+            id: trade_id,
+            initiator_id: char_id,
+            target_id: target.id,
+            initiator_gold: 0,
+            target_gold: 0,
+            initiator_items: Vec::new(),
+            target_items: Vec::new(),
+            initiator_locked: false,
+            target_locked: false,
+            initiator_confirmed: false,
+            target_confirmed: false,
+        },
+    );
+    let ack = RequestTradeAck {
+        result: 0,
+        target_uid: target.id,
+        target_name: target.name,
+        level: target.level as u8,
+        job: target.char_class,
+    };
+    let bytes = ack.to_bytes();
+    sess.handle.send_event(RequestTradeAck::OPCODE, &bytes, corr);
+    state.send_to_char(target.id, RequestTradeAck::OPCODE, &bytes);
+}
+
+/// `5071 AcceptRequestTradeReq` -> `5072 AcceptRequestTradeAck`.
+pub fn handle_trade_accept_request(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, AcceptRequestTradeReq::from_bytes(body)) else {
+        return;
+    };
+    let ack = AcceptRequestTradeAck {
+        result: 0,
+        source_uid: req.source_uid,
+        target_uid: char_id,
+    };
+    let bytes = ack.to_bytes();
+    sess.handle
+        .send_event(AcceptRequestTradeAck::OPCODE, &bytes, corr);
+    state.send_to_char(req.source_uid, AcceptRequestTradeAck::OPCODE, &bytes);
+}
+
+/// `5079 UpdateTradeArReq` -> `5080 UpdateTradeArAck`.
+pub fn handle_trade_update_ar(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, UpdateTradeArReq::from_bytes(body)) else {
+        return;
+    };
+    let peer = {
+        let mut trades = state.trades.lock();
+        let Some(tr) = trades
+            .values_mut()
+            .find(|t| t.initiator_id == char_id || t.target_id == char_id)
+        else {
+            return;
+        };
+        if tr.initiator_id == char_id {
+            tr.initiator_gold = req.gold.max(0);
+            tr.target_id
+        } else {
+            tr.target_gold = req.gold.max(0);
+            tr.initiator_id
+        }
+    };
+    let ack = UpdateTradeArAck {
+        result: 0,
+        gold: req.gold.max(0),
+        char_uid: char_id,
+    };
+    let bytes = ack.to_bytes();
+    sess.handle
+        .send_event(UpdateTradeArAck::OPCODE, &bytes, corr);
+    state.send_to_char(peer, UpdateTradeArAck::OPCODE, &bytes);
+}
+
+/// `5081 AcceptTradeReq` -> `5082 AcceptTradeAck`.
+pub fn handle_trade_lock(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let (peer, both) = {
+        let mut trades = state.trades.lock();
+        let Some(tr) = trades
+            .values_mut()
+            .find(|t| t.initiator_id == char_id || t.target_id == char_id)
+        else {
+            return;
+        };
+        let p = if tr.initiator_id == char_id {
+            tr.initiator_locked = true;
+            tr.target_id
+        } else {
+            tr.target_locked = true;
+            tr.initiator_id
+        };
+        (p, tr.initiator_locked && tr.target_locked)
+    };
+    let ack = AcceptTradeAck {
+        result: 0,
+        char_uid: char_id,
+        both_locked: both,
+        finally_accept_uid: if both { char_id } else { 0 },
+    };
+    let bytes = ack.to_bytes();
+    sess.handle.send_event(AcceptTradeAck::OPCODE, &bytes, corr);
+    state.send_to_char(peer, AcceptTradeAck::OPCODE, &bytes);
+}
+
+/// `5083 FinallyAcceptTradeReq` -> `5084 FinallyAcceptTradeAck` (atomic gold settlement).
+pub fn handle_trade_confirm(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let settled = {
+        let mut trades = state.trades.lock();
+        let key = trades
+            .iter_mut()
+            .find(|(_, t)| t.initiator_id == char_id || t.target_id == char_id)
+            .map(|(&k, t)| {
+                if t.initiator_id == char_id {
+                    t.initiator_confirmed = true;
+                } else {
+                    t.target_confirmed = true;
+                }
+                (k, t.initiator_confirmed && t.target_confirmed)
+            });
+        match key {
+            Some((k, true)) => trades.remove(&k),
+            _ => None,
+        }
+    };
+
+    if let Some(tr) = settled
+        && let (Ok(Some(mut a)), Ok(Some(mut b))) = (
+            state.db.get_character(tr.initiator_id),
+            state.db.get_character(tr.target_id),
+        )
+        && a.gold >= tr.initiator_gold
+        && b.gold >= tr.target_gold
+    {
+        a.gold = a.gold - tr.initiator_gold + tr.target_gold;
+        b.gold = b.gold - tr.target_gold + tr.initiator_gold;
+        let _ = state.db.save_characters_atomic(&[&a, &b]);
+        let ack = FinallyAcceptTradeAck { result: 0 };
+        let bytes = ack.to_bytes();
+        state.send_to_char(tr.initiator_id, FinallyAcceptTradeAck::OPCODE, &bytes);
+        state.send_to_char(tr.target_id, FinallyAcceptTradeAck::OPCODE, &bytes);
+        return;
+    }
+
+    let ack = FinallyAcceptTradeAck { result: 0 };
+    sess.handle
+        .send_event(FinallyAcceptTradeAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5073 CancelTradeReq` -> `5074 CancelTradeAck`.
+pub fn handle_trade_cancel(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let peer = {
+        let mut trades = state.trades.lock();
+        let key = trades
+            .iter()
+            .find(|(_, t)| t.initiator_id == char_id || t.target_id == char_id)
+            .map(|(&k, _)| k);
+        key.and_then(|k| trades.remove(&k)).map(|t| {
+            if t.initiator_id == char_id {
+                t.target_id
+            } else {
+                t.initiator_id
+            }
+        })
+    };
+    let ack = CancelTradeAck {
+        result: 0,
+        ..Default::default()
+    };
+    let bytes = ack.to_bytes();
+    sess.handle.send_event(CancelTradeAck::OPCODE, &bytes, corr);
+    if let Some(p) = peer {
+        state.send_to_char(p, CancelTradeAck::OPCODE, &bytes);
+    }
+}
+
+/// `2340 PersonalShopOpenReq` -> `2341 PersonalShopOpenAck`.
+pub fn handle_stall_open(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PersonalShopOpenReq::from_bytes(body)) else {
+        return;
+    };
+    let (name, square, layer) = state
+        .online
+        .read()
+        .get(&char_id)
+        .map(|p| (p.name.clone(), p.square.clone(), p.layer))
+        .unwrap_or_else(|| (String::new(), "Act1".to_owned(), 0));
+    state.stalls.lock().insert(
+        char_id,
+        PersonalStall {
+            owner_id: char_id,
+            owner_name: name,
+            title: req.title.clone(),
+            square,
+            layer,
+            items: Vec::new(),
+        },
+    );
+    let ack = PersonalShopOpenAck {
+        result: 0,
+        owner_uid: char_id,
+        owner_address: relay_address(state.relay_port),
+        title: req.title,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(PersonalShopOpenAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2342 PersonalShopCloseReq` -> `2343 PersonalShopCloseAck`.
+pub fn handle_stall_close(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    state.stalls.lock().remove(&char_id);
+    let ack = PersonalShopCloseAck {
+        result: 0,
+        owner_uid: char_id,
+    };
+    sess.handle
+        .send_event(PersonalShopCloseAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2262 BrokerListReq` -> `2263 BrokerListAck`.
+pub fn handle_broker_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    let listings = state.db.list_broker().unwrap_or_default();
+    let products: Vec<BrokerProduct> = listings
+        .iter()
+        .map(|l| BrokerProduct {
+            item: l.item.to_wire(l.seller_id),
+            price: l.price,
+            seller_name: l.seller_name.clone(),
+            ..Default::default()
+        })
+        .collect();
+    let total_count = products.len() as i32;
+    let ack = BrokerListAck {
+        result: 0,
+        products,
+        page: 0,
+        total_count,
+    };
+    sess.handle
+        .send_event(BrokerListAck::OPCODE, &ack.to_bytes(), corr);
 }
 
 /// `2523 FishingStartReq` -> `2524 FishingStartAck`.

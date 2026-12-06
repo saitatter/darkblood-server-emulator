@@ -3,7 +3,10 @@
 
 use std::sync::Arc;
 
-use darkblood_protocol::messages::{arena, dungeon, fishing, inventory, lobby, mail, party, quests, skills, social};
+use darkblood_protocol::messages::{
+    arena, commerce, dungeon, fishing, guild, inventory, lobby, mail, party, pets, quests, skills,
+    social, stalls, system,
+};
 use tracing::debug;
 
 use crate::handlers;
@@ -49,7 +52,7 @@ pub fn dispatch_event(
             handlers::square::handle_gtarget_list(state, sess, corr)
         }
 
-        // Inventory & Quickslots
+        // Inventory, Equipment, Bags, Quickslots, Repair, Dyeing
         inventory::DragItemReq::OPCODE => {
             handlers::inventory::handle_drag_item(state, sess, corr, body)
         }
@@ -64,6 +67,18 @@ pub fn dispatch_event(
         }
         inventory::AssignQuickslotReq::OPCODE => {
             handlers::inventory::handle_assign_quickslot(state, sess, corr, body)
+        }
+        inventory::EquipItemReq::OPCODE => {
+            handlers::inventory::handle_equip_item(state, sess, corr, body)
+        }
+        inventory::ChangeBagNameReq::OPCODE => {
+            handlers::inventory::handle_change_bag_name(state, sess, corr, body)
+        }
+        inventory::DurabilityRepairReq::OPCODE => {
+            handlers::inventory::handle_durability_repair(state, sess, corr, body)
+        }
+        inventory::UseDyeingItemReq::OPCODE => {
+            handlers::inventory::handle_use_dyeing(state, sess, corr, body)
         }
 
         // Skills
@@ -123,7 +138,7 @@ pub fn dispatch_event(
             handlers::dungeon::handle_change_looting_mode(state, sess, corr, body)
         }
 
-        // Social, Mail, Party, Inspect, Chat
+        // Social, Mail, Party, Inspect, Chat, Achievements, Options
         handlers::social::OPCODE_FRIEND_LIST_REQ => {
             handlers::social::handle_friend_list(state, sess, corr)
         }
@@ -132,6 +147,13 @@ pub fn dispatch_event(
         }
         mail::PostListReq::OPCODE => handlers::social::handle_post_list(state, sess, corr),
         mail::PostSendReq::OPCODE => handlers::social::handle_post_send(state, sess, corr, body),
+        mail::PostReadReq::OPCODE => handlers::social::handle_post_read(state, sess, corr, body),
+        mail::PostReturnReq::OPCODE => {
+            handlers::social::handle_post_return(state, sess, corr, body)
+        }
+        mail::PostDeleteReq::OPCODE => {
+            handlers::social::handle_post_delete(state, sess, corr, body)
+        }
         social::RequestCharInfoReq::OPCODE => {
             handlers::social::handle_char_info(state, sess, corr, body)
         }
@@ -139,6 +161,38 @@ pub fn dispatch_event(
             handlers::social::handle_party_accept(state, sess, corr, body)
         }
         handlers::social::OPCODE_CHAT_REQ => handlers::social::handle_chat(state, sess, body),
+        system::AchieveDivUpdateReq::OPCODE => {
+            handlers::social::handle_achieve_div_update(state, sess, body)
+        }
+        system::PlayOptionUpdateReq::OPCODE => {
+            handlers::social::handle_play_option_update(state, sess, body)
+        }
+
+        // Guilds
+        guild::GuildCreateReq::OPCODE => {
+            handlers::guild::handle_create_guild(state, sess, corr, body)
+        }
+        guild::GuildInviteReq::OPCODE => {
+            handlers::guild::handle_guild_invite(state, sess, corr, body)
+        }
+        guild::GuildPersonJoinReq::OPCODE => {
+            handlers::guild::handle_guild_join(state, sess, corr, body)
+        }
+        guild::GuildPersonLeaveReq::OPCODE => {
+            handlers::guild::handle_guild_leave(state, sess, corr)
+        }
+        guild::GuildPersonGradeModifyReq::OPCODE => {
+            handlers::guild::handle_guild_grade_modify(state, sess, corr, body)
+        }
+        guild::GuildMoneyInReq::OPCODE => {
+            handlers::guild::handle_guild_money_in(state, sess, corr, body)
+        }
+        guild::GuildMoneyOutReq::OPCODE => {
+            handlers::guild::handle_guild_money_out(state, sess, corr, body)
+        }
+        guild::GuildNoticeModifyReq::OPCODE => {
+            handlers::guild::handle_guild_notice(state, sess, corr, body)
+        }
 
         // Arena, Duels, League & GBB Minigame
         arena::DuelRequestReq::OPCODE => {
@@ -186,11 +240,52 @@ pub fn dispatch_event(
         }
         arena::MinigameGbbStartReq::OPCODE => handlers::arena::handle_gbb_start(sess, corr),
 
-        // Commerce & Life Skills
+        // Commerce, Stores, Depot AR, Trade, Stalls, Broker, Pets, Fishing
         handlers::commerce::OPCODE_CURRENT_CASH_REQ => {
             handlers::commerce::handle_current_cash(state, sess, corr)
         }
+        commerce::GetStoreInfoReq::OPCODE => {
+            handlers::commerce::handle_store_info(state, sess, corr, body)
+        }
+        commerce::BuyItemReq::OPCODE => {
+            handlers::commerce::handle_buy_item(state, sess, corr, body)
+        }
+        commerce::SellItemReq::OPCODE => {
+            handlers::commerce::handle_sell_item(state, sess, corr, body)
+        }
+        commerce::DepotSaveArReq::OPCODE => {
+            handlers::commerce::handle_depot_save_ar(state, sess, corr, body)
+        }
+        commerce::DepotLoadArReq::OPCODE => {
+            handlers::commerce::handle_depot_load_ar(state, sess, corr, body)
+        }
+        commerce::RequestTradeReq::OPCODE => {
+            handlers::commerce::handle_trade_request(state, sess, corr, body)
+        }
+        commerce::AcceptRequestTradeReq::OPCODE => {
+            handlers::commerce::handle_trade_accept_request(state, sess, corr, body)
+        }
+        commerce::UpdateTradeArReq::OPCODE => {
+            handlers::commerce::handle_trade_update_ar(state, sess, corr, body)
+        }
+        commerce::AcceptTradeReq::OPCODE => handlers::commerce::handle_trade_lock(state, sess, corr),
+        commerce::FinallyAcceptTradeReq::OPCODE => {
+            handlers::commerce::handle_trade_confirm(state, sess, corr)
+        }
+        commerce::CancelTradeReq::OPCODE => {
+            handlers::commerce::handle_trade_cancel(state, sess, corr)
+        }
+        stalls::PersonalShopOpenReq::OPCODE => {
+            handlers::commerce::handle_stall_open(state, sess, corr, body)
+        }
+        stalls::PersonalShopCloseReq::OPCODE => {
+            handlers::commerce::handle_stall_close(state, sess, corr)
+        }
+        stalls::BrokerListReq::OPCODE => {
+            handlers::commerce::handle_broker_list(state, sess, corr)
+        }
         fishing::FishingStartReq::OPCODE => handlers::commerce::handle_fishing_start(sess, corr),
+        pets::PetSummonReq::OPCODE => handlers::pets_life::handle_pet_summon(state, sess, corr),
 
         // Heartbeat / no-op
         0 => {}

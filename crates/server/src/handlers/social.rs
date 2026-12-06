@@ -5,11 +5,17 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use darkblood_database::{FriendRecord, MailRecord};
-use darkblood_protocol::messages::mail::{PostEntry, PostListAck, PostSendAck, PostSendReq};
+use darkblood_protocol::messages::mail::{
+    PostDeleteAck, PostDeleteReq, PostEntry, PostListAck, PostReadAck, PostReadReq, PostReturnAck,
+    PostReturnReq, PostSendAck, PostSendReq,
+};
 use darkblood_protocol::messages::party::{PartyAcceptInviteAck, PartyAcceptInviteReq};
 use darkblood_protocol::messages::social::{
     FriendEntry, FriendListAck, FriendListAddAck, FriendListAddReq, RequestCharInfoAck,
     RequestCharInfoReq,
+};
+use darkblood_protocol::messages::system::{
+    AchieveCompleteNot, AchieveCompletion, AchieveDivUpdateReq, AchieveEntry, PlayOptionUpdateReq,
 };
 
 use crate::handlers::build_world_details;
@@ -283,4 +289,154 @@ fn extract_chat_text(body: &[u8]) -> Result<String, ()> {
         let _ = r.read_u32();
     }
     r.read_wstring().map_err(|_| ())
+}
+
+/// `2223 PostReadReq` -> `2224 PostReadAck`.
+pub fn handle_post_read(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PostReadReq::from_bytes(body)) else {
+        return;
+    };
+    let mut found = false;
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && let Some(m) = ch.inbox.iter_mut().find(|m| m.uid == req.mail_uid)
+    {
+        m.read = true;
+        found = true;
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = PostReadAck {
+        result: if found { 0 } else { 1 },
+        mail_uid: req.mail_uid,
+    };
+    sess.handle
+        .send_event(PostReadAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2234 PostReturnReq` -> `2235 PostReturnAck` (honors `can_return`, atomic).
+pub fn handle_post_return(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PostReturnReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(idx) = ch.inbox.iter().position(|m| m.uid == req.mail_id) else {
+        let ack = PostReturnAck {
+            result: 1,
+            mail_uids: Vec::new(),
+        };
+        sess.handle
+            .send_event(PostReturnAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    if !ch.inbox[idx].can_return {
+        let ack = PostReturnAck {
+            result: 1,
+            mail_uids: Vec::new(),
+        };
+        sess.handle
+            .send_event(PostReturnAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    let mut mail = ch.inbox.remove(idx);
+    mail.can_return = false;
+    mail.read = false;
+    if let Ok(Some(mut orig_sender)) = state.db.find_character_by_name(&mail.sender) {
+        mail.sender = ch.name.clone();
+        orig_sender.inbox.push(mail);
+        let _ = state.db.save_characters_atomic(&[&ch, &orig_sender]);
+    } else {
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = PostReturnAck {
+        result: 0,
+        mail_uids: vec![req.mail_id],
+    };
+    sess.handle
+        .send_event(PostReturnAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2236 PostDeleteReq` -> `2237 PostDeleteAck`.
+pub fn handle_post_delete(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PostDeleteReq::from_bytes(body)) else {
+        return;
+    };
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
+        ch.inbox.retain(|m| !req.mail_uids.contains(&m.uid));
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = PostDeleteAck {
+        result: 0,
+        mail_uids: req.mail_uids,
+    };
+    sess.handle
+        .send_event(PostDeleteAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2446 AchieveDivUpdateReq` -> `2330 AchieveCompleteNot`.
+pub fn handle_achieve_div_update(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, AchieveDivUpdateReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    for (&div, &delta) in &req.amounts {
+        *ch.achievements.entry(div as i32).or_insert(0) += delta;
+    }
+    let mut newly_completed = Vec::new();
+    for def in &state.game_data.character.achievements {
+        if ch.completed_achievements.contains(&def.achieve_hash) {
+            continue;
+        }
+        let val = ch.achievements.get(&def.division).copied().unwrap_or(0);
+        if val >= def.goal && def.goal > 0 {
+            ch.completed_achievements.push(def.achieve_hash);
+            newly_completed.push(def.achieve_hash);
+        }
+    }
+    let _ = state.db.save_character(&ch);
+    if !newly_completed.is_empty() {
+        let not = AchieveCompleteNot {
+            entries: newly_completed
+                .iter()
+                .map(|&id| AchieveEntry {
+                    achieve_hash: id,
+                    ..Default::default()
+                })
+                .collect(),
+            completions: newly_completed
+                .iter()
+                .map(|&id| AchieveCompletion { achieve_hash: id })
+                .collect(),
+        };
+        sess.handle
+            .send_event(AchieveCompleteNot::OPCODE, &not.to_bytes(), 0);
+    }
+}
+
+/// `2216 PlayOptionUpdateReq` — persist client play options.
+pub fn handle_play_option_update(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let (Some(char_id), Ok(req)) = (sess.char_id, PlayOptionUpdateReq::from_bytes(body)) else {
+        return;
+    };
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
+        ch.play_options = req.raw;
+        let _ = state.db.save_character(&ch);
+    }
 }
