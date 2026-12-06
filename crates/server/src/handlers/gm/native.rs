@@ -127,11 +127,18 @@ pub fn handle_cheat_force_item_upgrade(
         .send_event(CheatForceItemUpgradeAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-pub fn handle_cheat_quest_complete(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+pub fn handle_cheat_quest_complete(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::quests::QuestCompleteAck;
     let Ok(req) = CheatQuestCompleteReq::from_bytes(body) else {
         return;
     };
     let qhash = jhash(&req.quest_code);
+    let mut total = 0i64;
     if let Some(char_id) = sess.char_id
         && let Ok(Some(mut ch)) = state.db.get_character(char_id)
     {
@@ -139,39 +146,76 @@ pub fn handle_cheat_quest_complete(state: &Arc<ServerState>, sess: &mut GameSess
         if !ch.completed_quests.contains(&qhash) {
             ch.completed_quests.push(qhash);
         }
+        total = ch.gold;
         let _ = state.db.save_character(&ch);
     }
+    let ack = QuestCompleteAck {
+        result: 0,
+        quest_id: qhash,
+        total,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(QuestCompleteAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-pub fn handle_cheat_quest_start(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+pub fn handle_cheat_quest_start(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::quests::QuestStartAck;
     let Ok(req) = CheatQuestStartReq::from_bytes(body) else {
         return;
     };
     let qhash = req.quest_id;
+    let mut uid = 1i64;
     if let Some(char_id) = sess.char_id
         && let Ok(Some(mut ch)) = state.db.get_character(char_id)
     {
-        ch.active_quests.entry(qhash).or_insert(ActiveQuestRecord {
+        let rec = ch.active_quests.entry(qhash).or_insert(ActiveQuestRecord {
             quest_id: qhash,
             uid: state.alloc_uid(),
             tracked: true,
             counters: Vec::new(),
             start_time: 0,
         });
+        uid = rec.uid;
         let _ = state.db.save_character(&ch);
     }
+    let ack = QuestStartAck {
+        result: 0,
+        quest_id: qhash,
+        quest_uid: uid,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(QuestStartAck::OPCODE, &ack.to_bytes(), corr);
 }
 
 pub fn handle_cheat_mission_complete(state: &Arc<ServerState>, sess: &mut GameSession) {
+    use darkblood_protocol::messages::quests::{QuestObjective, QuestUpdateNot};
     if let Some(char_id) = sess.char_id
         && let Ok(Some(mut ch)) = state.db.get_character(char_id)
     {
-        for q in ch.active_quests.values_mut() {
-            for c in &mut q.counters {
+        let mut updates = Vec::new();
+        for (&qid, q) in &mut ch.active_quests {
+            for (idx, c) in q.counters.iter_mut().enumerate() {
                 *c = (*c).max(99);
+                updates.push(QuestObjective {
+                    quest_id: qid,
+                    objective_index: idx as i32,
+                    count: *c,
+                });
             }
         }
         let _ = state.db.save_character(&ch);
+        if !updates.is_empty() {
+            let not = QuestUpdateNot { updates };
+            sess.handle
+                .send_event(QuestUpdateNot::OPCODE, &not.to_bytes(), 0);
+        }
     }
 }
 

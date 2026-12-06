@@ -434,7 +434,10 @@ pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
             for param in &mut cmd.params {
                 let lower = param.name.to_ascii_lowercase();
                 let is_mount_choice = matches!(&param.kind, emu_launcher_core::gm::ParamKind::Choice(c) if c.iter().any(|x| x.eq_ignore_ascii_case("mount_id")));
-                if !matches!(param.kind, emu_launcher_core::gm::ParamKind::Text) && !is_mount_choice
+                let is_quest_choice = matches!(&param.kind, emu_launcher_core::gm::ParamKind::Choice(c) if c.iter().any(|x| x.eq_ignore_ascii_case("quest_id")));
+                if !matches!(param.kind, emu_launcher_core::gm::ParamKind::Text)
+                    && !is_mount_choice
+                    && !is_quest_choice
                 {
                     continue;
                 }
@@ -453,7 +456,7 @@ pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
                     && !skills.is_empty()
                 {
                     Some((&skills, "Skill ID — type number or name to search"))
-                } else if lower.contains("quest") && !quests.is_empty() {
+                } else if (lower.contains("quest") || is_quest_choice) && !quests.is_empty() {
                     Some((&quests, "Quest ID — type ID or title to search"))
                 } else if lower.contains("buff") && !buffs.is_empty() {
                     Some((&buffs, "Buff ID — type ID or name to search"))
@@ -639,6 +642,14 @@ mod tests {
             &sk.params[0].kind,
             emu_launcher_core::gm::ParamKind::Choice(list)
                 if list.iter().any(|e| e.starts_with("5 \u{2014} Slash"))
+        ));
+
+        let qe = catalog.iter().find(|c| c.name == "%questenable").unwrap();
+        assert!(qe.validate("%questenable Q0001S01").is_ok());
+        assert!(matches!(
+            &qe.params[0].kind,
+            emu_launcher_core::gm::ParamKind::Choice(list)
+                if list.iter().any(|e| e.starts_with("Q0001S01 \u{2014} "))
         ));
 
         let ride = catalog.iter().find(|c| c.name == "%riding").unwrap();

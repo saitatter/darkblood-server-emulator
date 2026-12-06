@@ -660,7 +660,9 @@ pub fn dispatch_event(
         gm::CheatInsertArReq::OPCODE => {
             handlers::extended::handle_cheat_insert_ar(state, sess, corr, body)
         }
-        gm::CheatInsertApReq::OPCODE => handlers::extended::handle_cheat_insert_ap(sess, corr),
+        gm::CheatInsertApReq::OPCODE => {
+            handlers::extended::handle_cheat_insert_ap(state, sess, corr, body)
+        }
         gm::CheatDeleteAllInvenItemReq::OPCODE => {
             handlers::extended::handle_cheat_clear_inven(state, sess, corr)
         }
@@ -724,10 +726,10 @@ pub fn dispatch_event(
             handlers::gm_ext::handle_cheat_force_item_upgrade(state, sess, corr, body)
         }
         gm::CheatQuestCompleteReq::OPCODE => {
-            handlers::gm_ext::handle_cheat_quest_complete(state, sess, body)
+            handlers::gm_ext::handle_cheat_quest_complete(state, sess, corr, body)
         }
         gm::CheatQuestStartReq::OPCODE => {
-            handlers::gm_ext::handle_cheat_quest_start(state, sess, body)
+            handlers::gm_ext::handle_cheat_quest_start(state, sess, corr, body)
         }
         gm::CheatMissionCompleteReq::OPCODE => {
             handlers::gm_ext::handle_cheat_mission_complete(state, sess)

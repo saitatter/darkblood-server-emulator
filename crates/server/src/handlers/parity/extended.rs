@@ -50,7 +50,20 @@ pub fn handle_close_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
     let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
         return;
     };
+    let bag_pos = ch
+        .bags
+        .iter()
+        .position(|b| b.bag_id == req.bag_id && b.bag_id != 1);
     let has_items = ch.items.iter().any(|i| i.container == req.bag_id);
+    let Some(bag_pos) = bag_pos else {
+        let ack = CloseBagAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(CloseBagAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
     if has_items {
         let ack = CloseBagAck {
             result: 1,
@@ -60,12 +73,64 @@ pub fn handle_close_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
             .send_event(CloseBagAck::OPCODE, &ack.to_bytes(), corr);
         return;
     }
-    ch.bags.retain(|b| b.bag_id != req.bag_id);
+
+    // Find a free cell in another equipped non-equipment bag to hold the unequipped bag item.
+    let mut other_bags: Vec<_> = ch
+        .bags
+        .iter()
+        .filter(|b| b.bag_id != 1 && b.bag_id != req.bag_id)
+        .collect();
+    other_bags.sort_by_key(|b| b.slot);
+    let mut free_cell = None;
+    'outer: for b in &other_bags {
+        let cap = b.capacity.max(5);
+        for s in 0..cap {
+            if !ch
+                .items
+                .iter()
+                .any(|i| i.container == b.bag_id && i.slot == s)
+            {
+                free_cell = Some((b.bag_id, s));
+                break 'outer;
+            }
+        }
+    }
+    let Some((dst_container, dst_slot)) = free_cell else {
+        let ack = CloseBagAck {
+            result: 52, // INVEN_FULL
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(CloseBagAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    let removed = ch.bags.remove(bag_pos);
+    let bag_code = if removed.code.is_empty() {
+        "Ibaga0004".to_owned()
+    } else {
+        removed.code
+    };
+    let rec = ItemRecord {
+        uid: req.bag_id,
+        code: bag_code.clone(),
+        container: dst_container,
+        slot: dst_slot,
+        count: 1,
+        durability: state.game_data.items.max_durability(&bag_code),
+        upgrade: 0xffff,
+        quality: 0,
+        rand_attrs: Vec::new(),
+        dyes: Vec::new(),
+    };
+    let wire_bag_item = rec.to_wire(UPDATE_OWNER);
+    ch.items.push(rec);
     let _ = state.db.save_character(&ch);
+
     let ack = CloseBagAck {
         result: 0,
+        bag_item: wire_bag_item,
         bags: ch.bags.iter().map(|b| b.to_wire()).collect(),
-        ..Default::default()
     };
     sess.handle
         .send_event(CloseBagAck::OPCODE, &ack.to_bytes(), corr);
@@ -788,7 +853,19 @@ pub fn handle_cheat_insert_ar(
         .send_event(CheatInsertArAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-pub fn handle_cheat_insert_ap(sess: &mut GameSession, corr: u64) {
+pub fn handle_cheat_insert_ap(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::gm::CheatInsertApReq;
+    if let (Some(char_id), Ok(req)) = (sess.char_id, CheatInsertApReq::from_bytes(body))
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.sp_spent = ch.sp_spent.saturating_sub(req.amount);
+        let _ = state.db.save_character(&ch);
+    }
     sess.handle.send_event(
         CheatInsertApAck::OPCODE,
         &CheatInsertApAck::default().to_bytes(),
@@ -848,14 +925,37 @@ pub fn handle_cheat_item_call(
         .resolve_hash(req.item_id)
         .unwrap_or("")
         .to_owned();
+    let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+    inv_bags.sort_by_key(|b| b.slot);
+    let mut free_cell = None;
+    'outer: for b in &inv_bags {
+        let cap = b.capacity.max(5);
+        for s in 0..cap {
+            if !ch
+                .items
+                .iter()
+                .any(|i| i.container == b.bag_id && i.slot == s)
+            {
+                free_cell = Some((b.bag_id, s));
+                break 'outer;
+            }
+        }
+    }
+    let Some((container, slot)) = free_cell else {
+        let ack = CheatItemCallAck {
+            result: 52, // INVEN_FULL
+            char_uid: char_id,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(CheatItemCallAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
     let uid = ch.alloc_item_uid();
-    let slot = (0u8..24)
-        .find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
-        .unwrap_or(0);
     let rec = ItemRecord {
         uid,
         code: code.clone(),
-        container: 3,
+        container,
         slot,
         count: req.count.max(1) as u16,
         durability: state.game_data.items.max_durability(&code),
