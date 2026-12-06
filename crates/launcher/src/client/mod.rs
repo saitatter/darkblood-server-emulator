@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Client staging, hook deployment and multibox launching.
 
-use crate::{paths::Paths, win};
+pub mod win;
+
+use crate::paths::Paths;
 use emu_launcher_core::{ClientLauncher, LaunchRequest, process::hide_console};
 use sha2::{Digest, Sha256};
 use std::{

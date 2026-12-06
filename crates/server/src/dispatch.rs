@@ -917,10 +917,8 @@ pub fn dispatch_event(
         // Heartbeat / no-op
         0 => {}
         other => {
-            if !handlers::fallbacks::dispatch_secondary(sess, other, corr) {
-                let name = state.game_data.opcodes.name(other).unwrap_or("UNKNOWN");
-                debug!(opcode = other, name, len = body.len(), "unhandled opcode");
-            }
+            let name = state.game_data.opcodes.name(other).unwrap_or("UNKNOWN");
+            debug!(opcode = other, name, len = body.len(), "unhandled opcode");
         }
     }
 }

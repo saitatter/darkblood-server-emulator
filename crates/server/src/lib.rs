@@ -2,12 +2,12 @@
 //! Dark Blood Online Rust server library (`darkblood-server`).
 
 pub mod dispatch;
-pub mod gm_bridge;
+pub mod frontend;
 pub mod handlers;
 pub mod headless;
-pub mod relay;
 pub mod state;
-pub mod transport;
+
+pub use frontend::{gm_bridge, relay, transport};
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

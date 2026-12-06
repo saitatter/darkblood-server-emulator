@@ -2,24 +2,26 @@
 //! Domain packet handlers for `darkblood-server`.
 
 pub mod arena;
-pub mod arena_events;
 pub mod commerce;
 pub mod dungeon;
-pub mod extended;
-pub mod fallbacks;
 pub mod gm;
-pub mod gm_ext;
 pub mod guild;
 pub mod inventory;
-pub mod inventory_ext;
 pub mod lobby;
-pub mod parity_ext;
-pub mod pets_life;
+pub mod parity;
+pub mod pets;
 pub mod quests;
-pub mod skills;
 pub mod social;
-pub mod social_guild_ext;
-pub mod square;
+
+pub use arena::events as arena_events;
+pub use gm::native as gm_ext;
+pub use inventory::crafting as inventory_ext;
+pub use lobby::square;
+pub use parity::extended;
+pub use parity::secondary as parity_ext;
+pub use pets as pets_life;
+pub use quests::skills;
+pub use social::ext as social_guild_ext;
 
 use std::sync::Arc;
 

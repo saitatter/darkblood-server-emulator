@@ -6,11 +6,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod client;
+mod config;
 mod gm;
-mod paths;
-mod settings;
-mod views;
-mod win;
+mod ui;
+
+use client::win;
+use config::{paths, settings};
 
 use client::{ClientState, Clients};
 use emu_launcher_core::{
