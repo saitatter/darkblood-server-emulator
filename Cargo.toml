@@ -1,8 +1,9 @@
 [workspace]
 members = [
+    "crates/assets",
+    "crates/codegen",
     "crates/crypto",
     "crates/protocol",
-    "crates/codegen",
     "crates/launcher",
 ]
 resolver = "3"

@@ -1,0 +1,143 @@
+//! Character progression, achievements, starter gear, and tutorial rewards.
+
+use std::collections::HashMap;
+use std::io;
+use std::path::Path;
+
+use darkblood_protocol::jhash;
+
+use crate::{parse_i32, parse_i64, read_tsv_rows};
+
+#[derive(Debug, Clone)]
+pub struct AchievementDef {
+    pub achieve_id: String,
+    pub achieve_hash: u32,
+    pub kind: i32,
+    pub division: i32,
+    pub goal: i64,
+    pub accumulate: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct CharStatRow {
+    pub class_id: u8,
+    pub level: u16,
+    pub hp: i32,
+    pub mp: i32,
+    pub up_exp: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct TutorialReward {
+    pub item_code: String,
+    pub count: u16,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct CharacterAssets {
+    pub achievements: Vec<AchievementDef>,
+    pub char_stats: HashMap<(u8, u16), CharStatRow>,
+    pub levelup_ap: HashMap<u16, i32>,
+    pub starter_equipment: HashMap<u8, Vec<String>>,
+    pub tutorial_rewards: HashMap<String, Vec<TutorialReward>>,
+}
+
+impl CharacterAssets {
+    pub fn load(dir: &Path) -> io::Result<Self> {
+        let mut out = Self::default();
+
+        for row in read_tsv_rows(&dir.join("achievements.tsv"))? {
+            if row.len() >= 5 {
+                let id = row[0].clone();
+                let hash = jhash(&id);
+                out.achievements.push(AchievementDef {
+                    achieve_id: id,
+                    achieve_hash: hash,
+                    kind: parse_i32(&row[1]),
+                    division: parse_i32(&row[2]),
+                    goal: parse_i64(&row[3]),
+                    accumulate: row[4] == "1",
+                });
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("char_stats.tsv"))? {
+            if row.len() >= 5 {
+                let class_id = parse_i32(&row[0]) as u8;
+                let level = parse_i32(&row[1]) as u16;
+                out.char_stats.insert(
+                    (class_id, level),
+                    CharStatRow {
+                        class_id,
+                        level,
+                        hp: parse_i32(&row[2]),
+                        mp: parse_i32(&row[3]),
+                        up_exp: parse_i64(&row[4]),
+                    },
+                );
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("levelup_ap.tsv"))? {
+            if row.len() >= 2 {
+                out.levelup_ap
+                    .insert(parse_i32(&row[0]) as u16, parse_i32(&row[1]));
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("starter_equipment.tsv"))? {
+            if row.len() >= 2 {
+                let class_id = parse_i32(&row[0]) as u8;
+                out.starter_equipment
+                    .entry(class_id)
+                    .or_default()
+                    .push(row[1].clone());
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("tutorial_rewards.tsv"))? {
+            if row.len() >= 3 {
+                out.tutorial_rewards
+                    .entry(row[0].clone())
+                    .or_default()
+                    .push(TutorialReward {
+                        item_code: row[1].clone(),
+                        count: parse_i32(&row[2]).max(1) as u16,
+                    });
+            }
+        }
+
+        Ok(out)
+    }
+
+    /// Compute `(level, max_hp, max_mp, exp_to_next)` for a character class and cumulative EXP.
+    pub fn level_for_exp(&self, char_class: u8, total_exp: i64) -> (u16, i32, i32, i64) {
+        let base_class = char_class & 0x0f;
+        let mut level = 1u16;
+        let mut remaining = total_exp.max(0);
+        let mut hp = 240;
+        let mut mp = 50;
+        let mut next_up = 144i64;
+        while let Some(row) = self.char_stats.get(&(base_class, level)) {
+            hp = row.hp;
+            mp = row.mp;
+            next_up = row.up_exp;
+            if row.up_exp <= 0 || remaining < row.up_exp {
+                break;
+            }
+            if !self.char_stats.contains_key(&(base_class, level + 1)) {
+                break;
+            }
+            remaining -= row.up_exp;
+            level += 1;
+        }
+        (level, hp, mp, next_up)
+    }
+
+    /// Total skill AP granted up to `level`.
+    pub fn total_ap(&self, level: u16) -> i32 {
+        (1..=level)
+            .map(|lv| self.levelup_ap.get(&lv).copied().unwrap_or(1))
+            .sum()
+    }
+}

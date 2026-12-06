@@ -1077,6 +1077,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2931af7e13dc045d8e9d26afccc6fa115d64e115c9c84b1166288b46f6782c2"
 
 [[package]]
+name = "darkblood-assets"
+version = "0.1.0"
+dependencies = [
+ "darkblood-protocol",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "darkblood-codegen"
 version = "0.1.0"
 

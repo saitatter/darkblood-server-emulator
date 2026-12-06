@@ -1,0 +1,90 @@
+//! Pet forms, feed energy, level EXP curves, and satiety thresholds.
+
+use std::collections::HashMap;
+use std::io;
+use std::path::Path;
+
+use crate::{parse_i32, parse_i64, read_tsv_rows};
+
+#[derive(Debug, Clone)]
+pub struct PetFeedDef {
+    pub energy: i32,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct PetFormDef {
+    pub pet_id: String,
+    pub demand_pet: String,
+    pub demand_lv: u16,
+    pub demand_ar: i64,
+    pub kind: i32,
+    pub skills: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct PetAssets {
+    pub feeds: HashMap<String, PetFeedDef>,
+    pub forms: HashMap<String, PetFormDef>,
+    pub level_exp: HashMap<u16, i64>,
+    pub satiety: HashMap<String, i32>,
+}
+
+impl PetAssets {
+    pub fn load(dir: &Path) -> io::Result<Self> {
+        let mut out = Self::default();
+
+        for row in read_tsv_rows(&dir.join("pet_feeds.tsv"))? {
+            if row.len() >= 3 {
+                out.feeds.insert(
+                    row[0].clone(),
+                    PetFeedDef {
+                        energy: parse_i32(&row[1]),
+                        kind: row[2].clone(),
+                    },
+                );
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("pet_forms.tsv"))? {
+            if row.len() >= 5 {
+                let id = row[0].clone();
+                let skills = row
+                    .get(5)
+                    .map(|s| {
+                        s.split(',')
+                            .filter(|v| !v.is_empty())
+                            .map(str::to_owned)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                out.forms.insert(
+                    id.clone(),
+                    PetFormDef {
+                        pet_id: id,
+                        demand_pet: row[1].clone(),
+                        demand_lv: parse_i32(&row[2]).max(0) as u16,
+                        demand_ar: parse_i64(&row[3]),
+                        kind: parse_i32(&row[4]),
+                        skills,
+                    },
+                );
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("pet_level_exp.tsv"))? {
+            if row.len() >= 2 {
+                out.level_exp
+                    .insert(parse_i32(&row[0]) as u16, parse_i64(&row[1]));
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("pet_satiety.tsv"))? {
+            if row.len() >= 2 {
+                out.satiety.insert(row[0].clone(), parse_i32(&row[1]));
+            }
+        }
+
+        Ok(out)
+    }
+}
