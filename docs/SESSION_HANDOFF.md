@@ -12,9 +12,11 @@
   - Fixed GM dropdown overlay z-order (`deferred` + `.occlude()`), white command names, inline `Params:` bar above command input, top `PINNED` bar, searchable popup picker for large GM item/monster/quest/map catalogs, transparent emblem, automatic child-process shutdown on close, GitHub Releases self-updater (`Check Updates` / `Install`), and `.zip` diagnostics export.
 - **Complete 387/387 Python handler & test parity (`python_parity_suite.rs`) and domain subfolder reorganization**:
   - All 387 former Python `@packet_handler` routes are explicitly routed in `dispatch.rs`; removed dead 1,754-line `fallbacks.rs` and reorganized `crates/server` (`frontend/`, `state/{rooms,economy}`, `handlers/{lobby,dungeon,inventory,commerce,social,guild,arena,pets,quests,gm,parity}`), `crates/launcher` (`client/`, `config/`, `ui/`), and `crates/database` (`models/social.rs`).
-- **Character creation & lobby preview parity fix**:
-  - Replaced `CharacterRecord.appearance: [u8; 8]` (which truncated 32-bit `face`/`hair` hashes to `u8`, rendering characters headless) with `CharacterAppearance { body_sliders, face: u32, hair: u32, extra }`.
-  - Matched Python `2012 -> 2013 + 2009` correlation (`send_char_list(state, sess, corr)`), `LobbyCharacterEntry`/`CharacterWorldDetails` defaults (`guild_uid = -1`, `u2e = 7`, `bonus_rate = 1.0`, `DEFAULT_PLAY_OPTION`, `sp_values` pair), equipment container bag (`bag_id = 1`) + 5-slot bag capacity, and starter gear slot assignment (filtering `C*` packages and routing alternate weapons like `Waxew0000` to bag container 3 instead of offhand slot 1).
+- **Character creation, lobby preview, AP, Cash Shop Premium & QuestHistory parity fixes**:
+  - Replaced `CharacterRecord.appearance: [u8; 8]` (which truncated 32-bit `face`/`hair` hashes to `u8`, rendering characters headless) with `CharacterAppearance { body_sliders, face: u32, hair: u32, extra }`, fixed `2012 -> 2013 + 2009` correlation, `LobbyCharacterEntry`/`CharacterWorldDetails` defaults (`guild_uid = -1`, `u2e = 7`, `bonus_rate = 1.0`, `DEFAULT_PLAY_OPTION`, `sp_values` pair), equipment bag `bag_id = 1` + 5-slot `Ibaga0004`, and starter weapon slot assignment.
+  - Fixed `total_ap(level)` to sum `2..=level` (Lv 1 starts at 0 AP, matching Python) and `2050`/`2697` skill learning to charge exact multi-step `skill_learn_cost(idx, cur, target)`.
+  - Fixed Cash Shop (`2712`/`2713`/`2392`/`2394`) to store purchased `ProductID`s in `AccountRecord.cash_items` (Premium inventory, also synced in `2007 SelectCharacterAck`) and claim them into bags via `2394 BillingUseItemReq` -> `2395 BillingUseItemAck`.
+  - Added `2410 QuestHistoryNot` emission after `2007 SelectCharacterAck` so the client's quest manager initializes town questlines and NPC `!` markers.
 
 ## Full Rust workspace port on `main` (2026-12-06)
 

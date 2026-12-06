@@ -623,67 +623,64 @@ pub fn handle_fishing_start(sess: &mut GameSession, corr: u64) {
 
 pub const OPCODE_STEAM_FINALIZE_BUY_REQ: u32 = 2713;
 
-/// `2712 SteamInitBuyItemNot` -> unsolicited `2037 DragItemAck` + `2714 SteamFinalizeBuyItemAck`.
+/// `2712 SteamInitBuyItemNot` -> store purchased ProductIDs in the account's Premium inventory
+/// (`cash_items`) and reply `2714 SteamFinalizeBuyItemAck` with the full list (matching Python).
 pub fn handle_steam_init_buy(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
     use darkblood_protocol::messages::commerce::{SteamFinalizeBuyItemAck, SteamInitBuyItemNot};
-    use darkblood_protocol::messages::inventory::DragItemAck;
 
-    let (Some(char_id), Ok(req)) = (sess.char_id, SteamInitBuyItemNot::from_bytes(body)) else {
+    let Ok(req) = SteamInitBuyItemNot::from_bytes(body) else {
         return;
     };
-    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+    let Some(account_name) = sess.account.clone() else {
         return;
     };
-
-    let mut granted_wire = Vec::new();
-    for pid in &req.product_ids {
-        let Some(prod) = state.game_data.economy.cash_shop.get(&(*pid as i32)) else {
-            continue;
-        };
-        let to_grant: Vec<(String, u16)> =
-            if let Some(pkg) = state.game_data.economy.cash_packages.get(&prod.item_code) {
-                pkg.iter()
-                    .map(|p| (p.item_code.clone(), p.count.max(1)))
-                    .collect()
-            } else {
-                vec![(prod.item_code.clone(), prod.quantity.max(1))]
-            };
-        for (code, count) in to_grant {
-            let Some(slot) =
-                (0u8..30).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
-            else {
-                break;
-            };
-            let uid = ch.alloc_item_uid();
-            let rec = ItemRecord {
-                uid,
-                code: code.clone(),
-                container: 3,
-                slot,
-                count,
-                durability: state.game_data.items.max_durability(&code),
-                upgrade: 0xffff,
-                quality: 0,
-                rand_attrs: Vec::new(),
-                dyes: Vec::new(),
-            };
-            granted_wire.push(rec.to_wire(UPDATE_OWNER));
-            ch.items.push(rec);
-        }
-    }
-    let _ = state.db.save_character(&ch);
-
-    if !granted_wire.is_empty() {
-        let add = DragItemAck {
-            result: 0,
-            items: granted_wire,
+    if sess.char_id.is_none() {
+        let ack = SteamFinalizeBuyItemAck {
+            result: 1,
+            cash_items: Vec::new(),
+            fail_exist: true,
+            authorized: false,
         };
         sess.handle
-            .send_event(DragItemAck::OPCODE, &add.to_bytes(), 0);
+            .send_event(SteamFinalizeBuyItemAck::OPCODE, &ack.to_bytes(), 0);
+        return;
     }
+
+    let valid = !req.product_ids.is_empty()
+        && req.product_ids.iter().all(|pid| {
+            state
+                .game_data
+                .economy
+                .cash_shop
+                .contains_key(&(*pid as i32))
+        });
+    if !valid {
+        let cash_items = state
+            .db
+            .ensure_account(&account_name)
+            .map(|a| a.cash_items)
+            .unwrap_or_default();
+        let ack = SteamFinalizeBuyItemAck {
+            result: 442,
+            cash_items,
+            fail_exist: true,
+            authorized: false,
+        };
+        sess.handle
+            .send_event(SteamFinalizeBuyItemAck::OPCODE, &ack.to_bytes(), 0);
+        return;
+    }
+
+    let mut acc = match state.db.ensure_account(&account_name) {
+        Ok(a) => a,
+        Err(_) => return,
+    };
+    acc.cash_items.extend_from_slice(&req.product_ids);
+    let _ = state.db.save_account(&acc);
+
     let ack = SteamFinalizeBuyItemAck {
         result: 0,
-        cash_items: Vec::new(),
+        cash_items: acc.cash_items,
         fail_exist: false,
         authorized: true,
     };
@@ -692,16 +689,155 @@ pub fn handle_steam_init_buy(state: &Arc<ServerState>, sess: &mut GameSession, b
 }
 
 /// `2713` Steam finalize buy -> `2714 SteamFinalizeBuyItemAck`.
-pub fn handle_steam_finalize_buy(sess: &mut GameSession, corr: u64) {
+pub fn handle_steam_finalize_buy(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
     use darkblood_protocol::messages::commerce::SteamFinalizeBuyItemAck;
+    let cash_items = sess
+        .account
+        .as_deref()
+        .and_then(|a| state.db.ensure_account(a).ok())
+        .map(|a| a.cash_items)
+        .unwrap_or_default();
     let ack = SteamFinalizeBuyItemAck {
         result: 0,
-        cash_items: Vec::new(),
+        cash_items,
         fail_exist: false,
-        authorized: true,
+        authorized: false,
     };
     sess.handle
         .send_event(SteamFinalizeBuyItemAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2392 BillingGetItemListReq` -> `2393 BillingGetItemListAck` (account Premium inventory).
+pub fn handle_billing_get_item_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::commerce::BillingGetItemListAck;
+    let cash_items = sess
+        .account
+        .as_deref()
+        .and_then(|a| state.db.ensure_account(a).ok())
+        .map(|a| a.cash_items)
+        .unwrap_or_default();
+    let ack = BillingGetItemListAck {
+        result: 0,
+        cash_items,
+    };
+    sess.handle
+        .send_event(BillingGetItemListAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2394 BillingUseItemReq` -> move a ProductID from Premium inventory into the character's bags
+/// and reply `2395 BillingUseItemAck`.
+pub fn handle_billing_use_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::commerce::{BillingUseItemAck, BillingUseItemReq};
+
+    let (Some(char_id), Some(account_name), Ok(req)) = (
+        sess.char_id,
+        sess.account.clone(),
+        BillingUseItemReq::from_bytes(body),
+    ) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = BillingUseItemAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BillingUseItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let Ok(mut acc) = state.db.ensure_account(&account_name) else {
+        return;
+    };
+    let Some(pos) = acc.cash_items.iter().position(|&p| p == req.product_id) else {
+        let ack = BillingUseItemAck {
+            result: 51, // INVEN_ITEM_NOT_FOUND
+            cash_items: acc.cash_items,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(BillingUseItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let Some(prod) = state
+        .game_data
+        .economy
+        .cash_shop
+        .get(&(req.product_id as i32))
+    else {
+        let ack = BillingUseItemAck {
+            result: 442,
+            cash_items: acc.cash_items,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(BillingUseItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    // Collect free (container, slot) cells across all non-equipment bags in UI order.
+    let mut inv_bags: Vec<_> = ch.bags.iter().filter(|b| b.bag_id != 1).collect();
+    inv_bags.sort_by_key(|b| b.slot);
+    let mut free_cells: Vec<(i64, u8)> = Vec::new();
+    for bag in &inv_bags {
+        let cap = bag.capacity.max(5);
+        for s in 0..cap {
+            if !ch
+                .items
+                .iter()
+                .any(|i| i.container == bag.bag_id && i.slot == s)
+            {
+                free_cells.push((bag.bag_id, s));
+            }
+        }
+    }
+
+    let to_grant = vec![(prod.item_code.clone(), prod.quantity.max(1))];
+    if free_cells.len() < to_grant.len() {
+        let ack = BillingUseItemAck {
+            result: 52, // INVEN_FULL
+            cash_items: acc.cash_items,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(BillingUseItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+
+    let mut granted_wire = Vec::new();
+    for ((code, count), (container, slot)) in to_grant.into_iter().zip(free_cells.into_iter()) {
+        let uid = ch.alloc_item_uid();
+        let rec = ItemRecord {
+            uid,
+            code: code.clone(),
+            container,
+            slot,
+            count,
+            durability: state.game_data.items.max_durability(&code),
+            upgrade: 0xffff,
+            quality: 0,
+            rand_attrs: Vec::new(),
+            dyes: Vec::new(),
+        };
+        granted_wire.push(rec.to_wire(UPDATE_OWNER));
+        ch.items.push(rec);
+    }
+
+    acc.cash_items.remove(pos);
+    let _ = state.db.save_account(&acc);
+    let _ = state.db.save_character(&ch);
+
+    let ack = BillingUseItemAck {
+        result: 0,
+        cash_items: acc.cash_items,
+        items: granted_wire,
+    };
+    sess.handle
+        .send_event(BillingUseItemAck::OPCODE, &ack.to_bytes(), corr);
 }
 
 /// `SellItemAllReq` -> `SellItemAllAck`.

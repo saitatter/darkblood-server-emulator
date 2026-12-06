@@ -14,7 +14,7 @@ use darkblood_protocol::messages::lobby::{
     KnockSquareListAck, RelayAddressNot, SelectCharacterAck, SelectCharacterReq, SquareListAck,
     UndeleteCharacterAck,
 };
-use darkblood_protocol::messages::quests::{ClearTutorialAck, ClearTutorialReq};
+use darkblood_protocol::messages::quests::{ClearTutorialAck, ClearTutorialReq, QuestHistoryNot};
 use darkblood_protocol::messages::system::AchieveEntry;
 use darkblood_protocol::proudnet::square_uid;
 use darkblood_protocol::types::{ActiveQuest, DEPOT_CONTAINER, UPDATE_OWNER};
@@ -314,6 +314,10 @@ pub fn handle_select_character(
         .map(|&hash| (hash, AchieveEntry::default()))
         .collect();
     let active_quests: Vec<ActiveQuest> = ch.active_quests.values().map(|q| q.to_wire()).collect();
+    let cash_items = acc_record
+        .as_ref()
+        .map(|a| a.cash_items.clone())
+        .unwrap_or_default();
     let ack = SelectCharacterAck {
         result: 0,
         character: build_world_details(state, &ch),
@@ -330,10 +334,19 @@ pub fn handle_select_character(
         active_quests,
         achieve_divisions,
         achieve_completed,
+        cash_items,
         ..Default::default()
     };
     sess.handle
         .send_event(SelectCharacterAck::OPCODE, &ack.to_bytes(), corr);
+
+    // 2410 QuestHistoryNot initializes the client's quest manager so town NPCs show questlines.
+    let history = QuestHistoryNot {
+        quest_ids: ch.completed_quests.clone(),
+        weekly: false,
+    };
+    sess.handle
+        .send_event(QuestHistoryNot::OPCODE, &history.to_bytes(), 0);
 
     let relay = RelayAddressNot {
         ip: Ipv4Addr::LOCALHOST,

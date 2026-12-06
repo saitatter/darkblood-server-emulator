@@ -200,8 +200,6 @@ pub fn handle_secondary_ack(sess: &mut GameSession, opcode: u32, corr: u64) {
         x if x == arena::ArenaTeamLeaveReq::OPCODE => ok!(arena::ArenaTeamLeaveAck),
 
         // Commerce, Cash Shop, Stores, Stalls
-        x if x == commerce::BillingGetItemListReq::OPCODE => ok!(commerce::BillingGetItemListAck),
-        x if x == commerce::BillingUseItemReq::OPCODE => ok!(commerce::BillingUseItemAck),
         x if x == social::ContractUpdateReq::OPCODE => ok!(social::ContractUpdateAck),
         x if x == system::HttpNoticeCheckReq::OPCODE => ok!(system::HttpNoticeCheckAck),
         x if x == stalls::BrokerPriceReq::OPCODE => ok!(stalls::BrokerPriceAck),

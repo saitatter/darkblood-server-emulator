@@ -11,6 +11,29 @@ use darkblood_protocol::messages::skills::{
 use crate::state::ServerState;
 use crate::transport::GameSession;
 
+/// Compute `(sp_cost, ar_cost)` to raise `skill_index` from `cur_lv` to `target_lv`.
+fn skill_learn_cost(
+    state: &ServerState,
+    skill_index: u16,
+    cur_lv: u16,
+    target_lv: u16,
+) -> (i32, i64) {
+    let mut sp = 0i32;
+    let mut ar = 0i64;
+    for lv in (cur_lv + 1)..=target_lv {
+        let (s, a) = state
+            .game_data
+            .skills
+            .skills
+            .get(&(skill_index, lv))
+            .map(|c| (c.demand_sp, c.demand_ar))
+            .unwrap_or((1, 0));
+        sp += s;
+        ar += a;
+    }
+    (sp, ar)
+}
+
 /// `2050 LearnSkillReq` -> `2051 LearnSkillAck`.
 pub fn handle_learn_skill(
     state: &Arc<ServerState>,
@@ -24,14 +47,9 @@ pub fn handle_learn_skill(
     let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
         return;
     };
-    let next_lv = ch.skills.get(&req.skill_index).copied().unwrap_or(0) + 1;
-    let cost = state
-        .game_data
-        .skills
-        .skills
-        .get(&(req.skill_index, next_lv))
-        .copied();
-    let (sp_cost, ar_cost) = cost.map(|c| (c.demand_sp, c.demand_ar)).unwrap_or((1, 0));
+    let cur_lv = ch.skills.get(&req.skill_index).copied().unwrap_or(0);
+    let target_lv = u16::from(req.level).max(cur_lv + 1);
+    let (sp_cost, ar_cost) = skill_learn_cost(state, req.skill_index, cur_lv, target_lv);
     let total_ap = state.game_data.character.total_ap(ch.level);
     if ch.sp_spent + sp_cost > total_ap || ch.gold < ar_cost {
         let ack = LearnSkillAck {
@@ -45,13 +63,13 @@ pub fn handle_learn_skill(
 
     ch.sp_spent += sp_cost;
     ch.gold -= ar_cost;
-    ch.skills.insert(req.skill_index, next_lv);
+    ch.skills.insert(req.skill_index, target_lv);
     let _ = state.db.save_character(&ch);
 
     let ack = LearnSkillAck {
         result: 0,
         skill_index: req.skill_index,
-        level: next_lv as u8,
+        level: target_lv as u8,
         remain_sp: (total_ap - ch.sp_spent).max(0),
         remain_gold: ch.gold,
     };
@@ -78,22 +96,20 @@ pub fn handle_learn_skill_list(
     let mut running = ch.skills.clone();
     let mut learned = BTreeMap::new();
     for sk in &req.skills {
-        let next_lv = running.get(&sk.skill_index).copied().unwrap_or(0) + 1;
-        let (sp, ar) = state
-            .game_data
-            .skills
-            .skills
-            .get(&(sk.skill_index, next_lv))
-            .map(|c| (c.demand_sp, c.demand_ar))
-            .unwrap_or((1, 0));
-        total_sp += sp;
-        total_ar += ar;
-        running.insert(sk.skill_index, next_lv);
+        let cur_lv = running.get(&sk.skill_index).copied().unwrap_or(0);
+        let target_lv = u16::from(sk.level);
+        if target_lv > cur_lv {
+            let (sp, ar) = skill_learn_cost(state, sk.skill_index, cur_lv, target_lv);
+            total_sp += sp;
+            total_ar += ar;
+            running.insert(sk.skill_index, target_lv);
+        }
+        let final_lv = running.get(&sk.skill_index).copied().unwrap_or(target_lv);
         learned.insert(
             sk.skill_index,
             LearnedSkill {
                 skill_index: sk.skill_index,
-                level: next_lv as u8,
+                level: final_lv as u8,
                 ..Default::default()
             },
         );

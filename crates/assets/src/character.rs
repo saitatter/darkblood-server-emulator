@@ -135,10 +135,14 @@ impl CharacterAssets {
         (level, hp, mp, next_up)
     }
 
-    /// Total skill AP granted up to `level`.
+    /// Total skill AP granted up to `level` (Lv 1 starts with 0 AP; AP is gained on Lv 2+).
     pub fn total_ap(&self, level: u16) -> i32 {
-        (1..=level)
+        if level < 2 {
+            return 0;
+        }
+        let sum: i32 = (2..=level)
             .map(|lv| self.levelup_ap.get(&lv).copied().unwrap_or(1))
-            .sum()
+            .sum();
+        sum.min(1000)
     }
 }

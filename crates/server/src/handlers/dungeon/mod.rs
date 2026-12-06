@@ -648,17 +648,7 @@ pub fn grant_exp_and_level_up(
         if let Some(p) = state.online.write().get_mut(&ch.id) {
             p.level = ch.level;
         }
-        let total_ap: i32 = (1..=ch.level)
-            .map(|lv| {
-                state
-                    .game_data
-                    .character
-                    .levelup_ap
-                    .get(&lv)
-                    .copied()
-                    .unwrap_or(5)
-            })
-            .sum();
+        let total_ap = state.game_data.character.total_ap(ch.level);
         let ap = (total_ap - ch.sp_spent).max(0) as u32;
         let lvl_not = LevelUpNot {
             ap_slots: vec![ap, ap],

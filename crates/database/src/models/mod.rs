@@ -22,6 +22,8 @@ pub struct AccountRecord {
     pub depot_ar: i64,
     pub depot_slots: u16,
     pub depot_items: Vec<ItemRecord>,
+    #[serde(default)]
+    pub cash_items: Vec<u32>,
 }
 
 impl AccountRecord {
@@ -33,6 +35,7 @@ impl AccountRecord {
             depot_ar: 0,
             depot_slots: 30,
             depot_items: Vec::new(),
+            cash_items: Vec::new(),
         }
     }
 }

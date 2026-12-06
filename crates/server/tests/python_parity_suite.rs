@@ -88,6 +88,14 @@ async fn login_select(
     )
     .unwrap();
     assert_eq!(ack.result, 0);
+    let qhist = quests::QuestHistoryNot::from_bytes(
+        &c.recv_opcode(quests::QuestHistoryNot::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert!(!qhist.weekly);
     (c, char_id as i64)
 }
 
@@ -401,14 +409,6 @@ async fn cash_shop_roulette_and_skills_parity() {
     c.send_event(commerce::SteamInitBuyItemNot::OPCODE, &buy.to_bytes(), 10)
         .await
         .unwrap();
-    let add = inventory::DragItemAck::from_bytes(
-        &c.recv_opcode(inventory::DragItemAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert!(!add.items.is_empty());
     let fin = commerce::SteamFinalizeBuyItemAck::from_bytes(
         &c.recv_opcode(commerce::SteamFinalizeBuyItemAck::OPCODE)
             .await
@@ -416,9 +416,48 @@ async fn cash_shop_roulette_and_skills_parity() {
             .body,
     )
     .unwrap();
+    assert_eq!(fin.result, 0);
     assert!(fin.authorized);
+    assert_eq!(fin.cash_items, vec![pid as u32]);
 
-    c.send_event(OPCODE_STEAM_FINALIZE_BUY_REQ, &[], 11)
+    // 2392 BillingGetItemListReq lists the Premium inventory
+    c.send_event(commerce::BillingGetItemListReq::OPCODE, &[], 11)
+        .await
+        .unwrap();
+    let plist = commerce::BillingGetItemListAck::from_bytes(
+        &c.recv_opcode(commerce::BillingGetItemListAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(plist.result, 0);
+    assert_eq!(plist.cash_items, vec![pid as u32]);
+
+    // 2394 BillingUseItemReq moves the product from Premium inventory into a bag
+    let use_cash = commerce::BillingUseItemReq {
+        product_id: pid as u32,
+        ..Default::default()
+    };
+    c.send_event(
+        commerce::BillingUseItemReq::OPCODE,
+        &use_cash.to_bytes(),
+        12,
+    )
+    .await
+    .unwrap();
+    let used = commerce::BillingUseItemAck::from_bytes(
+        &c.recv_opcode(commerce::BillingUseItemAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(used.result, 0);
+    assert!(used.cash_items.is_empty());
+    assert!(!used.items.is_empty());
+
+    c.send_event(OPCODE_STEAM_FINALIZE_BUY_REQ, &[], 13)
         .await
         .unwrap();
     c.recv_opcode(commerce::SteamFinalizeBuyItemAck::OPCODE)

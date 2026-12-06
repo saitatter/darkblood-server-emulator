@@ -491,7 +491,13 @@ pub fn dispatch_event(
             handlers::commerce::handle_steam_init_buy(state, sess, body)
         }
         handlers::commerce::OPCODE_STEAM_FINALIZE_BUY_REQ => {
-            handlers::commerce::handle_steam_finalize_buy(sess, corr)
+            handlers::commerce::handle_steam_finalize_buy(state, sess, corr)
+        }
+        commerce::BillingGetItemListReq::OPCODE => {
+            handlers::commerce::handle_billing_get_item_list(state, sess, corr)
+        }
+        commerce::BillingUseItemReq::OPCODE => {
+            handlers::commerce::handle_billing_use_item(state, sess, corr, body)
         }
         commerce::SellItemAllReq::OPCODE => {
             handlers::commerce::handle_sell_item_all(state, sess, corr)
@@ -824,8 +830,6 @@ pub fn dispatch_event(
         | arena::ArenaTeamCreateReq::OPCODE
         | arena::ArenaTeamJoinReq::OPCODE
         | arena::ArenaTeamLeaveReq::OPCODE
-        | commerce::BillingGetItemListReq::OPCODE
-        | commerce::BillingUseItemReq::OPCODE
         | social::ContractUpdateReq::OPCODE
         | system::HttpNoticeCheckReq::OPCODE
         | stalls::BrokerPriceReq::OPCODE
