@@ -182,21 +182,48 @@ pub fn handle_open_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
     };
     let Some(idx) = ch.items.iter().position(|i| i.uid == req.item_uid) else {
         let ack = OpenBagAck {
-            result: 1,
+            result: 51, // INVEN_ITEM_NOT_FOUND
             ..Default::default()
         };
         sess.handle
             .send_event(OpenBagAck::OPCODE, &ack.to_bytes(), corr);
         return;
     };
-    let item = ch.items.remove(idx);
-    let next_slot = ch.bags.iter().filter(|b| b.bag_id != 1).count() as u16;
+    let bag_code = ch.items[idx].code.clone();
+    let bag_size = state
+        .game_data
+        .items
+        .fields
+        .get(&bag_code)
+        .map(|f| f.bag_size)
+        .unwrap_or(0);
+    let free_slot = (0u16..5).find(|s| !ch.bags.iter().any(|b| b.bag_id != 1 && b.slot == *s));
+    let (Some(slot), true) = (free_slot, bag_size > 0) else {
+        let ack = OpenBagAck {
+            result: if bag_size == 0 { 1 } else { 54 },
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(OpenBagAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    let remaining_item = if ch.items[idx].count > 1 {
+        let new_uid = ch.alloc_item_uid();
+        ch.items[idx].uid = new_uid;
+        ch.items[idx].count -= 1;
+        Some(ch.items[idx].to_wire(UPDATE_OWNER))
+    } else {
+        ch.items.remove(idx);
+        None
+    };
+
     let bag = BagRecord {
-        bag_id: item.uid,
-        code: item.code.clone(),
-        slot: next_slot,
+        bag_id: req.item_uid,
+        code: bag_code,
+        slot,
         b28: 0,
-        capacity: 5,
+        capacity: bag_size.min(255) as u8,
         name: String::new(),
     };
     let wire_bag = bag.to_wire();
@@ -209,6 +236,15 @@ pub fn handle_open_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
     };
     sess.handle
         .send_event(OpenBagAck::OPCODE, &ack.to_bytes(), corr);
+
+    if let Some(rem) = remaining_item {
+        let refresh = DragItemAck {
+            result: 0,
+            items: vec![rem],
+        };
+        sess.handle
+            .send_event(DragItemAck::OPCODE, &refresh.to_bytes(), 0);
+    }
 }
 
 /// `2044 AssignQuickslotReq` -> `2045 AssignQuickslotAck`.

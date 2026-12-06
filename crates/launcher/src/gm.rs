@@ -274,6 +274,7 @@ fn load_md_catalog(path: &Path, kind: &str) -> Vec<String> {
         return Vec::new();
     };
     let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     let mut section = String::new();
     for line in text.lines() {
         let trimmed = line.trim();
@@ -292,14 +293,15 @@ fn load_md_catalog(path: &Path, kind: &str) -> Vec<String> {
             continue;
         }
         let id = cols[0].trim_matches('`').trim();
-        if id.is_empty() {
+        if id.is_empty() || !seen.insert(id.to_ascii_lowercase()) {
             continue;
         }
         let entry = match kind {
             "item" => {
                 let name = clean_md_cell(&cols[1]);
                 let extra = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
-                let extra_fmt = if section.to_ascii_lowercase().contains("bag") && !extra.is_empty()
+                let extra_fmt = if section.to_ascii_lowercase().starts_with("inventory bags")
+                    && !extra.is_empty()
                 {
                     format!("{extra} slots")
                 } else {
@@ -623,7 +625,12 @@ mod tests {
         assert!(matches!(
             &ic.params[0].kind,
             emu_launcher_core::gm::ParamKind::Choice(list)
-                if list.iter().any(|e| e.starts_with("IbagU160 \u{2014} Santa's Starlight Bag"))
+                if list
+                    .iter()
+                    .filter(|e| e.starts_with("IbagU160 \u{2014} "))
+                    .count()
+                    == 1
+                    && list.iter().any(|e| e == "IbagU160 \u{2014} Santa's Starlight Bag (25 slots)")
         ));
 
         let sk = catalog.iter().find(|c| c.name == "%skill").unwrap();
