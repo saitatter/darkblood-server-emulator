@@ -13,6 +13,7 @@ pub mod guild;
 pub mod inventory;
 pub mod inventory_ext;
 pub mod lobby;
+pub mod parity_ext;
 pub mod pets_life;
 pub mod quests;
 pub mod skills;

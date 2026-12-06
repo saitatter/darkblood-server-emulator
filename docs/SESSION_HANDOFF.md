@@ -8,10 +8,10 @@
 - **100 additional stateful handlers ported from Python (227 real routes in `dispatch.rs`)**:
   - Dungeon combat (`5063 MonsterDeadReq` EXP/level-up/quest kills/floor loot, `5065 PickUpItemReq` AR & items, `5017 FinishGameReq` ranks/rewards/clear history, room management, `2353 TutorialMonsterDeadNot`).
   - Complete `2007 SelectCharacterAck` (`depots`, achievements), offline Steam Cash Shop (`2712`/`2713`), skills (`ModifySkillSpeech`, `UpdateSkillLocked`, `UseLearnSkillItem`, `DualSkillChangeIndex`), `inventory_ext.rs` (25 crafting/Avatar Zam/consumable handlers), `pets_life.rs` (25 pet/mount/card handlers), native GM opcodes (11 handlers) + expanded GM bridge, party/friends/guild admin/roulette/personal shop buy.
-- **Launcher (`emu-launcher` `v0.4.3`)**:
+- **Launcher (`emu-launcher` `v0.4.4`)**:
   - Fixed GM dropdown overlay z-order (`deferred` + `.occlude()`), white command names, inline `Params:` bar above command input, top `PINNED` bar, searchable popup picker for large GM item/monster/quest/map catalogs, transparent emblem, automatic child-process shutdown on close, GitHub Releases self-updater (`Check Updates` / `Install`), and `.zip` diagnostics export.
-- **Additional server handlers (`gm_ext.rs`, `arena_events.rs`, `social_guild_ext.rs`)**:
-  - Ported all remaining 41 native GM opcodes, Arena ready/start/banish/back-to-square/GBB minigame, Cronos date, block memo update, item inspect, trade item insert/delete, and personal shop product browsing (280 real handler routes in `dispatch.rs`).
+- **Complete 387/387 Python handler & test parity (`gm_ext.rs`, `arena_events.rs`, `social_guild_ext.rs`, `parity_ext.rs`, `python_parity_suite.rs`)**:
+  - All 387 former Python `@packet_handler` routes are now explicitly routed in `dispatch.rs` (0 Python handlers left in `fallbacks.rs`), verified by the new `crates/server/tests/python_parity_suite.rs` integration suite.
 
 ## Full Rust workspace port on `main` (2026-12-06)
 

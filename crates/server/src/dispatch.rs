@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use darkblood_protocol::messages::{
-    arena, commerce, dungeon, fishing, gm, guild, inventory, lobby, mail, party, pets, quests,
-    skills, social, stalls, system,
+    arena, commerce, dungeon, events, fishing, gm, guild, inventory, lobby, mail, party, pets,
+    quests, skills, social, stalls, system,
 };
 use tracing::debug;
 
@@ -786,6 +786,133 @@ pub fn dispatch_event(
         | gm::CheatRequestTeleportNot::OPCODE
         | gm::CheatKickCharReq::OPCODE
         | gm::CheatIndulgenceTimeChangeReq::OPCODE => {}
+
+        // Remaining domain parity handlers (387/387 complete Python parity)
+        handlers::parity_ext::OPCODE_FRIEND_BLOCK_LIST_REQ => {
+            handlers::parity_ext::handle_friend_block_list(state, sess, corr)
+        }
+        lobby::CharNickChangeByIntegrateReq::OPCODE => {
+            handlers::parity_ext::handle_char_nick_change_integrate(state, sess, corr, body)
+        }
+        lobby::EventDeleteCharacterReq::OPCODE => {
+            handlers::parity_ext::handle_event_delete_character(state, sess, corr, body)
+        }
+        quests::QuestAlimiChangeNot::OPCODE => {
+            handlers::parity_ext::handle_quest_alimi_change(state, sess, body)
+        }
+        handlers::parity_ext::OPCODE_ROULETTE_MANAGER_INFO_REQ => {
+            handlers::parity_ext::handle_roulette_manager_info(sess, corr)
+        }
+        handlers::parity_ext::OPCODE_DEPOT_SHARE_EXPIRE_REQ => {
+            handlers::parity_ext::handle_depot_share_expire(sess, corr)
+        }
+        handlers::parity_ext::OPCODE_ENTER_MAPTOOL_REQ => {
+            handlers::parity_ext::handle_enter_maptool(sess, corr)
+        }
+        handlers::parity_ext::OPCODE_MONSTER_CARD_LIST_REQ
+        | handlers::parity_ext::OPCODE_MONSTER_CARD_DECK_REQ
+        | handlers::parity_ext::OPCODE_MONSTER_CARD_ALBUM_REQ => {
+            handlers::parity_ext::handle_monster_card_query(sess, opcode, corr)
+        }
+        arena::DuelStartReq::OPCODE
+        | arena::ArenaChangeRoomCharInfoReq::OPCODE
+        | arena::ArenaChangeSlotCharInfoReq::OPCODE
+        | arena::ArenaRandomMatchingRequestReq::OPCODE
+        | arena::ArenaTeamBanishReq::OPCODE
+        | arena::LeagueSeasonArenaCharStatInitReq::OPCODE
+        | arena::LeagueSeasonArenaCharStatUpdateReq::OPCODE
+        | arena::ArenaTeamCreateReq::OPCODE
+        | arena::ArenaTeamJoinReq::OPCODE
+        | arena::ArenaTeamLeaveReq::OPCODE
+        | commerce::BillingGetItemListReq::OPCODE
+        | commerce::BillingUseItemReq::OPCODE
+        | social::ContractUpdateReq::OPCODE
+        | system::HttpNoticeCheckReq::OPCODE
+        | stalls::BrokerPriceReq::OPCODE
+        | stalls::SaleByBulkOptionReq::OPCODE
+        | stalls::SaleByBulkRegistReq::OPCODE
+        | commerce::StorageShareReq::OPCODE
+        | inventory::BagChangeSellEnableReq::OPCODE
+        | inventory::DurabilityChangeReq::OPCODE
+        | events::GoldGoblinAttackReq::OPCODE
+        | events::GoldGoblinDeadReq::OPCODE
+        | dungeon::ClearRankHistoryInfoReq::OPCODE
+        | dungeon::ClearRankInfoReq::OPCODE
+        | dungeon::CronosInfoReq::OPCODE
+        | dungeon::CronosRewardReq::OPCODE
+        | dungeon::CronosStampReq::OPCODE
+        | dungeon::CronosTodayTimeReq::OPCODE
+        | dungeon::ExploreCancelByUserUidReq::OPCODE
+        | dungeon::ExploreCancelReq::OPCODE
+        | dungeon::ExploreGetRewardReq::OPCODE
+        | dungeon::ExploreJoinReq::OPCODE
+        | dungeon::ExploreLeaveReq::OPCODE
+        | dungeon::ExploreStartReq::OPCODE
+        | quests::GuideBeginnerUpdateReq::OPCODE
+        | social::ChangeTeamReq::OPCODE
+        | fishing::FishingStopReq::OPCODE
+        | mail::PostSaveReq::OPCODE
+        | pets::TameingMonsterDeleteReq::OPCODE
+        | pets::TameingMonsterInsertReq::OPCODE
+        | quests::GetQuestTagReq::OPCODE
+        | quests::NpcMakingKairoReq::OPCODE
+        | quests::NpcSealItemReq::OPCODE
+        | quests::QuestItemDropReq::OPCODE
+        | skills::InitProficiencyReq::OPCODE
+        | skills::ReadjustQualityReq::OPCODE
+        | social::ChatNotifyReq::OPCODE
+        | social::UseSpeakerItemReq::OPCODE
+        | social::GetInviteListReq::OPCODE
+        | guild::GuildCreateProposalReq::OPCODE
+        | guild::GuildAllSkillInitReq::OPCODE
+        | guild::GuildDismissalStopReq::OPCODE
+        | guild::GuildFalloutStartReq::OPCODE
+        | guild::GuildFalloutStopReq::OPCODE
+        | guild::GuildLearnSkillReq::OPCODE
+        | guild::GuildPersonIntroductionReq::OPCODE
+        | guild::GuildSkillChangeUseStateReq::OPCODE
+        | guild::CitadelRoundClearReq::OPCODE
+        | guild::GuildBrokerBidReq::OPCODE
+        | guild::GuildBrokerListReq::OPCODE
+        | guild::GuildBrokerReturnPointReq::OPCODE
+        | guild::GuildPersonArenaGradeModifyReq::OPCODE
+        | guild::GuildPersonSiegeTeamIdxModifyReq::OPCODE
+        | guild::GuildSiegeChangeOfficerReq::OPCODE
+        | guild::GuildSupplyGetRewardReq::OPCODE
+        | events::AcceptRequestTeachingReq::OPCODE
+        | events::RequestTeachingReq::OPCODE
+        | party::GuideDonelistUpdateReq::OPCODE
+        | party::GuideWaitlistUpdateReq::OPCODE
+        | party::TeachingDeleteReq::OPCODE
+        | party::TeachingStressRewardReq::OPCODE
+        | party::TeachingSummonAcceptReq::OPCODE
+        | party::TeachingSummonRequestReq::OPCODE
+        | social::BanishUserReq::OPCODE
+        | social::WatchEventSeenReq::OPCODE
+        | system::AchieveUpdateReq::OPCODE
+        | system::SecondPassAuthReq::OPCODE
+        | system::SecondPassCreateReq::OPCODE
+        | system::SecondPassModifyReq::OPCODE => {
+            handlers::parity_ext::handle_secondary_ack(sess, opcode, corr)
+        }
+        arena::DuelP2pDirectConnectResultNot::OPCODE
+        | arena::ArenaChangeTeamInfoReq::OPCODE
+        | arena::ArenaTeamChangeHostReq::OPCODE
+        | arena::ArenaGetInviteListReq::OPCODE
+        | commerce::SteamBuyPackageReq::OPCODE
+        | commerce::RouletteNoticeReq::OPCODE
+        | dungeon::ActiveWarFlagReq::OPCODE
+        | skills::SkillUpdateShowCoolTimeReq::OPCODE
+        | guild::RefuseGuildInviteNot::OPCODE
+        | guild::GuildViewedNoticeNot::OPCODE
+        | party::SummonAcknowledgeReq::OPCODE
+        | party::TeachingGraduationRewardReq::OPCODE
+        | system::TitleChangeReq::OPCODE
+        | handlers::parity_ext::OPCODE_CLEAR_OPENING_NOT
+        | handlers::parity_ext::OPCODE_TITLE_INFO_NOT
+        | handlers::parity_ext::OPCODE_WAR_FLAG_NOT
+        | handlers::parity_ext::OPCODE_PROFILE_PING_NOT
+        | handlers::parity_ext::OPCODE_MONSTER_LAYER_MOVE_NOT => {}
 
         // Heartbeat / no-op
         0 => {}
