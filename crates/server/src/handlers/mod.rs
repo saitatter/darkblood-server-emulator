@@ -2,11 +2,13 @@
 //! Domain packet handlers for `darkblood-server`.
 
 pub mod arena;
+pub mod arena_events;
 pub mod commerce;
 pub mod dungeon;
 pub mod extended;
 pub mod fallbacks;
 pub mod gm;
+pub mod gm_ext;
 pub mod guild;
 pub mod inventory;
 pub mod inventory_ext;
@@ -15,6 +17,7 @@ pub mod pets_life;
 pub mod quests;
 pub mod skills;
 pub mod social;
+pub mod social_guild_ext;
 pub mod square;
 
 use std::sync::Arc;

@@ -374,6 +374,38 @@ pub fn dispatch_event(
         arena::DuelResultReq::OPCODE => {
             handlers::arena::handle_duel_result(state, sess, corr, body)
         }
+        arena::GbbChallengeReq::OPCODE => {
+            handlers::arena_events::handle_gbb_challenge(sess, corr, body)
+        }
+        arena::GbbGiveupReq::OPCODE => handlers::arena_events::handle_gbb_giveup(sess, corr),
+        arena::ArenaReadyGameReq::OPCODE => {
+            handlers::arena_events::handle_arena_ready_game(state, sess, corr, body)
+        }
+        arena::ArenaStartGameReq::OPCODE => {
+            handlers::arena_events::handle_arena_start_game(state, sess, corr)
+        }
+        arena::ArenaBanishUserReq::OPCODE => {
+            handlers::arena_events::handle_arena_banish_user(state, sess, corr, body)
+        }
+        lobby::ArenaBackToSquareReq::OPCODE => {
+            handlers::arena_events::handle_arena_back_to_square(state, sess, corr)
+        }
+        dungeon::CronosDateReq::OPCODE => handlers::arena_events::handle_cronos_date(sess, corr),
+        social::FriendBlockListUpdateReq::OPCODE => {
+            handlers::social_guild_ext::handle_friend_block_update(state, sess, corr, body)
+        }
+        social::RequestItemInfoReq::OPCODE => {
+            handlers::social_guild_ext::handle_request_item_info(state, sess, corr, body)
+        }
+        commerce::InsertTradeItemReq::OPCODE => {
+            handlers::social_guild_ext::handle_insert_trade_item(state, sess, corr, body)
+        }
+        commerce::DeleteTradeItemReq::OPCODE => {
+            handlers::social_guild_ext::handle_delete_trade_item(state, sess, corr, body)
+        }
+        stalls::PersonalShopGetProductsReq::OPCODE => {
+            handlers::social_guild_ext::handle_personal_shop_get_products(state, sess, corr, body)
+        }
         arena::ArenaSquareListReq::OPCODE => handlers::arena::handle_arena_square_list(sess, corr),
         arena::ArenaJoinSquareReq::OPCODE => {
             handlers::arena::handle_arena_join_square(state, sess, corr, body)
@@ -665,6 +697,95 @@ pub fn dispatch_event(
         gm::CheatInsertPvpPointReq::OPCODE => {
             handlers::gm::handle_cheat_insert_pvp_point(state, sess, corr, body)
         }
+        gm::CheatPleaseReq::OPCODE => handlers::gm_ext::handle_cheat_please(sess, corr),
+        gm::CheatProficiencyChangeReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_proficiency_change(sess, corr, body)
+        }
+        gm::CheatInitProficiencyReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_init_proficiency(state, sess, corr, body)
+        }
+        gm::CheatPetEvolutionReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_pet_evolution(state, sess, corr)
+        }
+        gm::CheatItemDropReq::OPCODE => handlers::gm_ext::handle_cheat_item_drop(sess, corr),
+        gm::CheatChangeItemQualityReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_change_item_quality(state, sess, corr, body)
+        }
+        gm::CheatForceItemUpgradeReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_force_item_upgrade(state, sess, corr, body)
+        }
+        gm::CheatQuestCompleteReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_quest_complete(state, sess, body)
+        }
+        gm::CheatQuestStartReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_quest_start(state, sess, body)
+        }
+        gm::CheatMissionCompleteReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_mission_complete(state, sess)
+        }
+        gm::CheatGuildAddPointReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_guild_add_point(state, sess, corr)
+        }
+        gm::CheatArenaLevelUpReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_arena_level_up(state, sess, corr)
+        }
+        gm::CheatTeachingChangeInfoReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_teaching_change_info(sess, corr, body)
+        }
+        gm::CheatDepotSizeIncreaseReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatDepotSizeIncreaseAck::OPCODE, corr)
+        }
+        gm::CheatMonsterCardClearReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatMonsterCardClearAck::OPCODE, corr)
+        }
+        gm::CheatExploreCompleteReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatExploreCompleteAck::OPCODE, corr)
+        }
+        gm::CheatGuildFalloutFinishReq::OPCODE => handlers::gm_ext::handle_cheat_ok_ack(
+            sess,
+            gm::CheatGuildFalloutFinishAck::OPCODE,
+            corr,
+        ),
+        gm::CheatGuildDismissalFinishReq::OPCODE => handlers::gm_ext::handle_cheat_ok_ack(
+            sess,
+            gm::CheatGuildDismissalFinishAck::OPCODE,
+            corr,
+        ),
+        gm::CheatGuildAllSkillInitReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatGuildAllSkillInitAck::OPCODE, corr)
+        }
+        gm::CheatGuildBrokerExitReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatGuildBrokerExitAck::OPCODE, corr)
+        }
+        gm::CheatGuildBrokerRewardReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatGuildBrokerRewardAck::OPCODE, corr)
+        }
+        gm::CheatChangeValidGuildCountReq::OPCODE => handlers::gm_ext::handle_cheat_ok_ack(
+            sess,
+            gm::CheatChangeValidGuildCountAck::OPCODE,
+            corr,
+        ),
+        gm::CheatSecondPassDeleteReq::OPCODE => {
+            handlers::gm_ext::handle_cheat_ok_ack(sess, gm::CheatSecondPassDeleteAck::OPCODE, corr)
+        }
+        gm::CheatChangeStressReq::OPCODE
+        | gm::CheatLeagueSeasonArenaStatExpReq::OPCODE
+        | gm::CheatItemUpgradeReq::OPCODE
+        | gm::CheatForceItemDropNot::OPCODE
+        | gm::CheatDepotShareExpireTimeAddReq::OPCODE
+        | gm::CheatPersonalShopExpireTimeUpdateReq::OPCODE
+        | gm::CheatPersonalShopExpireTimeClearReq::OPCODE
+        | gm::CheatFullItemDropNot::OPCODE
+        | gm::CheatViewItemDropNot::OPCODE
+        | gm::CheatMonsterCardInsertReq::OPCODE
+        | gm::CheatDungeonCountClearReq::OPCODE
+        | gm::CheatAchieveCompleteReq::OPCODE
+        | gm::CheatTitleGetAllReq::OPCODE
+        | gm::CheatTitleChangeReq::OPCODE
+        | gm::CheatSummonRequestNot::OPCODE
+        | gm::CheatRequestTeleportNot::OPCODE
+        | gm::CheatKickCharReq::OPCODE
+        | gm::CheatIndulgenceTimeChangeReq::OPCODE => {}
 
         // Heartbeat / no-op
         0 => {}

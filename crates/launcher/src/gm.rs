@@ -247,10 +247,60 @@ pub fn parse_catalog(markdown: &str) -> Vec<GmCommand> {
     commands
 }
 
+fn load_tsv_ids(path: &Path) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let mut ids = Vec::new();
+    for line in text.lines().skip(1) {
+        if let Some(first) = line.split('\t').next().map(str::trim)
+            && !first.is_empty()
+            && !first.starts_with('#')
+        {
+            ids.push(first.to_string());
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
 pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
-    std::fs::read_to_string(path)
+    let mut commands = std::fs::read_to_string(path)
         .map(|text| parse_catalog(&text))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if let Some(root) = path.parent().and_then(|p| p.parent()) {
+        let game = root.join("assets").join("game");
+        let items = load_tsv_ids(&game.join("items").join("items.tsv"));
+        let monsters = load_tsv_ids(&game.join("world").join("monsters.tsv"));
+        let quests = load_tsv_ids(&game.join("quests").join("quests.tsv"));
+        let maps = load_tsv_ids(&game.join("world").join("dungeon_maps.tsv"));
+        for cmd in &mut commands {
+            for param in &mut cmd.params {
+                if !matches!(param.kind, emu_launcher_core::gm::ParamKind::Text) {
+                    continue;
+                }
+                let lower = param.name.to_ascii_lowercase();
+                let catalog = if (lower.contains("item") || lower == "code") && !items.is_empty() {
+                    Some(&items)
+                } else if (lower.contains("monster") || lower.contains("mob"))
+                    && !monsters.is_empty()
+                {
+                    Some(&monsters)
+                } else if lower.contains("quest") && !quests.is_empty() {
+                    Some(&quests)
+                } else if (lower.contains("map") || lower.contains("dungeon")) && !maps.is_empty() {
+                    Some(&maps)
+                } else {
+                    None
+                };
+                if let Some(list) = catalog {
+                    param.kind = emu_launcher_core::gm::ParamKind::Choice(list.clone());
+                }
+            }
+        }
+    }
+    commands
 }
 
 pub fn status() -> io::Result<ServerStatus> {
