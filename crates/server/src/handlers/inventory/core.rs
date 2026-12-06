@@ -260,7 +260,7 @@ pub fn handle_use_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
                 .send_event(UseItemAck::OPCODE, &ack.to_bytes(), corr);
             return;
         }
-        for ((rc, qty), (container, slot)) in rewards.iter().zip(free_cells.into_iter()) {
+        for ((rc, qty), (container, slot)) in rewards.iter().zip(free_cells) {
             let uid = ch.alloc_item_uid();
             let rec = ItemRecord {
                 uid,

@@ -50,7 +50,7 @@ fn grant_items_to_bags(
         return None;
     }
     let mut out = Vec::with_capacity(items.len());
-    for ((code, count), (container, slot)) in items.iter().zip(cells.into_iter()) {
+    for ((code, count), (container, slot)) in items.iter().zip(cells) {
         let uid = ch.alloc_item_uid();
         let rec = ItemRecord {
             uid,

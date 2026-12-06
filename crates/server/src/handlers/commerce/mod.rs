@@ -839,7 +839,7 @@ pub fn handle_billing_use_item(
     }
 
     let mut granted_wire = Vec::new();
-    for ((code, count), (container, slot)) in to_grant.into_iter().zip(free_cells.into_iter()) {
+    for ((code, count), (container, slot)) in to_grant.into_iter().zip(free_cells) {
         let uid = ch.alloc_item_uid();
         let rec = ItemRecord {
             uid,
