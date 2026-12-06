@@ -157,7 +157,6 @@ fn parse_gm_params(raw: &str) -> (bool, Vec<GmParam>) {
                     || lower.contains("pcbang")
                     || lower.contains("weekly")
                     || lower.contains("chakra")
-                    || lower.contains("skill_number")
                 {
                     let (min, max) = global_range.unwrap_or((None, None));
                     GmParam::integer(
@@ -247,6 +246,136 @@ pub fn parse_catalog(markdown: &str) -> Vec<GmCommand> {
     commands
 }
 
+fn clean_md_cell(cell: &str) -> String {
+    strip_markdown(cell)
+        .replace(" \u{2014} ", " - ")
+        .replace('_', "")
+        .trim()
+        .to_string()
+}
+
+fn format_catalog_entry(id: &str, name: &str, extra: &str) -> String {
+    let id = id.trim();
+    let name = name.trim();
+    let extra = extra.trim();
+    let has_extra = !extra.is_empty() && extra != "-" && extra != "\u{2014}";
+    match (name.is_empty(), has_extra) {
+        (true, false) => id.to_string(),
+        (true, true) => format!("{id} \u{2014} {extra}"),
+        (false, false) => format!("{id} \u{2014} {name}"),
+        (false, true) => format!("{id} \u{2014} {name} ({extra})"),
+    }
+}
+
+/// Parses a `docs/gm_ids/*.md` reference table into `"ID — Name (Extra)"` entries.
+/// `kind` selects the column mapping for that reference file.
+fn load_md_catalog(path: &Path, kind: &str) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut section = String::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some(heading) = trimmed.strip_prefix("## ") {
+            section = heading.trim().to_string();
+            continue;
+        }
+        if !trimmed.starts_with("| `") {
+            continue;
+        }
+        if kind == "mount" && !section.to_ascii_lowercase().starts_with("mount") {
+            continue;
+        }
+        let cols = cells(trimmed);
+        if cols.len() < 2 {
+            continue;
+        }
+        let id = cols[0].trim_matches('`').trim();
+        if id.is_empty() {
+            continue;
+        }
+        let entry = match kind {
+            "item" => {
+                let name = clean_md_cell(&cols[1]);
+                let extra = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let extra_fmt = if section.to_ascii_lowercase().contains("bag") && !extra.is_empty()
+                {
+                    format!("{extra} slots")
+                } else {
+                    extra
+                };
+                format_catalog_entry(id, &name, &extra_fmt)
+            }
+            "equip" => {
+                let name = clean_md_cell(&cols[1]);
+                let lv = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let extra = if !lv.is_empty() && lv != "-" && lv != "\u{2014}" {
+                    format!("Lv {lv}")
+                } else {
+                    String::new()
+                };
+                format_catalog_entry(id, &name, &extra)
+            }
+            "monster" => {
+                let name = clean_md_cell(&cols[1]);
+                let lv = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let grade = cols.get(3).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let extra = match (lv.is_empty(), grade.is_empty()) {
+                    (false, false) => format!("Lv {lv}, {grade}"),
+                    (false, true) => format!("Lv {lv}"),
+                    (true, false) => grade,
+                    (true, true) => String::new(),
+                };
+                format_catalog_entry(id, &name, &extra)
+            }
+            "skill" => {
+                // | `SkillNumber` | `InternalID` | Name | Req Lv | Type |
+                let name = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let lv = cols.get(3).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let ty = cols.get(4).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let extra = match (lv.is_empty(), ty.is_empty()) {
+                    (false, false) => format!("Lv {lv}, {ty}"),
+                    (false, true) => format!("Lv {lv}"),
+                    (true, false) => ty,
+                    (true, true) => String::new(),
+                };
+                format_catalog_entry(id, &name, &extra)
+            }
+            "quest" => {
+                let title = clean_md_cell(&cols[1]);
+                let lv = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                let extra = if !lv.is_empty() && lv != "-" && lv != "\u{2014}" {
+                    format!("Lv {lv}")
+                } else {
+                    String::new()
+                };
+                format_catalog_entry(id, &title, &extra)
+            }
+            "buff" => {
+                let name = clean_md_cell(&cols[1]);
+                let desc = cols.get(2).map(|c| clean_md_cell(c)).unwrap_or_default();
+                format_catalog_entry(id, &name, &desc)
+            }
+            "mount" => {
+                // | `MountID` | `VehicleID` | Name |
+                let name = cols
+                    .get(2)
+                    .or_else(|| cols.get(1))
+                    .map(|c| clean_md_cell(c))
+                    .unwrap_or_default();
+                format_catalog_entry(id, &name, "")
+            }
+            _ => {
+                let name = clean_md_cell(&cols[1]);
+                format_catalog_entry(id, &name, "")
+            }
+        };
+        out.push(entry);
+    }
+    out
+}
+
 fn load_tsv_ids(path: &Path) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(path) else {
         return Vec::new();
@@ -270,32 +399,76 @@ pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
         .map(|text| parse_catalog(&text))
         .unwrap_or_default();
     if let Some(root) = path.parent().and_then(|p| p.parent()) {
+        let gm_ids = root.join("docs").join("gm_ids");
         let game = root.join("assets").join("game");
-        let items = load_tsv_ids(&game.join("items").join("items.tsv"));
-        let monsters = load_tsv_ids(&game.join("world").join("monsters.tsv"));
-        let quests = load_tsv_ids(&game.join("quests").join("quests.tsv"));
+
+        let mut items = load_md_catalog(&gm_ids.join("items.md"), "item");
+        items.extend(load_md_catalog(&gm_ids.join("items_equipment.md"), "equip"));
+        if items.is_empty() {
+            items = load_tsv_ids(&game.join("items").join("items.tsv"));
+        }
+
+        let mut monsters = load_md_catalog(&gm_ids.join("monsters.md"), "monster");
+        if monsters.is_empty() {
+            monsters = load_tsv_ids(&game.join("world").join("monsters.tsv"));
+        }
+
+        let skills = load_md_catalog(&gm_ids.join("skills.md"), "skill");
+
+        let mut quests = load_md_catalog(&gm_ids.join("quests.md"), "quest");
+        if quests.is_empty() {
+            quests = load_tsv_ids(&game.join("quests").join("quests.tsv"));
+        }
+
+        let buffs = load_md_catalog(&gm_ids.join("buffs.md"), "buff");
+        let npcs = load_md_catalog(&gm_ids.join("npcs.md"), "npc");
+        let mut mounts = load_md_catalog(&gm_ids.join("mounts_and_pets.md"), "mount");
+        if !mounts.is_empty() {
+            mounts.insert(0, "off \u{2014} Dismount".to_string());
+        }
         let maps = load_tsv_ids(&game.join("world").join("dungeon_maps.tsv"));
+
         for cmd in &mut commands {
             for param in &mut cmd.params {
-                if !matches!(param.kind, emu_launcher_core::gm::ParamKind::Text) {
+                let lower = param.name.to_ascii_lowercase();
+                let is_mount_choice = matches!(&param.kind, emu_launcher_core::gm::ParamKind::Choice(c) if c.iter().any(|x| x.eq_ignore_ascii_case("mount_id")));
+                if !matches!(param.kind, emu_launcher_core::gm::ParamKind::Text) && !is_mount_choice
+                {
                     continue;
                 }
-                let lower = param.name.to_ascii_lowercase();
-                let catalog = if (lower.contains("item") || lower == "code") && !items.is_empty() {
-                    Some(&items)
+                let catalog: Option<(&Vec<String>, &str)> = if (lower.contains("item")
+                    || lower == "code")
+                    && !items.is_empty()
+                {
+                    Some((&items, "Item ID — type ID or name to search"))
                 } else if (lower.contains("monster") || lower.contains("mob"))
                     && !monsters.is_empty()
                 {
-                    Some(&monsters)
+                    Some((&monsters, "Monster ID — type ID or name to search"))
+                } else if (lower.contains("skill_number")
+                    || lower.contains("skill_idx")
+                    || lower == "skill")
+                    && !skills.is_empty()
+                {
+                    Some((&skills, "Skill ID — type number or name to search"))
                 } else if lower.contains("quest") && !quests.is_empty() {
-                    Some(&quests)
+                    Some((&quests, "Quest ID — type ID or title to search"))
+                } else if lower.contains("buff") && !buffs.is_empty() {
+                    Some((&buffs, "Buff ID — type ID or name to search"))
+                } else if lower.contains("npc") && !npcs.is_empty() {
+                    Some((&npcs, "NPC ID — type ID or name to search"))
+                } else if (lower.contains("mount") || is_mount_choice) && !mounts.is_empty() {
+                    Some((&mounts, "Mount ID or off — type ID or name to search"))
                 } else if (lower.contains("map") || lower.contains("dungeon")) && !maps.is_empty() {
-                    Some(&maps)
+                    Some((&maps, "Map / Dungeon ID — type to search"))
                 } else {
                     None
                 };
-                if let Some(list) = catalog {
+                if let Some((list, hint)) = catalog {
                     param.kind = emu_launcher_core::gm::ParamKind::Choice(list.clone());
+                    if param.hint.is_empty() {
+                        param.hint = hint.to_string();
+                    }
                 }
             }
         }
@@ -447,5 +620,22 @@ mod tests {
         let ic = catalog.iter().find(|c| c.name == "%itemcall").unwrap();
         assert_eq!(ic.separator, ",");
         assert!(ic.validate("%itemcall IbagU160,1").is_ok());
+        assert!(matches!(
+            &ic.params[0].kind,
+            emu_launcher_core::gm::ParamKind::Choice(list)
+                if list.iter().any(|e| e.starts_with("IbagU160 \u{2014} Santa's Starlight Bag"))
+        ));
+
+        let sk = catalog.iter().find(|c| c.name == "%skill").unwrap();
+        assert!(sk.validate("%skill 5 1").is_ok());
+        assert!(matches!(
+            &sk.params[0].kind,
+            emu_launcher_core::gm::ParamKind::Choice(list)
+                if list.iter().any(|e| e.starts_with("5 \u{2014} Slash"))
+        ));
+
+        let ride = catalog.iter().find(|c| c.name == "%riding").unwrap();
+        assert!(ride.validate("%riding off").is_ok());
+        assert!(ride.validate("%riding ridecall0").is_ok());
     }
 }
