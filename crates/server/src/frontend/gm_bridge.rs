@@ -43,6 +43,8 @@ struct BridgePlayer {
     char_id: i64,
     level: i32,
     client_port: u16,
+    active_quests: Vec<String>,
+    completed_quests: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -107,11 +109,39 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
         .online
         .read()
         .values()
-        .map(|p| BridgePlayer {
-            name: p.name.clone(),
-            char_id: p.char_id,
-            level: i32::from(p.level),
-            client_port: p.client_port,
+        .map(|p| {
+            let (active_quests, completed_quests) = state
+                .db
+                .get_character(p.char_id)
+                .ok()
+                .flatten()
+                .map(|ch| {
+                    let resolve = |h: u32| -> String {
+                        state
+                            .game_data
+                            .quests
+                            .quests
+                            .get(&h)
+                            .map(|q| q.quest_id.clone())
+                            .unwrap_or_else(|| format!("0x{h:08x}"))
+                    };
+                    let mut active: Vec<String> =
+                        ch.active_quests.keys().map(|&h| resolve(h)).collect();
+                    active.sort();
+                    let mut done: Vec<String> =
+                        ch.completed_quests.iter().map(|&h| resolve(h)).collect();
+                    done.sort();
+                    (active, done)
+                })
+                .unwrap_or_default();
+            BridgePlayer {
+                name: p.name.clone(),
+                char_id: p.char_id,
+                level: i32::from(p.level),
+                client_port: p.client_port,
+                active_quests,
+                completed_quests,
+            }
         })
         .collect();
 
