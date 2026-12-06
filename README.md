@@ -375,7 +375,6 @@ src/darkblood/
 client_hook/
 ├── patches/                     # 12 modular patches: auto_reconnect, borderless_fullscreen, char_slots, debug_tools, diagnostic_hooks, gm_channel, network_redirect, peer_update_interval, request_list_view_info, rune_slot_swap, skip_logos, skip_tutorial_always
 ├── addresses.h                  # Client locations used by the hook.
-├── addresses.local.h            # Build-specific client locations for DarkBlood.exe Steam build 1.6.5#0
 ├── build.bat
 ├── common.c
 ├── common.h

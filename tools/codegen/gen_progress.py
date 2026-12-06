@@ -278,6 +278,7 @@ def _tree_rows(root_dir, prefix='', max_depth=3, depth=0, collapse=None):
     entries = sorted(
         (p for p in root_dir.iterdir()
          if not p.name.startswith('.') and p.name != '__pycache__'
+         and '.local.' not in p.name
          and p.suffix not in ('.obj', '.dll', '.lib', '.exp', '.pyc')),
         key=lambda p: (not p.is_dir(), p.name.lower()),
     )
