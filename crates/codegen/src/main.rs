@@ -69,7 +69,9 @@ fn main() {
         domains.push(schema.domain);
 
         if check_only {
-            let existing = fs::read_to_string(&dest).unwrap_or_default();
+            let existing = fs::read_to_string(&dest)
+                .unwrap_or_default()
+                .replace("\r\n", "\n");
             if existing != rendered {
                 stale.push(dest);
             }
@@ -85,7 +87,9 @@ fn main() {
     let mod_rendered = rust_gen::generate_mod_rs(&domains);
     let mod_dest = out_dir.join("mod.rs");
     if check_only {
-        let existing = fs::read_to_string(&mod_dest).unwrap_or_default();
+        let existing = fs::read_to_string(&mod_dest)
+            .unwrap_or_default()
+            .replace("\r\n", "\n");
         if existing != mod_rendered {
             stale.push(mod_dest);
         }
