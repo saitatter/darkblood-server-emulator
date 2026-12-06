@@ -1,6 +1,17 @@
 # Session handoff — 2026-12-06
 
-## Full Rust workspace port on `feat/rust-port` (2026-12-06)
+## Live client wire fixes, 227 stateful handlers & launcher v0.4.2 (2026-12-06)
+
+- **Live ProudNet / lobby fixes**:
+  - Fixed `0x26` AES packet decoding in `crates/server/src/transport.rs` and `headless.rs` (skip `mode: u8` at offset 1 and `u16` reliable encryption counter prefix before inner message).
+  - Routed `2402 DbListReq` to `lobby::handle_db_list` (was returning empty default in `fallbacks.rs`), fixed `GameServer` flags (`flag_a=false, flag_c=true` to avoid Capture Character Name event popup), restored single `Channel 1` (`a=0, load=100`), added `RelayAddressNot` on `5028 JoinSquareReq`, and resent full inventory on `2082 ClearTutorialReq`.
+- **100 additional stateful handlers ported from Python (227 real routes in `dispatch.rs`)**:
+  - Dungeon combat (`5063 MonsterDeadReq` EXP/level-up/quest kills/floor loot, `5065 PickUpItemReq` AR & items, `5017 FinishGameReq` ranks/rewards/clear history, room management, `2353 TutorialMonsterDeadNot`).
+  - Complete `2007 SelectCharacterAck` (`depots`, achievements), offline Steam Cash Shop (`2712`/`2713`), skills (`ModifySkillSpeech`, `UpdateSkillLocked`, `UseLearnSkillItem`, `DualSkillChangeIndex`), `inventory_ext.rs` (25 crafting/Avatar Zam/consumable handlers), `pets_life.rs` (25 pet/mount/card handlers), native GM opcodes (11 handlers) + expanded GM bridge, party/friends/guild admin/roulette/personal shop buy.
+- **Launcher (`emu-launcher` `v0.4.2`)**:
+  - Fixed GM dropdown overlay z-order (`deferred` + `.occlude()`), white command names, inline `Params:` bar above command input, top `PINNED` bar, transparent emblem, automatic child-process shutdown on close, GitHub Releases self-updater (`Check Updates` / `Install`), and `.zip` diagnostics export.
+
+## Full Rust workspace port on `main` (2026-12-06)
 
 - **Workspace layout (`tera-server-emulator` model, all `.rs` files carry `SPDX-License-Identifier: AGPL-3.0-only`)**:
   - `crates/crypto` (`darkblood-crypto`): FIPS-197 AES-128/192/256 ECB + CRC-32 ProudNet envelope, RSA-OAEP-SHA1 (`PKCS#1` DER), JPK 73-byte cipher.
@@ -163,19 +174,14 @@
 
 ## Older sessions
 
-Sessions from 2026-11-29 (guild invites) and earlier are in the gitignored `docs/SESSION_HISTORY.local.md` on the owner's machine; git history keeps them as well.
+Sessions from 2026-11-30 and earlier are in the gitignored `docs/SESSION_HISTORY.local.md` on the owner's machine; git history keeps them as well.
+
 ## Verification status
 
-- **Headless suite** covers 366 tests (`python -m unittest discover -s tests -v`), plus `gen_messages.py --check`, `gen_progress.py --check`, and `gen_opcode_registry.py --check`.
+- **Rust workspace**: `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo fmt --all -- --check`, and release build pass (32/32 tests).
 
 ## Open targets / next investigations
 
-- **Party guest return (headless)**: A guest's 5045 leaves the host's run active
-  and removes that guest from shared loot and finish recipients. See the
-  two-client room regression and the dungeon section of LIVE_CHECKS.md.
-
-- **Issue #15 remaining items**:
-  5. Life Skills screen fix (code & headless test complete; verify in-game).
-  6. Dual Skill item live verification (code & headless test complete; verify in-game).
-- **Subclass promotion skills**: Confirm exact subclass and expected auto-learned skills before changing `2283 PromotionNot`'s empty learned-skill map.
+- **Remaining secondary fallback stubs** in `crates/server/src/handlers/fallbacks.rs` (see `docs/OPCODE_REGISTRY.md`): remaining native GM opcodes, dungeon events (`Cronos`, `Explore`, `ClearRank`), arena extended/teams, guild siege, and party teaching/summon.
+- **Launcher**: searchable ID pickers for GM item/skill/monster parameters in `emu-launcher-ui`.
 - **Roadmap priorities (`ROADMAP.md`)**: Shared co-op dungeon instances, town movement desync, remaining unmapped fields (`docs/UNMAPPED_FIELDS.md`).

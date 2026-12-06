@@ -124,3 +124,116 @@ pub fn handle_learn_skill_list(
     sess.handle
         .send_event(LearnSkillListAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+/// `ModifySkillSpeechReq` -> `ModifySkillSpeechAck`.
+pub fn handle_modify_skill_speech(sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::skills::{ModifySkillSpeechAck, ModifySkillSpeechReq};
+    let req = ModifySkillSpeechReq::from_bytes(body).unwrap_or_default();
+    let ack = ModifySkillSpeechAck {
+        result: 0,
+        skill_index: req.skill_index,
+        speech: req.speech,
+    };
+    sess.handle
+        .send_event(ModifySkillSpeechAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `DeleteSkillSpeechReq` -> `DeleteSkillSpeechAck`.
+pub fn handle_delete_skill_speech(sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::skills::{DeleteSkillSpeechAck, DeleteSkillSpeechReq};
+    let req = DeleteSkillSpeechReq::from_bytes(body).unwrap_or_default();
+    let ack = DeleteSkillSpeechAck {
+        result: 0,
+        skill_index: req.skill_index,
+    };
+    sess.handle
+        .send_event(DeleteSkillSpeechAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `UpdateSkillLockedReq` -> `UpdateSkillLockedAck`.
+pub fn handle_update_skill_locked(sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::skills::{UpdateSkillLockedAck, UpdateSkillLockedReq};
+    let req = UpdateSkillLockedReq::from_bytes(body).unwrap_or_default();
+    let ack = UpdateSkillLockedAck {
+        result: 0,
+        skill_index: req.skill_index,
+        locked: req.locked,
+    };
+    sess.handle
+        .send_event(UpdateSkillLockedAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `UseLearnSkillItemReq` -> consume skill book, learn skill, reply `UseLearnSkillItemAck`.
+pub fn handle_use_learn_skill_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::hashing::jhash;
+    use darkblood_protocol::messages::skills::{UseLearnSkillItemAck, UseLearnSkillItemReq};
+    use darkblood_protocol::types::UPDATE_OWNER;
+
+    let (Some(char_id), Ok(req)) = (sess.char_id, UseLearnSkillItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let mut item_code_hash = 0i32;
+    let mut updated_items = Vec::new();
+    if let Some(pos) = ch.items.iter().position(|i| i.uid == req.item_uid) {
+        item_code_hash = jhash(&ch.items[pos].code) as i32;
+        if ch.items[pos].count > 1 {
+            ch.items[pos].count -= 1;
+            updated_items.push(ch.items[pos].to_wire(UPDATE_OWNER));
+        } else {
+            let mut removed = ch.items.remove(pos);
+            removed.count = 0;
+            updated_items.push(removed.to_wire(UPDATE_OWNER));
+        }
+    }
+    let sk_idx = req.skill_id.max(0) as u16;
+    let next_lv = ch.skills.get(&sk_idx).copied().unwrap_or(0) + 1;
+    ch.skills.insert(sk_idx, next_lv);
+    let _ = state.db.save_character(&ch);
+
+    let total_ap = state.game_data.character.total_ap(ch.level);
+    let ack = UseLearnSkillItemAck {
+        result: 0,
+        skill_id: sk_idx as i16,
+        skill_level: next_lv as u8,
+        item_code: item_code_hash,
+        count: 1,
+        items: updated_items,
+        sp: (total_ap - ch.sp_spent).max(0),
+    };
+    sess.handle
+        .send_event(UseLearnSkillItemAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `DualSkillChangeIndexReq` -> `DualSkillChangeIndexAck`.
+pub fn handle_dual_skill_change(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::skills::{DualSkillChangeIndexAck, DualSkillChangeIndexReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, DualSkillChangeIndexReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let total_ap = state.game_data.character.total_ap(ch.level);
+    let ack = DualSkillChangeIndexAck {
+        result: 0,
+        skills: crate::handlers::build_learned_skills(&ch),
+        quickslots: crate::handlers::build_quickslots(&ch),
+        remain_sp: (total_ap - ch.sp_spent).max(0),
+        dual_skill_index: req.dual_skill_index,
+    };
+    sess.handle
+        .send_event(DualSkillChangeIndexAck::OPCODE, &ack.to_bytes(), corr);
+}

@@ -201,3 +201,68 @@ fn gtarget_states(state: &ServerState, square: &str) -> Vec<TargetState> {
         })
         .unwrap_or_default()
 }
+
+/// `2353 TutorialMonsterDeadNot`: advance tutorial quest `Q0882S01` (`0x34c58e7c`) hog kill counters.
+pub fn handle_tutorial_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    use darkblood_protocol::messages::quests::{
+        QuestObjective, QuestUpdateNot, TutorialMonsterDeadNot,
+    };
+    const TUTORIAL_QUEST_ID: u32 = 0x34c5_8e7c;
+    const WILD_HOGS: [u32; 6] = [
+        0x5b3f_ec1c,
+        0x5b3f_ec3d,
+        0x5b42_aa43,
+        0x172c_8965,
+        0x1b37_1aa7,
+        0x1f41_abe9,
+    ];
+    const BLACK_HOGS: [u32; 12] = [
+        0x9692_6131,
+        0x2f15_f1e8,
+        0x98e7_8a14,
+        0x5b3f_ec7f,
+        0x9695_1f9a,
+        0x2f18_b051,
+        0x98ea_487d,
+        0x0416_8f5d,
+        0x0821_209f,
+        0x0c2b_b1e1,
+        0xf6ce_aeaa,
+        0x27c2_0c2c,
+    ];
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Ok(req) = TutorialMonsterDeadNot::from_bytes(body) else {
+        return;
+    };
+    let obj_idx = if WILD_HOGS.contains(&req.monster_hash) {
+        0usize
+    } else if BLACK_HOGS.contains(&req.monster_hash) {
+        1usize
+    } else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    if let Some(q) = ch.active_quests.get_mut(&TUTORIAL_QUEST_ID) {
+        while q.counters.len() <= obj_idx {
+            q.counters.push(0);
+        }
+        if q.counters[obj_idx] < 2 {
+            q.counters[obj_idx] += 1;
+            let count = q.counters[obj_idx];
+            let _ = state.db.save_character(&ch);
+            let not = QuestUpdateNot {
+                updates: vec![QuestObjective {
+                    quest_id: TUTORIAL_QUEST_ID,
+                    objective_index: obj_idx as i32,
+                    count,
+                }],
+            };
+            sess.handle
+                .send_event(QuestUpdateNot::OPCODE, &not.to_bytes(), 0);
+        }
+    }
+}

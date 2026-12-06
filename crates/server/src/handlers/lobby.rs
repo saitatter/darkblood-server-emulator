@@ -7,13 +7,17 @@ use std::sync::Arc;
 
 use darkblood_database::DbError;
 use darkblood_protocol::messages::lobby::{
-    AuthenticateGameUserAck, ChannelSquare, CharListAck, CreateCharacterAck, CreateCharacterReq,
-    DbListAck, DeleteCharacterAck, DeleteCharacterReq, GameServer, JoinSquareAck, JoinSquareReq,
+    AuthenticateGameUserAck, ChannelSquare, CharListAck, CharSlotExtendAck,
+    CheatSystemDeleteCharacterAck, CheatSystemDeleteCharacterReq, CreateCharacterAck,
+    CreateCharacterReq, DbListAck, DeleteCharacterAck, DeleteCharacterReq, DepotInfo,
+    DepotSlotInfo, GameServer, ImpliedJoinLayerReq, JoinSquareAck, JoinSquareReq,
     KnockSquareListAck, RelayAddressNot, SelectCharacterAck, SelectCharacterReq, SquareListAck,
+    UndeleteCharacterAck,
 };
 use darkblood_protocol::messages::quests::{ClearTutorialAck, ClearTutorialReq};
+use darkblood_protocol::messages::system::AchieveEntry;
 use darkblood_protocol::proudnet::square_uid;
-use darkblood_protocol::types::{ActiveQuest, UPDATE_OWNER};
+use darkblood_protocol::types::{ActiveQuest, DEPOT_CONTAINER, UPDATE_OWNER};
 
 use crate::handlers::{
     CHAR_SLOTS, build_learned_skills, build_lobby_entry, build_quickslots, build_world_details,
@@ -23,9 +27,11 @@ use crate::state::{OnlinePlayer, ServerState};
 use crate::transport::GameSession;
 
 pub const OPCODE_AUTH_REQ: u32 = 5386;
+pub const OPCODE_DB_LIST_REQ: u32 = 2402;
 pub const OPCODE_SERVER_LIST_REQ: u32 = 2001;
 pub const OPCODE_CHANNEL_LIST_REQ: u32 = 2021;
 pub const OPCODE_CHAR_LIST_REQ: u32 = 2008;
+pub const OPCODE_UNDELETE_CHAR_REQ: u32 = 2246;
 
 /// `5386` Steam/account authentication -> `5020 AuthenticateGameUserAck` + `2004 DbListAck`.
 pub fn handle_auth(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
@@ -44,7 +50,7 @@ pub fn handle_auth(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, 
         account_uid: acc.uid as u64,
         account: acc.name.clone(),
         account_id: acc.uid as u32,
-        auth_level: if opts.gm_mode { 10 } else { 0 },
+        auth_level: if opts.gm_mode { 1 } else { 0 },
         adult_user: opts.adult_content,
         year: 2026,
         month: 12,
@@ -57,21 +63,32 @@ pub fn handle_auth(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, 
         .send_event(AuthenticateGameUserAck::OPCODE, &ack.to_bytes(), corr);
 
     // Send server list (`DbListAck`)
+    handle_db_list(state, sess, 0);
+}
+
+/// `2402` (`eEGS_DB_LIST_GET_REQ`) -> `2403` (`DbListAck`).
+pub fn handle_db_list(state: &Arc<ServerState>, sess: &GameSession, corr: u64) {
+    let account = sess.account.as_deref().unwrap_or("OfflinePlayer");
+    let char_count = state
+        .db
+        .list_characters(account)
+        .map(|c| c.len())
+        .unwrap_or(0) as u16;
     let mut servers = BTreeMap::new();
     servers.insert(
         1,
         GameServer {
             name: "Local Offline".to_owned(),
-            u16: 1,
-            u64: 1,
-            flag_a: true,
+            u16: char_count,
+            u64: 0,
+            flag_a: false,
             flag_b: false,
-            flag_c: false,
+            flag_c: true,
         },
     );
     let list = DbListAck { result: 0, servers };
     sess.handle
-        .send_event(DbListAck::OPCODE, &list.to_bytes(), 0);
+        .send_event(DbListAck::OPCODE, &list.to_bytes(), corr);
 }
 
 /// `2001` Knock server -> `2002 KnockSquareListAck`.
@@ -85,29 +102,25 @@ pub fn handle_knock_server(sess: &mut GameSession, corr: u64) {
 pub fn handle_channel_list(sess: &mut GameSession, corr: u64) {
     let ack = SquareListAck {
         result: 0,
-        squares: vec![
-            ChannelSquare {
-                square_id: square_uid(1),
-                name: "Channel 1".to_owned(),
-                a: 1,
-                load: 1,
-                c: 0,
-            },
-            ChannelSquare {
-                square_id: square_uid(2),
-                name: "Channel 2".to_owned(),
-                a: 2,
-                load: 1,
-                c: 0,
-            },
-        ],
+        squares: vec![ChannelSquare {
+            square_id: 1,
+            name: "Channel 1".to_owned(),
+            a: 0,
+            load: 100,
+            c: 0,
+        }],
     };
     sess.handle
         .send_event(SquareListAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-/// `5028 JoinSquareReq` -> `5029 JoinSquareAck`.
-pub fn handle_join_square(sess: &mut GameSession, corr: u64, body: &[u8]) {
+/// `5028 JoinSquareReq` -> `5029 JoinSquareAck` + `5134 RelayAddressNot`.
+pub fn handle_join_square(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
     let sq = JoinSquareReq::from_bytes(body)
         .map(|r| r.square_id)
         .unwrap_or_else(|_| square_uid(1));
@@ -118,6 +131,12 @@ pub fn handle_join_square(sess: &mut GameSession, corr: u64, body: &[u8]) {
     };
     sess.handle
         .send_event(JoinSquareAck::OPCODE, &ack.to_bytes(), corr);
+    let relay = RelayAddressNot {
+        ip: Ipv4Addr::LOCALHOST,
+        port: state.relay_port,
+    };
+    sess.handle
+        .send_event(RelayAddressNot::OPCODE, &relay.to_bytes(), 0);
 }
 
 /// `2008` Character list -> `2009 CharListAck`.
@@ -182,7 +201,8 @@ pub fn handle_create_character(
             sess.handle
                 .send_event(CreateCharacterAck::OPCODE, &ack.to_bytes(), corr);
         }
-        Err(_) => {
+        Err(err) => {
+            tracing::warn!(%err, account, name = %req.name, "create_character failed");
             let ack = CreateCharacterAck {
                 result: 1,
                 ..Default::default()
@@ -247,7 +267,7 @@ pub fn handle_select_character(
         ch.id,
         OnlinePlayer {
             char_id: ch.id,
-            account,
+            account: account.clone(),
             name: ch.name.clone(),
             char_class: ch.char_class,
             level: ch.level,
@@ -259,15 +279,56 @@ pub fn handle_select_character(
         },
     );
 
+    let account_chars = state.db.list_characters(&account).unwrap_or_default();
+    let acc_record = state.db.ensure_account(&account).ok();
+    let depot_gold = acc_record.as_ref().map(|a| a.depot_ar).unwrap_or(0);
+    let mut depots = BTreeMap::new();
+    for entry in &account_chars {
+        let depot_items = entry
+            .items
+            .iter()
+            .filter(|i| i.container == DEPOT_CONTAINER)
+            .map(|i| i.to_wire(entry.id))
+            .collect();
+        depots.insert(
+            entry.id,
+            DepotInfo {
+                char_uid: entry.id,
+                gold: if entry.id == ch.id { depot_gold } else { 0 },
+                char_name: entry.name.clone(),
+                items: depot_items,
+                slots: vec![DepotSlotInfo::default(), DepotSlotInfo::default()],
+                share_expire_time: 0,
+            },
+        );
+    }
+    let achieve_divisions: BTreeMap<u32, i64> = ch
+        .achievements
+        .iter()
+        .map(|(&div, &val)| (div as u32, val))
+        .collect();
+    let achieve_completed: BTreeMap<u32, AchieveEntry> = ch
+        .completed_achievements
+        .iter()
+        .map(|&hash| (hash, AchieveEntry::default()))
+        .collect();
     let active_quests: Vec<ActiveQuest> = ch.active_quests.values().map(|q| q.to_wire()).collect();
     let ack = SelectCharacterAck {
         result: 0,
         character: build_world_details(state, &ch),
+        depots,
         bags: ch.bags.iter().map(|b| b.to_wire()).collect(),
-        items: ch.items.iter().map(|i| i.to_wire(ch.id)).collect(),
+        items: ch
+            .items
+            .iter()
+            .filter(|i| i.container != DEPOT_CONTAINER)
+            .map(|i| i.to_wire(ch.id))
+            .collect(),
         quickslots: build_quickslots(&ch),
         skills: build_learned_skills(&ch),
         active_quests,
+        achieve_divisions,
+        achieve_completed,
         ..Default::default()
     };
     sess.handle
@@ -298,7 +359,6 @@ pub fn handle_clear_tutorial(
         return;
     };
 
-    let mut granted = Vec::new();
     if !ch.tutorial_cleared {
         ch.tutorial_cleared = true;
         let mode = if completed { "complete" } else { "skip" };
@@ -326,19 +386,88 @@ pub fn handle_clear_tutorial(
                     dyes: Vec::new(),
                 };
                 next_slot = next_slot.saturating_add(1);
-                granted.push(rec.to_wire(UPDATE_OWNER));
                 ch.items.push(rec);
             }
         }
         let _ = state.db.save_character(&ch);
     }
 
+    // Resend the full inventory (including worn gear) so starter armor renders
+    // immediately on town transition without relogging.
+    let elements = ch.items.iter().map(|i| i.to_wire(UPDATE_OWNER)).collect();
     let ack = ClearTutorialAck {
         result: 0,
-        elements: granted,
+        elements,
     };
     sess.handle
         .send_event(ClearTutorialAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2246` Undelete character -> `2247 UndeleteCharacterAck`.
+pub fn handle_undelete_character(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let mut r = darkblood_protocol::jser::JSerReader::new(body);
+    if r.peek(4) == darkblood_protocol::jser::REQUEST_HEADER_BYTES {
+        let _ = r.read_u32();
+    }
+    let char_uid = r.read_i64().unwrap_or(0);
+    if let Ok(Some(mut ch)) = state.db.get_character(char_uid) {
+        ch.delete_time = None;
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = UndeleteCharacterAck {
+        result: 0,
+        char_uid,
+    };
+    sess.handle
+        .send_event(UndeleteCharacterAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `CheatSystemDeleteCharacterReq` -> `CheatSystemDeleteCharacterAck`.
+pub fn handle_cheat_system_delete_character(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let req = CheatSystemDeleteCharacterReq::from_bytes(body).unwrap_or_default();
+    let ok = state.db.delete_character(req.char_uid).unwrap_or(false);
+    let ack = CheatSystemDeleteCharacterAck {
+        result: if ok { 0 } else { 1 },
+        char_uid: req.char_uid,
+    };
+    sess.handle
+        .send_event(CheatSystemDeleteCharacterAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2441 CharSlotExtendReq` -> `2442 CharSlotExtendAck`.
+pub fn handle_char_slot_extend(sess: &mut GameSession, corr: u64) {
+    let ack = CharSlotExtendAck {
+        result: 0,
+        limit_create_char: CHAR_SLOTS,
+        items: Vec::new(),
+    };
+    sess.handle
+        .send_event(CharSlotExtendAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5128 ImpliedJoinLayerReq` -> `5031 JoinLayerAck`.
+pub fn handle_implied_join_layer(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let req = ImpliedJoinLayerReq::from_bytes(body).unwrap_or_default();
+    let join = darkblood_protocol::messages::lobby::JoinLayerReq {
+        layer_net_id: req.layer_net_id as u64,
+        ..Default::default()
+    };
+    crate::handlers::square::handle_join_layer(state, sess, corr, &join.to_bytes());
 }
 
 /// Extract `DBACC:<account>;` from the 5386 auth ticket bytes, if present.

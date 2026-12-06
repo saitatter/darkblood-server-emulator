@@ -17,6 +17,7 @@ use tokio::time::timeout;
 pub struct HeadlessClient {
     stream: TcpStream,
     aes: Aes,
+    enc_counter: u16,
     pub host_id: u32,
     read_buf: Vec<u8>,
 }
@@ -89,6 +90,7 @@ impl HeadlessClient {
         Ok(Self {
             stream,
             aes,
+            enc_counter: 0,
             host_id,
             read_buf,
         })
@@ -102,12 +104,15 @@ impl HeadlessClient {
         correlation: u64,
     ) -> Result<(), String> {
         let ev = event(opcode, body, correlation, false);
-        let mut inner = Vec::with_capacity(1 + ev.len());
+        let mut inner = Vec::with_capacity(3 + ev.len());
+        inner.extend_from_slice(&self.enc_counter.to_le_bytes());
+        self.enc_counter = self.enc_counter.wrapping_add(1);
         inner.push(0x02);
         inner.extend_from_slice(&ev);
         let enc = envelope_encrypt(&self.aes, &inner);
-        let mut payload = Vec::with_capacity(1 + 5 + enc.len());
+        let mut payload = Vec::with_capacity(2 + 5 + enc.len());
         payload.push(0x26);
+        payload.push(1); // encryption mode: AES reliable
         payload.extend_from_slice(&blob(&enc));
         self.send_raw_payload(&payload).await
     }

@@ -23,11 +23,14 @@ pub fn dispatch_event(
     match opcode {
         // Lobby & Auth
         handlers::lobby::OPCODE_AUTH_REQ => handlers::lobby::handle_auth(state, sess, corr, body),
+        handlers::lobby::OPCODE_DB_LIST_REQ => handlers::lobby::handle_db_list(state, sess, corr),
         handlers::lobby::OPCODE_SERVER_LIST_REQ => handlers::lobby::handle_knock_server(sess, corr),
         handlers::lobby::OPCODE_CHANNEL_LIST_REQ => {
             handlers::lobby::handle_channel_list(sess, corr)
         }
-        lobby::JoinSquareReq::OPCODE => handlers::lobby::handle_join_square(sess, corr, body),
+        lobby::JoinSquareReq::OPCODE => {
+            handlers::lobby::handle_join_square(state, sess, corr, body)
+        }
         handlers::lobby::OPCODE_CHAR_LIST_REQ => {
             handlers::lobby::handle_char_list(state, sess, corr)
         }
@@ -43,6 +46,16 @@ pub fn dispatch_event(
         quests::ClearTutorialReq::OPCODE => {
             handlers::lobby::handle_clear_tutorial(state, sess, corr, body)
         }
+        handlers::lobby::OPCODE_UNDELETE_CHAR_REQ => {
+            handlers::lobby::handle_undelete_character(state, sess, corr, body)
+        }
+        lobby::CheatSystemDeleteCharacterReq::OPCODE => {
+            handlers::lobby::handle_cheat_system_delete_character(state, sess, corr, body)
+        }
+        lobby::CharSlotExtendReq::OPCODE => handlers::lobby::handle_char_slot_extend(sess, corr),
+        lobby::ImpliedJoinLayerReq::OPCODE => {
+            handlers::lobby::handle_implied_join_layer(state, sess, corr, body)
+        }
 
         // Square & Town Presence
         lobby::JoinLayerReq::OPCODE => handlers::square::handle_join_layer(state, sess, corr, body),
@@ -54,6 +67,9 @@ pub fn dispatch_event(
         }
         handlers::square::OPCODE_GTARGET_LIST_REQ => {
             handlers::square::handle_gtarget_list(state, sess, corr)
+        }
+        quests::TutorialMonsterDeadNot::OPCODE => {
+            handlers::square::handle_tutorial_monster_dead(state, sess, body)
         }
 
         // Inventory, Equipment, Bags, Quickslots, Repair, Dyeing
@@ -84,6 +100,81 @@ pub fn dispatch_event(
         inventory::UseDyeingItemReq::OPCODE => {
             handlers::inventory::handle_use_dyeing(state, sess, corr, body)
         }
+        inventory::SwitchBagReq::OPCODE => {
+            handlers::inventory_ext::handle_switch_bag(state, sess, corr, body)
+        }
+        inventory::ChangeBagPropertyReq::OPCODE => {
+            handlers::inventory_ext::handle_change_bag_property(sess, corr, body)
+        }
+        inventory::SealItemReq::OPCODE => {
+            handlers::inventory_ext::handle_seal_item(state, sess, corr, body)
+        }
+        inventory::UseSelectedSkillChangeItemReq::OPCODE => {
+            handlers::inventory_ext::handle_use_selected_skill_change_item(state, sess, corr, body)
+        }
+        inventory::ItemDecomposeReq::OPCODE => {
+            handlers::inventory_ext::handle_item_decompose(state, sess, corr, body)
+        }
+        inventory::UseItemLeaguePointAddReq::OPCODE => {
+            handlers::inventory_ext::handle_use_item_league_point_add(state, sess, corr, body)
+        }
+        system::UseArenaSpItemReq::OPCODE => {
+            handlers::inventory_ext::handle_use_arena_sp_item(state, sess, corr, body)
+        }
+        inventory::DurabilityRepairByItemReq::OPCODE => {
+            handlers::inventory_ext::handle_durability_repair_by_item(state, sess, corr, body)
+        }
+        inventory::MagicEnchantExpendSlotReq::OPCODE => {
+            handlers::inventory_ext::handle_magic_enchant_expend_slot(state, sess, corr, body)
+        }
+        inventory::RandomItemUpgradeReq::OPCODE => {
+            handlers::inventory_ext::handle_random_item_upgrade(state, sess, corr, body)
+        }
+        inventory::FixItemUpgradeReq::OPCODE => {
+            handlers::inventory_ext::handle_fix_item_upgrade(state, sess, corr, body)
+        }
+        inventory::ItemSpiritChangeReq::OPCODE => {
+            handlers::inventory_ext::handle_item_spirit_change(state, sess, corr, body)
+        }
+        inventory::AvatarZamInsertReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_zam_insert(state, sess, corr, body)
+        }
+        inventory::AvatarZamEraseReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_zam_erase(state, sess, corr, body)
+        }
+        inventory::AvatarZamSeparateReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_zam_separate(state, sess, corr, body)
+        }
+        inventory::AvatarZamMergeReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_zam_merge(state, sess, corr, body)
+        }
+        inventory::AvatarMergeReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_merge(state, sess, corr, body)
+        }
+        inventory::AvatarChangerReq::OPCODE => {
+            handlers::inventory_ext::handle_avatar_changer(state, sess, corr, body)
+        }
+        inventory::RandomOptionChangeReq::OPCODE => {
+            handlers::inventory_ext::handle_random_option_change(state, sess, corr, body)
+        }
+        inventory::RareAvatarChangeLookReq::OPCODE => {
+            handlers::inventory_ext::handle_rare_avatar_change_look(state, sess, corr, body)
+        }
+        inventory::ItemClassSmeltingReq::OPCODE => {
+            handlers::inventory_ext::handle_item_class_smelting(state, sess, corr, body)
+        }
+        inventory::MarkOptionChangeReq::OPCODE => {
+            handlers::inventory_ext::handle_mark_option_change(state, sess, corr, body)
+        }
+        inventory::DepotSlotExtendReq::OPCODE => {
+            handlers::inventory_ext::handle_depot_slot_extend(state, sess, corr, body)
+        }
+        social::AlarmUpdateReq::OPCODE => {
+            handlers::inventory_ext::handle_alarm_update(sess, corr, body)
+        }
+        system::CharVerifyStatReq::OPCODE => {
+            handlers::inventory_ext::handle_char_verify_stat(sess, corr)
+        }
 
         // Skills
         skills::LearnSkillReq::OPCODE => {
@@ -91,6 +182,21 @@ pub fn dispatch_event(
         }
         skills::LearnSkillListReq::OPCODE => {
             handlers::skills::handle_learn_skill_list(state, sess, corr, body)
+        }
+        skills::ModifySkillSpeechReq::OPCODE => {
+            handlers::skills::handle_modify_skill_speech(sess, corr, body)
+        }
+        skills::DeleteSkillSpeechReq::OPCODE => {
+            handlers::skills::handle_delete_skill_speech(sess, corr, body)
+        }
+        skills::UpdateSkillLockedReq::OPCODE => {
+            handlers::skills::handle_update_skill_locked(sess, corr, body)
+        }
+        skills::UseLearnSkillItemReq::OPCODE => {
+            handlers::skills::handle_use_learn_skill_item(state, sess, corr, body)
+        }
+        skills::DualSkillChangeIndexReq::OPCODE => {
+            handlers::skills::handle_dual_skill_change(state, sess, corr, body)
         }
 
         // Quests
@@ -124,7 +230,36 @@ pub fn dispatch_event(
         dungeon::StartGameReq::OPCODE => {
             handlers::dungeon::handle_start_game(state, sess, corr, body)
         }
-        dungeon::FinishGameReq::OPCODE => handlers::dungeon::handle_finish_game(state, sess, corr),
+        dungeon::FinishGameReq::OPCODE => {
+            handlers::dungeon::handle_finish_game(state, sess, corr, body)
+        }
+        dungeon::ChangeDungeonLayerNot::OPCODE => {
+            handlers::dungeon::handle_change_dungeon_layer(state, sess, body)
+        }
+        dungeon::MonsterDeadReq::OPCODE => {
+            handlers::dungeon::handle_monster_dead(state, sess, body)
+        }
+        inventory::PickUpItemReq::OPCODE => {
+            handlers::dungeon::handle_pickup_item(state, sess, body)
+        }
+        dungeon::LeaveRoomReq::OPCODE => handlers::dungeon::handle_leave_room(state, sess, corr),
+        dungeon::ChangeRoomInfoReq::OPCODE => {
+            handlers::dungeon::handle_change_room_info(state, sess, corr, body)
+        }
+        dungeon::ChangeRoomHostReq::OPCODE => {
+            handlers::dungeon::handle_change_room_host(state, sess, corr, body)
+        }
+        dungeon::RequestJoinRoomReq::OPCODE => {
+            handlers::dungeon::handle_request_join_room(sess, corr, body)
+        }
+        dungeon::TrainingJoinRoomReq::OPCODE => {
+            handlers::dungeon::handle_training_join_room(sess, corr)
+        }
+        dungeon::TrainingLeaveRoomReq::OPCODE => {
+            handlers::dungeon::handle_training_leave_room(sess, corr)
+        }
+        dungeon::MonsterRegenReq::OPCODE => handlers::dungeon::handle_monster_regen(sess, corr),
+        dungeon::TreasureFindReq::OPCODE => handlers::dungeon::handle_treasure_find(sess, corr),
         dungeon::ChoiceRewardPartyRankReq::OPCODE => {
             handlers::dungeon::handle_choice_reward(state, sess, corr, body)
         }
@@ -161,6 +296,21 @@ pub fn dispatch_event(
         social::RequestCharInfoReq::OPCODE => {
             handlers::social::handle_char_info(state, sess, corr, body)
         }
+        party::PartyInviteReq::OPCODE => {
+            handlers::social::handle_party_invite(state, sess, corr, body)
+        }
+        party::InviteUseNickReq::OPCODE => {
+            handlers::social::handle_invite_use_nick(state, sess, corr, body)
+        }
+        social::FriendBlockListAddReq::OPCODE => {
+            handlers::social::handle_friend_block_add(state, sess, corr, body)
+        }
+        social::FriendBlockListDeleteReq::OPCODE => {
+            handlers::social::handle_friend_block_delete(state, sess, corr, body)
+        }
+        social::RequestCharInfoByNickReq::OPCODE => {
+            handlers::social::handle_char_info_by_nick(state, sess, corr, body)
+        }
         party::PartyAcceptInviteReq::OPCODE => {
             handlers::social::handle_party_accept(state, sess, corr, body)
         }
@@ -196,6 +346,22 @@ pub fn dispatch_event(
         }
         guild::GuildNoticeModifyReq::OPCODE => {
             handlers::guild::handle_guild_notice(state, sess, corr, body)
+        }
+        guild::GuildLevelUpReq::OPCODE => handlers::guild::handle_guild_level_up(state, sess, corr),
+        guild::GuildNoticeDeleteReq::OPCODE => {
+            handlers::guild::handle_guild_notice_delete(state, sess, corr)
+        }
+        guild::GuildNameChangeReq::OPCODE => {
+            handlers::guild::handle_guild_name_change(state, sess, corr, body)
+        }
+        guild::GuildPersonExpulsionReq::OPCODE => {
+            handlers::guild::handle_guild_expulsion(state, sess, corr, body)
+        }
+        guild::GuildGradeDelegationReq::OPCODE => {
+            handlers::guild::handle_guild_grade_delegation(state, sess, corr, body)
+        }
+        guild::GuildDismissalStartReq::OPCODE => {
+            handlers::guild::handle_guild_dismissal(state, sess, corr)
         }
 
         // Arena, Duels, League & GBB Minigame
@@ -289,7 +455,92 @@ pub fn dispatch_event(
         }
         stalls::BrokerListReq::OPCODE => handlers::commerce::handle_broker_list(state, sess, corr),
         fishing::FishingStartReq::OPCODE => handlers::commerce::handle_fishing_start(sess, corr),
+        commerce::SteamInitBuyItemNot::OPCODE => {
+            handlers::commerce::handle_steam_init_buy(state, sess, body)
+        }
+        handlers::commerce::OPCODE_STEAM_FINALIZE_BUY_REQ => {
+            handlers::commerce::handle_steam_finalize_buy(sess, corr)
+        }
+        commerce::SellItemAllReq::OPCODE => {
+            handlers::commerce::handle_sell_item_all(state, sess, corr)
+        }
+        commerce::BeautyShopCareReq::OPCODE => {
+            handlers::commerce::handle_beauty_shop_care(state, sess, corr, body)
+        }
+        commerce::RouletteRollDiceReq::OPCODE => {
+            handlers::commerce::handle_roulette_roll_dice(state, sess, corr, body)
+        }
+        stalls::PersonalShopBuyReq::OPCODE => {
+            handlers::commerce::handle_personal_shop_buy(state, sess, corr, body)
+        }
         pets::PetSummonReq::OPCODE => handlers::pets_life::handle_pet_summon(state, sess, corr),
+        pets::PetNickChangeReq::OPCODE => {
+            handlers::pets_life::handle_pet_nick_change(state, sess, corr, body)
+        }
+        pets::PetCreateReq::OPCODE => {
+            handlers::pets_life::handle_pet_create(state, sess, corr, body)
+        }
+        pets::PetDeleteReq::OPCODE => {
+            handlers::pets_life::handle_pet_delete(state, sess, corr, body)
+        }
+        pets::PetReleaseSummonReq::OPCODE => {
+            handlers::pets_life::handle_pet_release_summon(state, sess, corr)
+        }
+        pets::PetEatNormalReq::OPCODE => {
+            handlers::pets_life::handle_pet_eat_normal(state, sess, corr, body)
+        }
+        pets::PetEatCashReq::OPCODE => {
+            handlers::pets_life::handle_pet_eat_cash(state, sess, corr, body)
+        }
+        pets::PetCashFoodEquipReq::OPCODE => {
+            handlers::pets_life::handle_pet_cash_food_equip(sess, corr, body)
+        }
+        pets::PetCashFoodUnequipReq::OPCODE => {
+            handlers::pets_life::handle_pet_cash_food_unequip(sess, corr)
+        }
+        pets::PetSaveReq::OPCODE => handlers::pets_life::handle_pet_save(sess, corr, body),
+        pets::PetLoadReq::OPCODE => handlers::pets_life::handle_pet_load(sess, corr, body),
+        pets::PetReplaceReq::OPCODE => handlers::pets_life::handle_pet_replace(sess, corr, body),
+        pets::PetEvolutionReq::OPCODE => {
+            handlers::pets_life::handle_pet_evolution(state, sess, corr)
+        }
+        pets::PetExtendDepotReq::OPCODE => {
+            handlers::pets_life::handle_pet_extend_depot(state, sess, corr, body)
+        }
+        pets::PetSwitchStorageReq::OPCODE => {
+            handlers::pets_life::handle_pet_switch_storage(sess, corr, body)
+        }
+        pets::RidingGetListReq::OPCODE => handlers::pets_life::handle_riding_get_list(sess, corr),
+        pets::RidingRideObjectReq::OPCODE => {
+            handlers::pets_life::handle_riding_ride_object(sess, corr, body)
+        }
+        pets::RidingExpireUpdateReq::OPCODE => {
+            handlers::pets_life::handle_riding_expire_update(state, sess, corr, body)
+        }
+        pets::MonsterCardInsertReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_insert(state, sess, corr, body)
+        }
+        pets::MonsterCardMergeReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_merge(state, sess, corr, body)
+        }
+        pets::MonsterCardSetCharDeckReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_set_deck(sess, corr, body)
+        }
+        pets::MonsterCardReleaseAllCharReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_release_all(sess, corr, body)
+        }
+        pets::MonsterCardExtendSlotReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_extend_slot(state, sess, corr)
+        }
+        pets::MonsterCardLottoRegReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_lotto_reg(state, sess, corr)
+        }
+        pets::MonsterCardGetRewardLottoReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_lotto_reward(sess, corr, body)
+        }
+        pets::MonsterCardGetRewardPointArrivalReq::OPCODE => {
+            handlers::pets_life::handle_monster_card_point_reward(sess, corr, body)
+        }
 
         // Extended stateful handlers (broker CRUD, upgrade/divide/enchant, mail claim, friends, quests, GM cheats)
         inventory::CloseBagReq::OPCODE => {
@@ -380,6 +631,39 @@ pub fn dispatch_event(
         }
         gm::CheatInitSkillReq::OPCODE => {
             handlers::extended::handle_cheat_init_skill(state, sess, corr, body)
+        }
+        gm::CheatLearnAllSkillReq::OPCODE => {
+            handlers::gm::handle_cheat_learn_all_skill(state, sess, corr)
+        }
+        gm::CheatLearnSkillReq::OPCODE => {
+            handlers::gm::handle_cheat_learn_skill(state, sess, corr, body)
+        }
+        gm::CheatInsertCoinReq::OPCODE => {
+            handlers::gm::handle_cheat_insert_coin(state, sess, corr, body)
+        }
+        gm::CheatBillingCashChangeReq::OPCODE => {
+            handlers::gm::handle_cheat_billing_cash_change(state, sess, corr, body)
+        }
+        gm::CheatGuildLevelReq::OPCODE => {
+            handlers::gm::handle_cheat_guild_level(state, sess, corr, body)
+        }
+        gm::CheatPetSatietyReq::OPCODE => {
+            handlers::gm::handle_cheat_pet_satiety(state, sess, corr, body)
+        }
+        gm::CheatPetLevelReq::OPCODE => {
+            handlers::gm::handle_cheat_pet_level(state, sess, corr, body)
+        }
+        gm::CheatQuestResetReq::OPCODE => {
+            handlers::gm::handle_cheat_quest_reset(state, sess, corr, body)
+        }
+        gm::CheatDungeonMasterReq::OPCODE => {
+            handlers::gm::handle_cheat_dungeon_master(state, sess, body)
+        }
+        gm::CheatVisibleChangeReq::OPCODE => {
+            handlers::gm::handle_cheat_visible_change(sess, corr, body)
+        }
+        gm::CheatInsertPvpPointReq::OPCODE => {
+            handlers::gm::handle_cheat_insert_pvp_point(state, sess, corr, body)
         }
 
         // Heartbeat / no-op

@@ -79,11 +79,20 @@ impl Launcher {
         } else {
             format!("{config}  \u{2022}  {}", self.message)
         };
-        let mut actions = div().flex().items_center().gap(px(8.)).child(
-            button(t, "save-config", "Save Config").on_click(cx.listener(|view, _, _, cx| {
-                view.save_config(cx);
-            })),
-        );
+        let mut actions = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(
+                button(t, "export-diag", "Diagnostics").on_click(cx.listener(|view, _, _, cx| {
+                    view.export_diagnostics(cx);
+                })),
+            )
+            .child(
+                button(t, "save-config", "Save Config").on_click(cx.listener(|view, _, _, cx| {
+                    view.save_config(cx);
+                })),
+            );
         if self.paths.hook_build.is_file() || self.paths.hook_dll.is_file() {
             let label = if self.building {
                 "Building..."
@@ -217,6 +226,20 @@ impl Launcher {
                             .child(format!("({}, {total})", self.branch)),
                     )
                     .child(div().flex_1())
+                    .child(
+                        header_button(
+                            t,
+                            "check-updates",
+                            if self.updating {
+                                "Updating...".to_string()
+                            } else if let Some(ref rel) = self.available_update {
+                                format!("Install {}", rel.tag)
+                            } else {
+                                "Check Updates".to_string()
+                            },
+                        )
+                        .on_click(cx.listener(|view, _, _, cx| view.check_or_install_update(cx))),
+                    )
                     .child(
                         header_button(t, "refresh-changelog", "Refresh")
                             .on_click(cx.listener(|view, _, _, cx| view.refresh_changelog(cx))),

@@ -354,3 +354,178 @@ pub fn handle_guild_notice(
         .send_event(GuildNoticeModifyAck::OPCODE, &ack.to_bytes(), corr);
     broadcast_guild_state(state, &g);
 }
+
+/// `GuildLevelUpReq` -> increment guild level in DB, reply `GuildLevelUpAck`.
+pub fn handle_guild_level_up(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildLevelUpAck;
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Some(mut g) = state
+        .db
+        .get_character(char_id)
+        .ok()
+        .flatten()
+        .and_then(|c| c.guild_id)
+        .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    else {
+        let ack = GuildLevelUpAck {
+            result: 1,
+            new_level: 1,
+        };
+        sess.handle
+            .send_event(GuildLevelUpAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    g.level = g.level.saturating_add(1).min(20);
+    let _ = state.db.save_guild(&g);
+    let ack = GuildLevelUpAck {
+        result: 0,
+        new_level: g.level as i16,
+    };
+    sess.handle
+        .send_event(GuildLevelUpAck::OPCODE, &ack.to_bytes(), corr);
+    broadcast_guild_state(state, &g);
+}
+
+pub fn handle_guild_notice_delete(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildNoticeDeleteAck;
+    if let Some(char_id) = sess.char_id
+        && let Some(mut g) = state
+            .db
+            .get_character(char_id)
+            .ok()
+            .flatten()
+            .and_then(|c| c.guild_id)
+            .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        g.notice.clear();
+        let _ = state.db.save_guild(&g);
+        broadcast_guild_state(state, &g);
+    }
+    let ack = GuildNoticeDeleteAck { result: 0 };
+    sess.handle
+        .send_event(GuildNoticeDeleteAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+pub fn handle_guild_name_change(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{GuildNameChangeAck, GuildNameChangeReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, GuildNameChangeReq::from_bytes(body)) else {
+        return;
+    };
+    if let Some(mut g) = state
+        .db
+        .get_character(char_id)
+        .ok()
+        .flatten()
+        .and_then(|c| c.guild_id)
+        .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        g.name = req.new_name.clone();
+        let _ = state.db.save_guild(&g);
+        broadcast_guild_state(state, &g);
+    }
+    let ack = GuildNameChangeAck {
+        result: 0,
+        items: Vec::new(),
+        new_name: req.new_name,
+    };
+    sess.handle
+        .send_event(GuildNameChangeAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+pub fn handle_guild_expulsion(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{GuildPersonExpulsionAck, GuildPersonExpulsionReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, GuildPersonExpulsionReq::from_bytes(body)) else {
+        return;
+    };
+    if let Some(mut g) = state
+        .db
+        .get_character(char_id)
+        .ok()
+        .flatten()
+        .and_then(|c| c.guild_id)
+        .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        g.members.retain(|m| !req.member_uids.contains(&m.char_id));
+        for &uid in &req.member_uids {
+            if let Ok(Some(mut target)) = state.db.get_character(uid) {
+                target.guild_id = None;
+                let _ = state.db.save_character(&target);
+            }
+        }
+        let _ = state.db.save_guild(&g);
+        broadcast_guild_state(state, &g);
+    }
+    let ack = GuildPersonExpulsionAck { result: 0 };
+    sess.handle
+        .send_event(GuildPersonExpulsionAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+pub fn handle_guild_grade_delegation(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{GuildGradeDelegationAck, GuildGradeDelegationReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, GuildGradeDelegationReq::from_bytes(body)) else {
+        return;
+    };
+    if let Some(mut g) = state
+        .db
+        .get_character(char_id)
+        .ok()
+        .flatten()
+        .and_then(|c| c.guild_id)
+        .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        g.leader_id = req.target_uid;
+        for m in &mut g.members {
+            if m.char_id == req.target_uid {
+                m.grade = 1;
+            } else if m.char_id == char_id {
+                m.grade = 2;
+            }
+        }
+        let _ = state.db.save_guild(&g);
+        broadcast_guild_state(state, &g);
+    }
+    let ack = GuildGradeDelegationAck { result: 0 };
+    sess.handle
+        .send_event(GuildGradeDelegationAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+pub fn handle_guild_dismissal(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildDismissalStartAck;
+    if let Some(char_id) = sess.char_id
+        && let Some(g) = state
+            .db
+            .get_character(char_id)
+            .ok()
+            .flatten()
+            .and_then(|c| c.guild_id)
+            .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        for m in &g.members {
+            if let Ok(Some(mut ch)) = state.db.get_character(m.char_id) {
+                ch.guild_id = None;
+                let _ = state.db.save_character(&ch);
+            }
+        }
+        let _ = state.db.delete_guild(g.id);
+    }
+    let ack = GuildDismissalStartAck { result: 0 };
+    sess.handle
+        .send_event(GuildDismissalStartAck::OPCODE, &ack.to_bytes(), corr);
+}

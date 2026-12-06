@@ -86,6 +86,8 @@ struct Launcher {
     branch: String,
     commits: Vec<CommitEntry>,
     page: usize,
+    available_update: Option<emu_launcher_core::update::Release>,
+    updating: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -192,11 +194,177 @@ impl Launcher {
             branch: String::new(),
             commits: Vec::new(),
             page: 0,
+            available_update: None,
+            updating: false,
             _subscriptions: subscriptions,
         };
         view.refresh_changelog(cx);
         view.poll(cx);
+        emu_launcher_core::update::remove_leftovers(
+            &view.paths.root,
+            &["data", "research", "logs"],
+        );
         view
+    }
+
+    fn check_or_install_update(&mut self, cx: &mut Context<Self>) {
+        if self.updating {
+            return;
+        }
+        if let Some(release) = self.available_update.clone() {
+            self.updating = true;
+            self.message = format!("Downloading {}...", release.tag);
+            cx.notify();
+            let root = self.paths.root.clone();
+            let source = emu_launcher_core::update::UpdateSource {
+                repository: "saitatter/darkblood-server-emulator".into(),
+                package: "DarkBlood-Emulator".into(),
+                prereleases: true,
+            };
+            let executor = cx.background_executor().clone();
+            cx.spawn(async move |view, cx| {
+                let result = executor
+                    .spawn(async move {
+                        let kind = emu_launcher_core::update::install_kind(&root);
+                        let staging = root.join(".update_staging");
+                        let pkg = emu_launcher_core::update::download_verified(
+                            &source,
+                            &release,
+                            kind,
+                            &staging,
+                            |_, _| {},
+                        )?;
+                        match kind {
+                            emu_launcher_core::update::InstallKind::Installer => {
+                                emu_launcher_core::update::run_installer(&pkg)?;
+                                Ok::<String, std::io::Error>(format!(
+                                    "Installer launched for {}.",
+                                    release.tag
+                                ))
+                            }
+                            emu_launcher_core::update::InstallKind::Portable => {
+                                emu_launcher_core::update::apply_portable(
+                                    &pkg,
+                                    &root,
+                                    &["data", "research", "logs"],
+                                )?;
+                                Ok(format!(
+                                    "Updated to {}. Restart the launcher to use the new build.",
+                                    release.tag
+                                ))
+                            }
+                        }
+                    })
+                    .await;
+                let _ = view.update(cx, |view, cx| {
+                    view.updating = false;
+                    match result {
+                        Ok(msg) => {
+                            view.available_update = None;
+                            view.message = msg;
+                        }
+                        Err(err) => {
+                            view.message = format!("Update install failed: {err}");
+                        }
+                    }
+                    cx.notify();
+                });
+            })
+            .detach();
+            return;
+        }
+
+        self.message = "Checking GitHub Releases for updates...".into();
+        cx.notify();
+        let source = emu_launcher_core::update::UpdateSource {
+            repository: "saitatter/darkblood-server-emulator".into(),
+            package: "DarkBlood-Emulator".into(),
+            prereleases: true,
+        };
+        let current = emu_launcher_core::update::Version::parse(env!("CARGO_PKG_VERSION"))
+            .unwrap_or_else(|_| emu_launcher_core::update::Version::new(0, 1, 0));
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |view, cx| {
+            let result = executor
+                .spawn(async move { emu_launcher_core::update::latest(&source, &current) })
+                .await;
+            let _ = view.update(cx, |view, cx| {
+                view.message = match result {
+                    Ok(Some(rel)) => {
+                        let msg =
+                            format!("Update available: {} — click Install to download.", rel.tag);
+                        view.available_update = Some(rel);
+                        msg
+                    }
+                    Ok(None) => format!("Up to date (v{}).", env!("CARGO_PKG_VERSION")),
+                    Err(err) => format!("Update check failed: {err}"),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn export_diagnostics(&mut self, cx: &mut Context<Self>) {
+        let paths = self.paths.clone();
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let stage_dir = paths.root.join("logs").join(format!("diagnostics-{ts}"));
+        let zip_path = paths
+            .root
+            .join("logs")
+            .join(format!("darkblood_diagnostics_{ts}.zip"));
+        let result = (|| -> std::io::Result<(usize, std::path::PathBuf)> {
+            std::fs::create_dir_all(&stage_dir)?;
+            let mut copied = 0usize;
+            for src in [&paths.options_ini, &paths.server_log] {
+                if src.is_file()
+                    && let Some(name) = src.file_name()
+                {
+                    std::fs::copy(src, stage_dir.join(name))?;
+                    copied += 1;
+                }
+            }
+            if let Ok(entries) = std::fs::read_dir(&paths.client_dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if p.is_file() && (name.starts_with("hook_log") || name == "handler_map.txt") {
+                        std::fs::copy(&p, stage_dir.join(name))?;
+                        copied += 1;
+                    }
+                }
+            }
+            let mut zip_cmd = Command::new("powershell");
+            zip_cmd.args([
+                "-NoProfile",
+                "-Command",
+                &format!(
+                    "Compress-Archive -Path '{}\\*' -DestinationPath '{}' -Force",
+                    stage_dir.display(),
+                    zip_path.display()
+                ),
+            ]);
+            emu_launcher_core::process::hide_console(&mut zip_cmd);
+            let zipped =
+                zip_cmd.status().map(|s| s.success()).unwrap_or(false) && zip_path.is_file();
+            if zipped {
+                let _ = std::fs::remove_dir_all(&stage_dir);
+                Ok((copied, zip_path))
+            } else {
+                Ok((copied, stage_dir))
+            }
+        })();
+        self.message = match result {
+            Ok((n, dest)) => format!(
+                "Exported {n} diagnostic file(s) to {}.",
+                paths.display(&dest)
+            ),
+            Err(err) => format!("Diagnostics export failed: {err}"),
+        };
+        cx.notify();
     }
 
     fn validate(&self) -> Result<(), String> {
@@ -469,6 +637,13 @@ impl Launcher {
         .detach();
     }
 
+    fn shutdown_children(&mut self) {
+        if let Some(mut server) = self.local_server.take() {
+            let _ = server.kill();
+        }
+        let _ = self.clients.stop_all();
+    }
+
     fn poll(&self, cx: &mut Context<Self>) {
         let executor = cx.background_executor().clone();
         cx.spawn(async move |view, cx| {
@@ -512,6 +687,12 @@ impl Launcher {
     }
 }
 
+impl Drop for Launcher {
+    fn drop(&mut self) {
+        self.shutdown_children();
+    }
+}
+
 fn find_rust_server_exe(root: &std::path::Path) -> Option<std::path::PathBuf> {
     let exe_name = if cfg!(windows) {
         "darkblood-server.exe"
@@ -536,27 +717,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Application::new().run(move |cx: &mut App| {
         emu_launcher_ui::init(cx, darkblood_theme());
         let bounds = Bounds::centered(None, size(px(1000.), px(660.)), cx);
-        cx.on_window_closed(|cx| {
+        let icon_path = paths.icon.clone();
+        let win_title = darkblood_brand().window_title.clone();
+        let handle = cx
+            .open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    window_min_size: Some(size(px(880.), px(580.))),
+                    titlebar: Some(TitlebarOptions {
+                        title: Some(win_title.clone().into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+                move |_, cx| cx.new(move |cx| Launcher::new(paths, schema, settings, cx)),
+            )
+            .expect("open launcher window");
+        let launcher_entity = handle.entity(cx).ok();
+        cx.on_window_closed(move |cx| {
             if cx.windows().is_empty() {
-                cx.quit()
+                if let Some(ref entity) = launcher_entity {
+                    entity.update(cx, |launcher, _| launcher.shutdown_children());
+                }
+                cx.quit();
             }
         })
         .detach();
-        let icon_path = paths.icon.clone();
-        let win_title = darkblood_brand().window_title.clone();
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(880.), px(580.))),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(win_title.clone().into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            },
-            move |_, cx| cx.new(move |cx| Launcher::new(paths, schema, settings, cx)),
-        )
-        .expect("open launcher window");
         shell::apply_window_icon(&icon_path, &win_title);
         cx.activate(true);
     });

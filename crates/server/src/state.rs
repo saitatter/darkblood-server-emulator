@@ -64,7 +64,7 @@ pub struct Party {
 }
 
 /// Active dungeon room instance.
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub struct DungeonRoom {
     pub id: i64,
     pub host_id: i64,
@@ -77,6 +77,13 @@ pub struct DungeonRoom {
     pub members: Vec<i64>,
     pub rand_seed: u32,
     pub claimed_rewards: HashSet<i64>,
+    pub dead_monsters: HashSet<(u32, u32)>,
+    pub kill_count: u32,
+    pub score: u32,
+    pub visited_layers: HashSet<u32>,
+    pub next_drop_uid: u32,
+    /// `drop_uid -> (item_code, optional gold_amount)`
+    pub floor_drops: HashMap<u32, (String, Option<i64>)>,
 }
 
 /// Active town duel.

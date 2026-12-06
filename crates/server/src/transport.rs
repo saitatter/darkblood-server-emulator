@@ -222,19 +222,43 @@ pub async fn run_connection(
                 (0x1d, HandshakeState::Connected) if payload.len() == 1 => {
                     handle.send_payload(&[0x1f]);
                 }
-                (0x26 | 0x27, HandshakeState::Connected) => {
-                    if let Some(ref cipher) = aes
-                        && let Ok((enc_blob, _)) = read_blob(&payload, 1)
-                        && let Ok(inner) = envelope_decrypt(cipher, enc_blob)
-                    {
-                        handle_decrypted_payload(
-                            &inner,
-                            &state,
-                            &handle,
-                            game_session.as_mut(),
-                            relay.as_deref(),
-                        );
+                (0x26, HandshakeState::Connected) => {
+                    // ProudNet reliable AES wrapper: [0x26, mode: u8, scalar_len + ciphertext].
+                    // Decrypted plaintext starts with a u16 LE encryption counter, followed by
+                    // the inner ProudNet message (e.g. 0x02 user message or 0x01 RMI).
+                    if payload.len() < 2 {
+                        warn!(%peer, len = payload.len(), "truncated 0x26 encrypted frame");
+                        continue;
                     }
+                    let Some(ref cipher) = aes else {
+                        warn!(%peer, "received 0x26 before AES key exchange");
+                        continue;
+                    };
+                    match read_blob(&payload, 2) {
+                        Ok((enc_blob, _)) => match envelope_decrypt(cipher, enc_blob) {
+                            Ok(plain) if plain.len() >= 2 => {
+                                handle_decrypted_payload(
+                                    &plain[2..],
+                                    &state,
+                                    &handle,
+                                    game_session.as_mut(),
+                                    relay.as_deref(),
+                                );
+                            }
+                            Ok(plain) => {
+                                warn!(%peer, len = plain.len(), "decrypted 0x26 payload too short for counter");
+                            }
+                            Err(e) => {
+                                warn!(%peer, error = %e, "AES envelope_decrypt failed on 0x26");
+                            }
+                        },
+                        Err(e) => {
+                            warn!(%peer, error = %e, "invalid blob in 0x26 encrypted frame");
+                        }
+                    }
+                }
+                (0x27, HandshakeState::Connected) => {
+                    debug!(%peer, len = payload.len(), "unhandled fast-encrypted 0x27 frame");
                 }
                 (RELIABLE_RELAY1 | UNRELIABLE_RELAY1, HandshakeState::Connected) => {
                     if let Some(ref rg) = relay {

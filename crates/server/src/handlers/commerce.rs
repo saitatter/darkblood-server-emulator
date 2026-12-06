@@ -620,3 +620,234 @@ pub fn handle_fishing_start(sess: &mut GameSession, corr: u64) {
     sess.handle
         .send_event(FishingStartAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+pub const OPCODE_STEAM_FINALIZE_BUY_REQ: u32 = 2713;
+
+/// `2712 SteamInitBuyItemNot` -> unsolicited `2037 DragItemAck` + `2714 SteamFinalizeBuyItemAck`.
+pub fn handle_steam_init_buy(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    use darkblood_protocol::messages::commerce::{SteamFinalizeBuyItemAck, SteamInitBuyItemNot};
+    use darkblood_protocol::messages::inventory::DragItemAck;
+
+    let (Some(char_id), Ok(req)) = (sess.char_id, SteamInitBuyItemNot::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+
+    let mut granted_wire = Vec::new();
+    for pid in &req.product_ids {
+        let Some(prod) = state.game_data.economy.cash_shop.get(&(*pid as i32)) else {
+            continue;
+        };
+        let to_grant: Vec<(String, u16)> =
+            if let Some(pkg) = state.game_data.economy.cash_packages.get(&prod.item_code) {
+                pkg.iter()
+                    .map(|p| (p.item_code.clone(), p.count.max(1)))
+                    .collect()
+            } else {
+                vec![(prod.item_code.clone(), prod.quantity.max(1))]
+            };
+        for (code, count) in to_grant {
+            let Some(slot) =
+                (0u8..30).find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
+            else {
+                break;
+            };
+            let uid = ch.alloc_item_uid();
+            let rec = ItemRecord {
+                uid,
+                code: code.clone(),
+                container: 3,
+                slot,
+                count,
+                durability: state.game_data.items.max_durability(&code),
+                upgrade: 0xffff,
+                quality: 0,
+                rand_attrs: Vec::new(),
+                dyes: Vec::new(),
+            };
+            granted_wire.push(rec.to_wire(UPDATE_OWNER));
+            ch.items.push(rec);
+        }
+    }
+    let _ = state.db.save_character(&ch);
+
+    if !granted_wire.is_empty() {
+        let add = DragItemAck {
+            result: 0,
+            items: granted_wire,
+        };
+        sess.handle
+            .send_event(DragItemAck::OPCODE, &add.to_bytes(), 0);
+    }
+    let ack = SteamFinalizeBuyItemAck {
+        result: 0,
+        cash_items: Vec::new(),
+        fail_exist: false,
+        authorized: true,
+    };
+    sess.handle
+        .send_event(SteamFinalizeBuyItemAck::OPCODE, &ack.to_bytes(), 0);
+}
+
+/// `2713` Steam finalize buy -> `2714 SteamFinalizeBuyItemAck`.
+pub fn handle_steam_finalize_buy(sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::commerce::SteamFinalizeBuyItemAck;
+    let ack = SteamFinalizeBuyItemAck {
+        result: 0,
+        cash_items: Vec::new(),
+        fail_exist: false,
+        authorized: true,
+    };
+    sess.handle
+        .send_event(SteamFinalizeBuyItemAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `SellItemAllReq` -> `SellItemAllAck`.
+pub fn handle_sell_item_all(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::commerce::SellItemAllAck;
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Some(ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let ack = SellItemAllAck {
+        result: 0,
+        items: Vec::new(),
+        cur_ar: ch.gold,
+        repurchase: Vec::new(),
+        deleted_item_uids: Vec::new(),
+    };
+    sess.handle
+        .send_event(SellItemAllAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `BeautyShopCareReq` -> `BeautyShopCareAck`.
+pub fn handle_beauty_shop_care(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::commerce::{BeautyShopCareAck, BeautyShopCareReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, BeautyShopCareReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let ack = BeautyShopCareAck {
+        result: 0,
+        info: req.info,
+        cur_ar: ch.gold,
+        items: Vec::new(),
+    };
+    sess.handle
+        .send_event(BeautyShopCareAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `RouletteRollDiceReq` -> grant AR reward and reply `RouletteRollDiceAck`.
+pub fn handle_roulette_roll_dice(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::commerce::{RouletteRollDiceAck, RouletteRollDiceReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, RouletteRollDiceReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let reward_ar = i64::from(req.count.max(1)) * 500;
+    ch.gold = ch.gold.saturating_add(reward_ar);
+    let _ = state.db.save_character(&ch);
+    let ack = RouletteRollDiceAck {
+        result: 0,
+        reward_id: 1,
+        reward_type: 1,
+        reward_rate: 1.0,
+        jackpot_ar: 100_000,
+        reward_count: req.count.max(1),
+        reward_ar,
+        reward_items: Vec::new(),
+        notify: false,
+        cur_ar: ch.gold,
+    };
+    sess.handle
+        .send_event(RouletteRollDiceAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `PersonalShopBuyReq` -> atomic transfer of item + AR between stall seller and buyer.
+pub fn handle_personal_shop_buy(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::stalls::{PersonalShopBuyAck, PersonalShopBuyReq};
+    let (Some(buyer_id), Ok(req)) = (sess.char_id, PersonalShopBuyReq::from_bytes(body)) else {
+        return;
+    };
+    let price = state.stalls.lock().get(&req.seller_uid).and_then(|s| {
+        s.items
+            .iter()
+            .find(|(uid, _)| *uid == req.item_uid)
+            .map(|(_, p)| *p)
+    });
+    let Some(price) = price else {
+        let ack = PersonalShopBuyAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(PersonalShopBuyAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let (Some(mut buyer), Some(mut seller)) = (
+        state.db.get_character(buyer_id).ok().flatten(),
+        state.db.get_character(req.seller_uid).ok().flatten(),
+    ) else {
+        return;
+    };
+    if buyer.gold < price {
+        let ack = PersonalShopBuyAck {
+            result: 1,
+            gold: buyer.gold,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(PersonalShopBuyAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    let Some(pos) = seller.items.iter().position(|i| i.uid == req.item_uid) else {
+        return;
+    };
+    let mut item = seller.items.remove(pos);
+    let slot = (0u8..30)
+        .find(|&s| !buyer.items.iter().any(|i| i.container == 3 && i.slot == s))
+        .unwrap_or(0);
+    item.container = 3;
+    item.slot = slot;
+    let wire_item = item.to_wire(UPDATE_OWNER);
+    buyer.items.push(item);
+    buyer.gold -= price;
+    seller.gold = seller.gold.saturating_add(price);
+    let _ = state.db.save_character(&buyer);
+    let _ = state.db.save_character(&seller);
+    if let Some(stall) = state.stalls.lock().get_mut(&req.seller_uid) {
+        stall.items.retain(|(uid, _)| *uid != req.item_uid);
+    }
+    let ack = PersonalShopBuyAck {
+        result: 0,
+        items: vec![wire_item],
+        seller_uid: req.seller_uid,
+        gold: buyer.gold,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(PersonalShopBuyAck::OPCODE, &ack.to_bytes(), corr);
+}

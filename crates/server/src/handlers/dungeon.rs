@@ -1,20 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Dungeons & shared party rooms (`2010`, `5001`, `5003`, `5043`, `5009`, `5013`, `5017`, `5090`, `5093`, `5052`, `2448`).
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
+use darkblood_database::{CharacterRecord, ItemRecord};
+use darkblood_protocol::hashing::jhash;
 use darkblood_protocol::messages::dungeon::{
-    AgainSelectDungeonAck, ChangeItemObtainAck, ChangeItemObtainReq, ChangeMapCodeAck,
+    AgainSelectDungeonAck, ChangeDungeonLayerNot, ChangeItemObtainAck, ChangeItemObtainReq,
+    ChangeMapCodeAck, ChangeRoomHostAck, ChangeRoomHostReq, ChangeRoomInfoAck, ChangeRoomInfoReq,
     ChoiceRewardPartyRankAck, ChoiceRewardPartyRankReq, CreateRoomAck, CreateRoomReq,
-    DailyRebirthCoinUseAck, FinishGameAck, GameplayDieCharAck, GameplayDieCharReq, JoinRoomAck,
-    JoinRoomReq, RoomInfo, RoomInfoListAck, RoomMemInfoAck, SelectDungeonAck, StartGameAck,
-    StartGameReq,
+    DailyRebirthCoinUseAck, FinishGameAck, FinishGameReq, GameplayDieCharAck, GameplayDieCharReq,
+    JoinRoomAck, JoinRoomReq, LeaveRoomAck, MonsterDeadReq, MonsterRegenAck, RequestJoinRoomAck,
+    RequestJoinRoomReq, RoomInfo, RoomInfoListAck, RoomMemInfoAck, SelectDungeonAck, SingleReward,
+    StartGameAck, StartGameReq, TrainingJoinRoomAck, TrainingLeaveRoomAck, TreasureFindAck,
 };
-use darkblood_protocol::messages::system::RebirthCoinChangeNot;
+use darkblood_protocol::messages::inventory::{
+    DragItemAck, DropItemNot, GetDropArNot, ItemDropEntry, PickUpItemReq, PickUpItemResultAck,
+};
+use darkblood_protocol::messages::quests::{QuestObjective, QuestUpdateNot};
+use darkblood_protocol::messages::system::{ChangeExpNot, LevelUpNot, RebirthCoinChangeNot};
 use darkblood_protocol::proudnet::relay_address;
+use darkblood_protocol::types::UPDATE_OWNER;
+use rand::Rng;
 
-use crate::state::{DungeonRoom, ServerState};
+use crate::state::{DungeonRoom, ServerState, SessionHandle};
 use crate::transport::GameSession;
 
 pub const OPCODE_SELECT_DUNGEON_REQ: u32 = 5043;
@@ -75,6 +85,12 @@ pub fn handle_create_room(
         members: vec![char_id],
         rand_seed: rand::random(),
         claimed_rewards: HashSet::new(),
+        dead_monsters: HashSet::new(),
+        kill_count: 0,
+        score: 0,
+        visited_layers: HashSet::new(),
+        next_drop_uid: 1,
+        floor_drops: HashMap::new(),
     };
     let info = build_room_info(&room);
     state.dungeon_rooms.lock().insert(room_id, room);
@@ -204,9 +220,38 @@ pub fn handle_start_game(state: &Arc<ServerState>, sess: &mut GameSession, corr:
             }
             room.state = 1;
             room.claimed_rewards.clear();
+            room.dead_monsters.clear();
+            room.kill_count = 0;
+            room.score = 0;
+            room.visited_layers.clear();
+            room.floor_drops.clear();
+            room.next_drop_uid = 1;
             (room.map_id.clone(), room.members.clone(), room.rand_seed)
         } else {
-            (req.map_code.clone(), vec![char_id], rand::random())
+            let room_id = state.alloc_uid();
+            let seed: u32 = rand::random();
+            let room = DungeonRoom {
+                id: room_id,
+                host_id: char_id,
+                name: "_singleplay".to_owned(),
+                gate_id: String::new(),
+                map_id: req.map_code.clone(),
+                difficulty: 0,
+                max_users: 1,
+                state: 1,
+                members: vec![char_id],
+                rand_seed: seed,
+                claimed_rewards: HashSet::new(),
+                dead_monsters: HashSet::new(),
+                kill_count: 0,
+                score: 0,
+                visited_layers: HashSet::new(),
+                next_drop_uid: 1,
+                floor_drops: HashMap::new(),
+            };
+            state.dungeon_rooms.lock().insert(room_id, room);
+            state.char_room.lock().insert(char_id, room_id);
+            (req.map_code.clone(), vec![char_id], seed)
         }
     };
 
@@ -238,23 +283,113 @@ pub fn handle_start_game(state: &Arc<ServerState>, sess: &mut GameSession, corr:
 }
 
 /// `5017 FinishGameReq` -> `5018 FinishGameAck`.
-pub fn handle_finish_game(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+pub fn handle_finish_game(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
     let Some(char_id) = sess.char_id else {
         return;
     };
-    let members = {
+    let req = FinishGameReq::from_bytes(body).unwrap_or_default();
+    let (map_code, members, kill_count, score) = {
         let room_id = state.char_room.lock().get(&char_id).copied();
         if let Some(rid) = room_id
             && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
         {
             room.state = 2;
-            room.members.clone()
+            (
+                room.map_id.clone(),
+                room.members.clone(),
+                room.kill_count,
+                room.score,
+            )
         } else {
-            vec![char_id]
+            (String::new(), vec![char_id], 0, 0)
         }
     };
+
+    let rank = fallback_rank_from_stats(score, kill_count);
+    let box_grade = match rank {
+        0..=2 => 0,
+        3 => 1,
+        4 => 2,
+        5 => 3,
+        _ => 4,
+    };
+    let extra_boxes = match rank {
+        0 => 0,
+        1..=3 => 1,
+        4..=5 => 2,
+        _ => 3,
+    };
+    let exp_bonus_rate = match rank {
+        0 => 0.065,
+        1 => 0.07,
+        2 => 0.075,
+        3 => 0.10,
+        4 => 0.13,
+        5 => 0.17,
+        _ => 0.20,
+    };
+
+    let mut rewards = BTreeMap::new();
+    for &m in &members {
+        if let Ok(Some(mut ch)) = state.db.get_character(m) {
+            let clear_exp = if req.is_clear {
+                let base = (score as i64).max(200);
+                let bonus = (base as f64 * exp_bonus_rate) as i64;
+                if !map_code.is_empty()
+                    && let Some(d) = state.game_data.world.dungeon_maps.get(&map_code)
+                {
+                    let key = jhash(&d.dungeon_id);
+                    let entry = ch.dungeon_history.entry(key).or_insert(0);
+                    if d.difficulty >= *entry {
+                        *entry = d.difficulty.saturating_add(1);
+                    }
+                }
+                advance_dungeon_clear_quests(state, &mut ch, &map_code, &sess.handle, m);
+                let target_handle = state
+                    .online
+                    .read()
+                    .get(&m)
+                    .map(|p| p.handle.clone())
+                    .unwrap_or_else(|| sess.handle.clone());
+                grant_exp_and_level_up(state, &mut ch, base + bonus, &target_handle);
+                let _ = state.db.save_character(&ch);
+                (base as i32, bonus as i32)
+            } else {
+                (0, 0)
+            };
+            rewards.insert(
+                m,
+                SingleReward {
+                    total: clear_exp.0 + clear_exp.1,
+                    rate_a: 100,
+                    rate_b: 100,
+                    exp: clear_exp.0,
+                    bonus_exp: clear_exp.1,
+                    final_total_exp: clear_exp.0 + clear_exp.1,
+                    extra_box_count: extra_boxes,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
     let ack = FinishGameAck {
         result: 0,
+        is_clear: req.is_clear,
+        map_code,
+        rewards: if req.is_clear {
+            rewards
+        } else {
+            BTreeMap::new()
+        },
+        rank_first: rank,
+        rank_final: rank,
+        box_grade,
         ..Default::default()
     };
     let bytes = ack.to_bytes();
@@ -452,4 +587,516 @@ fn parse_first_wstring(body: &[u8]) -> Option<String> {
         let _ = r.read_u32();
     }
     r.read_wstring().ok()
+}
+
+fn fallback_rank_from_stats(score: u32, kill_count: u32) -> i32 {
+    if score >= 50_000 || kill_count >= 25 {
+        6
+    } else if score >= 30_000 || kill_count >= 20 {
+        5
+    } else if score >= 15_000 || kill_count >= 15 {
+        4
+    } else if score >= 8_000 || kill_count >= 10 {
+        3
+    } else if score >= 3_000 || kill_count >= 5 {
+        2
+    } else if score >= 1_000 || kill_count >= 2 {
+        1
+    } else {
+        0
+    }
+}
+
+/// Grant EXP to `ch`, applying any level-ups and sending `5086 ChangeExpNot` + `5087 LevelUpNot`.
+pub fn grant_exp_and_level_up(
+    state: &ServerState,
+    ch: &mut CharacterRecord,
+    gain: i64,
+    handle: &SessionHandle,
+) {
+    if gain <= 0 {
+        return;
+    }
+    ch.exp = ch.exp.saturating_add(gain);
+    let base_class = ch.char_class & 0x0f;
+    let mut leveled = false;
+    loop {
+        let needed = state
+            .game_data
+            .character
+            .char_stats
+            .get(&(base_class, ch.level))
+            .map(|r| r.up_exp)
+            .unwrap_or(0);
+        if needed <= 0 || ch.exp < needed || ch.level >= 60 {
+            break;
+        }
+        ch.exp -= needed;
+        ch.level = ch.level.saturating_add(1);
+        leveled = true;
+    }
+
+    let exp_not = ChangeExpNot {
+        exp_total: ch.exp as i32,
+        basic_exp: gain as i32,
+        total_gain_exp: gain as i32,
+        ..Default::default()
+    };
+    handle.send_event(ChangeExpNot::OPCODE, &exp_not.to_bytes(), 0);
+
+    if leveled {
+        if let Some(p) = state.online.write().get_mut(&ch.id) {
+            p.level = ch.level;
+        }
+        let total_ap: i32 = (1..=ch.level)
+            .map(|lv| {
+                state
+                    .game_data
+                    .character
+                    .levelup_ap
+                    .get(&lv)
+                    .copied()
+                    .unwrap_or(5)
+            })
+            .sum();
+        let ap = (total_ap - ch.sp_spent).max(0) as u32;
+        let lvl_not = LevelUpNot {
+            ap_slots: vec![ap, ap],
+            char_uid: ch.id,
+            new_level: ch.level as u8,
+            exp: ch.exp as u32,
+            total_ap: ap,
+            flag: false,
+        };
+        handle.send_event(LevelUpNot::OPCODE, &lvl_not.to_bytes(), 0);
+    }
+}
+
+fn advance_monster_kill_quests(
+    state: &ServerState,
+    ch: &mut CharacterRecord,
+    monster_hash: u32,
+    monster_id: Option<&str>,
+    handle: &SessionHandle,
+) {
+    let mut updates = Vec::new();
+    for (q_hash, q_rec) in &mut ch.active_quests {
+        let Some(chain) = state.game_data.quests.chains.get(q_hash) else {
+            continue;
+        };
+        for (obj_idx, mission_id) in chain.iter().enumerate() {
+            let Some(m) = state.game_data.quests.missions.get(mission_id) else {
+                continue;
+            };
+            if m.mission_type != 1 {
+                continue;
+            }
+            let matches = m.target_hash == monster_hash
+                || monster_id.is_some_and(|id| m.target_id.eq_ignore_ascii_case(id));
+            if !matches {
+                continue;
+            }
+            while q_rec.counters.len() <= obj_idx {
+                q_rec.counters.push(0);
+            }
+            let target = m.target_value as i32;
+            if q_rec.counters[obj_idx] < target {
+                q_rec.counters[obj_idx] += 1;
+                updates.push(QuestObjective {
+                    quest_id: *q_hash,
+                    objective_index: obj_idx as i32,
+                    count: q_rec.counters[obj_idx],
+                });
+            }
+        }
+    }
+    if !updates.is_empty() {
+        let not = QuestUpdateNot { updates };
+        handle.send_event(QuestUpdateNot::OPCODE, &not.to_bytes(), 0);
+    }
+}
+
+fn advance_dungeon_clear_quests(
+    state: &ServerState,
+    ch: &mut CharacterRecord,
+    map_code: &str,
+    fallback_handle: &SessionHandle,
+    char_id: i64,
+) {
+    if map_code.is_empty() {
+        return;
+    }
+    let dungeon_id = state
+        .game_data
+        .world
+        .dungeon_maps
+        .get(map_code)
+        .map(|d| d.dungeon_id.as_str())
+        .unwrap_or("");
+    let mut updates = Vec::new();
+    for (q_hash, q_rec) in &mut ch.active_quests {
+        let Some(chain) = state.game_data.quests.chains.get(q_hash) else {
+            continue;
+        };
+        for (obj_idx, mission_id) in chain.iter().enumerate() {
+            let Some(m) = state.game_data.quests.missions.get(mission_id) else {
+                continue;
+            };
+            if m.mission_type != 2 && m.mission_type != 3 {
+                continue;
+            }
+            let matches = m.target_id.eq_ignore_ascii_case(map_code)
+                || (!dungeon_id.is_empty() && m.target_id.eq_ignore_ascii_case(dungeon_id));
+            if !matches {
+                continue;
+            }
+            while q_rec.counters.len() <= obj_idx {
+                q_rec.counters.push(0);
+            }
+            let target = m.target_value as i32;
+            if q_rec.counters[obj_idx] < target {
+                q_rec.counters[obj_idx] += 1;
+                updates.push(QuestObjective {
+                    quest_id: *q_hash,
+                    objective_index: obj_idx as i32,
+                    count: q_rec.counters[obj_idx],
+                });
+            }
+        }
+    }
+    if !updates.is_empty() {
+        let not = QuestUpdateNot { updates };
+        let handle = state
+            .online
+            .read()
+            .get(&char_id)
+            .map(|p| p.handle.clone())
+            .unwrap_or_else(|| fallback_handle.clone());
+        handle.send_event(QuestUpdateNot::OPCODE, &not.to_bytes(), 0);
+    }
+}
+
+/// `5095 ChangeDungeonLayerNot`: track visited layers in the active run.
+pub fn handle_change_dungeon_layer(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Ok(msg) = ChangeDungeonLayerNot::from_bytes(body) else {
+        return;
+    };
+    let layer_id = (msg.layer_net_id & 0xffff_ffff) as u32;
+    if let Some(&rid) = state.char_room.lock().get(&char_id)
+        && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
+    {
+        room.visited_layers.insert(layer_id);
+    }
+}
+
+/// `5063 MonsterDeadReq` -> EXP (`5086`), LevelUp (`5087`), Quest kill progress (`2075`), Loot drops (`5064`).
+pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Ok(req) = MonsterDeadReq::from_bytes(body) else {
+        return;
+    };
+    let mon = state.game_data.world.monsters.get(&req.monster_id);
+    let exp_gain = mon.map(|m| m.exp.round() as i64).unwrap_or(50).max(1);
+    let drop_count = mon.map(|m| m.drop_count).unwrap_or(1);
+    let mon_id_str = mon.map(|m| m.monster_id.as_str());
+
+    let (members, room_id) = {
+        let rid = state.char_room.lock().get(&char_id).copied();
+        if let Some(rid) = rid {
+            let mut rooms = state.dungeon_rooms.lock();
+            if let Some(room) = rooms.get_mut(&rid) {
+                if !room.dead_monsters.insert((req.monster_id, req.param)) {
+                    return;
+                }
+                room.kill_count = room.kill_count.saturating_add(1);
+                room.score = room.score.saturating_add(exp_gain.max(100) as u32);
+                (room.members.clone(), Some(rid))
+            } else {
+                (vec![char_id], None)
+            }
+        } else {
+            (vec![char_id], None)
+        }
+    };
+
+    for &m in &members {
+        if let Ok(Some(mut ch)) = state.db.get_character(m) {
+            let handle = state
+                .online
+                .read()
+                .get(&m)
+                .map(|p| p.handle.clone())
+                .unwrap_or_else(|| sess.handle.clone());
+            grant_exp_and_level_up(state, &mut ch, exp_gain, &handle);
+            advance_monster_kill_quests(state, &mut ch, req.monster_id, mon_id_str, &handle);
+            let _ = state.db.save_character(&ch);
+        }
+    }
+
+    // Roll floor drops (AR money drop + optional item drops) and broadcast 5064 DropItemNot.
+    if let Some(rid) = room_id {
+        let mut rng = rand::thread_rng();
+        let mut entries = Vec::new();
+        if let Some(room) = state.dungeon_rooms.lock().get_mut(&rid) {
+            // Guaranteed small AR drop if money_drops table has entries
+            if let Some((money_code, &(lo, hi))) = state.game_data.world.money_drops.iter().next() {
+                let uid = room.next_drop_uid;
+                room.next_drop_uid = room.next_drop_uid.saturating_add(1);
+                let lo_i = (lo as i64).max(1);
+                let hi_i = (hi as i64).max(lo_i);
+                let amount = rng.gen_range(lo_i..=hi_i);
+                room.floor_drops
+                    .insert(uid, (money_code.clone(), Some(amount)));
+                entries.push(ItemDropEntry {
+                    drop_uid: uid,
+                    item_id: jhash(money_code),
+                    quality: 0,
+                    count: 1,
+                    owner_uids: members.clone(),
+                });
+            }
+            if drop_count > 0
+                && !state.game_data.world.looting_groups.is_empty()
+                && rng.gen_bool(0.35)
+                && let Some(items) = state.game_data.world.looting_groups.values().next()
+                && !items.is_empty()
+            {
+                let code = &items[rng.gen_range(0..items.len())];
+                let uid = room.next_drop_uid;
+                room.next_drop_uid = room.next_drop_uid.saturating_add(1);
+                room.floor_drops.insert(uid, (code.clone(), None));
+                entries.push(ItemDropEntry {
+                    drop_uid: uid,
+                    item_id: jhash(code),
+                    quality: 0,
+                    count: 1,
+                    owner_uids: members.clone(),
+                });
+            }
+        }
+        if !entries.is_empty() {
+            let not = DropItemNot {
+                source_id: req.param,
+                drops: entries,
+            };
+            let bytes = not.to_bytes();
+            for &m in &members {
+                state.send_to_char(m, DropItemNot::OPCODE, &bytes);
+            }
+        }
+    }
+}
+
+/// `5065 PickUpItemReq` -> `5114 GetDropArNot` (AR) or `5068 PickUpItemResultAck` + `2037 DragItemAck` (item).
+pub fn handle_pickup_item(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
+    let Some(char_id) = sess.char_id else {
+        return;
+    };
+    let Ok(req) = PickUpItemReq::from_bytes(body) else {
+        return;
+    };
+    let (drop, members) = {
+        let Some(&rid) = state.char_room.lock().get(&char_id) else {
+            return;
+        };
+        let mut rooms = state.dungeon_rooms.lock();
+        let Some(room) = rooms.get_mut(&rid) else {
+            return;
+        };
+        let Some(drop) = room.floor_drops.remove(&req.drop_uid) else {
+            return;
+        };
+        (drop, room.members.clone())
+    };
+    let (code, gold_opt) = drop;
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    if let Some(amount) = gold_opt {
+        ch.gold = ch.gold.saturating_add(amount);
+        let _ = state.db.save_character(&ch);
+        let win_not = GetDropArNot {
+            result: 0,
+            gold: amount as i32,
+            drop_id: req.drop_uid as i32,
+            picker_uid: char_id,
+        };
+        sess.handle
+            .send_event(GetDropArNot::OPCODE, &win_not.to_bytes(), 0);
+        let peer_not = GetDropArNot {
+            result: 1,
+            gold: amount as i32,
+            drop_id: req.drop_uid as i32,
+            picker_uid: char_id,
+        };
+        let peer_bytes = peer_not.to_bytes();
+        for m in members {
+            if m != char_id {
+                state.send_to_char(m, GetDropArNot::OPCODE, &peer_bytes);
+            }
+        }
+    } else {
+        let next_slot = (0u8..30)
+            .find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
+            .unwrap_or(0);
+        let uid = ch.alloc_item_uid();
+        let rec = ItemRecord {
+            uid,
+            code: code.clone(),
+            container: 3,
+            slot: next_slot,
+            count: 1,
+            durability: state.game_data.items.max_durability(&code),
+            upgrade: 0xffff,
+            quality: 0,
+            rand_attrs: Vec::new(),
+            dyes: Vec::new(),
+        };
+        let wire_item = rec.to_wire(UPDATE_OWNER);
+        ch.items.push(rec);
+        let _ = state.db.save_character(&ch);
+
+        let res = PickUpItemResultAck {
+            result: 0,
+            picker_uid: char_id,
+            drop: ItemDropEntry {
+                drop_uid: req.drop_uid,
+                item_id: jhash(&code),
+                quality: 0,
+                count: 1,
+                owner_uids: Vec::new(),
+            },
+        };
+        let res_bytes = res.to_bytes();
+        for m in members {
+            state.send_to_char(m, PickUpItemResultAck::OPCODE, &res_bytes);
+        }
+        let add = DragItemAck {
+            result: 0,
+            items: vec![wire_item],
+        };
+        sess.handle
+            .send_event(DragItemAck::OPCODE, &add.to_bytes(), 0);
+    }
+}
+
+/// `5005 LeaveRoomReq` -> `5006 LeaveRoomAck`.
+pub fn handle_leave_room(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    if let Some(char_id) = sess.char_id
+        && let Some(rid) = state.char_room.lock().remove(&char_id)
+    {
+        let mut rooms = state.dungeon_rooms.lock();
+        if let Some(room) = rooms.get_mut(&rid) {
+            room.members.retain(|&m| m != char_id);
+            if room.members.is_empty() {
+                rooms.remove(&rid);
+            } else if room.host_id == char_id {
+                room.host_id = room.members[0];
+            }
+        }
+    }
+    let ack = LeaveRoomAck { result: 0 };
+    sess.handle
+        .send_event(LeaveRoomAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5019 ChangeRoomInfoReq` -> `5020`/`ChangeRoomInfoAck`.
+pub fn handle_change_room_info(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let req = ChangeRoomInfoReq::from_bytes(body).unwrap_or_default();
+    let info = if let Some(char_id) = sess.char_id
+        && let Some(&rid) = state.char_room.lock().get(&char_id)
+        && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
+    {
+        if !req.room.name.is_empty() {
+            room.name = req.room.name.clone();
+        }
+        room.max_users = req.room.max_users.clamp(1, 4) as u8;
+        room.difficulty = req.room.diff.max(0) as u8;
+        build_room_info(room)
+    } else {
+        req.room
+    };
+    let ack = ChangeRoomInfoAck {
+        result: 0,
+        room: info,
+    };
+    sess.handle
+        .send_event(ChangeRoomInfoAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5021 ChangeRoomHostReq` -> `5022 ChangeRoomHostAck`.
+pub fn handle_change_room_host(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let req = ChangeRoomHostReq::from_bytes(body).unwrap_or_default();
+    if let Some(char_id) = sess.char_id
+        && let Some(&rid) = state.char_room.lock().get(&char_id)
+        && let Some(room) = state.dungeon_rooms.lock().get_mut(&rid)
+        && room.members.contains(&req.new_host_uid)
+    {
+        room.host_id = req.new_host_uid;
+    }
+    let ack = ChangeRoomHostAck {
+        result: 0,
+        new_host_uid: req.new_host_uid,
+    };
+    sess.handle
+        .send_event(ChangeRoomHostAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `RequestJoinRoomReq` -> `RequestJoinRoomAck`.
+pub fn handle_request_join_room(sess: &mut GameSession, corr: u64, body: &[u8]) {
+    let req = RequestJoinRoomReq::from_bytes(body).unwrap_or_default();
+    let ack = RequestJoinRoomAck {
+        result: 0,
+        room_uid: req.room_uid,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(RequestJoinRoomAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `TrainingJoinRoomReq` -> `TrainingJoinRoomAck`.
+pub fn handle_training_join_room(sess: &mut GameSession, corr: u64) {
+    let ack = TrainingJoinRoomAck { result: 0 };
+    sess.handle
+        .send_event(TrainingJoinRoomAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `TrainingLeaveRoomReq` -> `TrainingLeaveRoomAck`.
+pub fn handle_training_leave_room(sess: &mut GameSession, corr: u64) {
+    let ack = TrainingLeaveRoomAck { result: 0 };
+    sess.handle
+        .send_event(TrainingLeaveRoomAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `MonsterRegenReq` -> `MonsterRegenAck`.
+pub fn handle_monster_regen(sess: &mut GameSession, corr: u64) {
+    let ack = MonsterRegenAck { result: 0 };
+    sess.handle
+        .send_event(MonsterRegenAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `TreasureFindReq` -> `TreasureFindAck`.
+pub fn handle_treasure_find(sess: &mut GameSession, corr: u64) {
+    let ack = TreasureFindAck {
+        result: 0,
+        items: Vec::new(),
+        success: true,
+    };
+    sess.handle
+        .send_event(TreasureFindAck::OPCODE, &ack.to_bytes(), corr);
 }

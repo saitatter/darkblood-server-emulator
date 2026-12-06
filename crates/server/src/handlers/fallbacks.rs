@@ -619,14 +619,6 @@ pub fn dispatch_secondary(sess: &mut GameSession, opcode: u32, corr: u64) -> boo
             );
             true
         }
-        2402 => {
-            sess.handle.send_event(
-                lobby::DbListAck::OPCODE,
-                &lobby::DbListAck::default().to_bytes(),
-                corr,
-            );
-            true
-        }
         lobby::EventDeleteCharacterReq::OPCODE => {
             sess.handle.send_event(
                 lobby::EventDeleteCharacterAck::OPCODE,

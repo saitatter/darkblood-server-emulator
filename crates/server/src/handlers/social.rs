@@ -420,3 +420,186 @@ pub fn handle_play_option_update(state: &Arc<ServerState>, sess: &mut GameSessio
         let _ = state.db.save_character(&ch);
     }
 }
+
+/// `5049 PartyInviteReq` -> `5050 PartyInviteAck` + `5051 PartyInviteNot` to target.
+pub fn handle_party_invite(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::party::{PartyInviteAck, PartyInviteNot, PartyInviteReq};
+    use darkblood_protocol::proudnet::square_uid;
+    use std::collections::HashSet;
+
+    let (Some(char_id), Ok(req)) = (sess.char_id, PartyInviteReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(inviter) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let pid = {
+        let mut cp = state.char_party.lock();
+        if let Some(&existing) = cp.get(&char_id) {
+            if let Some(p) = state.parties.lock().get_mut(&existing) {
+                p.pending_invites.insert(req.target_uid);
+            }
+            existing
+        } else {
+            let pid = state.alloc_uid();
+            let mut pending = HashSet::new();
+            pending.insert(req.target_uid);
+            state.parties.lock().insert(
+                pid,
+                crate::state::Party {
+                    id: pid,
+                    host_id: char_id,
+                    members: vec![char_id],
+                    looting_mode: 0,
+                    pending_invites: pending,
+                },
+            );
+            cp.insert(char_id, pid);
+            pid
+        }
+    };
+    let _ = pid;
+    let ack = PartyInviteAck { result: 0 };
+    sess.handle
+        .send_event(PartyInviteAck::OPCODE, &ack.to_bytes(), corr);
+    let not = PartyInviteNot {
+        inviter_square_uid: square_uid(1) as i64,
+        inviter_uid: char_id,
+        inviter_name: inviter.name,
+        inviter_class: inviter.char_class,
+        ..Default::default()
+    };
+    state.send_to_char(req.target_uid, PartyInviteNot::OPCODE, &not.to_bytes());
+}
+
+/// `InviteUseNickReq` -> look up target by nick, send `PartyInviteAck` + `PartyInviteNot`.
+pub fn handle_invite_use_nick(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::party::{InviteUseNickReq, PartyInviteAck, PartyInviteReq};
+    let Ok(req) = InviteUseNickReq::from_bytes(body) else {
+        return;
+    };
+    let target_uid = state
+        .db
+        .find_character_by_name(&req.name)
+        .ok()
+        .flatten()
+        .map(|c| c.id);
+    let Some(target_uid) = target_uid else {
+        let ack = PartyInviteAck { result: 1 };
+        sess.handle
+            .send_event(PartyInviteAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let forward = PartyInviteReq {
+        target_uid,
+        is_invite: true,
+        ..Default::default()
+    };
+    handle_party_invite(state, sess, corr, &forward.to_bytes());
+}
+
+/// `FriendBlockListAddReq` -> persist blocked player, reply `FriendBlockListAddAck`.
+pub fn handle_friend_block_add(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_database::FriendRecord;
+    use darkblood_protocol::messages::social::{
+        FriendBlockEntry, FriendBlockListAddAck, FriendBlockListAddReq,
+    };
+    let (Some(char_id), Ok(req)) = (sess.char_id, FriendBlockListAddReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(target) = state
+        .db
+        .find_character_by_name(&req.char_name)
+        .ok()
+        .flatten()
+    else {
+        let ack = FriendBlockListAddAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(FriendBlockListAddAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && !ch.blocked.iter().any(|b| b.uid == target.id)
+    {
+        ch.blocked.push(FriendRecord {
+            uid: target.id,
+            name: target.name.clone(),
+            memo: String::new(),
+        });
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = FriendBlockListAddAck {
+        result: 0,
+        block: FriendBlockEntry {
+            uid: target.id,
+            name: target.name,
+            ..Default::default()
+        },
+    };
+    sess.handle
+        .send_event(FriendBlockListAddAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `FriendBlockListDeleteReq` -> remove blocked player, reply `FriendBlockListDeleteAck`.
+pub fn handle_friend_block_delete(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::social::{
+        FriendBlockListDeleteAck, FriendBlockListDeleteReq,
+    };
+    let (Some(char_id), Ok(req)) = (sess.char_id, FriendBlockListDeleteReq::from_bytes(body))
+    else {
+        return;
+    };
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
+        ch.blocked.retain(|b| b.uid != req.char_uid);
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = FriendBlockListDeleteAck {
+        result: 0,
+        char_uid: req.char_uid,
+    };
+    sess.handle
+        .send_event(FriendBlockListDeleteAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `RequestCharInfoByNickReq` -> look up by nick and reply `RequestCharInfoAck`.
+pub fn handle_char_info_by_nick(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::social::{RequestCharInfoByNickReq, RequestCharInfoReq};
+    let Ok(req) = RequestCharInfoByNickReq::from_bytes(body) else {
+        return;
+    };
+    if let Ok(Some(target)) = state.db.find_character_by_name(&req.target_nick) {
+        let forward = RequestCharInfoReq {
+            char_uid: target.id,
+            ..Default::default()
+        };
+        handle_char_info(state, sess, corr, &forward.to_bytes());
+    }
+}
