@@ -4,6 +4,8 @@
 pub mod arena;
 pub mod commerce;
 pub mod dungeon;
+pub mod extended;
+pub mod fallbacks;
 pub mod gm;
 pub mod guild;
 pub mod inventory;

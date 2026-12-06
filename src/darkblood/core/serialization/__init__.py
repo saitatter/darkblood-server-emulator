@@ -1,1 +1,0 @@
-"""JSerBuffer / JEvent encoding."""

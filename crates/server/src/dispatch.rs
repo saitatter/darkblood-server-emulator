@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use darkblood_protocol::messages::{
-    arena, commerce, dungeon, fishing, guild, inventory, lobby, mail, party, pets, quests, skills,
-    social, stalls, system,
+    arena, commerce, dungeon, fishing, gm, guild, inventory, lobby, mail, party, pets, quests,
+    skills, social, stalls, system,
 };
 use tracing::debug;
 
@@ -291,11 +291,104 @@ pub fn dispatch_event(
         fishing::FishingStartReq::OPCODE => handlers::commerce::handle_fishing_start(sess, corr),
         pets::PetSummonReq::OPCODE => handlers::pets_life::handle_pet_summon(state, sess, corr),
 
+        // Extended stateful handlers (broker CRUD, upgrade/divide/enchant, mail claim, friends, quests, GM cheats)
+        inventory::CloseBagReq::OPCODE => {
+            handlers::extended::handle_close_bag(state, sess, corr, body)
+        }
+        inventory::SwitchQuickslotReq::OPCODE => {
+            handlers::extended::handle_switch_quickslot(state, sess, corr, body)
+        }
+        inventory::ItemUpgradeReq::OPCODE => {
+            handlers::extended::handle_item_upgrade(state, sess, corr, body)
+        }
+        inventory::DivideItemReq::OPCODE => {
+            handlers::extended::handle_divide_item(state, sess, corr, body)
+        }
+        inventory::MagicEnchantEnchantReq::OPCODE => {
+            handlers::extended::handle_magic_enchant(state, sess, corr, body)
+        }
+        inventory::MagicEnchantEraseOptionReq::OPCODE => {
+            handlers::extended::handle_magic_enchant_erase(state, sess, corr, body)
+        }
+        stalls::BrokerMyListReq::OPCODE => {
+            handlers::extended::handle_broker_my_list(state, sess, corr)
+        }
+        stalls::BrokerRegistItemReq::OPCODE => {
+            handlers::extended::handle_broker_register(state, sess, corr, body)
+        }
+        stalls::BrokerBuyItemReq::OPCODE => {
+            handlers::extended::handle_broker_buy(state, sess, corr, body)
+        }
+        stalls::BrokerCancelReq::OPCODE => {
+            handlers::extended::handle_broker_cancel(state, sess, corr, body)
+        }
+        commerce::BuyLifeWaterReq::OPCODE => {
+            handlers::extended::handle_buy_life_water(state, sess, corr, body)
+        }
+        commerce::RepurchaseItemReq::OPCODE => {
+            handlers::extended::handle_repurchase_item(sess, corr)
+        }
+        social::FriendListDeleteReq::OPCODE => {
+            handlers::extended::handle_friend_delete(state, sess, corr, body)
+        }
+        social::FriendListUpdateReq::OPCODE => {
+            handlers::extended::handle_friend_memo(state, sess, corr, body)
+        }
+        mail::PostGetAppendItemReq::OPCODE => {
+            handlers::extended::handle_post_claim_item(state, sess, corr, body)
+        }
+        mail::PostGetAppendArReq::OPCODE => {
+            handlers::extended::handle_post_claim_ar(state, sess, corr, body)
+        }
+        system::CharNickChangeReq::OPCODE => {
+            handlers::extended::handle_char_nick_change(state, sess, corr, body)
+        }
+        system::KeyboardSetCustomKeyReq::OPCODE => {
+            handlers::extended::handle_keyboard_custom_key(sess, corr, body)
+        }
+        system::AchieveGetListReq::OPCODE => {
+            handlers::extended::handle_achieve_get_list(state, sess, corr)
+        }
+        quests::WaypointInsertReq::OPCODE => {
+            handlers::extended::handle_waypoint_insert(sess, corr, body)
+        }
+        quests::TutorialQuestStartReq::OPCODE => {
+            handlers::extended::handle_tutorial_quest_start(state, sess, corr, body)
+        }
+        quests::QuestUpdateMissionReq::OPCODE => {
+            handlers::extended::handle_quest_update_mission(sess, corr, body)
+        }
+        quests::QuestFailReq::OPCODE | quests::QuestDiscardReq::OPCODE => {
+            handlers::extended::handle_quest_fail_or_discard(state, sess, opcode, corr, body)
+        }
+        quests::ActKairoReq::OPCODE => handlers::extended::handle_act_kairo(sess, corr),
+        gm::CheatLevelUpReq::OPCODE => {
+            handlers::extended::handle_cheat_level_up(state, sess, corr, body)
+        }
+        gm::CheatInsertArReq::OPCODE => {
+            handlers::extended::handle_cheat_insert_ar(state, sess, corr, body)
+        }
+        gm::CheatInsertApReq::OPCODE => handlers::extended::handle_cheat_insert_ap(sess, corr),
+        gm::CheatDeleteAllInvenItemReq::OPCODE => {
+            handlers::extended::handle_cheat_clear_inven(state, sess, corr)
+        }
+        gm::CheatPromotionReq::OPCODE => {
+            handlers::extended::handle_cheat_promotion(state, sess, corr, body)
+        }
+        gm::CheatItemCallReq::OPCODE => {
+            handlers::extended::handle_cheat_item_call(state, sess, corr, body)
+        }
+        gm::CheatInitSkillReq::OPCODE => {
+            handlers::extended::handle_cheat_init_skill(state, sess, corr, body)
+        }
+
         // Heartbeat / no-op
         0 => {}
         other => {
-            let name = state.game_data.opcodes.name(other).unwrap_or("UNKNOWN");
-            debug!(opcode = other, name, len = body.len(), "unhandled opcode");
+            if !handlers::fallbacks::dispatch_secondary(sess, other, corr) {
+                let name = state.game_data.opcodes.name(other).unwrap_or("UNKNOWN");
+                debug!(opcode = other, name, len = body.len(), "unhandled opcode");
+            }
         }
     }
 }

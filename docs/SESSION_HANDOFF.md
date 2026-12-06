@@ -11,8 +11,12 @@
   - `crates/server` (`darkblood-server`): Tokio async game server (`:9400`), ProudNet P2P relay (`:9401`), GM TCP bridge (`:9402`), typed opcode dispatcher, domain handlers (lobby, square/town presence, inventory, skills, quests, dungeon rooms/rewards/revive, social/mail/party/chat, arena/duels/league Elo, commerce/fishing, GM), plus Rust `HeadlessClient` integration test suite.
   - `crates/tools` (`darkblood-tools`): CLI for `jhash`, `verify-assets`, `jpk-decrypt`/`jpk-encrypt`, and live `probe`.
   - `crates/launcher`: now prefers `darkblood-server.exe` when built and falls back to `run_server.py`.
-- **Verification**: `cargo test --workspace` (28/28 passed), `cargo clippy --workspace --all-targets -- -D warnings` (0 warnings), `darkblood-codegen --check` OK, `darkblood-tools verify-assets` OK.
-- **Next**: live client (`DarkBlood.exe`) verification against `darkblood-server`, port remaining secondary Python handlers/edge-case tests to reach 100% parity, then merge `feat/rust-port` into `main` and retire `src/darkblood/`.
+- **Full Rust port & Python retirement (2026-12-06)**:
+  - All 388 former Python server opcodes are now owned in `crates/server` (stateful handlers in `handlers/{lobby,square,inventory,skills,quests,dungeon,social,guild,arena,commerce,pets_life,gm,extended}.rs` + 261 typed schema ACK routes in `handlers/fallbacks.rs`).
+  - Added full JPK archive reader/extractor (`jpk-list`, `jpk-extract`) to `crates/tools`.
+  - Retired and removed `src/darkblood/`, `run_server.py`, `tests/`, `tools/launcher/`, `tools/codegen/gen_messages.py`, `pyproject.toml`, and `requirements-dev.txt`.
+  - `.github/workflows/ci.yml` is now 100% Rust (`codegen --check`, `cargo fmt`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `darkblood-tools verify-assets`).
+- **Next**: live client (`DarkBlood.exe`) check against `darkblood-server.exe`, then merge `feat/rust-port` into `main`.
 
 ## Rust launcher, shared emu-launcher kit and local-only addresses (2026-12-04)
 

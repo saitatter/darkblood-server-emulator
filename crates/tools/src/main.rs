@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! `darkblood-tools` CLI: JPK cipher, `jhash`, asset verification, and headless server probe.
+//! `darkblood-tools` CLI: JPK archive extractor, JPK cipher, `jhash`, asset verification, and headless server probe.
+
+mod jpk;
 
 use std::env;
 use std::fs;
@@ -53,6 +55,53 @@ async fn main() {
                     process::exit(1);
                 }
             }
+        }
+        "jpk-list" => {
+            let Some(path) = args.get(1) else {
+                eprintln!("Usage: darkblood-tools jpk-list <archive.jpk>");
+                process::exit(1);
+            };
+            let arc = jpk::JpkArchive::open(path).unwrap_or_else(|e| {
+                eprintln!("open {path}: {e}");
+                process::exit(1);
+            });
+            println!(
+                "{path}: {} entries (encrypted={})",
+                arc.entries.len(),
+                arc.encrypted
+            );
+            for e in &arc.entries {
+                println!("  {}\t{} bytes", e.name, e.size);
+            }
+        }
+        "jpk-extract" => {
+            if args.len() < 3 {
+                eprintln!("Usage: darkblood-tools jpk-extract <archive.jpk> <out_dir>");
+                process::exit(1);
+            }
+            let arc = jpk::JpkArchive::open(&args[1]).unwrap_or_else(|e| {
+                eprintln!("open {}: {e}", args[1]);
+                process::exit(1);
+            });
+            let out_dir = PathBuf::from(&args[2]);
+            let mut ok = 0usize;
+            for e in &arc.entries {
+                if let Ok(data) = arc.extract_entry(e) {
+                    let rel = e.name.replace('\\', "/");
+                    let dest = out_dir.join(rel.trim_start_matches('/'));
+                    if let Some(p) = dest.parent() {
+                        let _ = fs::create_dir_all(p);
+                    }
+                    if fs::write(&dest, data).is_ok() {
+                        ok += 1;
+                    }
+                }
+            }
+            println!(
+                "Extracted {ok}/{} entries into {}",
+                arc.entries.len(),
+                args[2]
+            );
         }
         "jpk-decrypt" | "jpk-encrypt" => {
             if args.len() < 3 {

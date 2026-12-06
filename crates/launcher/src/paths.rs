@@ -28,8 +28,7 @@ impl Paths {
     /// `assets/launcher/options.json`.
     pub fn discover() -> io::Result<Self> {
         let is_root = |dir: &Path| {
-            dir.join("run_server.py").is_file()
-                || dir.join("assets/launcher/options.json").is_file()
+            dir.join("Cargo.toml").is_file() || dir.join("assets/launcher/options.json").is_file()
         };
         let mut starts = vec![env::current_dir()?];
         if let Some(dir) = env::current_exe()?.parent() {

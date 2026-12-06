@@ -348,10 +348,17 @@ impl Launcher {
             cx.notify();
             return;
         }
-        let server_exe = find_rust_server_exe(&self.paths.root);
-        let (label, mut command) = if let Some(exe) = server_exe {
-            let mut cmd = Command::new(&exe);
-            cmd.args([
+        let Some(exe) = find_rust_server_exe(&self.paths.root) else {
+            self.message =
+                "darkblood-server.exe not found; build it with `cargo build --release -p darkblood-server`."
+                    .into();
+            cx.notify();
+            return;
+        };
+        let label = exe.display().to_string();
+        let mut command = Command::new(&exe);
+        command
+            .args([
                 "--host",
                 &self.settings.host,
                 "--port",
@@ -360,14 +367,6 @@ impl Launcher {
                 &self.settings.relay_port.to_string(),
             ])
             .current_dir(&self.paths.root);
-            (exe.display().to_string(), cmd)
-        } else {
-            let python = env::var_os("DARKBLOOD_PYTHON").unwrap_or_else(|| "python".into());
-            let mut cmd = Command::new(python);
-            cmd.arg("run_server.py").current_dir(&self.paths.root);
-            ("run_server.py".to_owned(), cmd)
-        };
-        let _ = &mut command;
         self.message = match ManagedProcess::spawn(command, &self.paths.server_log) {
             Ok(server) => {
                 let text = format!(

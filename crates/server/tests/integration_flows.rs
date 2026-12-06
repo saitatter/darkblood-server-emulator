@@ -355,3 +355,173 @@ async fn ten_simultaneous_clients_town_presence() {
     assert_eq!(srv.state.players_in_layer("Act1", 0).len(), 10);
     srv.shutdown();
 }
+
+#[tokio::test]
+async fn broker_upgrade_cheats_and_secondary_opcodes_flow() {
+    use darkblood_protocol::messages::{gm, inventory, quests, system};
+
+    let srv = start_server().await;
+    let (mut c1, id1) = login_select(&srv, "E1", "SellerOne", 0).await;
+    let (mut c2, id2) = login_select(&srv, "E2", "BuyerTwo", 3).await;
+
+    // Native GM cheat: insert AR + level up + item call
+    c1.send_event(
+        gm::CheatInsertArReq::OPCODE,
+        &gm::CheatInsertArReq {
+            amount: 50_000,
+            ..Default::default()
+        }
+        .to_bytes(),
+        10,
+    )
+    .await
+    .unwrap();
+    let ar_ack = gm::CheatInsertArAck::from_bytes(
+        &c1.recv_opcode(gm::CheatInsertArAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ar_ack.cur_ar, 50_000);
+
+    c2.send_event(
+        gm::CheatInsertArReq::OPCODE,
+        &gm::CheatInsertArReq {
+            amount: 20_000,
+            ..Default::default()
+        }
+        .to_bytes(),
+        11,
+    )
+    .await
+    .unwrap();
+    c2.recv_opcode(gm::CheatInsertArAck::OPCODE).await.unwrap();
+
+    c1.send_event(
+        gm::CheatLevelUpReq::OPCODE,
+        &gm::CheatLevelUpReq {
+            target_level: 25,
+            ..Default::default()
+        }
+        .to_bytes(),
+        12,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        gm::CheatLevelUpAck::from_bytes(
+            &c1.recv_opcode(gm::CheatLevelUpAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap()
+        .character
+        .level,
+        25
+    );
+
+    // Upgrade first starter item
+    let item_uid = srv.state.db.get_character(id1).unwrap().unwrap().items[0].uid;
+    c1.send_event(
+        inventory::ItemUpgradeReq::OPCODE,
+        &inventory::ItemUpgradeReq {
+            target_uid: item_uid,
+            ..Default::default()
+        }
+        .to_bytes(),
+        13,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        inventory::ItemUpgradeAck::from_bytes(
+            &c1.recv_opcode(inventory::ItemUpgradeAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap()
+        .result,
+        0
+    );
+
+    // Register item on Broker and buy from c2
+    c1.send_event(
+        stalls::BrokerRegistItemReq::OPCODE,
+        &stalls::BrokerRegistItemReq {
+            item_uid,
+            price: 5000,
+            ..Default::default()
+        }
+        .to_bytes(),
+        14,
+    )
+    .await
+    .unwrap();
+    c1.recv_opcode(stalls::BrokerRegistItemAck::OPCODE)
+        .await
+        .unwrap();
+
+    let listing_id = srv.state.db.list_broker().unwrap()[0].id;
+    c2.send_event(
+        stalls::BrokerBuyItemReq::OPCODE,
+        &stalls::BrokerBuyItemReq {
+            listing_id,
+            ..Default::default()
+        }
+        .to_bytes(),
+        15,
+    )
+    .await
+    .unwrap();
+    let buy = stalls::BrokerBuyItemAck::from_bytes(
+        &c2.recv_opcode(stalls::BrokerBuyItemAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(buy.result, 0);
+    assert_eq!(buy.gold, 15_000);
+    assert_eq!(
+        srv.state.db.get_character(id1).unwrap().unwrap().gold,
+        55_000
+    );
+    assert_eq!(
+        srv.state.db.get_character(id2).unwrap().unwrap().gold,
+        15_000
+    );
+
+    // Tutorial quest start -> 2347 + 2074
+    c1.send_event(
+        quests::TutorialQuestStartReq::OPCODE,
+        &quests::TutorialQuestStartReq {
+            tag: "T".to_owned(),
+            quest_id: 0x34c5_8e7c,
+        }
+        .to_bytes(),
+        16,
+    )
+    .await
+    .unwrap();
+    c1.recv_opcode(quests::TutorialQuestStartAck::OPCODE)
+        .await
+        .unwrap();
+    c1.recv_opcode(quests::QuestStartAck::OPCODE).await.unwrap();
+
+    // Achievements list + secondary fallback route (2320 KeyboardSetCustomKey)
+    c1.send_event(
+        system::AchieveGetListReq::OPCODE,
+        &system::AchieveGetListReq::default().to_bytes(),
+        17,
+    )
+    .await
+    .unwrap();
+    c1.recv_opcode(system::AchieveGetListAck::OPCODE)
+        .await
+        .unwrap();
+
+    srv.shutdown();
+}

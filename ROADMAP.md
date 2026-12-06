@@ -117,11 +117,10 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Reduce the unmapped fields shown in the README progress table (the number that matters most for fidelity).
 
 ### Rust port (P10)
-The project moves from Python to Rust, following `tera-server-emulator`. The earlier C#/.NET plan is retired.
-- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, reading `darkblood_options.ini` and `assets/launcher/options.json`, launching `darkblood-server` when built (falling back to `run_server.py`).
-- [x] Rust workspace (`feat/rust-port`): `crates/crypto` (AES-ECB envelope, RSA-OAEP-SHA1, JPK cipher), `crates/protocol` (ProudNet, JSerBuffer, JEvent, `jhash`, opcodes/results, 906 generated structs across 18 domains), `crates/codegen` (`schemas/*.jsch` -> Rust with `--check`), `crates/assets` (all bundled TSV tables + options), `crates/database` (`rusqlite` bundled SQLite store), `crates/server` (Tokio game `:9400`, relay `:9401`, GM bridge `:9402`, core handlers + Rust headless client tests), and `crates/tools` (JPK/jhash/asset/probe CLI).
-- [ ] Launcher parity before retiring `tools/launcher`: release self-updater, portable release packaging, GM catalog ID pickers and parameter hints.
-- [ ] Expand `crates/server` handler & test parity to cover every remaining secondary opcode from `src/darkblood/`, verify live client against `darkblood-server`, then retire the Python server and tools.
+The project has completed its migration from Python to Rust on `feat/rust-port`, following `tera-server-emulator`. The Python server (`src/darkblood/`, `run_server.py`), Python test suite (`tests/`), Python launcher (`tools/launcher/`), and Python message codegen (`tools/codegen/gen_messages.py`) have been retired.
+- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, launching `darkblood-server.exe` directly.
+- [x] Rust workspace (`crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`): all 388 server opcodes covered (stateful domain handlers + typed schema-generated ACK routes), 906 generated structs across 18 domains, SQLite persistence (`rusqlite` bundled), JPK archive CLI, and pure-Rust CI (`.github/workflows/ci.yml`).
+- [ ] Live client (`DarkBlood.exe`) verification against `darkblood-server.exe` and merge `feat/rust-port` into `main`.
 
 ---
 

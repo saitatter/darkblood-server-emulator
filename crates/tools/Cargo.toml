@@ -11,4 +11,5 @@ darkblood-assets = { path = "../assets" }
 darkblood-crypto = { path = "../crypto" }
 darkblood-protocol = { path = "../protocol" }
 darkblood-server = { path = "../server" }
+flate2 = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

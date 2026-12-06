@@ -305,9 +305,8 @@ pub fn envelope_encrypt(aes: &Aes, plain: &[u8]) -> Vec<u8> {
     buf.push(pad as u8);
 
     let mut out = Vec::with_capacity(total);
-    for chunk in buf.chunks_exact(AES_BLOCK_SIZE) {
-        let block: [u8; 16] = chunk.try_into().expect("chunk size is 16");
-        out.extend_from_slice(&aes.encrypt_block(&block));
+    for block in buf.as_chunks::<AES_BLOCK_SIZE>().0 {
+        out.extend_from_slice(&aes.encrypt_block(block));
     }
     out
 }
@@ -318,9 +317,8 @@ pub fn envelope_decrypt(aes: &Aes, cipher: &[u8]) -> Result<Vec<u8>, CryptoError
         return Err(CryptoError::InvalidCiphertextLength(cipher.len()));
     }
     let mut data = Vec::with_capacity(cipher.len());
-    for chunk in cipher.chunks_exact(AES_BLOCK_SIZE) {
-        let block: [u8; 16] = chunk.try_into().expect("chunk size is 16");
-        data.extend_from_slice(&aes.decrypt_block(&block));
+    for block in cipher.as_chunks::<AES_BLOCK_SIZE>().0 {
+        data.extend_from_slice(&aes.decrypt_block(block));
     }
 
     let pad = *data.last().expect("non-empty") as usize;
