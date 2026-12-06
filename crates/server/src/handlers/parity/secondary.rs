@@ -206,9 +206,6 @@ pub fn handle_secondary_ack(sess: &mut GameSession, opcode: u32, corr: u64) {
         x if x == stalls::SaleByBulkOptionReq::OPCODE => ok!(stalls::SaleByBulkOptionAck),
         x if x == stalls::SaleByBulkRegistReq::OPCODE => ok!(stalls::SaleByBulkRegistAck),
         x if x == commerce::StorageShareReq::OPCODE => ok!(commerce::StorageShareAck),
-        x if x == inventory::BagChangeSellEnableReq::OPCODE => {
-            ok!(inventory::BagChangeSellEnableAck)
-        }
         x if x == inventory::DurabilityChangeReq::OPCODE => ok!(inventory::DurabilityChangeAck),
 
         // Dungeon Events, Gold Goblin, Explore, Cronos, ClearRank

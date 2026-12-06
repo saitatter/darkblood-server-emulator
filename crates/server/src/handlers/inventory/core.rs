@@ -225,6 +225,7 @@ pub fn handle_open_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr: u
         b28: 0,
         capacity: bag_size.min(255) as u8,
         name: String::new(),
+        sell_enabled: true,
     };
     let wire_bag = bag.to_wire();
     ch.bags.push(bag);

@@ -64,6 +64,66 @@ pub fn handle_switch_bag(state: &Arc<ServerState>, sess: &mut GameSession, corr:
         .send_event(SwitchBagAck::OPCODE, &ack.to_bytes(), corr);
 }
 
+/// `2592 BagChangeSellEnableReq` -> `2593 BagChangeSellEnableAck` (Allow for Bundle Sale toggle).
+pub fn handle_bag_change_sell_enable(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::jser::REQUEST_HEADER_BYTES;
+    use darkblood_protocol::messages::inventory::{BagChangeSellEnableAck, BagChangeSellEnableReq};
+
+    let stripped = body.strip_prefix(&REQUEST_HEADER_BYTES).unwrap_or(body);
+    let Ok(req) = BagChangeSellEnableReq::from_bytes(stripped) else {
+        let ack = BagChangeSellEnableAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BagChangeSellEnableAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let Some(char_id) = sess.char_id else {
+        let ack = BagChangeSellEnableAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BagChangeSellEnableAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = BagChangeSellEnableAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(BagChangeSellEnableAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let Some(bag) = ch.bags.iter_mut().find(|b| b.bag_id == req.bag_id) else {
+        let ack = BagChangeSellEnableAck {
+            result: 51, // INVEN_ITEM_NOT_FOUND
+            bag_uid: req.bag_id,
+            enabled: req.enabled,
+        };
+        sess.handle
+            .send_event(BagChangeSellEnableAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    bag.sell_enabled = req.enabled;
+    let _ = state.db.save_character(&ch);
+
+    let ack = BagChangeSellEnableAck {
+        result: 0,
+        bag_uid: req.bag_id,
+        enabled: req.enabled,
+    };
+    sess.handle
+        .send_event(BagChangeSellEnableAck::OPCODE, &ack.to_bytes(), corr);
+}
+
 pub fn handle_change_bag_property(sess: &mut GameSession, corr: u64, body: &[u8]) {
     let req = ChangeBagPropertyReq::from_bytes(body).unwrap_or_default();
     let ack = ChangeBagPropertyAck {

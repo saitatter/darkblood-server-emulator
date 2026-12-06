@@ -128,10 +128,16 @@ pub struct BagRecord {
     pub capacity: u8,
     #[serde(default)]
     pub name: String,
+    #[serde(default = "default_sell_enabled")]
+    pub sell_enabled: bool,
 }
 
 fn default_bag_capacity() -> u8 {
     5
+}
+
+fn default_sell_enabled() -> bool {
+    true
 }
 
 impl BagRecord {
@@ -149,6 +155,7 @@ impl BagRecord {
         b.b29 = self.capacity;
         b.w2a = self.slot;
         b.name = self.name.clone();
+        b.f2e = self.sell_enabled;
         b
     }
 }
@@ -259,6 +266,7 @@ impl CharacterRecord {
                     b28: 0xff,
                     capacity: 0,
                     name: String::new(),
+                    sell_enabled: true,
                 },
                 BagRecord {
                     bag_id: 3,
@@ -267,6 +275,7 @@ impl CharacterRecord {
                     b28: 0,
                     capacity: 5,
                     name: String::new(),
+                    sell_enabled: true,
                 },
             ],
             items: Vec::new(),

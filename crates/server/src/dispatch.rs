@@ -103,6 +103,9 @@ pub fn dispatch_event(
         inventory::SwitchBagReq::OPCODE => {
             handlers::inventory_ext::handle_switch_bag(state, sess, corr, body)
         }
+        inventory::BagChangeSellEnableReq::OPCODE => {
+            handlers::inventory_ext::handle_bag_change_sell_enable(state, sess, corr, body)
+        }
         inventory::ChangeBagPropertyReq::OPCODE => {
             handlers::inventory_ext::handle_change_bag_property(sess, corr, body)
         }
@@ -836,7 +839,6 @@ pub fn dispatch_event(
         | stalls::SaleByBulkOptionReq::OPCODE
         | stalls::SaleByBulkRegistReq::OPCODE
         | commerce::StorageShareReq::OPCODE
-        | inventory::BagChangeSellEnableReq::OPCODE
         | inventory::DurabilityChangeReq::OPCODE
         | events::GoldGoblinAttackReq::OPCODE
         | events::GoldGoblinDeadReq::OPCODE
