@@ -424,6 +424,20 @@ pub fn handle_select_character(
         .map(|(&k, &v)| (k as i16, v))
         .collect();
     let bulk_sell_items: Vec<i32> = ch.bulk_sell_custom.iter().map(|&v| v as i32).collect();
+    let quest_special_info = ch
+        .temp_skills
+        .as_ref()
+        .filter(|ts| !ts.skills.is_empty() && ch.active_quests.contains_key(&ts.quest_id))
+        .map(
+            |ts| darkblood_protocol::messages::quests::QuestSpecialInfo {
+                action_type: 1,
+                skill_1_index: ts.target_class,
+                skill_1_value: i32::from(ts.skills[0]),
+                skill_2_index: ts.skills.get(1).map(|&v| i32::from(v)).unwrap_or(-1),
+                skill_2_value: ts.quest_id as i32,
+            },
+        )
+        .unwrap_or_default();
     let ack = SelectCharacterAck {
         result: 0,
         proficiencies,
@@ -439,6 +453,7 @@ pub fn handle_select_character(
         quickslots: build_quickslots(&ch),
         skills: build_learned_skills(&ch),
         active_quests,
+        quest_special_info,
         custom_keys: ch.custom_keys.clone(),
         achieve_divisions,
         achieve_completed,

@@ -636,19 +636,19 @@ pub fn dispatch_event(
             handlers::extended::handle_char_nick_change(state, sess, corr, body)
         }
         system::KeyboardSetCustomKeyReq::OPCODE => {
-            handlers::extended::handle_keyboard_custom_key(sess, corr, body)
+            handlers::extended::handle_keyboard_custom_key(state, sess, corr, body)
         }
         system::AchieveGetListReq::OPCODE => {
             handlers::extended::handle_achieve_get_list(state, sess, corr)
         }
         quests::WaypointInsertReq::OPCODE => {
-            handlers::extended::handle_waypoint_insert(sess, corr, body)
+            handlers::extended::handle_waypoint_insert(state, sess, corr, body)
         }
         quests::TutorialQuestStartReq::OPCODE => {
             handlers::extended::handle_tutorial_quest_start(state, sess, corr, body)
         }
         quests::QuestUpdateMissionReq::OPCODE => {
-            handlers::extended::handle_quest_update_mission(sess, corr, body)
+            handlers::extended::handle_quest_update_mission(state, sess, corr, body)
         }
         quests::QuestFailReq::OPCODE | quests::QuestDiscardReq::OPCODE => {
             handlers::extended::handle_quest_fail_or_discard(state, sess, opcode, corr, body)

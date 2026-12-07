@@ -15,7 +15,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 pub use models::{
     AccountRecord, ActiveQuestRecord, BagRecord, BrokerListingRecord, CharacterAppearance,
     CharacterRecord, FriendRecord, GuildMemberRecord, GuildRecord, ItemRecord, LeagueArenaRecord,
-    MailRecord, PetRecord, QuickSlotRecord,
+    MailRecord, PetRecord, QuickSlotRecord, TempSkillsRecord,
 };
 
 #[derive(Debug)]

@@ -3,13 +3,15 @@
 
 use std::sync::Arc;
 
-use darkblood_database::{ActiveQuestRecord, CharacterRecord, ItemRecord};
+use darkblood_database::{ActiveQuestRecord, CharacterRecord, ItemRecord, TempSkillsRecord};
 use darkblood_protocol::messages::events::NpcFirstMeetAck;
-use darkblood_protocol::messages::inventory::DragItemAck;
+use darkblood_protocol::messages::inventory::{AssignQuickslotAck, DragItemAck};
 use darkblood_protocol::messages::quests::{
     NpcFirstMeetReq, QuestCompleteAck, QuestCompleteReq, QuestGiveupAck, QuestGiveupReq,
-    QuestObjective, QuestStartAck, QuestStartReq, QuestUpdateNot,
+    QuestObjective, QuestSpecialInfo, QuestStartAck, QuestStartReq, QuestStartSpecial,
+    QuestUpdateNot,
 };
+use darkblood_protocol::messages::skills::LearnSkillAck;
 use darkblood_protocol::messages::system::{ChangeExpNot, LevelUpNot};
 use darkblood_protocol::types::{Item, UPDATE_OWNER};
 
@@ -114,6 +116,147 @@ fn check_quest_item_objectives(
     updates
 }
 
+/// Grant the two promotion-trial (`PromotionLv=1`) temporary skills chosen in `2073 QuestStartReq`.
+fn grant_temp_skills(
+    state: &ServerState,
+    ch: &mut CharacterRecord,
+    sess: &GameSession,
+    quest_id: u32,
+    special_bytes: &[u8],
+) -> QuestSpecialInfo {
+    if special_bytes.len() < 18 {
+        return QuestSpecialInfo::default();
+    }
+    let Ok(special) = QuestStartSpecial::from_bytes(special_bytes) else {
+        return QuestSpecialInfo::default();
+    };
+    let mut temp_indices: Vec<u16> = Vec::new();
+    for h in [special.skill_1, special.skill_2] {
+        if let Some(&idx) = state.game_data.quests.temp_skills_by_hash.get(&h) {
+            temp_indices.push(idx);
+        }
+    }
+    if temp_indices.is_empty() {
+        return QuestSpecialInfo::default();
+    }
+    temp_indices.truncate(2);
+
+    let mut granted: Vec<u16> = ch
+        .temp_skills
+        .as_ref()
+        .filter(|ts| ts.quest_id == quest_id)
+        .map(|ts| ts.granted.clone())
+        .unwrap_or_default();
+    for &idx in &temp_indices {
+        if let std::collections::btree_map::Entry::Vacant(e) = ch.skills.entry(idx) {
+            e.insert(1);
+            if !granted.contains(&idx) {
+                granted.push(idx);
+            }
+        }
+    }
+    ch.temp_skills = Some(TempSkillsRecord {
+        quest_id,
+        target_class: special.target_class,
+        skills: temp_indices.clone(),
+        granted,
+    });
+
+    let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
+    let remain_sp = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
+    for &idx in &temp_indices {
+        let level = ch.skills.get(&idx).copied().unwrap_or(1) as u8;
+        let learn_ack = LearnSkillAck {
+            result: 0,
+            skill_index: idx,
+            level,
+            remain_sp: remain_sp as i32,
+            remain_gold: ch.gold.max(0),
+        };
+        sess.handle
+            .send_event(LearnSkillAck::OPCODE, &learn_ack.to_bytes(), 0);
+    }
+
+    QuestSpecialInfo {
+        action_type: 1,
+        skill_1_index: special.target_class,
+        skill_1_value: i32::from(temp_indices[0]),
+        skill_2_index: temp_indices.get(1).map(|&v| i32::from(v)).unwrap_or(-1),
+        skill_2_value: quest_id as i32,
+    }
+}
+
+/// Remove promotion-trial temporary skills if `quest_id` owns them.
+pub fn clear_temp_skills_for_quest(
+    ch: &mut CharacterRecord,
+    quest_id: u32,
+) -> (QuestSpecialInfo, Vec<(u8, u8)>) {
+    let Some(ts) = ch.temp_skills.as_ref() else {
+        return (QuestSpecialInfo::default(), Vec::new());
+    };
+    if ts.quest_id != quest_id {
+        return (QuestSpecialInfo::default(), Vec::new());
+    }
+    let ts = ch.temp_skills.take().expect("checked");
+    let to_remove: Vec<u16> = if ts.granted.is_empty() {
+        ts.skills.clone()
+    } else {
+        ts.granted.clone()
+    };
+    for &idx in &to_remove {
+        ch.skills.remove(&idx);
+    }
+    let cleared = drop_skill_quickslots(ch, |ref_id| {
+        u16::try_from(ref_id).is_ok_and(|id| to_remove.contains(&id))
+    });
+    let info = QuestSpecialInfo {
+        action_type: 3,
+        skill_1_index: ts.target_class,
+        skill_1_value: ts.skills.first().map(|&v| i32::from(v)).unwrap_or(-1),
+        skill_2_index: ts.skills.get(1).map(|&v| i32::from(v)).unwrap_or(-1),
+        skill_2_value: quest_id as i32,
+    };
+    (info, cleared)
+}
+
+fn drop_skill_quickslots(
+    ch: &mut CharacterRecord,
+    should_remove: impl Fn(i32) -> bool,
+) -> Vec<(u8, u8)> {
+    let mut cleared: Vec<(u8, u8)> = ch
+        .quickslots
+        .iter()
+        .filter(|q| q.kind == 1 && should_remove(q.ref_id))
+        .map(|q| (1u8, q.slot))
+        .collect();
+    ch.quickslots
+        .retain(|q| !(q.kind == 1 && should_remove(q.ref_id)));
+    cleared.sort_by_key(|&(_, s)| s);
+    cleared
+}
+
+pub fn send_cleared_skill_quickslots(sess: &GameSession, cleared: &[(u8, u8)]) {
+    for &(slot_type, slot_num) in cleared {
+        let q_ack = AssignQuickslotAck {
+            result: 0,
+            slot_type,
+            slot_num,
+            ref_id: -1,
+            ref_uid: -1,
+        };
+        sess.handle
+            .send_event(AssignQuickslotAck::OPCODE, &q_ack.to_bytes(), 0);
+    }
+    if !cleared.is_empty() {
+        let refresh = DragItemAck {
+            result: 0,
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(DragItemAck::OPCODE, &refresh.to_bytes(), 0);
+    }
+}
+
 /// `2094 NpcFirstMeetReq` -> `2095 NpcFirstMeetAck`.
 pub fn handle_npc_first_meet(
     state: &Arc<ServerState>,
@@ -207,6 +350,7 @@ pub fn handle_quest_start(
         new_uid
     };
 
+    let special_info = grant_temp_skills(state, &mut ch, sess, req.quest_id, &req.special);
     let obj_updates = check_quest_item_objectives(state, &mut ch);
     let _ = state.db.save_character(&ch);
 
@@ -214,6 +358,7 @@ pub fn handle_quest_start(
         result: 0,
         quest_uid: uid,
         quest_id: req.quest_id,
+        info: special_info,
         ..Default::default()
     };
     sess.handle
@@ -376,9 +521,18 @@ pub fn handle_quest_complete(
         ch.roulette_points = (ch.roulette_points + 6.0).min(100.0);
     }
 
+    let (temp_info, mut cleared_quickslots) = clear_temp_skills_for_quest(&mut ch, req.quest_id);
     let promoted = if let Some(&promo_class) = state.game_data.quests.promotions.get(&req.quest_id)
+        && (ch.char_class & 0x0f) == (promo_class & 0x0f)
+        && ch.char_class != promo_class
     {
         ch.char_class = promo_class;
+        ch.sp_spent = 0;
+        ch.skills.retain(|&idx, _| (9000..=9999).contains(&idx));
+        ch.temp_skills = None;
+        let mut promo_cleared =
+            drop_skill_quickslots(&mut ch, |ref_id| !(9000..=9999).contains(&ref_id));
+        cleared_quickslots.append(&mut promo_cleared);
         if let Some(p) = state.online.write().get_mut(&ch.id) {
             p.char_class = promo_class;
         }
@@ -390,11 +544,10 @@ pub fn handle_quest_complete(
 
     if let Some(new_class) = promoted {
         let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
-        let remaining_ap = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
         let promo_not = darkblood_protocol::messages::system::PromotionNot {
             result: 0,
             new_class,
-            sp: remaining_ap as i32,
+            sp: total_ap as i32,
             skills: crate::handlers::build_learned_skills(&ch),
         };
         sess.handle.send_event(
@@ -403,6 +556,7 @@ pub fn handle_quest_complete(
             0,
         );
     }
+    send_cleared_skill_quickslots(sess, &cleared_quickslots);
 
     for lvl_not in level_nots {
         sess.handle
@@ -427,6 +581,7 @@ pub fn handle_quest_complete(
         items: vacated_wire,
         exp: gain_exp as i32,
         gp: gain_gp,
+        info: temp_info,
         ..Default::default()
     };
     sess.handle
@@ -443,15 +598,23 @@ pub fn handle_quest_giveup(
     let (Some(char_id), Ok(req)) = (sess.char_id, QuestGiveupReq::from_bytes(body)) else {
         return;
     };
-    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
-        ch.active_quests.remove(&req.quest_id);
+    let mut special_info = QuestSpecialInfo::default();
+    let mut cleared = Vec::new();
+    if let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && ch.active_quests.remove(&req.quest_id).is_some()
+    {
+        let (info, q_cleared) = clear_temp_skills_for_quest(&mut ch, req.quest_id);
+        special_info = info;
+        cleared = q_cleared;
         let _ = state.db.save_character(&ch);
     }
     let ack = QuestGiveupAck {
         result: 0,
         quest_ids: vec![req.quest_id],
+        info: special_info,
         ..Default::default()
     };
     sess.handle
         .send_event(QuestGiveupAck::OPCODE, &ack.to_bytes(), corr);
+    send_cleared_skill_quickslots(sess, &cleared);
 }

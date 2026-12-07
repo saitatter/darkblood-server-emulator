@@ -668,10 +668,21 @@ pub fn handle_char_nick_change(
         .send_event(CharNickChangeAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-pub fn handle_keyboard_custom_key(sess: &mut GameSession, corr: u64, body: &[u8]) {
+pub fn handle_keyboard_custom_key(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
     let keys = KeyboardSetCustomKeyReq::from_bytes(body)
         .map(|r| r.keys)
         .unwrap_or_default();
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.custom_keys = keys.clone();
+        let _ = state.db.save_character(&ch);
+    }
     let ack = KeyboardSetCustomKeyAck { result: 0, keys };
     sess.handle
         .send_event(KeyboardSetCustomKeyAck::OPCODE, &ack.to_bytes(), corr);
@@ -709,14 +720,43 @@ pub fn handle_achieve_get_list(state: &Arc<ServerState>, sess: &mut GameSession,
         .send_event(AchieveGetListAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-pub fn handle_waypoint_insert(sess: &mut GameSession, corr: u64, body: &[u8]) {
+pub fn handle_waypoint_insert(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
     let layer_net_id = WaypointInsertReq::from_bytes(body)
         .map(|r| r.layer_net_id)
         .unwrap_or(0);
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && !ch.waypoints.contains(&layer_net_id)
+    {
+        ch.waypoints.push(layer_net_id);
+        let _ = state.db.save_character(&ch);
+    }
+    let wp = state
+        .game_data
+        .world
+        .waypoints
+        .iter()
+        .find(|w| darkblood_protocol::types::layer_net_id(&w.square, w.layer) == layer_net_id)
+        .map(|w| darkblood_protocol::messages::quests::WaypointData {
+            layer_net_id,
+            name: w.name.clone(),
+            waypoint_id: w.id_hash,
+            x: w.x as i32,
+            y: w.y as i32,
+        })
+        .unwrap_or_else(|| darkblood_protocol::messages::quests::WaypointData {
+            layer_net_id,
+            ..Default::default()
+        });
     let ack = WaypointInsertAck {
         result: 0,
         layer_net_id,
-        ..Default::default()
+        waypoint: wp,
     };
     sess.handle
         .send_event(WaypointInsertAck::OPCODE, &ack.to_bytes(), corr);
@@ -758,8 +798,59 @@ pub fn handle_tutorial_quest_start(
         .send_event(QuestStartAck::OPCODE, &q_ack.to_bytes(), 0);
 }
 
-pub fn handle_quest_update_mission(sess: &mut GameSession, corr: u64, body: &[u8]) {
-    let _ = QuestUpdateMissionReq::from_bytes(body);
+pub fn handle_quest_update_mission(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    let mission_id = QuestUpdateMissionReq::from_bytes(body)
+        .map(|r| r.mission_id)
+        .unwrap_or_default();
+    if let Some(char_id) = sess.char_id
+        && !mission_id.is_empty()
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        let mut updates = Vec::new();
+        let active_ids: Vec<u32> = ch.active_quests.keys().copied().collect();
+        for qid in active_ids {
+            let Some(chain) = state.game_data.quests.chains.get(&qid) else {
+                continue;
+            };
+            for (idx, mid) in chain.iter().enumerate() {
+                if mid != &mission_id {
+                    continue;
+                }
+                let target = state
+                    .game_data
+                    .quests
+                    .missions
+                    .get(mid)
+                    .map(|m| m.target_value.max(1) as i32)
+                    .unwrap_or(1);
+                if let Some(rec) = ch.active_quests.get_mut(&qid) {
+                    if rec.counters.len() <= idx {
+                        rec.counters.resize(idx + 1, 0);
+                    }
+                    rec.counters[idx] = target;
+                    updates.push(darkblood_protocol::messages::quests::QuestObjective {
+                        quest_id: qid,
+                        objective_index: idx as i32,
+                        count: target,
+                    });
+                }
+            }
+        }
+        if !updates.is_empty() {
+            let _ = state.db.save_character(&ch);
+            let up = darkblood_protocol::messages::quests::QuestUpdateNot { updates };
+            sess.handle.send_event(
+                darkblood_protocol::messages::quests::QuestUpdateNot::OPCODE,
+                &up.to_bytes(),
+                0,
+            );
+        }
+    }
     let ack = QuestUpdateMissionAck { result: 0 };
     sess.handle
         .send_event(QuestUpdateMissionAck::OPCODE, &ack.to_bytes(), corr);
@@ -772,31 +863,44 @@ pub fn handle_quest_fail_or_discard(
     corr: u64,
     body: &[u8],
 ) {
-    if opcode == QuestFailReq::OPCODE {
-        if let (Some(char_id), Ok(req)) = (sess.char_id, QuestFailReq::from_bytes(body))
-            && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-        {
-            ch.active_quests.remove(&req.quest_id);
-            let _ = state.db.save_character(&ch);
-        }
-        sess.handle.send_event(
-            QuestFailAck::OPCODE,
-            &QuestFailAck::default().to_bytes(),
-            corr,
-        );
+    let quest_id = if opcode == QuestFailReq::OPCODE {
+        QuestFailReq::from_bytes(body).map(|r| r.quest_id).ok()
     } else {
-        if let (Some(char_id), Ok(req)) = (sess.char_id, QuestDiscardReq::from_bytes(body))
-            && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-        {
-            ch.active_quests.remove(&req.quest_id);
-            let _ = state.db.save_character(&ch);
-        }
-        sess.handle.send_event(
-            QuestDiscardAck::OPCODE,
-            &QuestDiscardAck::default().to_bytes(),
-            corr,
-        );
+        QuestDiscardReq::from_bytes(body).map(|r| r.quest_id).ok()
+    };
+    let mut special_info = darkblood_protocol::messages::quests::QuestSpecialInfo::default();
+    let mut cleared = Vec::new();
+    if let (Some(char_id), Some(qid)) = (sess.char_id, quest_id)
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+        && ch.active_quests.remove(&qid).is_some()
+    {
+        let (info, q_cleared) =
+            crate::handlers::quests::core::clear_temp_skills_for_quest(&mut ch, qid);
+        special_info = info;
+        cleared = q_cleared;
+        let _ = state.db.save_character(&ch);
     }
+    let quest_ids = quest_id.filter(|&q| q != 0).into_iter().collect();
+    if opcode == QuestFailReq::OPCODE {
+        let ack = QuestFailAck {
+            result: 0,
+            quest_ids,
+            info: special_info,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(QuestFailAck::OPCODE, &ack.to_bytes(), corr);
+    } else {
+        let ack = QuestDiscardAck {
+            result: 0,
+            quest_ids,
+            info: special_info,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(QuestDiscardAck::OPCODE, &ack.to_bytes(), corr);
+    }
+    crate::handlers::quests::core::send_cleared_skill_quickslots(sess, &cleared);
 }
 
 pub fn handle_act_kairo(sess: &mut GameSession, corr: u64) {

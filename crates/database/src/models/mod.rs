@@ -179,6 +179,15 @@ pub struct ActiveQuestRecord {
     pub start_time: i64,
 }
 
+/// Persisted promotion-trial temporary skills (`PromotionLv=1`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TempSkillsRecord {
+    pub quest_id: u32,
+    pub target_class: u16,
+    pub skills: Vec<u16>,
+    pub granted: Vec<u16>,
+}
+
 impl ActiveQuestRecord {
     pub fn to_wire(&self) -> ActiveQuest {
         ActiveQuest {
@@ -264,6 +273,8 @@ pub struct CharacterRecord {
     pub skills: BTreeMap<u16, u16>,
     pub quickslots: Vec<QuickSlotRecord>,
     pub active_quests: BTreeMap<u32, ActiveQuestRecord>,
+    #[serde(default)]
+    pub temp_skills: Option<TempSkillsRecord>,
     pub completed_quests: Vec<u32>,
     pub met_npcs: Vec<u32>,
     pub dungeon_history: BTreeMap<u32, u8>,
@@ -360,6 +371,7 @@ impl CharacterRecord {
             skills: BTreeMap::new(),
             quickslots: Vec::new(),
             active_quests: BTreeMap::new(),
+            temp_skills: None,
             completed_quests: Vec::new(),
             met_npcs: Vec::new(),
             dungeon_history: BTreeMap::new(),

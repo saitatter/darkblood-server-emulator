@@ -4,7 +4,8 @@
 
 use std::path::Path;
 
-use darkblood_protocol::messages::{dungeon, inventory, lobby, quests, system};
+use darkblood_protocol::hashing::jhash;
+use darkblood_protocol::messages::{dungeon, inventory, lobby, quests, skills, system};
 use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
 use darkblood_server::headless::HeadlessClient;
 use darkblood_server::{RunningServer, ServerConfig, spawn_server};
@@ -133,8 +134,15 @@ async fn quest_offer_items_monster_kill_progress_and_class_promotion() {
         let _ = qdef;
     }
 
-    // 2. Completing a class promotion quest updates char_class and sends 2283 PromotionNot
-    if let Some((&promo_qid, &promo_class)) = srv.state.game_data.quests.promotions.iter().next() {
+    // 2. Completing a class promotion quest matching character's base class updates char_class and sends 2283 PromotionNot
+    if let Some((&promo_qid, &promo_class)) = srv
+        .state
+        .game_data
+        .quests
+        .promotions
+        .iter()
+        .find(|(_, cls)| (**cls & 0x0f) == 3)
+    {
         let start = quests::QuestStartReq {
             quest_id: promo_qid,
             ..Default::default()
@@ -270,4 +278,131 @@ async fn dungeon_rank_matches_party_and_bonus_chest_charges_ar() {
         srv.state.db.get_character(cid).unwrap().unwrap().gold,
         gold_before_free - i64::from(fin_ack.extra_box_cost)
     );
+}
+
+#[tokio::test]
+async fn promotion_trial_grants_persists_on_relog_and_clears_temp_skills() {
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "PromoAcc", "PromoHero", 0).await;
+
+    let trial_qid = jhash("QWAR_TRIAL_TEST");
+    let special = quests::QuestStartSpecial {
+        target_class: 0x10,
+        skill_1: jhash("sac03401"), // index 34
+        skill_2: jhash("sac04201"), // index 42
+        ..Default::default()
+    };
+    let start = quests::QuestStartReq {
+        quest_id: trial_qid,
+        special: special.to_bytes(),
+        ..Default::default()
+    };
+    c.send_event(quests::QuestStartReq::OPCODE, &start.to_bytes(), 30)
+        .await
+        .unwrap();
+
+    // Server sends LearnSkillAck for both chosen temp skills before QuestStartAck
+    let learn1 = skills::LearnSkillAck::from_bytes(
+        &c.recv_opcode(skills::LearnSkillAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    let learn2 = skills::LearnSkillAck::from_bytes(
+        &c.recv_opcode(skills::LearnSkillAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(learn1.skill_index, 34);
+    assert_eq!(learn1.level, 1);
+    assert_eq!(learn2.skill_index, 42);
+    assert_eq!(learn2.level, 1);
+
+    let start_ack = quests::QuestStartAck::from_bytes(
+        &c.recv_opcode(quests::QuestStartAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(start_ack.result, 0);
+    assert_eq!(start_ack.info.action_type, 1);
+    assert_eq!(start_ack.info.skill_1_index, 0x10);
+    assert_eq!(start_ack.info.skill_1_value, 34);
+    assert_eq!(start_ack.info.skill_2_index, 42);
+    assert_eq!(start_ack.info.skill_2_value, trial_qid as i32);
+
+    // Bind skill 34 to skill quickslot 0
+    let qs = inventory::AssignQuickslotReq {
+        slot_type: 1,
+        slot_num: 0,
+        ref_id: 34,
+        ref_uid: -1,
+        ..Default::default()
+    };
+    c.send_event(inventory::AssignQuickslotReq::OPCODE, &qs.to_bytes(), 31)
+        .await
+        .unwrap();
+    c.recv_opcode(inventory::AssignQuickslotAck::OPCODE)
+        .await
+        .unwrap();
+
+    // Relog (2006 -> 2007) restores quest_special_info with action_type=1
+    let sel = lobby::SelectCharacterReq {
+        char_id: cid as u64,
+        ..Default::default()
+    };
+    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 32)
+        .await
+        .unwrap();
+    let sel_ack = lobby::SelectCharacterAck::from_bytes(
+        &c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(sel_ack.quest_special_info.action_type, 1);
+    assert_eq!(sel_ack.quest_special_info.skill_1_value, 34);
+    assert_eq!(sel_ack.quest_special_info.skill_2_index, 42);
+    c.recv_opcode(quests::QuestHistoryNot::OPCODE)
+        .await
+        .unwrap();
+
+    // Abandoning the trial quest (2078 -> 2079) removes temp skills and clears quickslot
+    let giveup = quests::QuestGiveupReq {
+        quest_id: trial_qid,
+        ..Default::default()
+    };
+    c.send_event(quests::QuestGiveupReq::OPCODE, &giveup.to_bytes(), 33)
+        .await
+        .unwrap();
+    let gu_ack = quests::QuestGiveupAck::from_bytes(
+        &c.recv_opcode(quests::QuestGiveupAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(gu_ack.result, 0);
+    assert_eq!(gu_ack.info.action_type, 3);
+
+    let qs_clear = inventory::AssignQuickslotAck::from_bytes(
+        &c.recv_opcode(inventory::AssignQuickslotAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(qs_clear.slot_type, 1);
+    assert_eq!(qs_clear.ref_id, -1);
+    c.recv_opcode(inventory::DragItemAck::OPCODE).await.unwrap();
+
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    assert!(!ch.skills.contains_key(&34));
+    assert!(!ch.skills.contains_key(&42));
+    assert!(ch.temp_skills.is_none());
 }
