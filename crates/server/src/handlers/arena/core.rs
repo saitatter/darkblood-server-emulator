@@ -12,7 +12,7 @@ use darkblood_protocol::messages::arena::{
     DuelRequestAck, DuelRequestReq, DuelResultAck, DuelResultInfo, DuelResultReq, LeagueRankEntry,
     LeagueSeasonArenaGetMyRankAck, LeagueSeasonArenaGetRankAck, MinigameGbbStartAck,
 };
-use darkblood_protocol::proudnet::{relay_address, square_uid};
+use darkblood_protocol::proudnet::relay_address;
 
 use crate::state::{ActiveDuel, ArenaRoom, ServerState};
 use crate::transport::GameSession;
@@ -122,15 +122,23 @@ pub fn handle_duel_result(
     state.send_to_char(peer, DuelResultAck::OPCODE, &bytes);
 }
 
+const ARENA_CHANNELS: [(i64, &str, u32); 2] = [
+    (101, "Colosseum Channel 1", 45),
+    (102, "Gladiator Channel 2", 20),
+];
+
 /// `2304 ArenaSquareListReq` -> `2305 ArenaSquareListAck`.
 pub fn handle_arena_square_list(sess: &mut GameSession, corr: u64) {
     let ack = ArenaSquareListAck {
         result: 0,
-        squares: vec![ArenaSquare {
-            square_id: square_uid(102),
-            name: "Arena 1".to_owned(),
-            ..Default::default()
-        }],
+        squares: ARENA_CHANNELS
+            .iter()
+            .map(|&(uid, name, load)| ArenaSquare {
+                square_id: uid as u64,
+                name: name.to_owned(),
+                load,
+            })
+            .collect(),
     };
     sess.handle
         .send_event(ArenaSquareListAck::OPCODE, &ack.to_bytes(), corr);
@@ -143,9 +151,21 @@ pub fn handle_arena_join_square(
     corr: u64,
     body: &[u8],
 ) {
-    let sq = ArenaJoinSquareReq::from_bytes(body)
-        .map(|r| r.channel_uid)
-        .unwrap_or(102);
+    let selection = ArenaJoinSquareReq::from_bytes(body).ok().filter(|req| {
+        sess.char_id.is_some()
+            && ARENA_CHANNELS
+                .iter()
+                .any(|&(uid, _, _)| uid == req.channel_uid)
+    });
+    let Some(selection) = selection else {
+        let ack = ArenaJoinSquareAck {
+            result: 12, // JERI_INVALID_STATE
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(ArenaJoinSquareAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
     let relay_not = ArenaSquareChangeRelayAddressNot {
         p2p_address: relay_address(state.relay_port),
     };
@@ -156,7 +176,7 @@ pub fn handle_arena_join_square(
     );
     let ack = ArenaJoinSquareAck {
         result: 0,
-        square_id: sq,
+        square_id: selection.channel_uid,
     };
     sess.handle
         .send_event(ArenaJoinSquareAck::OPCODE, &ack.to_bytes(), corr);

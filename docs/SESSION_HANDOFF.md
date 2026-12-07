@@ -1,4 +1,8 @@
-# Session handoff — 2026-12-06
+# Session handoff — 2026-12-07
+
+## Rust Arena channel selection
+
+- The headless suite joins both listed channels after an empty `2304` request and verifies that a stale selection gets `5138` result 12 without a relay notice.
 
 ## Live client wire fixes, 227 stateful handlers & launcher v0.4.2 (2026-12-06)
 

@@ -11,6 +11,11 @@ dispatches `2305` and renders both channels from the vector.
 Selecting the first channel sends compressed `5137` with body
 `ffffff7f 6500000000000000` (request header and channel UID 101).
 
+**Rust server:** `2305` advertises channels 101 and 102. For a selected
+character and a listed channel, `5135` announces the relay endpoint before
+`5138` echoes the requested UID. An unavailable channel or no selected
+character yields only a correlated `5138` with `JERI_INVALID_STATE` (12).
+
 ## Offline Cash Shop purchases
 
 The client sends product IDs in 2712. The emulator resolves each ID to an

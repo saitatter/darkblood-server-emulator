@@ -178,6 +178,71 @@ async fn arena_room_and_gm_commands_parity() {
 }
 
 #[tokio::test]
+async fn arena_accepts_listed_channels_and_refuses_a_stale_selection() {
+    let srv = start_server().await;
+    let (mut client, _) = login_select(&srv, "ArenaChannels", "ChannelHero", 0).await;
+
+    client
+        .send_event(arena::ArenaSquareListReq::OPCODE, &[], 74)
+        .await
+        .unwrap();
+    let list = client
+        .recv_opcode(arena::ArenaSquareListAck::OPCODE)
+        .await
+        .unwrap();
+    assert_eq!(list.correlation, 74);
+    let list = arena::ArenaSquareListAck::from_bytes(&list.body).unwrap();
+    assert_eq!(list.result, 0);
+    assert!(!list.squares.is_empty());
+
+    let stale = arena::ArenaJoinSquareReq {
+        channel_uid: 999,
+        ..Default::default()
+    };
+    client
+        .send_event(arena::ArenaJoinSquareReq::OPCODE, &stale.to_bytes(), 75)
+        .await
+        .unwrap();
+    let refused = client.recv_event().await.unwrap();
+    assert_eq!(refused.opcode, arena::ArenaJoinSquareAck::OPCODE);
+    assert_eq!(refused.correlation, 75);
+    assert_eq!(refused.body, 12_u32.to_le_bytes());
+
+    let ids: Vec<_> = list.squares.iter().map(|square| square.square_id).collect();
+    assert_eq!(ids, [101, 102]);
+    for (correlation, channel_uid) in [76, 77].into_iter().zip(ids) {
+        let join = arena::ArenaJoinSquareReq {
+            channel_uid: channel_uid as i64,
+            ..Default::default()
+        };
+        client
+            .send_event(
+                arena::ArenaJoinSquareReq::OPCODE,
+                &join.to_bytes(),
+                correlation,
+            )
+            .await
+            .unwrap();
+        let relay = client.recv_event().await.unwrap();
+        assert_eq!(
+            relay.opcode,
+            arena::ArenaSquareChangeRelayAddressNot::OPCODE
+        );
+        let relay = arena::ArenaSquareChangeRelayAddressNot::from_bytes(&relay.body).unwrap();
+        assert_eq!(
+            relay.p2p_address,
+            darkblood_protocol::proudnet::relay_address(srv.relay_addr.port())
+        );
+        let joined = client.recv_event().await.unwrap();
+        assert_eq!(joined.opcode, arena::ArenaJoinSquareAck::OPCODE);
+        assert_eq!(joined.correlation, correlation);
+        let joined = arena::ArenaJoinSquareAck::from_bytes(&joined.body).unwrap();
+        assert_eq!(joined.result, 0);
+        assert_eq!(joined.square_id, channel_uid as i64);
+    }
+}
+
+#[tokio::test]
 async fn life_skills_base_supply_and_two_chosen_cap() {
     use darkblood_protocol::messages::skills;
     let srv = start_server().await;
