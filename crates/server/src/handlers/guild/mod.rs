@@ -529,3 +529,276 @@ pub fn handle_guild_dismissal(state: &Arc<ServerState>, sess: &mut GameSession, 
     sess.handle
         .send_event(GuildDismissalStartAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+/// `5121 GuildCreateProposalReq` -> `5122` on refusal, or `2151`/`2157`/`2158` on success.
+pub fn handle_guild_create_proposal(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{GuildCreateProposalAck, GuildCreateProposalReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, GuildCreateProposalReq::from_bytes(body)) else {
+        return;
+    };
+    let name = req.guild_name.trim();
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = GuildCreateProposalAck { result: 1 }; // NO_EXIST_CHAR
+        sess.handle
+            .send_event(GuildCreateProposalAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    if ch.guild_id.is_some() {
+        let ack = GuildCreateProposalAck { result: 225 }; // GUILD_ALREADY_IN_GUILD
+        sess.handle
+            .send_event(GuildCreateProposalAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    if name.is_empty() {
+        let ack = GuildCreateProposalAck { result: 15 }; // NICK_INVALID
+        sess.handle
+            .send_event(GuildCreateProposalAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    match state.db.create_guild(name, &ch) {
+        Ok(g) => {
+            ch.guild_id = Some(g.id);
+            let _ = state.db.save_character(&ch);
+            let ack = GuildCreateAck {
+                result: 0,
+                guild_uid: g.id,
+                guild_name: g.name.clone(),
+                remain_gold: ch.gold,
+            };
+            sess.handle
+                .send_event(GuildCreateAck::OPCODE, &ack.to_bytes(), corr);
+            broadcast_guild_state(state, &g);
+        }
+        Err(_) => {
+            let ack = GuildCreateProposalAck { result: 226 }; // GUILD_NAME_IN_USE
+            sess.handle
+                .send_event(GuildCreateProposalAck::OPCODE, &ack.to_bytes(), corr);
+        }
+    }
+}
+
+/// `2674 GuildPersonIntroductionReq` -> `2675 GuildPersonIntroductionAck`.
+pub fn handle_guild_person_introduction(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{
+        GuildPersonIntroductionAck, GuildPersonIntroductionReq,
+    };
+    let req = GuildPersonIntroductionReq::from_bytes(body).unwrap_or_default();
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.greeting = req.greeting.clone();
+        ch.guild_memo = req.memo.clone();
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = GuildPersonIntroductionAck {
+        result: 0,
+        greeting: req.greeting,
+        memo: req.memo,
+    };
+    sess.handle
+        .send_event(GuildPersonIntroductionAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2166 GuildFalloutStartReq` -> `2167 GuildFalloutStartAck`.
+pub fn handle_guild_fallout_start(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildFalloutStartAck;
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.guild_fallout = true;
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = GuildFalloutStartAck { result: 0 };
+    sess.handle
+        .send_event(GuildFalloutStartAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2168 GuildFalloutStopReq` -> `2169 GuildFalloutStopAck`.
+pub fn handle_guild_fallout_stop(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildFalloutStopAck;
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.guild_fallout = false;
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = GuildFalloutStopAck { result: 0 };
+    sess.handle
+        .send_event(GuildFalloutStopAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2192 GuildDismissalStopReq` -> `2193 GuildDismissalStopAck`.
+pub fn handle_guild_dismissal_stop(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildDismissalStopAck;
+    if let Some(char_id) = sess.char_id
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        ch.guild_dismissal = false;
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = GuildDismissalStopAck { result: 0 };
+    sess.handle
+        .send_event(GuildDismissalStopAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2214 GuildAllSkillInitReq` -> `2215 GuildAllSkillInitAck`.
+pub fn handle_guild_all_skill_init(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::guild::GuildAllSkillInitAck;
+    if let Some(char_id) = sess.char_id
+        && let Some(mut g) = state
+            .db
+            .get_character(char_id)
+            .ok()
+            .flatten()
+            .and_then(|c| c.guild_id)
+            .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        g.skills.clear();
+        g.active_skills.clear();
+        let _ = state.db.save_guild(&g);
+    }
+    let ack = GuildAllSkillInitAck {
+        result: 0,
+        param: 0,
+    };
+    sess.handle
+        .send_event(GuildAllSkillInitAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2206 GuildLearnSkillReq` -> `2207 GuildLearnSkillAck` + `GuildSkillNot`.
+pub fn handle_guild_learn_skill(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{
+        GuildLearnSkillAck, GuildLearnSkillReq, GuildSkillEntry, GuildSkillNot,
+    };
+    let req = GuildLearnSkillReq::from_bytes(body).unwrap_or_default();
+    let mut entries = Vec::new();
+    if let Some(char_id) = sess.char_id
+        && let Some(mut g) = state
+            .db
+            .get_character(char_id)
+            .ok()
+            .flatten()
+            .and_then(|c| c.guild_id)
+            .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        let sid = req.skill_id as u16;
+        g.skills.insert(u32::from(sid), u16::from(req.skill_level));
+        let _ = state.db.save_guild(&g);
+        entries = g
+            .skills
+            .iter()
+            .map(|(&id, &lv)| GuildSkillEntry {
+                skill_id: id as u16,
+                skill_level: lv as u8,
+                is_used: g.active_skills.contains(&(id as u16)),
+                ..Default::default()
+            })
+            .collect();
+    }
+    let ack = GuildLearnSkillAck { result: 0 };
+    sess.handle
+        .send_event(GuildLearnSkillAck::OPCODE, &ack.to_bytes(), corr);
+    let not = GuildSkillNot {
+        flag: true,
+        skills: entries,
+    };
+    sess.handle
+        .send_event(GuildSkillNot::OPCODE, &not.to_bytes(), 0);
+}
+
+/// `2208 GuildSkillChangeUseStateReq` -> `2209 GuildSkillChangeUseStateAck` + `CurrentGuildSkillNot`.
+pub fn handle_guild_skill_change_use_state(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::guild::{
+        CurrentGuildSkillNot, GuildSkillChangeUseStateAck, GuildSkillChangeUseStateReq,
+        GuildSkillEntry,
+    };
+    let req = GuildSkillChangeUseStateReq::from_bytes(body).unwrap_or_default();
+    let mut active = Vec::new();
+    let mut guild_uid = 0i64;
+    if let Some(char_id) = sess.char_id
+        && let Some(mut g) = state
+            .db
+            .get_character(char_id)
+            .ok()
+            .flatten()
+            .and_then(|c| c.guild_id)
+            .and_then(|gid| state.db.get_guild(gid).ok().flatten())
+    {
+        guild_uid = g.id;
+        let sid = req.skill_id as u16;
+        g.skills.entry(u32::from(sid)).or_insert(1);
+        if g.active_skills.contains(&sid) {
+            g.active_skills.retain(|&s| s != sid);
+        } else {
+            g.active_skills.push(sid);
+        }
+        let _ = state.db.save_guild(&g);
+        active = g
+            .skills
+            .iter()
+            .filter(|&(&id, _)| g.active_skills.contains(&(id as u16)))
+            .map(|(&id, &lv)| GuildSkillEntry {
+                skill_id: id as u16,
+                skill_level: lv as u8,
+                is_used: true,
+                ..Default::default()
+            })
+            .collect();
+    }
+    let ack = GuildSkillChangeUseStateAck { result: 0 };
+    sess.handle
+        .send_event(GuildSkillChangeUseStateAck::OPCODE, &ack.to_bytes(), corr);
+    let not = CurrentGuildSkillNot {
+        guild_uid,
+        send_char_uid: sess.char_id.unwrap_or(0),
+        use_skills: active,
+    };
+    sess.handle
+        .send_event(CurrentGuildSkillNot::OPCODE, &not.to_bytes(), 0);
+}
+
+/// `2453 GuildPersonSiegeTeamIdxModifyReq` -> `2454 GuildPersonSiegeTeamIdxModifyAck`.
+pub fn handle_guild_person_siege_team_idx_modify(sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::guild::{
+        GuildPersonSiegeTeamIdxModifyAck, GuildPersonSiegeTeamIdxModifyReq, SiegeTeamMembers,
+    };
+    use std::collections::BTreeMap;
+    let req = GuildPersonSiegeTeamIdxModifyReq::from_bytes(body).unwrap_or_default();
+    let mut teams: BTreeMap<i16, Vec<i64>> = BTreeMap::new();
+    for (&char_uid, &team_idx) in &req.team_changes {
+        teams.entry(team_idx).or_default().push(char_uid);
+    }
+    let team_char_list = teams
+        .into_iter()
+        .map(|(idx, member_uids)| (idx, SiegeTeamMembers { member_uids }))
+        .collect();
+    let ack = GuildPersonSiegeTeamIdxModifyAck {
+        result: 0,
+        team_char_list,
+    };
+    sess.handle.send_event(
+        GuildPersonSiegeTeamIdxModifyAck::OPCODE,
+        &ack.to_bytes(),
+        corr,
+    );
+}

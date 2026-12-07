@@ -618,3 +618,61 @@ pub fn handle_quest_giveup(
         .send_event(QuestGiveupAck::OPCODE, &ack.to_bytes(), corr);
     send_cleared_skill_quickslots(sess, &cleared);
 }
+
+/// `2496 NpcMakingKairoReq` -> `2497 NpcMakingKairoAck`: NPC Kairo crafting.
+pub fn handle_npc_making_kairo(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::quests::{KairoResult, NpcMakingKairoAck, NpcMakingKairoReq};
+    let req = NpcMakingKairoReq::from_bytes(body).unwrap_or_default();
+    let remain_gold = sess
+        .char_id
+        .and_then(|id| state.db.get_character(id).ok().flatten())
+        .map(|ch| ch.gold)
+        .unwrap_or(0);
+    let ack = NpcMakingKairoAck {
+        result: 0,
+        kairo: KairoResult {
+            kairo_id: req.kairo_id,
+            ..Default::default()
+        },
+        remain_gold,
+    };
+    sess.handle
+        .send_event(NpcMakingKairoAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2728 NpcSealItemReq` -> `2729 NpcSealItemAck`: seal an equipment item at NPC.
+pub fn handle_npc_seal_item(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::quests::{NpcSealItemAck, NpcSealItemReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, NpcSealItemReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(target) = ch.items.iter().find(|i| i.uid == req.item_uid) else {
+        let ack = NpcSealItemAck {
+            result: 63, // JERI_INVEN_01 (INVEN_ITEM_NOT_FOUND)
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(NpcSealItemAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let ack = NpcSealItemAck {
+        result: 0,
+        items: vec![target.to_wire(UPDATE_OWNER)],
+        remain_gold: ch.gold,
+    };
+    sess.handle
+        .send_event(NpcSealItemAck::OPCODE, &ack.to_bytes(), corr);
+}

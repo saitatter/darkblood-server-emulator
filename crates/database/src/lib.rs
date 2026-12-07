@@ -396,6 +396,7 @@ impl Database {
                 level: leader.level,
             }],
             skills: Default::default(),
+            active_skills: Vec::new(),
             history: Vec::new(),
         };
         let json = serde_json::to_string(&g)?;

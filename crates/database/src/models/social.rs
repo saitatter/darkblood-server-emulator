@@ -95,6 +95,8 @@ pub struct GuildRecord {
     pub notice: String,
     pub members: Vec<GuildMemberRecord>,
     pub skills: BTreeMap<u32, u16>,
+    #[serde(default)]
+    pub active_skills: Vec<u16>,
     pub history: Vec<String>,
 }
 

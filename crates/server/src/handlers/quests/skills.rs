@@ -341,3 +341,107 @@ pub fn handle_dual_skill_change(
     sess.handle
         .send_event(DualSkillChangeIndexAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+fn consume_one_item(
+    ch: &mut CharacterRecord,
+    item_uid: i64,
+) -> Option<darkblood_protocol::types::Item> {
+    use darkblood_protocol::types::UPDATE_OWNER;
+    let pos = ch.items.iter().position(|i| i.uid == item_uid)?;
+    if ch.items[pos].count > 1 {
+        ch.items[pos].count -= 1;
+        Some(ch.items[pos].to_wire(UPDATE_OWNER))
+    } else {
+        let mut removed = ch.items.remove(pos);
+        removed.count = 0;
+        Some(removed.to_wire(UPDATE_OWNER))
+    }
+}
+
+/// `2302 ReadjustQualityReq` -> `2303 ReadjustQualityAck`: re-roll equipment quality.
+pub fn handle_readjust_quality(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::skills::{ReadjustQualityAck, ReadjustQualityReq};
+    use darkblood_protocol::types::UPDATE_OWNER;
+    let (Some(char_id), Ok(req)) = (sess.char_id, ReadjustQualityReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        return;
+    };
+    let Some(target) = ch
+        .items
+        .iter()
+        .find(|i| i.uid == req.target_item_uid)
+        .cloned()
+    else {
+        let ack = ReadjustQualityAck {
+            result: 63, // JERI_INVEN_01 (INVEN_ITEM_NOT_FOUND)
+            items: Vec::new(),
+        };
+        sess.handle
+            .send_event(ReadjustQualityAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let mut updated = vec![target.to_wire(UPDATE_OWNER)];
+    if req.material_item_uid != req.target_item_uid
+        && let Some(mat) = consume_one_item(&mut ch, req.material_item_uid)
+    {
+        updated.push(mat);
+        let _ = state.db.save_character(&ch);
+    }
+    let ack = ReadjustQualityAck {
+        result: 0,
+        items: updated,
+    };
+    sess.handle
+        .send_event(ReadjustQualityAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2384 InitProficiencyReq` -> `2385 InitProficiencyAck`: reset a learned proficiency.
+pub fn handle_init_proficiency(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::skills::{InitProficiencyAck, InitProficiencyReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, InitProficiencyReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = InitProficiencyAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(InitProficiencyAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let mut updated = Vec::new();
+    if let Some(used) = consume_one_item(&mut ch, req.item_uid) {
+        updated.push(used);
+    }
+    let pf = req.pf_index as u32;
+    ch.learned_proficiencies.retain(|&p| p != pf);
+    if let Some(slot) = ch.proficiencies.get_mut(pf as usize) {
+        *slot = 0.0;
+    }
+    ch.skills.retain(|&sid, _| {
+        life_skill_to_proficiency(sid) != Some(pf) || BASE_SUPPLY_LIFE_SKILLS.contains(&sid)
+    });
+    let _ = state.db.save_character(&ch);
+    let ack = InitProficiencyAck {
+        result: 0,
+        item_uid: req.item_uid,
+        items: updated,
+        pf_index: req.pf_index,
+        skills: crate::handlers::build_learned_skills(&ch),
+    };
+    sess.handle
+        .send_event(InitProficiencyAck::OPCODE, &ack.to_bytes(), corr);
+}

@@ -265,6 +265,12 @@ pub struct CharacterRecord {
     #[serde(default)]
     pub guild_grade: u16,
     pub greeting: String,
+    #[serde(default)]
+    pub guild_memo: String,
+    #[serde(default)]
+    pub guild_fallout: bool,
+    #[serde(default)]
+    pub guild_dismissal: bool,
     pub guild_id: Option<i64>,
     pub delete_time: Option<i64>,
     pub next_item_uid: i64,
@@ -282,6 +288,8 @@ pub struct CharacterRecord {
     pub blocked: Vec<FriendRecord>,
     pub inbox: Vec<MailRecord>,
     pub pets: Vec<PetRecord>,
+    #[serde(default)]
+    pub tamed_monsters: Vec<(u32, u8)>,
     pub achievements: HashMap<i32, i64>,
     pub completed_achievements: Vec<u32>,
     pub league_arena: LeagueArenaRecord,
@@ -344,6 +352,9 @@ impl CharacterRecord {
             mark_bonus_count: 0,
             guild_grade: 0,
             greeting: String::new(),
+            guild_memo: String::new(),
+            guild_fallout: false,
+            guild_dismissal: false,
             guild_id: None,
             delete_time: None,
             next_item_uid: 100,
@@ -379,6 +390,7 @@ impl CharacterRecord {
             blocked: Vec::new(),
             inbox: Vec::new(),
             pets: Vec::new(),
+            tamed_monsters: Vec::new(),
             achievements: HashMap::new(),
             completed_achievements: Vec::new(),
             league_arena: LeagueArenaRecord::default(),

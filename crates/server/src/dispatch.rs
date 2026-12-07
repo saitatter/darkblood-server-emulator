@@ -825,23 +825,87 @@ pub fn dispatch_event(
         | handlers::parity_ext::OPCODE_MONSTER_CARD_ALBUM_REQ => {
             handlers::parity_ext::handle_monster_card_query(sess, opcode, corr)
         }
-        arena::DuelStartReq::OPCODE
-        | arena::ArenaChangeRoomCharInfoReq::OPCODE
+        // Ported 1:1 handlers (quests/skills/items, pets/stalls/profile, guild admin/siege, arena/duels)
+        quests::NpcMakingKairoReq::OPCODE => {
+            handlers::quests::handle_npc_making_kairo(state, sess, corr, body)
+        }
+        quests::NpcSealItemReq::OPCODE => {
+            handlers::quests::handle_npc_seal_item(state, sess, corr, body)
+        }
+        skills::InitProficiencyReq::OPCODE => {
+            handlers::skills::handle_init_proficiency(state, sess, corr, body)
+        }
+        skills::ReadjustQualityReq::OPCODE => {
+            handlers::skills::handle_readjust_quality(state, sess, corr, body)
+        }
+        inventory::DurabilityChangeReq::OPCODE => {
+            handlers::inventory_ext::handle_durability_change(state, sess, corr, body)
+        }
+        pets::TameingMonsterInsertReq::OPCODE => {
+            handlers::pets::handle_taming_monster_insert(state, sess, corr, body)
+        }
+        pets::TameingMonsterDeleteReq::OPCODE => {
+            handlers::pets::handle_taming_monster_delete(state, sess, corr, body)
+        }
+        stalls::SaleByBulkOptionReq::OPCODE => {
+            handlers::social_guild_ext::handle_sale_by_bulk_option(state, sess, corr, body)
+        }
+        stalls::SaleByBulkRegistReq::OPCODE => {
+            handlers::social_guild_ext::handle_sale_by_bulk_regist(state, sess, corr, body)
+        }
+        system::AchieveUpdateReq::OPCODE => {
+            handlers::social_guild_ext::handle_achieve_update(state, sess, corr, body)
+        }
+        social::BanishUserReq::OPCODE => {
+            handlers::social_guild_ext::handle_banish_user(state, sess, corr, body)
+        }
+        guild::GuildCreateProposalReq::OPCODE => {
+            handlers::guild::handle_guild_create_proposal(state, sess, corr, body)
+        }
+        guild::GuildPersonIntroductionReq::OPCODE => {
+            handlers::guild::handle_guild_person_introduction(state, sess, corr, body)
+        }
+        guild::GuildFalloutStartReq::OPCODE => {
+            handlers::guild::handle_guild_fallout_start(state, sess, corr)
+        }
+        guild::GuildFalloutStopReq::OPCODE => {
+            handlers::guild::handle_guild_fallout_stop(state, sess, corr)
+        }
+        guild::GuildDismissalStopReq::OPCODE => {
+            handlers::guild::handle_guild_dismissal_stop(state, sess, corr)
+        }
+        guild::GuildAllSkillInitReq::OPCODE => {
+            handlers::guild::handle_guild_all_skill_init(state, sess, corr)
+        }
+        guild::GuildLearnSkillReq::OPCODE => {
+            handlers::guild::handle_guild_learn_skill(state, sess, corr, body)
+        }
+        guild::GuildSkillChangeUseStateReq::OPCODE => {
+            handlers::guild::handle_guild_skill_change_use_state(state, sess, corr, body)
+        }
+        guild::GuildPersonSiegeTeamIdxModifyReq::OPCODE => {
+            handlers::guild::handle_guild_person_siege_team_idx_modify(sess, corr, body)
+        }
+        arena::DuelStartReq::OPCODE => handlers::arena::handle_duel_start(state, sess, corr, body),
+        arena::ArenaTeamCreateReq::OPCODE => {
+            handlers::arena::handle_arena_team_create(state, sess, corr, body)
+        }
+        arena::ArenaTeamJoinReq::OPCODE => {
+            handlers::arena::handle_arena_team_join(state, sess, corr, body)
+        }
+        arena::ArenaTeamLeaveReq::OPCODE => {
+            handlers::arena::handle_arena_team_leave(state, sess, corr)
+        }
+        arena::ArenaChangeRoomCharInfoReq::OPCODE
         | arena::ArenaChangeSlotCharInfoReq::OPCODE
         | arena::ArenaRandomMatchingRequestReq::OPCODE
         | arena::ArenaTeamBanishReq::OPCODE
         | arena::LeagueSeasonArenaCharStatInitReq::OPCODE
         | arena::LeagueSeasonArenaCharStatUpdateReq::OPCODE
-        | arena::ArenaTeamCreateReq::OPCODE
-        | arena::ArenaTeamJoinReq::OPCODE
-        | arena::ArenaTeamLeaveReq::OPCODE
         | social::ContractUpdateReq::OPCODE
         | system::HttpNoticeCheckReq::OPCODE
         | stalls::BrokerPriceReq::OPCODE
-        | stalls::SaleByBulkOptionReq::OPCODE
-        | stalls::SaleByBulkRegistReq::OPCODE
         | commerce::StorageShareReq::OPCODE
-        | inventory::DurabilityChangeReq::OPCODE
         | events::GoldGoblinAttackReq::OPCODE
         | events::GoldGoblinDeadReq::OPCODE
         | dungeon::ClearRankHistoryInfoReq::OPCODE
@@ -860,31 +924,16 @@ pub fn dispatch_event(
         | social::ChangeTeamReq::OPCODE
         | fishing::FishingStopReq::OPCODE
         | mail::PostSaveReq::OPCODE
-        | pets::TameingMonsterDeleteReq::OPCODE
-        | pets::TameingMonsterInsertReq::OPCODE
         | quests::GetQuestTagReq::OPCODE
-        | quests::NpcMakingKairoReq::OPCODE
-        | quests::NpcSealItemReq::OPCODE
         | quests::QuestItemDropReq::OPCODE
-        | skills::InitProficiencyReq::OPCODE
-        | skills::ReadjustQualityReq::OPCODE
         | social::ChatNotifyReq::OPCODE
         | social::UseSpeakerItemReq::OPCODE
         | social::GetInviteListReq::OPCODE
-        | guild::GuildCreateProposalReq::OPCODE
-        | guild::GuildAllSkillInitReq::OPCODE
-        | guild::GuildDismissalStopReq::OPCODE
-        | guild::GuildFalloutStartReq::OPCODE
-        | guild::GuildFalloutStopReq::OPCODE
-        | guild::GuildLearnSkillReq::OPCODE
-        | guild::GuildPersonIntroductionReq::OPCODE
-        | guild::GuildSkillChangeUseStateReq::OPCODE
         | guild::CitadelRoundClearReq::OPCODE
         | guild::GuildBrokerBidReq::OPCODE
         | guild::GuildBrokerListReq::OPCODE
         | guild::GuildBrokerReturnPointReq::OPCODE
         | guild::GuildPersonArenaGradeModifyReq::OPCODE
-        | guild::GuildPersonSiegeTeamIdxModifyReq::OPCODE
         | guild::GuildSiegeChangeOfficerReq::OPCODE
         | guild::GuildSupplyGetRewardReq::OPCODE
         | events::AcceptRequestTeachingReq::OPCODE
@@ -895,9 +944,7 @@ pub fn dispatch_event(
         | party::TeachingStressRewardReq::OPCODE
         | party::TeachingSummonAcceptReq::OPCODE
         | party::TeachingSummonRequestReq::OPCODE
-        | social::BanishUserReq::OPCODE
         | social::WatchEventSeenReq::OPCODE
-        | system::AchieveUpdateReq::OPCODE
         | system::SecondPassAuthReq::OPCODE
         | system::SecondPassCreateReq::OPCODE
         | system::SecondPassModifyReq::OPCODE => {

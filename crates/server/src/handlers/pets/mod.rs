@@ -507,3 +507,90 @@ pub fn handle_monster_card_point_reward(sess: &mut GameSession, corr: u64, body:
         corr,
     );
 }
+
+/// `2348 TameingMonsterInsertReq` -> `2349 TamingMonsterInsertAck`.
+pub fn handle_taming_monster_insert(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::pets::{
+        TamedMonster, TameingMonsterInsertReq, TamingMonsterInsertAck,
+    };
+    let (Some(char_id), Ok(req)) = (sess.char_id, TameingMonsterInsertReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = TamingMonsterInsertAck {
+            result: 1,
+            tamed: Vec::new(),
+        };
+        sess.handle
+            .send_event(TamingMonsterInsertAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    ch.tamed_monsters
+        .push((req.monster_id as u32, req.slot as u8));
+    let _ = state.db.save_character(&ch);
+    let tamed = ch
+        .tamed_monsters
+        .iter()
+        .map(|&(monster_id, slot)| TamedMonster {
+            monster_id: monster_id as i32,
+            slot: i32::from(slot),
+        })
+        .collect();
+    let ack = TamingMonsterInsertAck { result: 0, tamed };
+    sess.handle
+        .send_event(TamingMonsterInsertAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `2350 TameingMonsterDeleteReq` -> `2351 TamingMonsterDeleteAck`.
+pub fn handle_taming_monster_delete(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::pets::{
+        TamedMonster, TameingMonsterDeleteReq, TamingMonsterDeleteAck,
+    };
+    let (Some(char_id), Ok(req)) = (sess.char_id, TameingMonsterDeleteReq::from_bytes(body)) else {
+        return;
+    };
+    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
+        let ack = TamingMonsterDeleteAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(TamingMonsterDeleteAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+    let slot = req.slot as u8;
+    let mid = req.monster_id as u32;
+    if let Some(pos) = ch
+        .tamed_monsters
+        .iter()
+        .position(|&(m, s)| s == slot && (mid == 0 || m == mid))
+    {
+        ch.tamed_monsters.remove(pos);
+        let _ = state.db.save_character(&ch);
+    }
+    let tamed = ch
+        .tamed_monsters
+        .iter()
+        .map(|&(monster_id, slot)| TamedMonster {
+            monster_id: monster_id as i32,
+            slot: i32::from(slot),
+        })
+        .collect();
+    let ack = TamingMonsterDeleteAck {
+        result: 0,
+        tamed,
+        monster_id: mid,
+    };
+    sess.handle
+        .send_event(TamingMonsterDeleteAck::OPCODE, &ack.to_bytes(), corr);
+}

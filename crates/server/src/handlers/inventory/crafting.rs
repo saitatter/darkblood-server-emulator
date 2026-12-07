@@ -749,3 +749,41 @@ pub fn handle_char_verify_stat(sess: &mut GameSession, corr: u64) {
     sess.handle
         .send_event(CharVerifyStatAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+/// `2143 DurabilityChangeReq` -> `2144 DurabilityChangeAck`: update worn item durabilities.
+pub fn handle_durability_change(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use darkblood_protocol::messages::inventory::{DurabilityChangeAck, DurabilityChangeReq};
+    let req = DurabilityChangeReq::from_bytes(body).unwrap_or_default();
+    let mut broken_uids = Vec::new();
+    if let Some(char_id) = sess.char_id
+        && !req.durabilities.is_empty()
+        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
+    {
+        let mut changed = false;
+        for (&item_uid, &new_dur) in &req.durabilities {
+            if let Some(it) = ch.items.iter_mut().find(|i| i.uid == item_uid) {
+                let max_dur = state.game_data.items.max_durability(&it.code);
+                let clamped = new_dur.max(0.0).min(max_dur.max(0.0));
+                it.durability = clamped;
+                changed = true;
+                if clamped <= 0.0 {
+                    broken_uids.push(item_uid);
+                }
+            }
+        }
+        if changed {
+            let _ = state.db.save_character(&ch);
+        }
+    }
+    let ack = DurabilityChangeAck {
+        result: 0,
+        changed_item_uids: broken_uids,
+    };
+    sess.handle
+        .send_event(DurabilityChangeAck::OPCODE, &ack.to_bytes(), corr);
+}

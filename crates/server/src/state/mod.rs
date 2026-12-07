@@ -5,7 +5,7 @@ pub mod economy;
 pub mod rooms;
 
 pub use economy::{PersonalStall, TradeSession};
-pub use rooms::{ActiveDuel, ArenaRoom, DungeonRoom, Party};
+pub use rooms::{ActiveDuel, ArenaRoom, ArenaTeam, DungeonRoom, Party};
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -77,6 +77,8 @@ pub struct ServerState {
     pub duels: Mutex<HashMap<i64, ActiveDuel>>,
     pub arena_rooms: Mutex<HashMap<i64, ArenaRoom>>,
     pub char_arena_room: Mutex<HashMap<i64, i64>>,
+    pub arena_teams: Mutex<HashMap<i64, ArenaTeam>>,
+    pub char_arena_team: Mutex<HashMap<i64, i64>>,
     pub stalls: Mutex<HashMap<i64, PersonalStall>>,
     pub trades: Mutex<HashMap<i64, TradeSession>>,
 }
@@ -108,6 +110,8 @@ impl ServerState {
             duels: Mutex::new(HashMap::new()),
             arena_rooms: Mutex::new(HashMap::new()),
             char_arena_room: Mutex::new(HashMap::new()),
+            arena_teams: Mutex::new(HashMap::new()),
+            char_arena_team: Mutex::new(HashMap::new()),
             stalls: Mutex::new(HashMap::new()),
             trades: Mutex::new(HashMap::new()),
         })

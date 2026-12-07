@@ -435,3 +435,217 @@ pub fn handle_gbb_start(sess: &mut GameSession, corr: u64) {
     sess.handle
         .send_event(MinigameGbbStartAck::OPCODE, &ack.to_bytes(), corr);
 }
+
+/// `5097 DuelStartReq` -> `5098 DuelStartAck` (to both duelists) + `5099 DuelStartNot` (spectators).
+pub fn handle_duel_start(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::arena::{DuelInfo, DuelStartAck, DuelStartNot, DuelStartReq};
+    let (Some(champion_id), Ok(req)) = (sess.char_id, DuelStartReq::from_bytes(body)) else {
+        return;
+    };
+    let challenger_id = req.opponent_uid;
+    let same_layer = {
+        let online = state.online.read();
+        match (online.get(&champion_id), online.get(&challenger_id)) {
+            (Some(champ), Some(chal)) => {
+                champ.char_id != chal.char_id
+                    && champ.square == chal.square
+                    && champ.layer == chal.layer
+            }
+            _ => false,
+        }
+    };
+    if !same_layer {
+        let ack = DuelStartAck {
+            result: 1, // NO_EXIST_CHAR
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(DuelStartAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    }
+    let (Some(champ_ch), Some(chal_ch)) = (
+        state.db.get_character(champion_id).ok().flatten(),
+        state.db.get_character(challenger_id).ok().flatten(),
+    ) else {
+        let ack = DuelStartAck {
+            result: 1,
+            ..Default::default()
+        };
+        sess.handle
+            .send_event(DuelStartAck::OPCODE, &ack.to_bytes(), corr);
+        return;
+    };
+
+    let duel_uid = state.alloc_uid();
+    state.duels.lock().insert(
+        duel_uid,
+        ActiveDuel {
+            duel_uid,
+            challenger_id,
+            target_id: champion_id,
+            accepted: true,
+            finished: false,
+        },
+    );
+    let duel = DuelInfo {
+        duel_uid: duel_uid as i32,
+        challenger_uid: challenger_id,
+        champion_uid: champion_id,
+        center_x: req.center_x,
+        center_y: req.center_y,
+        ..Default::default()
+    };
+    let ack = DuelStartAck {
+        result: 0,
+        duel: duel.clone(),
+        challenger_skills: crate::handlers::build_learned_skills(&chal_ch),
+        champion_skills: crate::handlers::build_learned_skills(&champ_ch),
+        challenger_proficiency: chal_ch.proficiencies.clone(),
+        champion_proficiency: champ_ch.proficiencies.clone(),
+        challenger_level: chal_ch.level.min(255) as u8,
+        champion_level: champ_ch.level.min(255) as u8,
+        relay: relay_address(state.relay_port),
+    };
+    let ack_bytes = ack.to_bytes();
+    sess.handle
+        .send_event(DuelStartAck::OPCODE, &ack_bytes, corr);
+    state.send_to_char(challenger_id, DuelStartAck::OPCODE, &ack_bytes);
+
+    let spectators: Vec<i64> = {
+        let online = state.online.read();
+        if let Some(champ) = online.get(&champion_id) {
+            online
+                .values()
+                .filter(|p| {
+                    p.square == champ.square
+                        && p.layer == champ.layer
+                        && p.char_id != champion_id
+                        && p.char_id != challenger_id
+                })
+                .map(|p| p.char_id)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    };
+    if !spectators.is_empty() {
+        let not_bytes = DuelStartNot { duel }.to_bytes();
+        for sid in spectators {
+            state.send_to_char(sid, DuelStartNot::OPCODE, &not_bytes);
+        }
+    }
+}
+
+/// `5269 ArenaTeamCreateReq` -> `5270 ArenaTeamCreateAck`.
+pub fn handle_arena_team_create(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use crate::state::ArenaTeam;
+    use darkblood_protocol::messages::arena::{ArenaTeamCreateAck, ArenaTeamCreateReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, ArenaTeamCreateReq::from_bytes(body)) else {
+        return;
+    };
+    let leader_name = state
+        .db
+        .get_character(char_id)
+        .ok()
+        .flatten()
+        .map(|c| c.name)
+        .unwrap_or_default();
+    let team_id = state.alloc_uid();
+    let team = ArenaTeam {
+        team_id,
+        team_type: req.team_type,
+        score: 1000,
+        member_count: 1,
+        team_name: req.team_name.clone(),
+        leader_name: leader_name.clone(),
+        leader_uid: char_id,
+        notice: "Ready for Arena combat".to_owned(),
+    };
+    state.arena_teams.lock().insert(team_id, team.clone());
+    state.char_arena_team.lock().insert(char_id, team_id);
+    let ack = ArenaTeamCreateAck {
+        result: 0,
+        team_id: team.team_id,
+        team_type: team.team_type,
+        score: team.score,
+        member_count: team.member_count,
+        team_name: team.team_name,
+        leader_name: team.leader_name,
+        notice: team.notice,
+    };
+    sess.handle
+        .send_event(ArenaTeamCreateAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5271 ArenaTeamJoinReq` -> `5272 ArenaTeamJoinAck`.
+pub fn handle_arena_team_join(
+    state: &Arc<ServerState>,
+    sess: &mut GameSession,
+    corr: u64,
+    body: &[u8],
+) {
+    use crate::state::ArenaTeam;
+    use darkblood_protocol::messages::arena::{ArenaTeamJoinAck, ArenaTeamJoinReq};
+    let (Some(char_id), Ok(req)) = (sess.char_id, ArenaTeamJoinReq::from_bytes(body)) else {
+        return;
+    };
+    let prev_team = state.char_arena_team.lock().get(&char_id).copied();
+    let team = {
+        let mut teams = state.arena_teams.lock();
+        if let Some(prev_id) = prev_team
+            && prev_id != req.team_id
+            && let Some(prev) = teams.get_mut(&prev_id)
+        {
+            prev.member_count = (prev.member_count - 1).max(0);
+        }
+        let entry = teams.entry(req.team_id).or_insert_with(|| ArenaTeam {
+            team_id: req.team_id,
+            team_type: 1,
+            score: 1000,
+            member_count: 1,
+            team_name: "Gladiators".to_owned(),
+            leader_name: "Leader".to_owned(),
+            leader_uid: 0,
+            notice: "Welcome to Arena Team".to_owned(),
+        });
+        if prev_team != Some(req.team_id) {
+            entry.member_count += 1;
+        }
+        entry.clone()
+    };
+    state.char_arena_team.lock().insert(char_id, team.team_id);
+    let ack = ArenaTeamJoinAck {
+        result: 0,
+        team_id: team.team_id,
+        team_type: team.team_type,
+        score: team.score,
+        member_count: team.member_count,
+        team_name: team.team_name,
+        leader_name: team.leader_name,
+        notice: team.notice,
+    };
+    sess.handle
+        .send_event(ArenaTeamJoinAck::OPCODE, &ack.to_bytes(), corr);
+}
+
+/// `5274 ArenaTeamLeaveReq` -> `5275 ArenaTeamLeaveAck`.
+pub fn handle_arena_team_leave(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
+    use darkblood_protocol::messages::arena::ArenaTeamLeaveAck;
+    if let Some(char_id) = sess.char_id
+        && let Some(team_id) = state.char_arena_team.lock().remove(&char_id)
+        && let Some(team) = state.arena_teams.lock().get_mut(&team_id)
+    {
+        team.member_count = (team.member_count - 1).max(0);
+    }
+    let ack = ArenaTeamLeaveAck {
+        result: 0,
+        ..Default::default()
+    };
+    sess.handle
+        .send_event(ArenaTeamLeaveAck::OPCODE, &ack.to_bytes(), corr);
+}

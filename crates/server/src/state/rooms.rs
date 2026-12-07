@@ -60,3 +60,16 @@ pub struct ArenaRoom {
     pub ready: HashSet<i64>,
     pub playing: bool,
 }
+
+/// Active Arena PvP team (`5269..5275`).
+#[derive(Clone, Debug)]
+pub struct ArenaTeam {
+    pub team_id: i64,
+    pub team_type: i16,
+    pub score: i32,
+    pub member_count: i32,
+    pub team_name: String,
+    pub leader_name: String,
+    pub leader_uid: i64,
+    pub notice: String,
+}

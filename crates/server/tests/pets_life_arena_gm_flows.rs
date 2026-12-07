@@ -251,3 +251,297 @@ async fn life_skills_base_supply_and_two_chosen_cap() {
     .unwrap();
     assert_eq!(ack2007.learned_proficiencies, vec![0, 2]);
 }
+
+#[tokio::test]
+async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_arena_achieve() {
+    use darkblood_protocol::messages::{guild, inventory, pets, quests, skills, stalls, system};
+    use std::collections::BTreeMap;
+
+    let srv = start_server().await;
+    let (mut c, char_id) = login_select(&srv, "SecAcc", "SecHero", 0).await;
+
+    // 1. Taming monster insert + delete
+    c.send_event(
+        pets::TameingMonsterInsertReq::OPCODE,
+        &pets::TameingMonsterInsertReq {
+            monster_id: 42,
+            slot: 1,
+            ..Default::default()
+        }
+        .to_bytes(),
+        10,
+    )
+    .await
+    .unwrap();
+    let ins = pets::TamingMonsterInsertAck::from_bytes(
+        &c.recv_opcode(pets::TamingMonsterInsertAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ins.result, 0);
+    assert_eq!(ins.tamed.len(), 1);
+    assert_eq!(ins.tamed[0].monster_id, 42);
+
+    c.send_event(
+        pets::TameingMonsterDeleteReq::OPCODE,
+        &pets::TameingMonsterDeleteReq {
+            monster_id: 42,
+            slot: 1,
+            ..Default::default()
+        }
+        .to_bytes(),
+        11,
+    )
+    .await
+    .unwrap();
+    let del = pets::TamingMonsterDeleteAck::from_bytes(
+        &c.recv_opcode(pets::TamingMonsterDeleteAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(del.result, 0);
+    assert!(del.tamed.is_empty());
+
+    // 2. Sale-by-bulk option + custom regist
+    c.send_event(
+        stalls::SaleByBulkOptionReq::OPCODE,
+        &stalls::SaleByBulkOptionReq {
+            equip_idx: 2,
+            enable: true,
+            ..Default::default()
+        }
+        .to_bytes(),
+        12,
+    )
+    .await
+    .unwrap();
+    let opt = stalls::SaleByBulkOptionAck::from_bytes(
+        &c.recv_opcode(stalls::SaleByBulkOptionAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(opt.sell_equip_info.get(&2), Some(&true));
+
+    c.send_event(
+        stalls::SaleByBulkRegistReq::OPCODE,
+        &stalls::SaleByBulkRegistReq {
+            reg_item_id: 777,
+            is_add: true,
+            ..Default::default()
+        }
+        .to_bytes(),
+        13,
+    )
+    .await
+    .unwrap();
+    let reg = stalls::SaleByBulkRegistAck::from_bytes(
+        &c.recv_opcode(stalls::SaleByBulkRegistAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(reg.custom_item_list, vec![777]);
+
+    // 3. Durability change reports broken item UIDs
+    let first_uid = srv.state.db.get_character(char_id).unwrap().unwrap().items[0].uid;
+    let mut dur_map = BTreeMap::new();
+    dur_map.insert(first_uid, 0.0f32);
+    c.send_event(
+        inventory::DurabilityChangeReq::OPCODE,
+        &inventory::DurabilityChangeReq {
+            durabilities: dur_map,
+            ..Default::default()
+        }
+        .to_bytes(),
+        14,
+    )
+    .await
+    .unwrap();
+    let dur_ack = inventory::DurabilityChangeAck::from_bytes(
+        &c.recv_opcode(inventory::DurabilityChangeAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(dur_ack.changed_item_uids, vec![first_uid]);
+
+    // 4. InitProficiency resets chosen proficiency 0 (Mining) while keeping BaseSupply skills
+    {
+        let mut ch = srv.state.db.get_character(char_id).unwrap().unwrap();
+        ch.level = 20;
+        ch.gold = 100_000;
+        srv.state.db.save_character(&ch).unwrap();
+    }
+    c.send_event(
+        skills::LearnSkillReq::OPCODE,
+        &skills::LearnSkillReq {
+            skill_index: 9007,
+            level: 1,
+            ..Default::default()
+        }
+        .to_bytes(),
+        15,
+    )
+    .await
+    .unwrap();
+    c.recv_opcode(skills::LearnSkillAck::OPCODE).await.unwrap();
+    c.send_event(
+        skills::InitProficiencyReq::OPCODE,
+        &skills::InitProficiencyReq {
+            item_uid: 0,
+            pf_index: 0,
+            ..Default::default()
+        }
+        .to_bytes(),
+        16,
+    )
+    .await
+    .unwrap();
+    let init_pf = skills::InitProficiencyAck::from_bytes(
+        &c.recv_opcode(skills::InitProficiencyAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(init_pf.result, 0);
+    assert!(!init_pf.skills.contains_key(&9007));
+    assert!(init_pf.skills.contains_key(&9005));
+
+    // 5. Guild create proposal + learn skill + toggle use state + all skill init + intro + siege team
+    c.send_event(
+        guild::GuildCreateProposalReq::OPCODE,
+        &guild::GuildCreateProposalReq {
+            guild_name: "ParityGuild".to_owned(),
+            ..Default::default()
+        }
+        .to_bytes(),
+        17,
+    )
+    .await
+    .unwrap();
+    let g_ack = guild::GuildCreateAck::from_bytes(
+        &c.recv_opcode(guild::GuildCreateAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(g_ack.result, 0);
+    assert_eq!(g_ack.guild_name, "ParityGuild");
+
+    c.send_event(
+        guild::GuildLearnSkillReq::OPCODE,
+        &guild::GuildLearnSkillReq {
+            skill_id: 101,
+            skill_level: 2,
+            ..Default::default()
+        }
+        .to_bytes(),
+        18,
+    )
+    .await
+    .unwrap();
+    let gs_not = guild::GuildSkillNot::from_bytes(
+        &c.recv_opcode(guild::GuildSkillNot::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(gs_not.skills.len(), 1);
+    assert_eq!(gs_not.skills[0].skill_id, 101);
+
+    c.send_event(
+        guild::GuildSkillChangeUseStateReq::OPCODE,
+        &guild::GuildSkillChangeUseStateReq {
+            skill_id: 101,
+            ..Default::default()
+        }
+        .to_bytes(),
+        19,
+    )
+    .await
+    .unwrap();
+    let cur_gs = guild::CurrentGuildSkillNot::from_bytes(
+        &c.recv_opcode(guild::CurrentGuildSkillNot::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(cur_gs.use_skills.len(), 1);
+    assert!(cur_gs.use_skills[0].is_used);
+
+    // 6. Arena team create + leave
+    c.send_event(
+        arena::ArenaTeamCreateReq::OPCODE,
+        &arena::ArenaTeamCreateReq {
+            team_name: "Titans".to_owned(),
+            team_type: 1,
+            ..Default::default()
+        }
+        .to_bytes(),
+        20,
+    )
+    .await
+    .unwrap();
+    let team_ack = arena::ArenaTeamCreateAck::from_bytes(
+        &c.recv_opcode(arena::ArenaTeamCreateAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(team_ack.team_name, "Titans");
+    assert_eq!(team_ack.member_count, 1);
+
+    c.send_event(
+        arena::ArenaTeamLeaveReq::OPCODE,
+        &arena::ArenaTeamLeaveReq::default().to_bytes(),
+        21,
+    )
+    .await
+    .unwrap();
+    let leave_ack = arena::ArenaTeamLeaveAck::from_bytes(
+        &c.recv_opcode(arena::ArenaTeamLeaveAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(leave_ack.result, 0);
+
+    // 7. AchieveUpdateReq persists and emits AchieveCompleteNot
+    c.send_event(
+        system::AchieveUpdateReq::OPCODE,
+        &system::AchieveUpdateReq {
+            hashes: vec![0x1234_5678],
+            ..Default::default()
+        }
+        .to_bytes(),
+        22,
+    )
+    .await
+    .unwrap();
+    c.recv_opcode(quests::AchieveUpdateAck::OPCODE)
+        .await
+        .unwrap();
+    let ach_not = system::AchieveCompleteNot::from_bytes(
+        &c.recv_opcode(system::AchieveCompleteNot::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ach_not.entries.len(), 1);
+    assert_eq!(ach_not.entries[0].achieve_hash, 0x1234_5678);
+}
