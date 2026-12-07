@@ -46,12 +46,32 @@ pub fn handle_drag_item(state: &Arc<ServerState>, sess: &mut GameSession, corr: 
         .iter()
         .position(|i| i.container == dst_container && i.slot == dst_slot && i.uid != req.item_uid)
     {
-        ch.items[dst_idx].container = old_container;
-        ch.items[dst_idx].slot = old_slot;
-        ch.items[src_idx].container = dst_container;
-        ch.items[src_idx].slot = dst_slot;
-        updated.push(ch.items[src_idx].to_wire(UPDATE_OWNER));
-        updated.push(ch.items[dst_idx].to_wire(UPDATE_OWNER));
+        let same_code = ch.items[src_idx].code == ch.items[dst_idx].code;
+        let stack_limit = state
+            .game_data
+            .items
+            .max_stack(&ch.items[src_idx].code)
+            .max(1);
+        if same_code && stack_limit > 1 && ch.items[dst_idx].count < stack_limit {
+            let room = stack_limit - ch.items[dst_idx].count;
+            let transfer = ch.items[src_idx].count.min(room);
+            ch.items[dst_idx].count += transfer;
+            ch.items[src_idx].count -= transfer;
+            updated.push(ch.items[dst_idx].to_wire(UPDATE_OWNER));
+            if ch.items[src_idx].count == 0 {
+                ch.items.remove(src_idx);
+                updated.push(Item::vacated_slot(old_container, old_slot, UPDATE_OWNER));
+            } else {
+                updated.push(ch.items[src_idx].to_wire(UPDATE_OWNER));
+            }
+        } else {
+            ch.items[dst_idx].container = old_container;
+            ch.items[dst_idx].slot = old_slot;
+            ch.items[src_idx].container = dst_container;
+            ch.items[src_idx].slot = dst_slot;
+            updated.push(ch.items[src_idx].to_wire(UPDATE_OWNER));
+            updated.push(ch.items[dst_idx].to_wire(UPDATE_OWNER));
+        }
     } else {
         ch.items[src_idx].container = dst_container;
         ch.items[src_idx].slot = dst_slot;
@@ -330,20 +350,32 @@ pub fn handle_delete_item(
         return;
     };
 
-    let removed = ch.items.remove(idx);
-    let cleared_slots: Vec<(u8, u8)> = ch
-        .quickslots
-        .iter()
-        .filter(|q| q.ref_uid == removed.uid)
-        .map(|q| (q.kind, q.slot))
-        .collect();
-    ch.quickslots.retain(|q| q.ref_uid != removed.uid);
+    let cur_count = ch.items[idx].count;
+    let del_amount: u16 = if req.amount <= 0 || req.amount >= i32::from(cur_count) {
+        cur_count
+    } else {
+        req.amount as u16
+    };
+    let removed_uid = ch.items[idx].uid;
+    let mut cleared_slots = Vec::new();
+    if del_amount >= cur_count {
+        ch.items.remove(idx);
+        cleared_slots = ch
+            .quickslots
+            .iter()
+            .filter(|q| q.ref_uid == removed_uid)
+            .map(|q| (q.kind, q.slot))
+            .collect();
+        ch.quickslots.retain(|q| q.ref_uid != removed_uid);
+    } else {
+        ch.items[idx].count -= del_amount;
+    }
     let _ = state.db.save_character(&ch);
 
     let ack = DeleteItemAck {
         result: 0,
-        item_uid: removed.uid,
-        del_amount: req.amount.max(1),
+        item_uid: removed_uid,
+        del_amount: i32::from(del_amount),
     };
     sess.handle
         .send_event(DeleteItemAck::OPCODE, &ack.to_bytes(), corr);
@@ -609,6 +641,15 @@ pub fn handle_use_dyeing(state: &Arc<ServerState>, sess: &mut GameSession, corr:
     if let Some(it) = ch.items.iter_mut().find(|i| i.uid == req.target_uid) {
         it.dyes = vec![(dye_block.part, dye_block.color, dye_block.effect)];
         updated.push(it.to_wire(UPDATE_OWNER));
+    }
+    if let Some(dye_idx) = ch.items.iter().position(|i| i.uid == req.dye_uid) {
+        if ch.items[dye_idx].count > 1 {
+            ch.items[dye_idx].count -= 1;
+            updated.push(ch.items[dye_idx].to_wire(UPDATE_OWNER));
+        } else {
+            let old = ch.items.remove(dye_idx);
+            updated.push(Item::vacated_slot(old.container, old.slot, UPDATE_OWNER));
+        }
     }
     let _ = state.db.save_character(&ch);
     let ack = UseDyeingItemAck {

@@ -143,7 +143,7 @@ impl HeadlessClient {
 
     /// Wait for a specific `JEvent` opcode, discarding earlier notices.
     pub async fn recv_opcode(&mut self, expected: u32) -> Result<ParsedEvent, String> {
-        for _ in 0..32 {
+        for _ in 0..128 {
             let ev = self.recv_event().await?;
             if ev.opcode == expected {
                 return Ok(ev);

@@ -97,6 +97,8 @@ pub fn handle_pet_create(state: &Arc<ServerState>, sess: &mut GameSession, corr:
         exp: 0,
         satiety: 100,
         active: true,
+        slot: -1,
+        skills: Vec::new(),
     };
     ch.pets.push(rec);
     let _ = state.db.save_character(&ch);

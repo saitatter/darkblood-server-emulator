@@ -372,10 +372,37 @@ pub fn handle_quest_complete(
         }
     }
 
-    if let Some(&promo_class) = state.game_data.quests.promotions.get(&req.quest_id) {
-        ch.char_class = promo_class;
+    if !already_done {
+        ch.roulette_points = (ch.roulette_points + 6.0).min(100.0);
     }
+
+    let promoted = if let Some(&promo_class) = state.game_data.quests.promotions.get(&req.quest_id)
+    {
+        ch.char_class = promo_class;
+        if let Some(p) = state.online.write().get_mut(&ch.id) {
+            p.char_class = promo_class;
+        }
+        Some(promo_class)
+    } else {
+        None
+    };
     let _ = state.db.save_character(&ch);
+
+    if let Some(new_class) = promoted {
+        let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
+        let remaining_ap = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
+        let promo_not = darkblood_protocol::messages::system::PromotionNot {
+            result: 0,
+            new_class,
+            sp: remaining_ap as i32,
+            skills: crate::handlers::build_learned_skills(&ch),
+        };
+        sess.handle.send_event(
+            darkblood_protocol::messages::system::PromotionNot::OPCODE,
+            &promo_not.to_bytes(),
+            0,
+        );
+    }
 
     for lvl_not in level_nots {
         sess.handle

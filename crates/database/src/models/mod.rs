@@ -211,6 +211,50 @@ pub struct CharacterRecord {
     pub skin_dye: (u16, u32, u32),
     pub rebirth_coins: u16,
     pub daily_rebirth_recv: u16,
+    #[serde(default)]
+    pub daily_rebirth_day: String,
+    #[serde(default = "default_roulette_points")]
+    pub roulette_points: f32,
+    #[serde(default)]
+    pub custom_keys: String,
+    #[serde(default)]
+    pub waypoints: Vec<u64>,
+    #[serde(default = "default_citadel_play_count")]
+    pub citadel_play_count: u16,
+    #[serde(default)]
+    pub stress: i16,
+    #[serde(default)]
+    pub stress_week: i16,
+    #[serde(default)]
+    pub stress_pcb: i16,
+    #[serde(default)]
+    pub dual_skill_index: u16,
+    #[serde(default)]
+    pub dual_skill_expire: i64,
+    #[serde(default)]
+    pub main_spirit_stone_item_id: u32,
+    #[serde(default)]
+    pub summoned_pet: Option<i64>,
+    #[serde(default)]
+    pub ridings: BTreeMap<String, i64>,
+    #[serde(default)]
+    pub mounted_ride_id: u32,
+    #[serde(default)]
+    pub bulk_sell_options: BTreeMap<u32, bool>,
+    #[serde(default)]
+    pub bulk_sell_custom: Vec<u32>,
+    #[serde(default = "default_proficiencies")]
+    pub proficiencies: Vec<f32>,
+    #[serde(default)]
+    pub learned_proficiencies: Vec<u32>,
+    #[serde(default)]
+    pub guide_donelist: Vec<u32>,
+    #[serde(default)]
+    pub guide_waitlist: Vec<u32>,
+    #[serde(default)]
+    pub mark_bonus_count: u16,
+    #[serde(default)]
+    pub guild_grade: u16,
     pub greeting: String,
     pub guild_id: Option<i64>,
     pub delete_time: Option<i64>,
@@ -234,6 +278,18 @@ pub struct CharacterRecord {
     pub play_options: Vec<u8>,
 }
 
+fn default_roulette_points() -> f32 {
+    100.0
+}
+
+fn default_citadel_play_count() -> u16 {
+    3
+}
+
+fn default_proficiencies() -> Vec<f32> {
+    vec![0.0; 10]
+}
+
 impl CharacterRecord {
     pub fn new(id: i64, account: String, name: String, char_class: u8) -> Self {
         Self {
@@ -254,6 +310,28 @@ impl CharacterRecord {
             skin_dye: (0, 0, 0),
             rebirth_coins: 3,
             daily_rebirth_recv: 0,
+            daily_rebirth_day: String::new(),
+            roulette_points: 100.0,
+            custom_keys: String::new(),
+            waypoints: Vec::new(),
+            citadel_play_count: 3,
+            stress: 0,
+            stress_week: 0,
+            stress_pcb: 0,
+            dual_skill_index: 0,
+            dual_skill_expire: 0,
+            main_spirit_stone_item_id: 0,
+            summoned_pet: None,
+            ridings: BTreeMap::new(),
+            mounted_ride_id: 0,
+            bulk_sell_options: BTreeMap::new(),
+            bulk_sell_custom: Vec::new(),
+            proficiencies: vec![0.0; 10],
+            learned_proficiencies: Vec::new(),
+            guide_donelist: Vec::new(),
+            guide_waitlist: Vec::new(),
+            mark_bonus_count: 0,
+            guild_grade: 0,
             greeting: String::new(),
             guild_id: None,
             delete_time: None,

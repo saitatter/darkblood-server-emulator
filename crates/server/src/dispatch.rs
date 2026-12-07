@@ -317,7 +317,7 @@ pub fn dispatch_event(
         party::PartyAcceptInviteReq::OPCODE => {
             handlers::social::handle_party_accept(state, sess, corr, body)
         }
-        handlers::social::OPCODE_CHAT_REQ => handlers::social::handle_chat(state, sess, body),
+        social::ChatReq::OPCODE => handlers::social::handle_chat(state, sess, corr, body),
         system::AchieveDivUpdateReq::OPCODE => {
             handlers::social::handle_achieve_div_update(state, sess, body)
         }

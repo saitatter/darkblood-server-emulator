@@ -23,7 +23,6 @@ use crate::state::ServerState;
 use crate::transport::GameSession;
 
 pub const OPCODE_FRIEND_LIST_REQ: u32 = 2131;
-pub const OPCODE_CHAT_REQ: u32 = 5025;
 
 /// `2131` Friend list -> `2132 FriendListAck`.
 pub fn handle_friend_list(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64) {
@@ -246,34 +245,120 @@ pub fn handle_party_accept(
         .send_event(PartyAcceptInviteAck::OPCODE, &ack.to_bytes(), corr);
 }
 
-/// `5025` Town chat (also supports `/gm <cmd>` when `gm_mode` is enabled).
-pub fn handle_chat(state: &Arc<ServerState>, sess: &mut GameSession, body: &[u8]) {
-    let Some(char_id) = sess.char_id else {
+/// `5040 ChatReq` -> `5041 ChatAck` (also supports `/gm <cmd>` when `gm_mode` is enabled).
+pub fn handle_chat(state: &Arc<ServerState>, sess: &mut GameSession, corr: u64, body: &[u8]) {
+    use darkblood_protocol::messages::social::{ChatAck, ChatReq};
+
+    let Ok(req) = ChatReq::from_bytes(body) else {
         return;
     };
-    let loc = state
-        .online
-        .read()
-        .get(&char_id)
-        .map(|p| (p.square.clone(), p.layer, p.name.clone()));
-    if let Some((sq, ly, name)) = loc {
-        if let Ok(text) = extract_chat_text(body)
-            && let Some(cmd) = text.strip_prefix("/gm ")
-            && state.options.read().gm_mode
-        {
-            let _ = crate::handlers::gm::execute_gm_command(state, &name, cmd);
-            return;
-        }
-        state.broadcast_layer(&sq, ly, OPCODE_CHAT_REQ, body, None);
-    }
-}
+    let msg = req.message.trim().to_owned();
+    let ch = sess
+        .char_id
+        .and_then(|id| state.db.get_character(id).ok().flatten());
+    let char_name = ch
+        .as_ref()
+        .map(|c| c.name.clone())
+        .unwrap_or_else(|| "Player".to_owned());
 
-fn extract_chat_text(body: &[u8]) -> Result<String, ()> {
-    let mut r = darkblood_protocol::jser::JSerReader::new(body);
-    if r.peek(4) == darkblood_protocol::jser::REQUEST_HEADER_BYTES {
-        let _ = r.read_u32();
+    if let Some(cmd) = msg.strip_prefix("/gm ")
+        && state.options.read().gm_mode
+    {
+        let _ = crate::handlers::gm::execute_gm_command(state, &char_name, cmd);
+        return;
     }
-    r.read_wstring().map_err(|_| ())
+
+    let (link_char_uid, linked_item_uid, item_info_id) = if let Some(ref c) = ch
+        && req.linked_item_uid != -1
+        && c.items.iter().any(|i| i.uid == req.linked_item_uid)
+    {
+        (
+            c.id,
+            req.linked_item_uid,
+            (req.linked_item_uid & 0x7fff_ffff) as i32,
+        )
+    } else {
+        (-1, -1, -1)
+    };
+
+    let ack = ChatAck {
+        result: 0,
+        channel: req.channel,
+        target: req.target.clone(),
+        sender: char_name,
+        message: msg.clone(),
+        paint: req.paint,
+        link_char_uid,
+        linked_item_uid,
+        item_info_id,
+        ..Default::default()
+    };
+    let ack_bytes = ack.to_bytes();
+    sess.handle.send_event(ChatAck::OPCODE, &ack_bytes, corr);
+    if msg.is_empty() {
+        return;
+    }
+
+    let Some(my_id) = sess.char_id else {
+        return;
+    };
+    if req.channel == 2 {
+        // Whisper to named online player
+        let target_id = state
+            .online
+            .read()
+            .values()
+            .find(|p| p.name.eq_ignore_ascii_case(&req.target) && p.char_id != my_id)
+            .map(|p| p.char_id);
+        if let Some(tid) = target_id {
+            state.send_to_char(tid, ChatAck::OPCODE, &ack_bytes);
+        }
+        return;
+    }
+
+    let room_members = state
+        .char_room
+        .lock()
+        .get(&my_id)
+        .copied()
+        .and_then(|rid| state.dungeon_rooms.lock().get(&rid).cloned())
+        .filter(|r| r.name != "_singleplay");
+
+    if req.channel != 1 || room_members.as_ref().is_some_and(|r| r.state != 0) {
+        if let Some(room) = room_members {
+            for member_id in room.members {
+                if member_id != my_id {
+                    state.send_to_char(member_id, ChatAck::OPCODE, &ack_bytes);
+                }
+            }
+        } else if let Some(pid) = state.char_party.lock().get(&my_id).copied()
+            && let Some(party) = state.parties.lock().get(&pid)
+        {
+            for &member_id in &party.members {
+                if member_id != my_id {
+                    state.send_to_char(member_id, ChatAck::OPCODE, &ack_bytes);
+                }
+            }
+        }
+        return;
+    }
+
+    // Channel 1: normal town/square chat
+    let recipients: Vec<i64> = {
+        let online = state.online.read();
+        let my_sq = online
+            .get(&my_id)
+            .map(|p| p.channel_id)
+            .unwrap_or(sess.channel_id);
+        online
+            .values()
+            .filter(|p| p.char_id != my_id && p.channel_id == my_sq)
+            .map(|p| p.char_id)
+            .collect()
+    };
+    for rid in recipients {
+        state.send_to_char(rid, ChatAck::OPCODE, &ack_bytes);
+    }
 }
 
 /// `2223 PostReadReq` -> `2224 PostReadAck`.

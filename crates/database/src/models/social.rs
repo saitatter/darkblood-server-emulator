@@ -39,6 +39,14 @@ pub struct PetRecord {
     pub exp: i64,
     pub satiety: i32,
     pub active: bool,
+    #[serde(default = "default_pet_slot")]
+    pub slot: i16,
+    #[serde(default)]
+    pub skills: Vec<u16>,
+}
+
+fn default_pet_slot() -> i16 {
+    -1
 }
 
 /// Persisted Arena League stats (Elo + win/lose/draw).

@@ -46,8 +46,36 @@ const DEFAULT_PLAY_OPTION: [u8; 24] = [
     0,    // ShowHelmet
 ];
 
+/// Stock Knight face and hair fallback when missing (matches Python `KNIGHT_APPEARANCE`).
+const KNIGHT_FALLBACK_FACE: u32 = 0x7e01_bf4a;
+const KNIGHT_FALLBACK_HAIR: u32 = 0xbc20_c6cc;
+
+fn effective_appearance(ch: &CharacterRecord) -> (u32, u32) {
+    let mut face = ch.appearance.face;
+    let mut hair = ch.appearance.hair;
+    if (ch.char_class & 0x0f) == 1 {
+        if face == 0 {
+            face = KNIGHT_FALLBACK_FACE;
+        }
+        if hair == 0 {
+            hair = KNIGHT_FALLBACK_HAIR;
+        }
+    }
+    (face, hair)
+}
+
+/// Seconds until a pending deletion completes (never negative).
+pub fn delete_seconds_left(delete_time: i64) -> u32 {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    (delete_time - now).max(0) as u32
+}
+
 /// Build a `LobbyCharacterEntry` from a persisted `CharacterRecord`.
 pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
+    let (face, hair) = effective_appearance(ch);
     let s49 = if ch.hair_dye == (0, 0, 0) {
         (23, 25, 27)
     } else {
@@ -64,8 +92,8 @@ pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
         level: ch.level.min(255) as u8,
         char_class: ch.char_class,
         name: ch.name.clone(),
-        face: ch.appearance.face,
-        hair: ch.appearance.hair,
+        face,
+        hair,
         u2e: 7,
         join_layer_net_id: layer_net_id(&ch.square, ch.layer),
         s49_a: s49.0,
@@ -75,8 +103,9 @@ pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
         s53_b: s53.1,
         s53_c: s53.2,
         pending_delete: ch.delete_time.is_some(),
-        delete_seconds_left: if ch.delete_time.is_some() { 0 } else { 9 },
+        delete_seconds_left: ch.delete_time.map(delete_seconds_left).unwrap_or(9),
         guild_uid: ch.guild_id.unwrap_or(-1),
+        guild_grade: ch.guild_grade,
         bonus_rate: 1.0,
         u6e: 15,
         ..Default::default()
@@ -85,12 +114,22 @@ pub fn build_lobby_entry(ch: &CharacterRecord) -> LobbyCharacterEntry {
 
 /// Build `CharacterWorldDetails` for `2007 SelectCharacterAck`.
 pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> CharacterWorldDetails {
+    let (face, hair) = effective_appearance(ch);
     let total_ap = state.game_data.character.total_ap(ch.level).max(0) as u32;
     let remaining_ap = total_ap.saturating_sub(ch.sp_spent.max(0) as u32);
     let mut play_option = DEFAULT_PLAY_OPTION;
     if ch.play_options.len() == 24 {
         play_option.copy_from_slice(&ch.play_options);
     }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let dual_skill_remain_sec = if ch.dual_skill_expire > now {
+        (ch.dual_skill_expire - now) as u64
+    } else {
+        0
+    };
 
     CharacterWorldDetails {
         body_sliders: ch.appearance.body_sliders.to_vec(),
@@ -100,17 +139,21 @@ pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> Charact
         guild_uid: ch.guild_id.unwrap_or(-1),
         char_id_2c: ch.id as u64,
         char_class: ch.char_class,
-        face: ch.appearance.face,
-        hair: ch.appearance.hair,
+        face,
+        hair,
         u2e: 7,
         level: ch.level.min(255) as u8,
         exp: ch.exp.max(0) as u32,
         gold: ch.gold.max(0) as u64,
         total_ap,
+        stress: ch.stress,
+        stress_week: ch.stress_week,
+        stress_pcb: ch.stress_pcb,
         play_option,
         join_layer_net_id: layer_net_id(&ch.square, ch.layer),
         tutorial_cleared: ch.tutorial_cleared,
         rebirth_coins: ch.rebirth_coins,
+        daily_rebirth_recv: ch.daily_rebirth_recv,
         hair_dye: DyeBlock {
             part: ch.hair_dye.0,
             color: ch.hair_dye.1,
@@ -121,6 +164,12 @@ pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> Charact
             color: ch.skin_dye.1,
             effect: ch.skin_dye.2,
         },
+        guide_donelist: ch.guide_donelist.clone(),
+        guide_waitlist: ch.guide_waitlist.clone(),
+        roulette_points: ch.roulette_points,
+        dual_skill_index: ch.dual_skill_index,
+        dual_skill_remain_sec,
+        main_spirit_stone_item_id: ch.main_spirit_stone_item_id,
         active_mark: ch.level >= 30,
         mark_base_count: match ch.level {
             50.. => 3,
@@ -128,6 +177,7 @@ pub fn build_world_details(state: &ServerState, ch: &CharacterRecord) -> Charact
             30..=39 => 1,
             _ => 0,
         },
+        mark_bonus_count: ch.mark_bonus_count,
         greeting: ch.greeting.clone(),
         ..Default::default()
     }

@@ -125,7 +125,7 @@ pub fn handle_leave_square(
     opcode: u32,
     corr: u64,
 ) {
-    if let Some(char_id) = sess.char_id {
+    if let Some(char_id) = sess.char_id.take() {
         crate::handlers::on_disconnect(state, char_id, sess.handle.host_id);
     }
     if opcode == OPCODE_LEAVE_SQUARE_REQ {

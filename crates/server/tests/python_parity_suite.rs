@@ -118,14 +118,14 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
     assert_eq!(welcome.result, 0);
     assert_eq!(welcome.account, "LobbyUser");
 
-    // 2402 DbListReq must return Local Offline with flag_a=false (no Capture Name popup) and flag_c=true
+    // 2402 DbListReq must return Offline with flag_a=false (no Capture Name popup) and flag_c=true
     c.send_event(OPCODE_DB_LIST_REQ, &[], 2).await.unwrap();
     let dblist =
         lobby::DbListAck::from_bytes(&c.recv_opcode(lobby::DbListAck::OPCODE).await.unwrap().body)
             .unwrap();
     assert_eq!(dblist.result, 0);
     let entry = dblist.servers.get(&1).expect("server 1 present");
-    assert_eq!(entry.name, "Local Offline");
+    assert_eq!(entry.name, "Offline");
     assert!(!entry.flag_a);
     assert!(entry.flag_c);
 
@@ -316,7 +316,7 @@ async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
         .world
         .monsters
         .iter()
-        .next()
+        .find(|(_, m)| m.hp > 0.0)
         .expect("monsters loaded");
     let mut ar_drop_uid = None;
     for i in 0u32..80 {

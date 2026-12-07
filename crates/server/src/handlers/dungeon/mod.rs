@@ -412,6 +412,7 @@ pub fn handle_finish_game(
                         *entry = d.difficulty.saturating_add(1);
                     }
                 }
+                ch.roulette_points = (ch.roulette_points + 10.0).min(100.0);
                 advance_dungeon_clear_quests(state, &mut ch, &map_code, &sess.handle, m);
                 let target_handle = state
                     .online
@@ -530,11 +531,12 @@ pub fn handle_choice_reward(
     let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
         return;
     };
-    let cost = if req.card_index >= 2 && req.card_index < 2 + extra_boxes {
+    let cost = if req.card_index >= 2 {
         i64::from(extra_box_cost.max(0))
     } else {
         0
     };
+    let _ = extra_boxes;
     if cost > 0 && ch.gold < cost {
         let ack = ChoiceRewardPartyRankAck {
             result: 102, // NOT_ENOUGH_AR
@@ -1114,6 +1116,7 @@ pub fn handle_monster_dead(state: &Arc<ServerState>, sess: &mut GameSession, bod
                 .get(&m)
                 .map(|p| p.handle.clone())
                 .unwrap_or_else(|| sess.handle.clone());
+            ch.roulette_points = (ch.roulette_points + 0.7).min(100.0);
             grant_exp_and_level_up(state, &mut ch, exp_gain, &handle);
             advance_monster_kill_quests(state, &mut ch, req.monster_id, mon_id_str, &handle);
             let _ = state.db.save_character(&ch);
