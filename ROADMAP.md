@@ -118,7 +118,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 
 ### Rust port (P10)
 The project has completed its migration from Python to Rust on `feat/rust-port`, following `tera-server-emulator`. The Python server (`src/darkblood/`, `run_server.py`), Python test suite (`tests/`), Python launcher (`tools/launcher/`), and Python message codegen (`tools/codegen/gen_messages.py`) have been retired.
-- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, launching `darkblood-server.exe` directly.
+- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, launching `darkblood-server.exe` directly and showing the packaged changelog in portable releases.
 - [x] Rust workspace (`crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`): all 388 server opcodes covered (stateful domain handlers + typed schema-generated ACK routes), 906 generated structs across 18 domains, SQLite persistence (`rusqlite` bundled), JPK archive CLI, and pure-Rust CI (`.github/workflows/ci.yml`).
 - [ ] Live client (`DarkBlood.exe`) verification against `darkblood-server.exe` and merge `feat/rust-port` into `main`.
 

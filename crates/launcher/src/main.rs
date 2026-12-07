@@ -8,6 +8,7 @@
 mod client;
 mod config;
 mod gm;
+mod release_changelog;
 mod ui;
 
 use client::win;
@@ -15,10 +16,7 @@ use config::{paths, settings};
 
 use client::{ClientState, Clients};
 use emu_launcher_core::{
-    Brand, ClientLauncher, LaunchRequest,
-    changelog::{self, CommitEntry},
-    probe,
-    process::ManagedProcess,
+    Brand, ClientLauncher, LaunchRequest, changelog::CommitEntry, probe, process::ManagedProcess,
 };
 use emu_launcher_ui::{
     GmConsole, GmConsoleEvent, OptionsEvent, OptionsPanel, TextInput, TextInputEvent, Theme, shell,
@@ -570,7 +568,7 @@ impl Launcher {
         let executor = cx.background_executor().clone();
         cx.spawn(async move |view, cx| {
             let (branch, commits) = executor
-                .spawn(async move { changelog::load_git_log(&root, CHANGELOG_LIMIT) })
+                .spawn(async move { release_changelog::load(&root, CHANGELOG_LIMIT) })
                 .await;
             let _ = view.update(cx, |view, cx| {
                 view.branch = branch;
