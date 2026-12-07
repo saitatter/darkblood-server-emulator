@@ -277,11 +277,18 @@ pub fn handle_select_character(
         return;
     };
 
-    // Refresh daily free rebirth coin counter once per UTC day (matches Python refresh_character_timers).
+    // Refresh daily free rebirth coin counter and ensure BaseSupply=1 life skills (9005/9006/9009).
+    let mut dirty = false;
     let today = current_utc_day_string();
     if ch.daily_rebirth_day != today {
         ch.daily_rebirth_day = today;
         ch.daily_rebirth_recv = 0;
+        dirty = true;
+    }
+    if crate::handlers::skills::ensure_base_life_skills(&mut ch) {
+        dirty = true;
+    }
+    if dirty {
         let _ = state.db.save_character(&ch);
     }
 
@@ -458,7 +465,7 @@ pub fn handle_select_character(
         achieve_divisions,
         achieve_completed,
         waypoints,
-        learned_proficiencies: ch.learned_proficiencies.clone(),
+        learned_proficiencies: crate::handlers::skills::learned_proficiencies_for_char(&ch),
         cash_items,
         ridings,
         pets,

@@ -176,3 +176,78 @@ async fn arena_room_and_gm_commands_parity() {
     let ch = srv.state.db.get_character(cid).unwrap().unwrap();
     assert_eq!(ch.gold, 50000);
 }
+
+#[tokio::test]
+async fn life_skills_base_supply_and_two_chosen_cap() {
+    use darkblood_protocol::messages::skills;
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "LifeAcc", "LifeHero", 0).await;
+
+    // 2006 SelectCharacterReq automatically grants BaseSupply=1 life skills (9005, 9006, 9009)
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    for sid in [9005u16, 9006, 9009] {
+        assert_eq!(ch.skills.get(&sid).copied(), Some(1));
+    }
+    assert!(ch.learned_proficiencies.is_empty());
+
+    // Give enough AR & level to learn 2 chosen professions (Mining 9007, Weapon Making 9000)
+    {
+        let mut ch = srv.state.db.get_character(cid).unwrap().unwrap();
+        ch.level = 20;
+        ch.gold = 100_000;
+        srv.state.db.save_character(&ch).unwrap();
+    }
+    for (idx, skill_index) in [(30u64, 9007u16), (31, 9000)] {
+        let req = skills::LearnSkillReq {
+            skill_index,
+            level: 1,
+            ..Default::default()
+        };
+        c.send_event(skills::LearnSkillReq::OPCODE, &req.to_bytes(), idx)
+            .await
+            .unwrap();
+        let ack = skills::LearnSkillAck::from_bytes(
+            &c.recv_opcode(skills::LearnSkillAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap();
+        assert_eq!(ack.result, 0);
+    }
+
+    // 3rd chosen profession (Potion Making 9003) is refused by the 2-profession cap
+    let third = skills::LearnSkillReq {
+        skill_index: 9003,
+        level: 1,
+        ..Default::default()
+    };
+    c.send_event(skills::LearnSkillReq::OPCODE, &third.to_bytes(), 32)
+        .await
+        .unwrap();
+    let ack3 = skills::LearnSkillAck::from_bytes(
+        &c.recv_opcode(skills::LearnSkillAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_ne!(ack3.result, 0);
+
+    // Relog 2007 carries learned_proficiencies = [0, 2]
+    let sel = lobby::SelectCharacterReq {
+        char_id: cid as u64,
+        ..Default::default()
+    };
+    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 33)
+        .await
+        .unwrap();
+    let ack2007 = lobby::SelectCharacterAck::from_bytes(
+        &c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack2007.learned_proficiencies, vec![0, 2]);
+}

@@ -4,12 +4,76 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use darkblood_database::CharacterRecord;
 use darkblood_protocol::messages::skills::{
     LearnSkillAck, LearnSkillListAck, LearnSkillListReq, LearnSkillReq, LearnedSkill,
 };
 
 use crate::state::ServerState;
 use crate::transport::GameSession;
+
+/// BaseSupply=1 life skills always unlocked on every character:
+/// 9005 = Avatar Making (7), 9006 = Quality Stone Making (8), 9009 = Fishing (9).
+pub const BASE_SUPPLY_LIFE_SKILLS: [u16; 3] = [9005, 9006, 9009];
+pub const MAX_CHOSEN_PROFICIENCIES: usize = 2;
+
+/// Map a life skill index (`9000..=9009`) to its proficiency slot (`0..=9`).
+pub fn life_skill_to_proficiency(skill_index: u16) -> Option<u32> {
+    match skill_index {
+        9007 => Some(0), // Mining
+        9008 => Some(1), // Gathering
+        9000 => Some(2), // Weapon Making
+        9001 => Some(3), // Armor Making
+        9002 => Some(4), // Accessory Making
+        9003 => Some(5), // Potion Making
+        9004 => Some(6), // Magic Stone Making
+        9005 => Some(7), // Avatar Making (BaseSupply)
+        9006 => Some(8), // Quality Stone Making (BaseSupply)
+        9009 => Some(9), // Fishing (BaseSupply)
+        _ => None,
+    }
+}
+
+/// Ensure BaseSupply=1 life skills (`9005`, `9006`, `9009`) are present at level >= 1.
+pub fn ensure_base_life_skills(ch: &mut CharacterRecord) -> bool {
+    let mut changed = false;
+    for sid in BASE_SUPPLY_LIFE_SKILLS {
+        if ch.skills.get(&sid).copied().unwrap_or(0) < 1 {
+            ch.skills.insert(sid, 1);
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Up to 2 chosen non-BaseSupply proficiency types (`0..7`) for `2007 SelectCharacterAck`.
+pub fn learned_proficiencies_for_char(ch: &CharacterRecord) -> Vec<u32> {
+    let mut out = Vec::new();
+    for &pf in &ch.learned_proficiencies {
+        if pf < 7 && !out.contains(&pf) {
+            out.push(pf);
+            if out.len() >= MAX_CHOSEN_PROFICIENCIES {
+                return out;
+            }
+        }
+    }
+    if out.is_empty() {
+        for (&sid, &lv) in &ch.skills {
+            if lv > 0
+                && let Some(pf) = life_skill_to_proficiency(sid)
+                && pf < 7
+                && !out.contains(&pf)
+            {
+                out.push(pf);
+                if out.len() >= MAX_CHOSEN_PROFICIENCIES {
+                    break;
+                }
+            }
+        }
+        out.sort_unstable();
+    }
+    out
+}
 
 /// Compute `(sp_cost, ar_cost)` to raise `skill_index` from `cur_lv` to `target_lv`.
 fn skill_learn_cost(
@@ -47,6 +111,27 @@ pub fn handle_learn_skill(
     let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
         return;
     };
+    // Enforce MAX_CHOSEN_PROFICIENCIES (2) for non-BaseSupply life skills (proficiencies 0..7).
+    let mut learned_profs = None;
+    if let Some(pf) = life_skill_to_proficiency(req.skill_index)
+        && pf < 7
+    {
+        let mut cur = learned_proficiencies_for_char(&ch);
+        if !cur.contains(&pf) {
+            if cur.len() >= MAX_CHOSEN_PROFICIENCIES {
+                let ack = LearnSkillAck {
+                    result: 1,
+                    ..Default::default()
+                };
+                sess.handle
+                    .send_event(LearnSkillAck::OPCODE, &ack.to_bytes(), corr);
+                return;
+            }
+            cur.push(pf);
+        }
+        learned_profs = Some(cur);
+    }
+
     let cur_lv = ch.skills.get(&req.skill_index).copied().unwrap_or(0);
     let target_lv = u16::from(req.level).max(cur_lv + 1);
     let (sp_cost, ar_cost) = skill_learn_cost(state, req.skill_index, cur_lv, target_lv);
@@ -61,6 +146,9 @@ pub fn handle_learn_skill(
         return;
     }
 
+    if let Some(profs) = learned_profs {
+        ch.learned_proficiencies = profs;
+    }
     ch.sp_spent += sp_cost;
     ch.gold -= ar_cost;
     ch.skills.insert(req.skill_index, target_lv);
