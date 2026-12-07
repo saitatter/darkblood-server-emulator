@@ -16,3 +16,8 @@ version = "0.1.0"
 edition = "2024"
 license = "AGPL-3.0-only"
 rust-version = "1.100"
+
+# Git override for upcoming emu-launcher v0.5 changes (switch back to crates.io once v0.5.0 is released).
+[patch.crates-io]
+emu-launcher-core = { git = "https://github.com/saitatter/emu-launcher.git", rev = "832a9865c4ccc9ed55134afca51efd94b26e017a" }
+emu-launcher-ui = { git = "https://github.com/saitatter/emu-launcher.git", rev = "832a9865c4ccc9ed55134afca51efd94b26e017a" }

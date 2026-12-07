@@ -126,6 +126,8 @@ impl Launcher {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
+            .track_scroll(&self.changelog_scroll)
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
             .p(px(8.))
             .flex()
             .flex_col()
@@ -183,6 +185,7 @@ impl Launcher {
             page_button(t, "page-prev", "\u{2039}", false, page == 0).on_click(cx.listener(
                 |view, _, _, cx| {
                     view.page = view.page.saturating_sub(1);
+                    view.changelog_scroll.set_offset(point(px(0.), px(0.)));
                     cx.notify();
                 },
             )),
@@ -198,6 +201,7 @@ impl Launcher {
                 )
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.page = target;
+                    view.changelog_scroll.set_offset(point(px(0.), px(0.)));
                     cx.notify();
                 })),
                 None => page_button(t, ("page-gap", slot), "\u{2026}", false, true),
@@ -208,6 +212,7 @@ impl Launcher {
                 cx.listener(move |view, _, _, cx| {
                     if view.page + 1 < total_pages {
                         view.page += 1;
+                        view.changelog_scroll.set_offset(point(px(0.), px(0.)));
                         cx.notify();
                     }
                 }),
@@ -245,7 +250,19 @@ impl Launcher {
                             .on_click(cx.listener(|view, _, _, cx| view.refresh_changelog(cx))),
                     ),
             )
-            .child(list)
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .flex_row()
+                    .child(list)
+                    .child(vertical_scrollbar(
+                        t,
+                        "changelog-scrollbar",
+                        self.changelog_scroll.clone(),
+                    )),
+            )
             .child(
                 div()
                     .flex_none()

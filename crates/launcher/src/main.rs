@@ -83,9 +83,11 @@ struct Launcher {
     game_latency: Option<Duration>,
     relay_latency: Option<Duration>,
     players: Vec<gm::OnlinePlayer>,
+    all_quests: Vec<String>,
     client_state: ClientState,
     branch: String,
     commits: Vec<CommitEntry>,
+    changelog_scroll: ScrollHandle,
     page: usize,
     available_update: Option<emu_launcher_core::update::Release>,
     updating: bool,
@@ -118,10 +120,20 @@ impl Launcher {
                 "Client patches apply when a client starts; server options are read by the server.",
             )
         });
+        let catalog = gm::load_catalog(&paths.gm_doc);
+        let all_quests = catalog
+            .iter()
+            .find(|c| c.name.eq_ignore_ascii_case("%questclear"))
+            .and_then(|c| c.params.first())
+            .and_then(|p| match &p.kind {
+                emu_launcher_core::gm::ParamKind::Choice(list) => Some(list.clone()),
+                _ => None,
+            })
+            .unwrap_or_default();
         let gm = cx.new(|cx| {
             GmConsole::new(
                 cx,
-                gm::load_catalog(&paths.gm_doc),
+                catalog,
                 "Sent to the targeted client or server GM bridge (127.0.0.1:9402).",
                 paths.gm_pins.clone(),
             )
@@ -191,9 +203,11 @@ impl Launcher {
             game_latency: None,
             relay_latency: None,
             players: Vec::new(),
+            all_quests,
             client_state,
             branch: String::new(),
             commits: Vec::new(),
+            changelog_scroll: ScrollHandle::new(),
             page: 0,
             available_update: None,
             updating: false,
@@ -589,7 +603,20 @@ impl Launcher {
         self.relay_latency = relay;
         self.players = status.map(|s| s.players).unwrap_or_default();
         let names = self.players.iter().map(|p| p.name.clone()).collect();
-        self.gm.update(cx, |gm, cx| gm.set_targets(names, cx));
+        let (active, completed) = self
+            .players
+            .first()
+            .map(|p| (p.active_quests.clone(), p.completed_quests.clone()))
+            .unwrap_or_default();
+        let clear_choices =
+            gm::format_live_quest_choices(&active, &completed, &self.all_quests, false);
+        let cancel_choices =
+            gm::format_live_quest_choices(&active, &completed, &self.all_quests, true);
+        self.gm.update(cx, |gm, cx| {
+            gm.set_targets(names, cx);
+            gm.set_param_choices("%questclear", "quest_id", clear_choices, cx);
+            gm.set_param_choices("%questcancel", "quest_id", cancel_choices, cx);
+        });
     }
 
     fn probe_now(&mut self, cx: &mut Context<Self>) {

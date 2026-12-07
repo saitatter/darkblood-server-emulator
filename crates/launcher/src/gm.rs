@@ -494,6 +494,50 @@ pub fn status() -> io::Result<ServerStatus> {
     bridge_client().status()
 }
 
+/// Build live dropdown choices for quest GM commands (`%questclear`, `%questcancel`),
+/// placing the player's active (and optionally completed) quests at the top with
+/// human-readable titles from the catalog.
+pub fn format_live_quest_choices(
+    active: &[String],
+    completed: &[String],
+    all_quests: &[String],
+    include_completed: bool,
+) -> Vec<String> {
+    let label_for = |id: &str, tag: &str| -> String {
+        if let Some(full) = all_quests.iter().find(|entry| {
+            entry
+                .split(" \u{2014} ")
+                .next()
+                .is_some_and(|code| code.eq_ignore_ascii_case(id))
+        }) {
+            format!("{full} [{tag}]")
+        } else {
+            format!("{id} \u{2014} [{tag}]")
+        }
+    };
+
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for id in active {
+        let key = id.to_ascii_lowercase();
+        if seen.insert(key) {
+            out.push(label_for(id, "ACTIVE"));
+        }
+    }
+    if include_completed {
+        for id in completed {
+            let key = id.to_ascii_lowercase();
+            if seen.insert(key) {
+                out.push(label_for(id, "DONE"));
+            }
+        }
+    }
+    if out.is_empty() {
+        return all_quests.to_vec();
+    }
+    out
+}
+
 fn bridge_exec(command: &str, player: Option<&str>, char_id: Option<i64>) -> GmCommandReply {
     match bridge_client().send_request(&GmCommandRequest {
         player: player.unwrap_or_default().to_string(),
