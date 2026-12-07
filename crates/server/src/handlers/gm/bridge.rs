@@ -179,8 +179,225 @@ pub fn execute_gm_command(
                 ch.items.len()
             ),
         ),
+        "questhistory" => {
+            let names: Vec<String> = ch
+                .completed_quests
+                .iter()
+                .map(|qid| {
+                    state
+                        .game_data
+                        .quests
+                        .quests
+                        .get(qid)
+                        .map(|q| q.quest_id.clone())
+                        .unwrap_or_else(|| format!("0x{qid:08x}"))
+                })
+                .collect();
+            let msg = if names.is_empty() {
+                format!("{} has no completed quests.", ch.name)
+            } else {
+                format!(
+                    "{} completed quests ({}): {}",
+                    ch.name,
+                    names.len(),
+                    names.join(", ")
+                )
+            };
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
+        "questlist" => {
+            let active: Vec<String> = ch
+                .active_quests
+                .iter()
+                .map(|(qid, rec)| {
+                    let code = state
+                        .game_data
+                        .quests
+                        .quests
+                        .get(qid)
+                        .map(|q| q.quest_id.as_str())
+                        .unwrap_or("?");
+                    let progress: Vec<String> = state
+                        .game_data
+                        .quests
+                        .chains
+                        .get(qid)
+                        .map(|chain| {
+                            chain
+                                .iter()
+                                .enumerate()
+                                .map(|(i, mid)| {
+                                    let cur = rec.counters.get(i).copied().unwrap_or(0);
+                                    let tgt = state
+                                        .game_data
+                                        .quests
+                                        .missions
+                                        .get(mid)
+                                        .map(|m| m.target_value)
+                                        .unwrap_or(1);
+                                    format!("{cur}/{tgt}")
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    if progress.is_empty() {
+                        code.to_owned()
+                    } else {
+                        format!("{code} [{}]", progress.join(", "))
+                    }
+                })
+                .collect();
+            let msg = if active.is_empty() {
+                format!(
+                    "{} has 0 active quests ({} completed).",
+                    ch.name,
+                    ch.completed_quests.len()
+                )
+            } else {
+                format!(
+                    "{} active quests ({}, {} completed): {}",
+                    ch.name,
+                    active.len(),
+                    ch.completed_quests.len(),
+                    active.join("; ")
+                )
+            };
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
+        "questinfo" => {
+            let Some(raw) = tokens.get(1) else {
+                return (false, "Usage: questinfo <quest_id>".to_owned());
+            };
+            let qhash = darkblood_protocol::hashing::jhash(raw);
+            let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
+                let msg = format!("Unknown quest: {raw}");
+                send_gm_chat(state, ch.id, &msg);
+                return (false, msg);
+            };
+            let status = if ch.active_quests.contains_key(&qhash) {
+                "active"
+            } else if ch.completed_quests.contains(&qhash) {
+                "completed"
+            } else {
+                "available"
+            };
+            let missions: Vec<String> = state
+                .game_data
+                .quests
+                .chains
+                .get(&qhash)
+                .map(|chain| {
+                    chain
+                        .iter()
+                        .filter_map(|mid| state.game_data.quests.missions.get(mid))
+                        .map(|m| {
+                            format!(
+                                "{}(type={}, target={} x{})",
+                                m.mission_id, m.mission_type, m.target_id, m.target_value
+                            )
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            let msg = format!(
+                "{} [{}]: EXP={}, AR={}, GP={}, offer={}, reward={}, select={}, missions=[{}]",
+                qdef.quest_id,
+                status,
+                qdef.exp,
+                qdef.gold,
+                qdef.gp,
+                if qdef.offer_group.is_empty() {
+                    "-"
+                } else {
+                    &qdef.offer_group
+                },
+                if qdef.reward_group.is_empty() {
+                    "-"
+                } else {
+                    &qdef.reward_group
+                },
+                if qdef.select_group.is_empty() {
+                    "-"
+                } else {
+                    &qdef.select_group
+                },
+                missions.join(", ")
+            );
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
+        "questenable" => {
+            let Some(raw) = tokens.get(1) else {
+                return (false, "Usage: questenable <quest_id>".to_owned());
+            };
+            let qhash = darkblood_protocol::hashing::jhash(raw);
+            let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
+                let msg = format!("Quest not found: {raw}");
+                send_gm_chat(state, ch.id, &msg);
+                return (false, msg);
+            };
+            let msg = if ch.active_quests.contains_key(&qhash) {
+                format!("{}: already ACTIVE on {}.", qdef.quest_id, ch.name)
+            } else if ch.completed_quests.contains(&qhash) {
+                format!(
+                    "{}: already COMPLETED on {} (use %questcancel to reset).",
+                    qdef.quest_id, ch.name
+                )
+            } else {
+                format!(
+                    "{}: AVAILABLE for {} (EXP={}, AR={}).",
+                    qdef.quest_id, ch.name, qdef.exp, qdef.gold
+                )
+            };
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
+        "questdropinfo" => {
+            let Some(mon_id) = tokens.get(1) else {
+                return (false, "Usage: questdropinfo <monster_id>".to_owned());
+            };
+            let mut hits: Vec<String> = Vec::new();
+            for (qhash, chain) in &state.game_data.quests.chains {
+                for mid in chain {
+                    if let Some(m) = state.game_data.quests.missions.get(mid)
+                        && m.target_id.eq_ignore_ascii_case(mon_id)
+                        && let Some(q) = state.game_data.quests.quests.get(qhash)
+                    {
+                        hits.push(format!("{} ({} x{})", q.quest_id, mid, m.target_value));
+                    }
+                }
+            }
+            hits.sort();
+            hits.dedup();
+            let msg = if hits.is_empty() {
+                format!("No quest objectives reference monster {mon_id}.")
+            } else {
+                format!(
+                    "Quests targeting {} ({}): {}",
+                    mon_id,
+                    hits.len(),
+                    hits.join(", ")
+                )
+            };
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
         other => (false, format!("Unknown GM command: {other}")),
     }
+}
+
+fn send_gm_chat(state: &Arc<ServerState>, char_id: i64, message: &str) {
+    use darkblood_protocol::messages::social::ChatAck;
+    let ack = ChatAck {
+        result: 0,
+        channel: 1,
+        sender: "[GM]".to_owned(),
+        message: message.to_owned(),
+        ..Default::default()
+    };
+    state.send_to_char(char_id, ChatAck::OPCODE, &ack.to_bytes());
 }
 
 /// Native client GM opcode handlers (`%allskill`, `%skill`, `%coin`, `%cash`, `%pet`, `%dungeonmaster`, etc.).

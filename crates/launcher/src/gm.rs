@@ -12,8 +12,17 @@ use std::{io, path::Path, time::Duration};
 
 const BRIDGE_PORT: u16 = 9402;
 const BRIDGE_TIMEOUT: Duration = Duration::from_millis(2500);
-/// Commands the client console does not know; only the GM bridge runs them.
-const BRIDGE_ONLY: [&str; 1] = ["dualskill"];
+/// Commands routed directly through the server GM bridge: either unknown to
+/// the client console (`dualskill`) or diagnostic commands whose client output
+/// only goes to an invisible debug log instead of chat/terminal.
+const BRIDGE_ONLY: [&str; 6] = [
+    "dualskill",
+    "questhistory",
+    "questlist",
+    "questinfo",
+    "questenable",
+    "questdropinfo",
+];
 
 fn bridge_client() -> GmBridgeClient {
     GmBridgeClient::localhost(BRIDGE_PORT).timeout(BRIDGE_TIMEOUT)
