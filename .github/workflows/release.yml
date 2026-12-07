@@ -82,6 +82,12 @@ jobs:
           Copy-Item docs/GM_COMMANDS.md "$stage/docs/" -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
           Copy-Item docs/GM_COMMANDS.md "$stage/docs/"
+          # Write the same log format the launcher parses, with the release tag on the first line.
+          $previous = git describe --tags --match "v[0-9]*" --abbrev=0 "HEAD^" 2>$null
+          $range = if ($LASTEXITCODE -eq 0) { "$previous..HEAD" } else { "HEAD" }
+          $entries = @(git -c i18n.logOutputEncoding=UTF-8 log --no-merges -n 400 --date=short '--format=%h%x1f%ad%x1f%an%x1f%s' $range)
+          if ($LASTEXITCODE -ne 0) { throw "Could not generate the release changelog." }
+          @($tag) + $entries | Set-Content -LiteralPath "$stage/release_changelog.txt" -Encoding utf8NoBOM
           $zip = "dist/DarkBloodServer-$tag-win64.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
