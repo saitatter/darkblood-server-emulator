@@ -317,7 +317,7 @@ pub fn handle_quest_start(
 
     let Some(offered_wire) = grant_items_to_bags(state, &mut ch, &offered) else {
         let ack = QuestStartAck {
-            result: 52, // INVEN_FULL
+            result: 67, // JERI_INVEN_05 (INVEN_FULL)
             quest_id: req.quest_id,
             ..Default::default()
         };

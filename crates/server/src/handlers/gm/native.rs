@@ -174,11 +174,19 @@ pub fn handle_cheat_quest_start(
     if let Some(char_id) = sess.char_id
         && let Ok(Some(mut ch)) = state.db.get_character(char_id)
     {
+        let mission_count = state
+            .game_data
+            .quests
+            .chains
+            .get(&qhash)
+            .map(|c| c.len())
+            .unwrap_or(0);
+        let tracked = ch.active_quests.values().filter(|q| q.tracked).count() < 5;
         let rec = ch.active_quests.entry(qhash).or_insert(ActiveQuestRecord {
             quest_id: qhash,
             uid: state.alloc_uid(),
-            tracked: true,
-            counters: Vec::new(),
+            tracked,
+            counters: vec![0; mission_count],
             start_time: 0,
         });
         uid = rec.uid;

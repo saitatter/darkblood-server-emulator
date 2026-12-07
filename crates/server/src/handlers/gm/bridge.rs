@@ -354,6 +354,74 @@ pub fn execute_gm_command(
             send_gm_chat(state, ch.id, &msg);
             (true, msg)
         }
+        "queststart" => {
+            use darkblood_database::ActiveQuestRecord;
+            use darkblood_protocol::messages::gm::CheatQuestResetAck;
+            use darkblood_protocol::messages::quests::QuestStartAck;
+            let Some(raw) = tokens.get(1) else {
+                return (false, "Usage: queststart <quest_id>".to_owned());
+            };
+            let qhash = darkblood_protocol::hashing::jhash(raw);
+            let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
+                let msg = format!("Quest not found: {raw}");
+                send_gm_chat(state, ch.id, &msg);
+                return (false, msg);
+            };
+            let was_completed = ch.completed_quests.contains(&qhash);
+            if was_completed {
+                ch.completed_quests.retain(|&q| q != qhash);
+                let reset_ack = CheatQuestResetAck {
+                    result: 0,
+                    quest_id: qhash,
+                };
+                state.send_to_char(ch.id, CheatQuestResetAck::OPCODE, &reset_ack.to_bytes());
+            }
+            let already_active = ch.active_quests.contains_key(&qhash);
+            let mission_count = state
+                .game_data
+                .quests
+                .chains
+                .get(&qhash)
+                .map(|c| c.len())
+                .unwrap_or(0);
+            let tracked = ch.active_quests.values().filter(|q| q.tracked).count() < 5;
+            let uid = ch
+                .active_quests
+                .entry(qhash)
+                .or_insert_with(|| ActiveQuestRecord {
+                    quest_id: qhash,
+                    uid: state.alloc_uid(),
+                    tracked,
+                    counters: vec![0; mission_count],
+                    start_time: 0,
+                })
+                .uid;
+            let _ = state.db.save_character(&ch);
+            if !already_active {
+                let start_ack = QuestStartAck {
+                    result: 0,
+                    quest_id: qhash,
+                    quest_uid: uid,
+                    ..Default::default()
+                };
+                state.send_to_char(ch.id, QuestStartAck::OPCODE, &start_ack.to_bytes());
+            }
+            let msg = if already_active {
+                format!("Quest {} is already active on {}.", qdef.quest_id, ch.name)
+            } else if was_completed {
+                format!(
+                    "Reset completed quest {} and started it on {} (uid={}).",
+                    qdef.quest_id, ch.name, uid
+                )
+            } else {
+                format!(
+                    "Started quest {} on {} (uid={}).",
+                    qdef.quest_id, ch.name, uid
+                )
+            };
+            send_gm_chat(state, ch.id, &msg);
+            (true, msg)
+        }
         "questdropinfo" => {
             let Some(mon_id) = tokens.get(1) else {
                 return (false, "Usage: questdropinfo <monster_id>".to_owned());

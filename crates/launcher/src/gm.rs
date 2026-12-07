@@ -15,12 +15,13 @@ const BRIDGE_TIMEOUT: Duration = Duration::from_millis(2500);
 /// Commands routed directly through the server GM bridge: either unknown to
 /// the client console (`dualskill`) or diagnostic commands whose client output
 /// only goes to an invisible debug log instead of chat/terminal.
-const BRIDGE_ONLY: [&str; 6] = [
+const BRIDGE_ONLY: [&str; 7] = [
     "dualskill",
     "questhistory",
     "questlist",
     "questinfo",
     "questenable",
+    "queststart",
     "questdropinfo",
 ];
 
