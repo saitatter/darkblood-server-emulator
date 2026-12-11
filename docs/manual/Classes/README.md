@@ -8,12 +8,12 @@
 
 ## Find by name
 
-Use the browser search to find a name, then open its checklist page.
+Search for a name and click it to open the checklist. The numbers show manual passes out of all checks for that name.
 
-- `Fighter` ? [1](0001.md)
-- `Hunter` ? [1](0001.md)
-- `Hunter variant` ? [1](0001.md)
-- `Knight` ? [1](0001.md)
-- `Mage` ? [1](0001.md)
-- `Thief` ? [1](0001.md)
-- `Warrior` ? [1](0001.md)
+- [`Fighter`](0001.md) (0/7)
+- [`Hunter`](0001.md) (0/7)
+- [`Hunter variant`](0001.md) (0/7)
+- [`Knight`](0001.md) (0/7)
+- [`Mage`](0001.md) (0/7)
+- [`Thief`](0001.md) (0/7)
+- [`Warrior`](0001.md) (0/7)
