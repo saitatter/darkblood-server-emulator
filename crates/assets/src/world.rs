@@ -76,6 +76,7 @@ pub struct DungeonPrize {
 
 #[derive(Debug, Clone, Default)]
 pub struct WorldAssets {
+    pub citadel_prizes: HashMap<String, std::collections::BTreeMap<u16, CitadelPool>>,
     /// Cumulative regular and completion boxes, indexed by cleared round minus one.
     pub citadel_rounds: Vec<(u16, u16)>,
     pub explore_durations: HashMap<u16, ExploreDuration>,
@@ -114,6 +115,11 @@ fn positive_or_zero(value: &str) -> io::Result<u16> {
         )
     })
 }
+#[derive(Debug, Clone, Default)]
+pub struct CitadelPool {
+    pub boxes: [Vec<(String, f64)>; 2],
+}
+
 impl WorldAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
@@ -302,6 +308,41 @@ impl WorldAssets {
                     },
                 );
             }
+        }
+
+        for row in read_tsv_rows(&dir.join("citadel_prizes.tsv"))? {
+            let [map, level, kind, prize, weight] = row.as_slice() else {
+                return Err(invalid());
+            };
+            let weight = weight.parse::<f64>().map_err(|_| invalid())?;
+            if !out.dungeon_prizes.contains_key(prize) || !(0.0..=1.0).contains(&weight) {
+                return Err(invalid());
+            }
+            out.citadel_prizes
+                .entry(map.clone())
+                .or_default()
+                .entry(positive_or_zero(level)?)
+                .or_default()
+                .boxes
+                .get_mut(usize::from(positive_or_zero(kind)?))
+                .ok_or_else(invalid)?
+                .push((prize.clone(), weight));
+        }
+        for levels in out.citadel_prizes.values() {
+            for pool in levels.values() {
+                for rewards in &pool.boxes {
+                    if (rewards.iter().map(|(_, weight)| weight).sum::<f64>() - 1.0).abs() > 1e-6 {
+                        return Err(invalid());
+                    }
+                }
+            }
+        }
+        if out
+            .dungeon_entry_rules
+            .values()
+            .any(|rule| rule.is_citadel && !out.citadel_prizes.contains_key(&rule.dungeon_id))
+        {
+            return Err(invalid());
         }
 
         for row in read_tsv_rows(&dir.join("dungeon_reward_dungeons.tsv"))? {

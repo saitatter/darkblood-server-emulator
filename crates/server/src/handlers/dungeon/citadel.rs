@@ -272,6 +272,80 @@ fn rank_page(
     (rows, mine)
 }
 
+/// Award the difference between cumulative box counts. The item vector carries
+/// the inventory update. The client-specific display map is still unknown.
+fn grant_round(
+    state: &ServerState,
+    id: i64,
+    round: i32,
+) -> Result<Vec<darkblood_protocol::types::Item>, i32> {
+    use crate::game::{
+        inventory::{add_reward_items, has_room},
+        loot::citadel_box,
+    };
+    use darkblood_protocol::{
+        results::{INVALID_STATE, INVEN_FULL},
+        types::UPDATE_OWNER,
+    };
+    let gd = &state.game_data;
+    state.with_run(id, |run| {
+        if !run.in_dungeon
+            || run.started_at <= 0.0
+            || run.dungeon_cleared
+            || !is_citadel(state, &run.map_code)
+        {
+            return Ok(Vec::new());
+        }
+        if round <= run.citadel_reward_round {
+            return Ok(Vec::new());
+        }
+        if round != run.citadel_reward_round + 1 {
+            return Err(INVALID_STATE);
+        }
+        let rule = &gd.world.dungeon_entry_rules[&run.map_code];
+        let index = (round - 1) as usize;
+        let counts = gd.world.citadel_rounds[index];
+        let prev = if index == 0 {
+            (0, 0)
+        } else {
+            gd.world.citadel_rounds[index - 1]
+        };
+        let mut ch = state
+            .db
+            .get_character(id)
+            .ok()
+            .flatten()
+            .ok_or(INVALID_STATE)?;
+        let mut prizes = Vec::new();
+        for (kind, delta) in [
+            counts.0.saturating_sub(prev.0),
+            counts.1.saturating_sub(prev.1),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for _ in 0..delta {
+                prizes.push(
+                    citadel_box(gd, &rule.dungeon_id, ch.level, ch.char_class, kind)
+                        .ok_or(INVALID_STATE)?,
+                );
+            }
+        }
+        if !has_room(gd, &ch, &prizes) {
+            return Err(INVEN_FULL);
+        }
+        let mut items = Vec::new();
+        if !prizes.is_empty() {
+            for idx in add_reward_items(gd, &mut ch, &prizes) {
+                items.push(ch.items[idx].to_wire(gd, UPDATE_OWNER));
+            }
+            state.db.save_character(&ch).map_err(|_| INVALID_STATE)?;
+        }
+        run.citadel_reward_round = round;
+        Ok(items)
+    })
+}
+
 pub fn route(
     state: &ServerState,
     sess: &mut GameSession,
@@ -294,10 +368,29 @@ pub fn route(
                 );
                 return true;
             }
-            if round == last
-                && let Some(id) = sess.char_id
-            {
-                record_citadel_clear(state, id);
+            if let Some(id) = sess.char_id {
+                match grant_round(state, id, round) {
+                    Err(result) => {
+                        sess.reply(
+                            &CitadelRoundClearAck {
+                                result,
+                                next_round: 0,
+                            },
+                            corr,
+                        );
+                        return true;
+                    }
+                    Ok(items) if !items.is_empty() => {
+                        sess.send(&darkblood_protocol::messages::events::CitadelRewardNot {
+                            result: 0,
+                            items,
+                        })
+                    }
+                    Ok(_) => {}
+                }
+                if round == last {
+                    record_citadel_clear(state, id);
+                }
             }
             sess.reply(
                 &CitadelRoundClearAck {

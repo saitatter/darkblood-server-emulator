@@ -181,6 +181,45 @@ fn equip_for_prize(
     None
 }
 
+/// Choose a level band at or below the character, clamping to the lowest band.
+/// Prefer a concrete prize when the selected equipment pool has no class match.
+pub fn citadel_box(
+    gd: &GameData,
+    dungeon: &str,
+    level: u16,
+    class: u8,
+    kind: usize,
+) -> Option<(String, u32)> {
+    let levels = gd.world.citadel_prizes.get(dungeon)?;
+    let (_, pool) = levels
+        .range(..=level)
+        .next_back()
+        .or_else(|| levels.first_key_value())?;
+    let entries = pool.boxes.get(kind)?;
+    let mut rng = rand::thread_rng();
+    let (key, _) = entries.choose_weighted(&mut rng, |e| e.1).ok()?;
+    let prize = gd.world.dungeon_prizes.get(key)?;
+    if let Some(item) = prize.items.choose(&mut rng) {
+        return Some(item.clone());
+    }
+    if let Some(code) = equip_for_prize(gd, &prize.kind, prize.level, prize.grade, class) {
+        return Some((code, 1));
+    }
+    let (fallback, _) = entries
+        .choose_weighted(&mut rng, |(key, p)| {
+            if gd.world.dungeon_prizes[key].items.is_empty() {
+                0.0
+            } else {
+                *p
+            }
+        })
+        .ok()?;
+    gd.world.dungeon_prizes[fallback]
+        .items
+        .choose(&mut rng)
+        .cloned()
+}
+
 /// Strip trailing digits after an `<Letter><digit>` group (`Act1_G1_A16` -> `Act1_G1_A1`).
 fn reward_base(map_code: &str) -> String {
     let b = map_code.as_bytes();

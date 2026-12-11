@@ -531,3 +531,64 @@ async fn finished_citadel_season_mails_rank_rewards() {
     );
     assert!(codes.contains(&"IRpr1R277"));
 }
+
+#[tokio::test]
+async fn citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice() {
+    use darkblood_protocol::messages::{
+        events::CitadelRewardNot,
+        guild::{CitadelRoundClearAck, CitadelRoundClearReq},
+    };
+    let srv = start_server().await;
+    let (mut client, id) = login_select(&srv, "BoxAcc", "BoxHero", 0).await;
+    srv.state.with_run(id, |run| {
+        run.map_code = "Citadel_A13".into();
+        run.in_dungeon = true;
+        run.reset_stats();
+    });
+    let count = || {
+        srv.state
+            .db
+            .get_character(id)
+            .unwrap()
+            .unwrap()
+            .items
+            .iter()
+            .map(|it| i64::from(it.count))
+            .sum::<i64>()
+    };
+    let initial = count();
+    let mut after = 0;
+    for (i, round) in [1, 1, 2, 3].into_iter().enumerate() {
+        let req = CitadelRoundClearReq {
+            cur_round: round,
+            ..Default::default()
+        };
+        client
+            .send_event(CitadelRoundClearReq::OPCODE, &req.to_bytes(), 30 + i as u64)
+            .await
+            .unwrap();
+        if i == 0 || i == 3 {
+            let notice = client.recv_opcode(CitadelRewardNot::OPCODE).await.unwrap();
+            let reward = CitadelRewardNot::from_bytes(&notice.body).unwrap();
+            assert!(!reward.items.is_empty());
+        }
+        let reply = client
+            .recv_opcode(CitadelRoundClearAck::OPCODE)
+            .await
+            .unwrap();
+        assert_eq!(
+            CitadelRoundClearAck::from_bytes(&reply.body)
+                .unwrap()
+                .next_round,
+            round + 1
+        );
+        match i {
+            0 => {
+                after = count();
+                assert!(after > initial)
+            }
+            1 | 2 => assert_eq!(count(), after),
+            _ => assert!(count() > after),
+        }
+    }
+}

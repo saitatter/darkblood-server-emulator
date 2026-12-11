@@ -76,6 +76,7 @@ pub struct DungeonRun {
     pub started_at: f64,
     /// Whether this run's citadel clear time was already recorded.
     pub citadel_recorded: bool,
+    pub citadel_reward_round: i32,
 }
 
 impl DungeonRun {
@@ -92,5 +93,6 @@ impl DungeonRun {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0.0, |d| d.as_secs_f64());
         self.citadel_recorded = false;
+        self.citadel_reward_round = 0;
     }
 }
