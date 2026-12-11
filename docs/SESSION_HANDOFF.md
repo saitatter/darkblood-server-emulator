@@ -1,5 +1,10 @@
 # Session handoff — 2026-12-11
 
+## CI cache and verification (2026-12-11)
+
+- CI caches Cargo builds (`Swatinem/rust-cache`, saved from branch pushes only), cancels superseded
+  runs only on PRs so every push is verified, and uses `actions/checkout@v5` (Node 24).
+
 ## 1:1 Python -> Rust handler port completed on `feat/rust-port` (2026-12-11)
 
 - **All 388 former Python `@packet_handler` routes are owned by real Rust handlers** in

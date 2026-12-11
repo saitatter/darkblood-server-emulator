@@ -8,12 +8,25 @@ on:
 permissions:
   contents: read
 
+# Superseded PR runs are cancelled; every branch push is verified to completion.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
 jobs:
   rust-workspace:
     name: Rust workspace
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: workspace
+          save-if: ${{ github.event_name == 'push' }}
       - name: Generated Rust protocol messages are current
         run: cargo run -p darkblood-codegen --locked -- --check
       - name: Formatting
