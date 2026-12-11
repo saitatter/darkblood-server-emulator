@@ -29,6 +29,9 @@ async fn drag_merges_stacks_partial_delete_and_full_delete_clears_quickslots() {
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
+            magic_slots: None,
+            enchants: Vec::new(),
+            zams: Vec::new(),
             mark: None,
             dyes: None,
         });
@@ -42,6 +45,9 @@ async fn drag_merges_stacks_partial_delete_and_full_delete_clears_quickslots() {
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
+            magic_slots: None,
+            enchants: Vec::new(),
+            zams: Vec::new(),
             mark: None,
             dyes: None,
         });
@@ -149,6 +155,9 @@ async fn sell_item_populates_repurchase_and_bundle_sale_toggle_persists() {
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
+            magic_slots: None,
+            enchants: Vec::new(),
+            zams: Vec::new(),
             mark: None,
             dyes: None,
         });
@@ -251,6 +260,9 @@ async fn cash_shop_buy_and_open_random_box() {
                 upgrade: 0xffff,
                 quality: 0,
                 rand_attrs: Vec::new(),
+                magic_slots: None,
+                enchants: Vec::new(),
+                zams: Vec::new(),
                 mark: None,
                 dyes: None,
             });
@@ -306,6 +318,9 @@ async fn mount_dye_is_stored_on_the_riding_and_pushed_to_the_client() {
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
+            magic_slots: None,
+            enchants: Vec::new(),
+            zams: Vec::new(),
             mark: None,
             dyes: None,
         });
@@ -354,4 +369,114 @@ async fn mount_dye_is_stored_on_the_riding_and_pushed_to_the_client() {
     let ch = srv.state.db.get_character(cid).unwrap().unwrap();
     assert_eq!(ch.ridings[ride].dye_colors.len(), 1);
     assert!(ch.items.iter().all(|i| i.uid != dye_uid));
+}
+
+#[tokio::test]
+async fn costume_gems_and_magic_enchants_fill_item_sockets() {
+    use darkblood_protocol::hashing::jhash;
+
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "GemAcc", "GemHero", 5).await;
+    let seed = |ch: &mut darkblood_database::CharacterRecord, code: &str, slot: u8| {
+        let uid = ch.alloc_item_uid();
+        ch.items.push(ItemRecord::new(uid, code, 3, slot, 1));
+        uid
+    };
+    let (costume, gem, weapon, stone) = {
+        let mut ch = srv.state.db.get_character(cid).unwrap().unwrap();
+        let ids = (
+            seed(&mut ch, "CbelF1N1164", 10),
+            seed(&mut ch, "CmagbelCash12", 11),
+            seed(&mut ch, "WTof1N", 12),
+            seed(&mut ch, "Imag0M433", 13),
+        );
+        ch.gold = 100_000;
+        srv.state.db.save_character(&ch).unwrap();
+        ids
+    };
+
+    // Costume: ZamSlotNum 3 sockets; the gem fills one.
+    let req = inventory::AvatarZamInsertReq {
+        avatar_item_uid: costume,
+        zam_item_uid: gem,
+        ..Default::default()
+    };
+    c.send_event(inventory::AvatarZamInsertReq::OPCODE, &req.to_bytes(), 10)
+        .await
+        .unwrap();
+    let ack = inventory::AvatarZamInsertAck::from_bytes(
+        &c.recv_opcode(inventory::AvatarZamInsertAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    let wire = ack.updated_items.iter().find(|i| i.uid == costume).unwrap();
+    assert_eq!(wire.magic_slots, 3);
+    assert_eq!(wire.avatar_zams, vec![jhash("CmagbelCash12")]);
+
+    // Weapon: two default enchant slots; the magic stone fills one for its price.
+    let req = inventory::MagicEnchantEnchantReq {
+        item_uid: weapon,
+        catalyst_uid: stone,
+        ..Default::default()
+    };
+    c.send_event(
+        inventory::MagicEnchantEnchantReq::OPCODE,
+        &req.to_bytes(),
+        11,
+    )
+    .await
+    .unwrap();
+    let ack = inventory::MagicEnchantEnchantAck::from_bytes(
+        &c.recv_opcode(inventory::MagicEnchantEnchantAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    assert_eq!(ack.gold, 100_000 - 24_000);
+    let wire = ack.items.iter().find(|i| i.uid == weapon).unwrap();
+    assert_eq!(wire.magic_slots, 2);
+    assert_eq!(wire.magic_opts.len(), 1);
+    let (id, value) = wire.magic_opts[0];
+    assert_eq!(id, jhash("MEA20S0A263"));
+    assert!((1.2..=1.8).contains(&value));
+
+    let req = inventory::MagicEnchantEraseOptionReq {
+        item_uid: weapon,
+        enchant_id: id as i32,
+        ..Default::default()
+    };
+    c.send_event(
+        inventory::MagicEnchantEraseOptionReq::OPCODE,
+        &req.to_bytes(),
+        12,
+    )
+    .await
+    .unwrap();
+    let ack = inventory::MagicEnchantEraseOptionAck::from_bytes(
+        &c.recv_opcode(inventory::MagicEnchantEraseOptionAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    assert_eq!(ack.gold, 100_000 - 24_000 - 4_800);
+
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    assert!(ch.items.iter().all(|i| i.uid != gem && i.uid != stone));
+    let costume = ch.items.iter().find(|i| i.uid == costume).unwrap();
+    assert_eq!(costume.zams.len(), 1);
+    assert!(
+        ch.items
+            .iter()
+            .find(|i| i.uid == weapon)
+            .unwrap()
+            .enchants
+            .is_empty()
+    );
 }

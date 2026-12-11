@@ -77,7 +77,14 @@ pub struct Item {
     pub upgrade: u16,
     pub quality: u16,
     pub dyes: Vec<ItemDye>,
+    /// `+0x20 MagicSlotNum`: magic enchant slots (equipment) or gem sockets (costumes).
+    /// The tooltip and the enchant/gem pages only open when it is above 0.
+    pub magic_slots: u16,
+    /// `+0x22 MagicEnchantOpt`: `(enchant id hash, value)` per filled enchant slot.
+    pub magic_opts: Vec<(u32, f32)>,
     pub rand_attrs: Vec<u32>,
+    /// `+0x53 AvatarZamID`: item hashes of the gems inserted in a costume.
+    pub avatar_zams: Vec<u32>,
     pub mark_advan_id: u32,
     pub mark_advan_rate: f32,
     pub mark_penal_id: u32,
@@ -98,7 +105,10 @@ impl Default for Item {
             upgrade: 0xffff,
             quality: 0,
             dyes: Vec::new(),
+            magic_slots: 0xffff,
+            magic_opts: Vec::new(),
             rand_attrs: Vec::new(),
+            avatar_zams: Vec::new(),
             mark_advan_id: 0xffff_ffff,
             mark_advan_rate: -1.0,
             mark_penal_id: 0xffff_ffff,
@@ -147,18 +157,22 @@ impl Item {
         w.write_u16(self.quality);
         w.write_f32(self.durability);
         w.write_bool(false);
-        // +0x20, +0x22
-        w.write_u16(0xffff);
-        w.write_empty_container(Some(crate::jser::TAG_VECTOR));
+        // +0x20 MagicSlotNum, +0x22 MagicEnchantOpt (8-byte entries)
+        w.write_u16(self.magic_slots);
+        w.write_tagged_vector(&self.magic_opts, |w, &(id, value)| {
+            w.write_u32(id);
+            w.write_f32(value);
+        });
         // +0x32 random attributes
         w.write_tagged_vector(&self.rand_attrs, |w, &v| w.write_u32(v));
         // +0x97, +0x9B, +0xA3, bool, vector, +0x53, +0x63, +0x67
         w.write_u32(0);
         w.write_i64(0);
         w.write_i64(0);
+        // +0x42 Spirit (bool, vector), +0x53 AvatarZamID
         w.write_bool(false);
         w.write_empty_container(Some(crate::jser::TAG_VECTOR));
-        w.write_empty_container(Some(crate::jser::TAG_VECTOR));
+        w.write_tagged_vector(&self.avatar_zams, |w, &v| w.write_u32(v));
         w.write_i32(-1);
         w.write_i32(-1);
         // +0x7F..+0x8B rune mark options
@@ -192,15 +206,15 @@ impl Item {
         let quality = r.read_u16()?;
         let durability = r.read_f32()?;
         let _rc_hold = r.read_bool()?;
-        let _w20 = r.read_u16()?;
-        r.read_empty_container(Some(crate::jser::TAG_VECTOR))?;
+        let magic_slots = r.read_u16()?;
+        let magic_opts = r.read_tagged_vector(|r| Ok((r.read_u32()?, r.read_f32()?)))?;
         let rand_attrs = r.read_tagged_vector(JSerReader::read_u32)?;
         let _u97 = r.read_u32()?;
         let _i9b = r.read_i64()?;
         let _ia3 = r.read_i64()?;
         let _b = r.read_bool()?;
         r.read_empty_container(Some(crate::jser::TAG_VECTOR))?;
-        r.read_empty_container(Some(crate::jser::TAG_VECTOR))?;
+        let avatar_zams = r.read_tagged_vector(JSerReader::read_u32)?;
         let _i63 = r.read_i32()?;
         let _i67 = r.read_i32()?;
         let mark_advan_id = r.read_u32()?;
@@ -233,7 +247,10 @@ impl Item {
             upgrade,
             quality,
             dyes,
+            magic_slots,
+            magic_opts,
             rand_attrs,
+            avatar_zams,
             mark_advan_id,
             mark_advan_rate,
             mark_penal_id,

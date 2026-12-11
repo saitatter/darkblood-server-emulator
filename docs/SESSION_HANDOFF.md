@@ -14,9 +14,12 @@
   the second Fighter/Thief subclass skills (first subclass: gauntlet 11, dagger 9), so those skills could
   never fire. Only shields and books are off-hands now; new Fighters/Thieves get the second weapon in a bag.
   Found from the tester's save (class `0x55`, skills 460-477) and the decoded `dict/skill.lua`.
-- **Open from the same report**: costumes have no gem sockets and equipment no magic-stone slots (Item fields `+0x20`,
-  `+0x22`, `+0x42/+0x43`, `+0x53` are sent empty; Avatar Zam and magic enchant still refuse);
-  citadel speed ranking (`5374`-`5381`, `2695`) with dice and mount rewards for top ranks.
+- **Item sockets**: Item `+0x20` is `MagicSlotNum` (sent as `0xFFFF`, so no sockets and no gem/enchant
+  page). Costumes now send `ZamSlotNum` (`avatar_zam_slots.tsv`), equipment 2 slots (hypothesis, max 4);
+  `2362`/`2364` insert/remove `Cmag*` gems (`zam_gems.tsv`), `2254`/`2256`/`2258` enchant with magic
+  stones (`magic_stones.tsv`), remove options and expand slots. Gems are no longer wearable. Tables come
+  from `tools/reverse/export_socket_tables.py` (Lua 5.1 data loader `luadata.py`). Live check pending.
+- **Open from the same report**: citadel speed ranking (`5374`-`5381`, `2695`) with dice and mount rewards for top ranks.
 
 ## CI cache and verification (2026-12-11)
 

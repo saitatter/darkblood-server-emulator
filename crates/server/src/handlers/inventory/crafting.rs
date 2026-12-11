@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Upgrades, durability repair, enchanting, avatar/zam, smelting and rune options.
-//! Unimplemented operations answer `JERI_INVALID_STATE` rather than a success that changes nothing.
+//! Sockets (gems, magic enchants) live in `sockets`. Unimplemented operations answer `JERI_INVALID_STATE` rather than a success that changes nothing.
 
 use std::collections::BTreeMap;
 
 use darkblood_database::CharacterRecord;
 use darkblood_protocol::hashing::jhash;
 use darkblood_protocol::messages::inventory::{
-    AvatarChangerAck, AvatarChangerReq, AvatarMergeAck, AvatarMergeReq, AvatarZamEraseAck,
-    AvatarZamEraseReq, AvatarZamInsertAck, AvatarZamInsertReq, AvatarZamMergeAck,
+    AvatarChangerAck, AvatarChangerReq, AvatarMergeAck, AvatarMergeReq, AvatarZamMergeAck,
     AvatarZamMergeReq, AvatarZamSeparateAck, AvatarZamSeparateReq, DurabilityRepairAck,
     DurabilityRepairByItemReq, DurabilityRepairReq, FixItemUpgradeAck, FixItemUpgradeReq,
     ItemClassSmeltingAck, ItemClassSmeltingReq, ItemSpiritChangeAck, ItemSpiritChangeReq,
-    ItemUpgradeAck, ItemUpgradeReq, MagicEnchantEnchantAck, MagicEnchantEnchantReq,
-    MagicEnchantEraseOptionAck, MagicEnchantEraseOptionReq, MagicEnchantExpendSlotAck,
-    MagicEnchantExpendSlotReq, MarkOptionChangeAck, MarkOptionChangeReq, RandomItemUpgradeAck,
+    ItemUpgradeAck, ItemUpgradeReq, MarkOptionChangeAck, MarkOptionChangeReq, RandomItemUpgradeAck,
     RandomItemUpgradeReq, RandomOptionChangeAck, RandomOptionChangeReq, RareAvatarChangeLookAck,
     RareAvatarChangeLookReq,
 };
@@ -178,29 +175,6 @@ pub fn route(
         ItemUpgradeReq::OPCODE => sess.reply(&ItemUpgradeAck { result: REFUSED }, corr),
         DurabilityRepairReq::OPCODE => handle_repair(state, sess, corr, body),
         DurabilityRepairByItemReq::OPCODE => handle_repair_by_item(state, sess, corr, body),
-        MagicEnchantEnchantReq::OPCODE => sess.reply(
-            &MagicEnchantEnchantAck {
-                result: 0,
-                items: Vec::new(),
-                gold: gold(),
-            },
-            corr,
-        ),
-        MagicEnchantEraseOptionReq::OPCODE => sess.reply(
-            &MagicEnchantEraseOptionAck {
-                result: 0,
-                items: Vec::new(),
-                gold: gold(),
-            },
-            corr,
-        ),
-        MagicEnchantExpendSlotReq::OPCODE => sess.reply(
-            &MagicEnchantExpendSlotAck {
-                result: REFUSED,
-                items: Vec::new(),
-            },
-            corr,
-        ),
         RandomItemUpgradeReq::OPCODE => sess.reply(
             &RandomItemUpgradeAck {
                 result: REFUSED,
@@ -219,20 +193,6 @@ pub fn route(
                 corr,
             );
         }
-        AvatarZamInsertReq::OPCODE => sess.reply(
-            &AvatarZamInsertAck {
-                result: REFUSED,
-                updated_items: Vec::new(),
-            },
-            corr,
-        ),
-        AvatarZamEraseReq::OPCODE => sess.reply(
-            &AvatarZamEraseAck {
-                result: REFUSED,
-                updated_items: Vec::new(),
-            },
-            corr,
-        ),
         AvatarZamMergeReq::OPCODE => sess.reply(
             &AvatarZamMergeAck {
                 result: REFUSED,

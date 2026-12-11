@@ -880,6 +880,15 @@ opened. The card entries arrive together in `2603`.
   `item_uid: i64, enchant_id: i32` -> `result: i32 (0), items: tag 0x10 vector, gold: i64`.
 - `2258 eEGS_MAGICENCHANT_EXPEND_SLOT_REQ` -> `2259 eEGS_MAGICENCHANT_EXPEND_SLOT_ACK`:
   `item_uid: i64, stone_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
+- **Item sockets** (named fields of the client's item loader): `+0x20 MagicSlotNum` (u16) is the
+  number of magic enchant slots of equipment or gem sockets of a costume; the tooltip socket
+  section and the enchant (equipment) and gem (costume, dict type `0x17`) pages only open when it is
+  above 0, and expansion stops at 4 (`GAME_322`). `+0x22 MagicEnchantOpt` is a tag `0x10` vector of
+  8-byte `{u32 enchant id hash, f32 value}`; `+0x53 AvatarZamID` a tag `0x10` vector of the inserted
+  gems' item hashes; `+0x63 AvatarOpt`, `+0x67 LookItemID`. Costumes take `ZamSlotNum` from
+  `dict/item_avatar.lua`; gems are `Cmag*` items (type 26) with costume-part flags (`Body_B` = belt);
+  magic stones map `AdjValue` to a `MagicEnchantID` row (value range, insertion/removal price,
+  equipment-part flags). Equipment defaults to 2 slots (tester screenshot; not in the client data).
 - `2284 eEGS_RANDOM_ITEM_UPGRADE_REQ` -> `2285 eEGS_RANDOM_ITEM_UPGRADE_ACK`:
   `item_uid: i64, stone_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
 - `2672 eEGS_FIX_ITEM_UPGRADE_REQ` -> `2673 eEGS_FIX_ITEM_UPGRADE_ACK`:
@@ -948,7 +957,7 @@ opened. The card entries arrive together in `2603`.
 - `2362 eEGS_AVATAR_ZAM_INSERT_REQ` -> `2363 eEGS_AVATAR_ZAM_INSERT_ACK`:
   `avatar_item_uid: i64, zam_item_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
 - `2364 eEGS_AVATAR_ZAM_ERASE_REQ` -> `2365 eEGS_AVATAR_ZAM_ERASE_ACK`:
-  `avatar_item_uid: i64` -> `result: i32 (0), items: tag 0x10 vector`.
+  `avatar_item_uid: i64, zam_item_id: u32` -> `result: i32 (0), items: tag 0x10 vector`.
 - `2348 eEGS_TAMEING_MONSTER_INSERT_REQ` -> `2349 eEGS_TAMEING_MONSTER_INSERT_ACK`:
   Tag `0x1E` monster struct -> `result: i32 (0), tag 0x10 vector`.
 - `2350 eEGS_TAMEING_MONSTER_DELETE_REQ` -> `2351 eEGS_TAMEING_MONSTER_DELETE_ACK`:

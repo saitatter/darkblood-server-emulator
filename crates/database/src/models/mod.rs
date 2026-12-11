@@ -124,6 +124,34 @@ pub struct ItemRecord {
     pub dyes: Option<BTreeMap<u8, (u16, u32, u32)>>,
     #[serde(default)]
     pub mark: Option<RuneRoll>,
+    /// Magic enchant slots / gem sockets; `None` = the item's default ([`default_magic_slots`]).
+    #[serde(default)]
+    pub magic_slots: Option<u16>,
+    /// Filled magic enchant slots: `(enchant id hash, value)`.
+    #[serde(default)]
+    pub enchants: Vec<(u32, f32)>,
+    /// Gems inserted in a costume (item code hashes).
+    #[serde(default)]
+    pub zams: Vec<u32>,
+}
+
+/// Magic enchant slots of equipment without a stored count. The tester's reference screenshot of a
+/// level-44 weapon shows two empty enchant slots; the client allows expanding up to
+/// [`MAX_MAGIC_SLOTS`]. The base count itself is not in the client data (hypothesis).
+pub const DEFAULT_EQUIP_MAGIC_SLOTS: u16 = 2;
+/// The client refuses to expand an item with this many magic slots.
+pub const MAX_MAGIC_SLOTS: u16 = 4;
+
+/// Default `MagicSlotNum`: a costume's `ZamSlotNum`, [`DEFAULT_EQUIP_MAGIC_SLOTS`] for equipment,
+/// else `0xFFFF` (no slots).
+pub fn default_magic_slots(gd: &GameData, code: &str) -> u16 {
+    if let Some(&n) = gd.items.zam_slots.get(code) {
+        n
+    } else if gd.items.equip_index.contains_key(code) {
+        DEFAULT_EQUIP_MAGIC_SLOTS
+    } else {
+        0xffff
+    }
 }
 
 fn default_count() -> u16 {
@@ -149,7 +177,16 @@ impl ItemRecord {
             rand_attrs: Vec::new(),
             dyes: None,
             mark: None,
+            magic_slots: None,
+            enchants: Vec::new(),
+            zams: Vec::new(),
         }
+    }
+
+    /// Current magic enchant slot / gem socket count.
+    pub fn magic_slot_count(&self, gd: &GameData) -> u16 {
+        self.magic_slots
+            .unwrap_or_else(|| default_magic_slots(gd, &self.code))
     }
 
     /// Wire record; durability is capped by the table maximum and rune options resolved.
@@ -190,7 +227,10 @@ impl ItemRecord {
             upgrade: self.upgrade,
             quality: self.quality,
             dyes,
+            magic_slots: self.magic_slot_count(gd),
+            magic_opts: self.enchants.clone(),
             rand_attrs: self.rand_attrs.clone(),
+            avatar_zams: self.zams.clone(),
             mark_advan_id: adv_id,
             mark_advan_rate: adv_rate,
             mark_penal_id: pnt_id,

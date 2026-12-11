@@ -52,17 +52,13 @@ fn accessory_slots(code: &str) -> Option<&'static [u8]> {
     }
 }
 
-/// Avatar (costume) slot: `C` + part, or `Cmag` + part for the magic variants.
+/// Avatar (costume) slot: `C` + part. `Cmag` + part items are costume gems (item type 26),
+/// inserted into a costume's sockets rather than worn.
 pub fn avatar_slot(code: &str) -> Option<u8> {
-    if !code.starts_with('C') {
+    if !code.starts_with('C') || code.starts_with("Cmag") {
         return None;
     }
-    let part = if code.starts_with("Cmag") {
-        code.get(4..7)?
-    } else {
-        code.get(1..4)?
-    };
-    match part {
+    match code.get(1..4)? {
         "bod" => Some(16),
         "hel" => Some(17),
         "glo" => Some(18),
@@ -524,7 +520,7 @@ mod tests {
         assert_eq!(equip_slot_for("Abod0001", &none), Some(2));
         assert!(fits_equip_slot(gd, "Arin0001", 12));
         assert!(!fits_equip_slot(gd, "Arin0001", 2));
-        assert_eq!(avatar_slot("CmagbodCash5"), Some(16));
+        assert_eq!(avatar_slot("CmagbodCash5"), None);
         assert_eq!(avatar_slot("CderW1N814"), Some(21));
         let mut ch = hero();
         assert!(!mark_slot_unlocked(&ch, 23));

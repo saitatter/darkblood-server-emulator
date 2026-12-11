@@ -44,6 +44,26 @@ pub struct MarkItemDef {
     pub adj_value: String,
 }
 
+/// A costume gem (`Cmag*`, item type 26): minimum costume level and accepted costume parts
+/// (`bod`, `hel`, `glo`, `sho`, `bel`, `der`, `clo`).
+#[derive(Debug, Clone)]
+pub struct ZamGemDef {
+    pub activate_lv: u16,
+    pub parts: Vec<String>,
+}
+
+/// A magic stone: the enchant option it inserts, its value range and accepted equipment parts.
+#[derive(Debug, Clone)]
+pub struct MagicStoneDef {
+    pub enchant_id: String,
+    pub value_min: f32,
+    pub value_max: f32,
+    pub success_prob: f32,
+    pub insert_price: i64,
+    pub remove_price: i64,
+    pub parts: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct RandomBoxState {
     pub prob: f64,
@@ -75,6 +95,12 @@ pub struct ItemAssets {
     pub mount_items: HashMap<String, MountItemDef>,
     pub mark_items: HashMap<String, MarkItemDef>,
     pub mark_penalties: Vec<String>,
+    /// Costume gem sockets (`ZamSlotNum`) by costume item.
+    pub zam_slots: HashMap<String, u16>,
+    pub zam_gems: HashMap<String, ZamGemDef>,
+    pub magic_stones: HashMap<String, MagicStoneDef>,
+    /// Enchant option hash -> `(MagicEnchantID, removal price)`.
+    pub magic_enchants: HashMap<u32, (String, i64)>,
     pub untradeable: HashSet<String>,
     pub random_attr_items: HashMap<String, String>,
     pub random_attr_groups: HashMap<String, Vec<Vec<String>>>,
@@ -173,6 +199,50 @@ impl ItemAssets {
         for row in read_tsv_rows(&dir.join("mark_penalties.tsv"))? {
             if !row.is_empty() {
                 out.mark_penalties.push(row[0].clone());
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("avatar_zam_slots.tsv"))? {
+            if row.len() >= 2 {
+                out.zam_slots
+                    .insert(row[0].clone(), parse_i32(&row[1]).max(0) as u16);
+            }
+        }
+
+        let list = |cell: &str| -> Vec<String> {
+            cell.split(',')
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect()
+        };
+        for row in read_tsv_rows(&dir.join("zam_gems.tsv"))? {
+            if row.len() >= 3 {
+                out.zam_gems.insert(
+                    row[0].clone(),
+                    ZamGemDef {
+                        activate_lv: parse_i32(&row[1]).max(0) as u16,
+                        parts: list(&row[2]),
+                    },
+                );
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("magic_stones.tsv"))? {
+            if row.len() >= 8 {
+                let def = MagicStoneDef {
+                    enchant_id: row[1].clone(),
+                    value_min: parse_f32(&row[2]),
+                    value_max: parse_f32(&row[3]),
+                    success_prob: parse_f32(&row[4]),
+                    insert_price: parse_i64(&row[5]),
+                    remove_price: parse_i64(&row[6]),
+                    parts: list(&row[7]),
+                };
+                out.magic_enchants.insert(
+                    jhash(&def.enchant_id),
+                    (def.enchant_id.clone(), def.remove_price),
+                );
+                out.magic_stones.insert(row[0].clone(), def);
             }
         }
 

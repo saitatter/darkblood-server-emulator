@@ -5,6 +5,7 @@ pub mod bags;
 pub mod consumables;
 pub mod crafting;
 pub mod items;
+pub mod sockets;
 
 use crate::state::ServerState;
 use crate::transport::GameSession;
@@ -20,5 +21,6 @@ pub fn route(
     items::route(state, sess, opcode, corr, body)
         || bags::route(state, sess, opcode, corr, body)
         || consumables::route(state, sess, opcode, corr, body)
+        || sockets::route(state, sess, opcode, corr, body)
         || crafting::route(state, sess, opcode, corr, body)
 }
