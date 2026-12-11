@@ -82,6 +82,7 @@ jobs:
           Copy-Item docs/GM_COMMANDS.md "$stage/docs/" -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
           Copy-Item docs/GM_COMMANDS.md "$stage/docs/"
+          Copy-Item LICENSE, NOTICE.md "$stage/"
           # Write the same log format the launcher parses, with the release tag on the first line.
           $previous = git describe --tags --match "v[0-9]*" --abbrev=0 "HEAD^" 2>$null
           $range = if ($LASTEXITCODE -eq 0) { "$previous..HEAD" } else { "HEAD" }

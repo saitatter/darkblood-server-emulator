@@ -21,8 +21,11 @@
 - `AGENTS.md` now describes the Rust-only workflow (CI command set, server layout, schema -> codegen ->
   route arm -> `HeadlessClient` test). The first town load of a connection ends with a `[Server]` chat line
   naming the project and its GitHub link (the test helper `town_ready` consumes it).
+- `NOTICE.md` adds AGPL section 7(b) terms: every version must keep showing users the `[Server]` author
+  attribution; release ZIPs ship `LICENSE` and `NOTICE.md`. Draft PRs #191 (arena channel test) and #192
+  (portable changelog) were integrated, and `feat/rust-port` was merged into `main`; work continues on `main`.
 - **Next**: live client (`DarkBlood.exe`) pass against `darkblood-server.exe` (lobby, town, dungeon,
-  party, GM console), then merge `feat/rust-port` into `main`.
+  party, GM console).
 
 ## Live client wire fixes, 227 stateful handlers & launcher v0.4.2 (2026-12-06)
 

@@ -141,7 +141,8 @@ pub fn handle_get_gtarget_list(state: &ServerState, sess: &mut GameSession, corr
     }
 }
 
-/// Server banner shown once per connection in the system chat.
+/// Server banner shown once per connection in the system chat. It is the author attribution
+/// that NOTICE.md (AGPL-3.0 section 7(b)) requires every version to keep displaying.
 fn server_banner() -> darkblood_protocol::messages::social::ChatAck {
     darkblood_protocol::messages::social::ChatAck {
         result: 0,
