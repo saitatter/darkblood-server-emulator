@@ -134,6 +134,18 @@ impl FriendListAck {
     }
 }
 
+impl crate::Message for FriendListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2139: `eEGS_FRIEND_LIST_ADD_REQ`.
 /// Sender. Live: ffffff7f + J-wstring name ("Mage1").
 #[derive(Debug, Clone, PartialEq)]
@@ -178,6 +190,18 @@ impl FriendListAddReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendListAddReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -229,6 +253,18 @@ impl FriendListAddAck {
     }
 }
 
+impl crate::Message for FriendListAddAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2135: `eEGS_FRIEND_LIST_DELETE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -274,6 +310,18 @@ impl FriendListDeleteReq {
     }
 }
 
+impl crate::Message for FriendListDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2136: `eEGS_FRIEND_LIST_DELETE_ACK`.
 /// On_eEGS_FRIEND_LIST_DELETE_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -316,6 +364,18 @@ impl FriendListDeleteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendListDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -368,6 +428,18 @@ impl FriendListUpdateReq {
     }
 }
 
+impl crate::Message for FriendListUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2134: `eEGS_FRIEND_LIST_UPDATE_ACK`.
 /// On_eEGS_FRIEND_LIST_UPDATE_ACK a client routine: reads i32 result, i64 uid,
 /// J-wstring memo, then updates JFriendMgr.
@@ -415,6 +487,18 @@ impl FriendListUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendListUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -471,6 +555,18 @@ impl FriendMyConnectionNot {
     }
 }
 
+impl crate::Message for FriendMyConnectionNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5119: `eERC_FRIEND_MY_DISCONNECTION_NOT`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -513,6 +609,18 @@ impl FriendMyDisconnectionNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendMyDisconnectionNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -560,6 +668,18 @@ impl ChangeTeamReq {
     }
 }
 
+impl crate::Message for ChangeTeamReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5016: `eERC_CHANGE_TEAM_ACK`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChangeTeamAck {
@@ -601,6 +721,18 @@ impl ChangeTeamAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ChangeTeamAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -751,6 +883,18 @@ impl ChatReq {
     }
 }
 
+impl crate::Message for ChatReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5041: `eERC_CHAT_ACK`.
 /// Handler (bool + 2 vectors + 5 ints).
 /// Display a client routine reads sender from +0x1D and target from +0x01.
@@ -844,6 +988,18 @@ impl ChatAck {
     }
 }
 
+impl crate::Message for ChatAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2128: `eEGS_USE_SPEAKER_ITEM_REQ`.
 /// Sender: A client routine, J-wstring, a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -894,6 +1050,18 @@ impl UseSpeakerItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for UseSpeakerItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -954,6 +1122,18 @@ impl UseSpeakerItemAck {
     }
 }
 
+impl crate::Message for UseSpeakerItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2121: `eEGS_CONTRACT_UPDATE_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ContractUpdateReq {
@@ -999,6 +1179,18 @@ impl ContractUpdateReq {
     }
 }
 
+impl crate::Message for ContractUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2122: `eEGS_CONTRACT_UPDATE_ACK`.
 /// On_eEGS_CONTRACT_UPDATE_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -1041,6 +1233,18 @@ impl ContractUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ContractUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1095,6 +1299,18 @@ impl RequestCharInfoReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RequestCharInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1305,6 +1521,18 @@ impl RequestCharInfoAck {
     }
 }
 
+impl crate::Message for RequestCharInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6028: `eERT_REQUEST_ITEM_INFO_REQ`.
 /// JUserClient::RequestItemInfoREQ a client routine (assert: nItemInfoID << nTargetCharUID
 /// << GetMyCharUID()).
@@ -1362,6 +1590,18 @@ impl RequestItemInfoReq {
     }
 }
 
+impl crate::Message for RequestItemInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6029: `eERT_REQUEST_ITEM_INFO_ACK`.
 /// Handler (assert: nCharUID >> jIteminfo): result, char UID, then a
 /// full item record. The earlier 16 zero bytes were too short.
@@ -1413,6 +1653,18 @@ impl RequestItemInfoAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RequestItemInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1484,6 +1736,18 @@ impl GetInviteListReq {
     }
 }
 
+impl crate::Message for GetInviteListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2025: `eEGS_GET_INVITELIST_ACK`.
 /// Handler: i32 result, then vecInviteList (tag 0x10, elements read by
 /// A client routine, the 0xA6-byte member struct of 5061).
@@ -1531,6 +1795,18 @@ impl GetInviteListAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GetInviteListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1588,6 +1864,18 @@ impl AlarmUpdateReq {
     }
 }
 
+impl crate::Message for AlarmUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2120: `eEGS_ALARM_UPDATE_ACK`.
 /// Handler (assert: sType >> vecValue; vector reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -1640,6 +1928,18 @@ impl AlarmUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for AlarmUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1704,6 +2004,18 @@ impl ChatNotifyReq {
     }
 }
 
+impl crate::Message for ChatNotifyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2355: `eEGS_CHAT_NOTIFY_ACK`.
 /// Reply to 2354 (no dedicated client handler in handler_map.txt).
 #[derive(Debug, Clone, PartialEq)]
@@ -1742,6 +2054,18 @@ impl ChatNotifyAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ChatNotifyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1796,6 +2120,18 @@ impl FriendBlockListRequestAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendBlockListRequestAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1902,6 +2238,18 @@ impl FriendBlockListAddReq {
     }
 }
 
+impl crate::Message for FriendBlockListAddReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2566: `eEGS_FRIEND_BLOCK_LIST_ADD_ACK`.
 /// Handler (assert: jFriendBlockInfo, reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -1949,6 +2297,18 @@ impl FriendBlockListAddAck {
     }
 }
 
+impl crate::Message for FriendBlockListAddAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2567: `eEGS_FRIEND_BLOCK_LIST_DELETE_REQ`.
 /// Sender (assert: nFriendBlockUID).
 #[derive(Debug, Clone, PartialEq)]
@@ -1991,6 +2351,18 @@ impl FriendBlockListDeleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendBlockListDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2041,6 +2413,18 @@ impl FriendBlockListDeleteAck {
     }
 }
 
+impl crate::Message for FriendBlockListDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2571: `eEGS_FRIEND_BLOCK_LIST_UPDATE_REQ`.
 /// Sender (assert: pjBlockInfo->m_nCharUID << strBlockMemo).
 #[derive(Debug, Clone, PartialEq)]
@@ -2087,6 +2471,18 @@ impl FriendBlockListUpdateReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FriendBlockListUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2141,6 +2537,18 @@ impl FriendBlockListUpdateAck {
     }
 }
 
+impl crate::Message for FriendBlockListUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2693: `eEGS_WATCH_EVENTSEEN_REQ`.
 /// Request for 2694 (no sender recovered in build).
 #[derive(Debug, Clone, PartialEq)]
@@ -2182,6 +2590,18 @@ impl WatchEventSeenReq {
     }
 }
 
+impl crate::Message for WatchEventSeenReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2694: `eEGS_WATCH_EVENTSEEN_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2220,6 +2640,18 @@ impl WatchEventSeenAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for WatchEventSeenAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2268,6 +2700,18 @@ impl BanishUserReq {
     }
 }
 
+impl crate::Message for BanishUserReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5008: `eERC_BANISH_USER_ACK`.
 /// Handler (assert: nLeaveUserUID). Broadcast to room and kicked user.
 #[derive(Debug, Clone, PartialEq)]
@@ -2312,6 +2756,18 @@ impl BanishUserAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BanishUserAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2365,6 +2821,18 @@ impl RequestCharInfoByNickReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RequestCharInfoByNickReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

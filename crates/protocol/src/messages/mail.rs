@@ -157,6 +157,18 @@ impl PostListReq {
     }
 }
 
+impl crate::Message for PostListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2220: `eEGS_POST_REQUEST_LIST_ACK`.
 /// Handler. Map values are read.
 #[derive(Debug, Clone, PartialEq)]
@@ -228,6 +240,18 @@ impl PostListAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -303,6 +327,18 @@ impl PostSendReq {
     }
 }
 
+impl crate::Message for PostSendReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2222: `eEGS_POST_SEND_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -367,6 +403,18 @@ impl PostSendAck {
     }
 }
 
+impl crate::Message for PostSendAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2223: `eEGS_POST_READ_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -412,6 +460,18 @@ impl PostReadReq {
     }
 }
 
+impl crate::Message for PostReadReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2224: `eEGS_POST_READ_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -454,6 +514,18 @@ impl PostReadAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostReadAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -504,6 +576,18 @@ impl PostGetAppendItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostGetAppendItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -566,6 +650,18 @@ impl PostGetAppendItemAck {
     }
 }
 
+impl crate::Message for PostGetAppendItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2227: `eEGS_POST_NEW_ARRIVAL_NOT`.
 /// Handler. Sent as an empty body; whether the handler reads a
 /// result word is unverified.
@@ -601,6 +697,18 @@ impl PostNewArrivalNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostNewArrivalNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -646,6 +754,18 @@ impl PostReturnReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostReturnReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -700,6 +820,18 @@ impl PostReturnAck {
     }
 }
 
+impl crate::Message for PostReturnAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2236: `eEGS_POST_DELETE_REQ`.
 /// Sender: header, then tag 0x10 vector.
 #[derive(Debug, Clone, PartialEq)]
@@ -746,6 +878,18 @@ impl PostDeleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -800,6 +944,18 @@ impl PostDeleteAck {
     }
 }
 
+impl crate::Message for PostDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2248: `eEGS_POST_GET_APPEND_AR_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -842,6 +998,18 @@ impl PostGetAppendArReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostGetAppendArReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -896,6 +1064,18 @@ impl PostGetAppendArAck {
     }
 }
 
+impl crate::Message for PostGetAppendArAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2252: `eEGS_POST_SAVE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -938,6 +1118,18 @@ impl PostSaveReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostSaveReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -988,6 +1180,18 @@ impl PostSaveAck {
     }
 }
 
+impl crate::Message for PostSaveAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2399: `eEGS_POST_DAILY_SEND_RECOVER_NOT`.
 /// Handler: writes player +0x32C and +0x32E.
 #[derive(Debug, Clone, PartialEq)]
@@ -1030,6 +1234,18 @@ impl PostDailySendRecoverNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PostDailySendRecoverNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

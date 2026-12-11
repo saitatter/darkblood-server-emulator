@@ -2,78 +2,11 @@
 //! Port of Python `test_social_flow.py`, `test_mail_flow.py`, `test_party_flow.py`,
 //! `test_guild_flow.py`, `test_guild_founding.py`, and `test_achievement_flow.py`.
 
-use std::path::Path;
+mod common;
+use common::*;
 
-use darkblood_protocol::messages::{lobby, mail, party, quests, social, system};
-use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
-use darkblood_server::handlers::social::OPCODE_FRIEND_LIST_REQ;
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    c.send_event(OPCODE_AUTH_REQ, format!("DBACC:{account};").as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let cr = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &cr.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr_ack = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    c.recv_opcode(lobby::CharListAck::OPCODE).await.unwrap();
-    let cid = cr_ack.character.char_id as i64;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: cid as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-        .await
-        .unwrap();
-    c.recv_opcode(quests::QuestHistoryNot::OPCODE)
-        .await
-        .unwrap();
-    (c, cid)
-}
+use darkblood_protocol::messages::{mail, party, social, system};
+use darkblood_server::handlers::social::friends::OPCODE_FRIEND_LIST_REQ;
 
 #[tokio::test]
 async fn chat_5040_normal_whisper_and_item_links() {
@@ -171,7 +104,7 @@ async fn friends_mail_party_and_achievements_flow() {
     c1.send_event(party::PartyInviteReq::OPCODE, &inv.to_bytes(), 22)
         .await
         .unwrap();
-    c1.recv_opcode(party::PartyInviteAck::OPCODE).await.unwrap();
+    // Python sends no 5050 on success (the client prints any 5050 as an error).
     let inv_not = party::PartyInviteNot::from_bytes(
         &c2.recv_opcode(party::PartyInviteNot::OPCODE)
             .await
@@ -240,5 +173,7 @@ async fn friends_mail_party_and_achievements_flow() {
         .unwrap();
     c1.recv_opcode(social::FriendListAck::OPCODE).await.unwrap();
     let ch1 = srv.state.db.get_character(cid1).unwrap().unwrap();
-    assert!(ch1.achievements.get(&21).copied().unwrap_or(0) >= 5);
+    // 2446 amounts accumulate per division; only table goals mark achievements.
+    assert_eq!(ch1.achieve_divisions.get(&21).copied(), Some(5));
+    assert_eq!(ch1.achieve_best.get(&21).copied(), Some(5));
 }

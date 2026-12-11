@@ -3,57 +3,21 @@
 //! `test_select_char_from_world.py`, `test_tutorial_flow.py`, `test_world_flow.py`,
 //! `test_two_clients.py`, and `test_world_sessions.py`.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_database::{CharacterAppearance, CharacterRecord, Database};
 use darkblood_protocol::messages::{lobby, quests};
 use darkblood_protocol::types::{EQUIPPED_CONTAINER, layer_net_id};
+use darkblood_server::game::character::new_character;
 use darkblood_server::handlers::lobby::{
-    OPCODE_AUTH_REQ, OPCODE_CHANNEL_LIST_REQ, OPCODE_CHAR_LIST_REQ, OPCODE_DB_LIST_REQ,
-    OPCODE_SERVER_LIST_REQ, OPCODE_UNDELETE_CHAR_REQ,
+    OPCODE_CHAR_LIST_REQ, OPCODE_DB_LIST_REQ, OPCODE_KNOCK_SQUARE_LIST_REQ, OPCODE_SQUARE_LIST_REQ,
+    OPCODE_UNDELETE_CHAR_REQ,
 };
 use darkblood_server::handlers::square::{
     OPCODE_BACK_TO_SQUARE_REQ, OPCODE_JOIN_LAYER_ACK, OPCODE_LEAVE_LAYER_REQ,
     OPCODE_LEAVE_SQUARE_REQ,
 };
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn connect_and_auth(srv: &RunningServer, account: &str) -> HeadlessClient {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    let ticket = format!("DBACC:{account};");
-    c.send_event(OPCODE_AUTH_REQ, ticket.as_bytes(), 1)
-        .await
-        .unwrap();
-    let ack = lobby::AuthenticateGameUserAck::from_bytes(
-        &c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert_eq!(ack.result, 0);
-    assert_eq!(ack.account, account);
-    assert_eq!(ack.account_id, 0);
-    c
-}
 
 #[tokio::test]
 async fn lobby_full_flow_pending_delete_undelete_and_expiry_purge() {
@@ -68,7 +32,9 @@ async fn lobby_full_flow_pending_delete_undelete_and_expiry_purge() {
     assert_eq!(db_ack.result, 0);
     assert_eq!(db_ack.servers.get(&1).unwrap().name, "Offline");
 
-    c.send_event(OPCODE_SERVER_LIST_REQ, &[], 11).await.unwrap();
+    c.send_event(OPCODE_KNOCK_SQUARE_LIST_REQ, &[], 11)
+        .await
+        .unwrap();
     assert_eq!(
         lobby::KnockSquareListAck::from_bytes(
             &c.recv_opcode(lobby::KnockSquareListAck::OPCODE)
@@ -81,9 +47,7 @@ async fn lobby_full_flow_pending_delete_undelete_and_expiry_purge() {
         0
     );
 
-    c.send_event(OPCODE_CHANNEL_LIST_REQ, &[], 12)
-        .await
-        .unwrap();
+    c.send_event(OPCODE_SQUARE_LIST_REQ, &[], 12).await.unwrap();
     let sq_ack = lobby::SquareListAck::from_bytes(
         &c.recv_opcode(lobby::SquareListAck::OPCODE)
             .await
@@ -259,13 +223,13 @@ async fn saved_knight_without_appearance_gets_fallback_in_lobby_and_town() {
     let mut ch = srv
         .state
         .db
-        .create_character(
+        .create_character(new_character(
+            &srv.state.game_data,
             "OfflinePlayer",
             "LegacyKnight",
             0x11,
             CharacterAppearance::default(),
-            Some(&srv.state.game_data),
-        )
+        ))
         .unwrap();
     ch.appearance.face = 0;
     ch.appearance.hair = 0;
@@ -366,6 +330,7 @@ async fn two_clients_separate_accounts_and_town_layer_visibility() {
         c.recv_opcode(quests::QuestHistoryNot::OPCODE)
             .await
             .unwrap();
+        town_ready(c).await;
     }
 
     // Both join Act1 layer 2 -> mutual 5027 JoinLayerNot spawns
@@ -464,11 +429,21 @@ fn character_defaults_and_sqlite_store_invariants() {
 
     let db = Database::open_in_memory().unwrap();
     let created = db
-        .create_character("Acc", "UniqueName", 0, CharacterAppearance::default(), None)
+        .create_character(CharacterRecord::new(
+            0,
+            "Acc".to_owned(),
+            "UniqueName".to_owned(),
+            0,
+        ))
         .unwrap();
     assert!(
-        db.create_character("Acc", "uniquename", 1, CharacterAppearance::default(), None)
-            .is_err()
+        db.create_character(CharacterRecord::new(
+            0,
+            "Acc".to_owned(),
+            "uniquename".to_owned(),
+            1
+        ))
+        .is_err()
     );
     assert_eq!(db.list_characters("Acc").unwrap().len(), 1);
     assert!(db.delete_character(created.id).unwrap());

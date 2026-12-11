@@ -2,78 +2,11 @@
 //! Port of Python `test_quest_flow.py`, `test_dungeon_flow.py`, `test_shared_dungeon_room.py`,
 //! and `test_monster_exp.py`.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_protocol::hashing::jhash;
 use darkblood_protocol::messages::{dungeon, inventory, lobby, quests, skills, system};
-use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    c.send_event(OPCODE_AUTH_REQ, format!("DBACC:{account};").as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let cr = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &cr.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr_ack = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    c.recv_opcode(lobby::CharListAck::OPCODE).await.unwrap();
-    let cid = cr_ack.character.char_id as i64;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: cid as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-        .await
-        .unwrap();
-    c.recv_opcode(quests::QuestHistoryNot::OPCODE)
-        .await
-        .unwrap();
-    (c, cid)
-}
 
 #[tokio::test]
 async fn quest_offer_items_monster_kill_progress_and_class_promotion() {
@@ -143,6 +76,12 @@ async fn quest_offer_items_monster_kill_progress_and_class_promotion() {
         .iter()
         .find(|(_, cls)| (**cls & 0x0f) == 3)
     {
+        // Step 1 filled the 5-slot starter bag; free it so the promotion rewards fit.
+        {
+            let mut ch = srv.state.db.get_character(cid).unwrap().unwrap();
+            ch.items.retain(|i| i.container != 3);
+            srv.state.db.save_character(&ch).unwrap();
+        }
         let start = quests::QuestStartReq {
             quest_id: promo_qid,
             ..Default::default()
@@ -160,6 +99,15 @@ async fn quest_offer_items_monster_kill_progress_and_class_promotion() {
         c.send_event(quests::QuestCompleteReq::OPCODE, &comp.to_bytes(), 13)
             .await
             .unwrap();
+        // Python order: 2077 first, then the roulette point and 2283 PromotionNot.
+        let comp_ack = quests::QuestCompleteAck::from_bytes(
+            &c.recv_opcode(quests::QuestCompleteAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap();
+        assert_eq!(comp_ack.result, 0);
         let promo_not = system::PromotionNot::from_bytes(
             &c.recv_opcode(system::PromotionNot::OPCODE)
                 .await
@@ -169,9 +117,6 @@ async fn quest_offer_items_monster_kill_progress_and_class_promotion() {
         .unwrap();
         assert_eq!(promo_not.result, 0);
         assert_eq!(promo_not.new_class, promo_class);
-        c.recv_opcode(quests::QuestCompleteAck::OPCODE)
-            .await
-            .unwrap();
         let ch = srv.state.db.get_character(cid).unwrap().unwrap();
         assert_eq!(ch.char_class, promo_class);
     }
@@ -208,6 +153,9 @@ async fn dungeon_rank_matches_party_and_bonus_chest_charges_ar() {
         .unwrap();
     c.recv_opcode(dungeon::StartGameAck::OPCODE).await.unwrap();
 
+    // 25 kills without a client score tail -> fallback rank 6 (3 paid extra boxes).
+    srv.state.with_run(cid, |r| r.kill_count = 25);
+
     // FinishGameReq with clear=true
     let fin = dungeon::FinishGameReq {
         is_clear: true,
@@ -227,6 +175,7 @@ async fn dungeon_rank_matches_party_and_bonus_chest_charges_ar() {
     assert!(fin_ack.extra_box_cost > 0);
     let my_reward = fin_ack.rewards.get(&cid).expect("my reward present");
     assert_eq!(my_reward.rank, fin_ack.rank_final);
+    assert_eq!(my_reward.extra_box_count, 3);
 
     // Free chest (card_index 0) does not charge AR
     let gold_before_free = srv.state.db.get_character(cid).unwrap().unwrap().gold;

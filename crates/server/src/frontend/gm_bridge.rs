@@ -11,21 +11,8 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
-use crate::handlers::gm::execute_gm_command;
+use crate::handlers::gm::bridge::{LIVE_COMMANDS, execute_gm_command};
 use crate::state::ServerState;
-
-const LIVE_COMMANDS: &[&str] = &[
-    "gold",
-    "ar",
-    "exp",
-    "level",
-    "lv",
-    "item",
-    "give",
-    "clear_tutorial",
-    "info",
-    "dualskill",
-];
 
 #[derive(Deserialize)]
 struct GmCommandRequest {

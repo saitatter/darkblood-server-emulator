@@ -11,6 +11,7 @@ darkblood-assets = { path = "../assets" }
 darkblood-crypto = { path = "../crypto" }
 darkblood-database = { path = "../database" }
 darkblood-protocol = { path = "../protocol" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 parking_lot = "0.12"
 rand = "0.8"
 serde = { version = "1", features = ["derive"] }

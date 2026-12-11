@@ -1,183 +1,360 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! GM command processor shared by the TCP GM bridge (`:9402`) and in-game `/gm` chat.
+//! Launcher GM commands (HTTP bridge `:9402`): live mutations on an online character plus quest
+//! diagnostics answered in the launcher and in game chat.
 
-use std::sync::Arc;
-
-use darkblood_database::ItemRecord;
+use darkblood_database::CharacterRecord;
+use darkblood_protocol::messages::gm::{
+    CheatDeleteAllInvenItemAck, CheatDepotSizeIncreaseAck, CheatInsertArAck, CheatInsertCoinAck,
+    CheatLevelUpAck, CheatQuestResetAck,
+};
 use darkblood_protocol::messages::inventory::DragItemAck;
-use darkblood_protocol::types::UPDATE_OWNER;
+use darkblood_protocol::messages::quests::QuestStartAck;
+use darkblood_protocol::messages::skills::{InitSkillNot, InsertApNot, LearnSkillListAck};
+use darkblood_protocol::messages::social::ChatAck;
+use darkblood_protocol::messages::system::RebirthCoinChangeNot;
+use darkblood_protocol::types::{EQUIPPED_CONTAINER, UPDATE_OWNER};
 
+use crate::game::character::world_details;
+use crate::game::gm::*;
+use crate::game::progression::{level_up_not, rune_slate_notices};
+use crate::game::quests::grant_exp;
+use crate::handlers::lobby::select::learned_skill_map;
 use crate::state::ServerState;
 
-/// Execute a GM command against `target_name` (or the sole online player if empty).
-pub fn execute_gm_command(
-    state: &Arc<ServerState>,
-    target_name: &str,
-    cmd: &str,
-) -> (bool, String) {
-    let tokens: Vec<&str> = cmd.split_whitespace().collect();
-    if tokens.is_empty() {
-        return (false, "Empty GM command".to_owned());
+/// Commands run by the server (listed by `/api/status`); others are client console commands.
+pub const LIVE_COMMANDS: &[&str] = &[
+    "lv",
+    "ar",
+    "ap",
+    "coin",
+    "cash",
+    "stress",
+    "itemcall",
+    "clearbag",
+    "upgrade",
+    "forceupgrade",
+    "durability",
+    "incdepot",
+    "skill",
+    "skillinit",
+    "questcancel",
+    "dualskill",
+    "exp",
+    "gp",
+    "promotion",
+    "info",
+    "clear_tutorial",
+    "questhistory",
+    "questlist",
+    "questinfo",
+    "questenable",
+    "queststart",
+    "questdropinfo",
+];
+
+fn arg<T: std::str::FromStr>(tokens: &[&str], i: usize) -> Result<Option<T>, String> {
+    tokens
+        .get(i)
+        .map(|s| s.parse::<T>().map_err(|_| format!("Invalid argument: {s}")))
+        .transpose()
+}
+
+fn required<T: std::str::FromStr>(tokens: &[&str], i: usize, usage: &str) -> Result<T, String> {
+    arg(tokens, i)?.ok_or_else(|| usage.to_owned())
+}
+
+/// Execute a GM command line on `target_name` (or the first online character when empty).
+pub fn execute_gm_command(state: &ServerState, target_name: &str, cmd: &str) -> (bool, String) {
+    if !state.options.read().gm_mode {
+        return (
+            false,
+            "GM Mode is disabled in darkblood_options.ini.".to_owned(),
+        );
     }
-
-    let resolved_name = if !target_name.is_empty() {
-        target_name.to_owned()
-    } else {
+    let raw = cmd.trim().trim_start_matches(['%', '/', '!']).trim();
+    let tokens: Vec<&str> = raw.split_whitespace().collect();
+    let Some(first) = tokens.first() else {
+        return (false, "Empty command.".to_owned());
+    };
+    let name = first.to_ascii_lowercase();
+    let player = {
         let online = state.online.read();
-        if let Some(p) = online.values().next() {
-            p.name.clone()
+        if target_name.is_empty() {
+            online.values().min_by_key(|p| p.char_id).cloned()
         } else {
-            return (false, "No online character targeted".to_owned());
+            online
+                .values()
+                .find(|p| p.name.eq_ignore_ascii_case(target_name))
+                .cloned()
         }
     };
-
-    let Some(mut ch) = state
-        .db
-        .find_character_by_name(&resolved_name)
-        .ok()
-        .flatten()
-    else {
-        return (false, format!("Character not found: {resolved_name}"));
+    let Some(player) = player else {
+        return (
+            false,
+            "No character is currently online in the server.".to_owned(),
+        );
     };
+    let Some(mut ch) = state.db.get_character(player.char_id).ok().flatten() else {
+        return (false, format!("Character not found: {}", player.name));
+    };
+    match run(state, &mut ch, &player.account, &name, &tokens) {
+        Ok(Some(msg)) => (true, msg),
+        Ok(None) => (
+            false,
+            format!(
+                "\"{name}\" is a client-side command. Paste %{raw} in game chat or press Ctrl+Shift+C."
+            ),
+        ),
+        Err(msg) => (false, msg),
+    }
+}
 
-    let cmd_name = tokens[0]
-        .trim_start_matches(['%', '!', '/'])
-        .to_ascii_lowercase();
-    match cmd_name.as_str() {
-        "gold" | "ar" | "addar" => {
-            let amount: i64 = tokens.get(1).and_then(|s| s.parse().ok()).unwrap_or(10_000);
-            ch.gold = (ch.gold + amount).max(0);
-            let _ = state.db.save_character(&ch);
-            (true, format!("{} now has {} AR", ch.name, ch.gold))
-        }
-        "gp" | "addgp" => {
-            let amount: i32 = tokens.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
-            ch.gp = ch.gp.saturating_add(amount).max(0);
-            let _ = state.db.save_character(&ch);
-            (true, format!("{} now has {} GP", ch.name, ch.gp))
-        }
-        "exp" | "addexp" => {
-            let amount: i64 = tokens.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
-            let handle = state.online.read().get(&ch.id).map(|p| p.handle.clone());
-            if let Some(h) = handle {
-                crate::handlers::dungeon::grant_exp_and_level_up(state, &mut ch, amount, &h);
-            } else {
-                ch.exp = (ch.exp + amount).max(0);
-                let (lv, _, _, _) = state
-                    .game_data
-                    .character
-                    .level_for_exp(ch.char_class, ch.exp);
-                ch.level = lv;
+/// Run one command; `Ok(None)` when it is not a server command.
+fn run(
+    state: &ServerState,
+    ch: &mut CharacterRecord,
+    account: &str,
+    name: &str,
+    tokens: &[&str],
+) -> Result<Option<String>, String> {
+    let gd = &state.game_data;
+    let save = |ch: &CharacterRecord| {
+        let _ = state.db.save_character(ch);
+    };
+    let id = ch.id;
+    let cname = ch.name.clone();
+    let msg = match name {
+        "lv" | "level" => {
+            let target: i64 = required(tokens, 1, "Usage: lv <1..60>")?;
+            let (lv, mark) = apply_level_up(gd, ch, target);
+            save(ch);
+            let layer = state.online_player(id).map_or(0, |p| p.layer_id);
+            state.send_msg_to(
+                id,
+                &CheatLevelUpAck {
+                    result: 0,
+                    character: world_details(state, ch, layer),
+                },
+            );
+            state.send_msg_to(id, &level_up_not(ch));
+            if let Some(base) = mark {
+                let (tab, item) = rune_slate_notices(ch, base);
+                state.send_msg_to(id, &tab);
+                state.send_msg_to(id, &item);
             }
-            let _ = state.db.save_character(&ch);
-            (
-                true,
-                format!(
-                    "{} gained {} EXP (Lv {}, total {})",
-                    ch.name, amount, ch.level, ch.exp
-                ),
+            if let Some(p) = state.online.write().get_mut(&id) {
+                p.level = lv;
+            }
+            format!("{cname}: level set to {lv}.")
+        }
+        "ar" | "gold" => {
+            let delta: i64 = required(tokens, 1, "Usage: ar <amount>")?;
+            let cur_ar = apply_ar_delta(ch, delta);
+            save(ch);
+            state.send_msg_to(id, &CheatInsertArAck { result: 0, cur_ar });
+            format!("{cname}: AR is now {cur_ar}.")
+        }
+        "ap" => {
+            let delta: i32 = required(tokens, 1, "Usage: ap <amount>")?;
+            let (cur, total) = apply_ap_delta(gd, ch, delta);
+            save(ch);
+            state.send_msg_to(
+                id,
+                &InsertApNot {
+                    current_ap: cur,
+                    total_ap: total,
+                },
+            );
+            format!("{cname}: +{delta} AP (SP={cur}, total={total}).")
+        }
+        "coin" => {
+            let delta: i64 = required(tokens, 1, "Usage: coin <count>")?;
+            let total = apply_rebirth_coins_delta(ch, delta);
+            save(ch);
+            let clamped = total.min(i64::from(i16::MAX)) as i16;
+            state.send_msg_to(
+                id,
+                &CheatInsertCoinAck {
+                    result: 0,
+                    total_coins: clamped,
+                },
+            );
+            state.send_msg_to(
+                id,
+                &RebirthCoinChangeNot {
+                    result: 0,
+                    coins: clamped,
+                },
+            );
+            format!("{cname}: rebirth coins = {total}.")
+        }
+        "cash" => {
+            let delta: i64 = arg(tokens, 1)?.unwrap_or(100_000);
+            let mut acc = state
+                .db
+                .ensure_account(account)
+                .map_err(|e| e.to_string())?;
+            acc.cash = (acc.cash + delta).max(0);
+            let _ = state.db.save_account(&acc);
+            format!("{cname}: cash balance = {}.", acc.cash)
+        }
+        "stress" => {
+            let daily: i32 = required(tokens, 1, "Usage: stress <daily> [pcbang] [weekly]")?;
+            let not = apply_stress(ch, daily, arg(tokens, 2)?, arg(tokens, 3)?);
+            save(ch);
+            state.send_msg_to(id, &not);
+            format!("{cname}: stress set to {}.", ch.stress)
+        }
+        "itemcall" | "item" => {
+            let code = tokens.get(1).ok_or("Usage: itemcall <item_id> [count=1]")?;
+            let count: u32 = arg(tokens, 2)?.unwrap_or(1).max(1);
+            let items = apply_item_call(gd, ch, code, count, UPDATE_OWNER);
+            save(ch);
+            state.send_msg_to(id, &DragItemAck { result: 0, items });
+            format!("{cname}: spawned {code} x{count}.")
+        }
+        "clearbag" => {
+            let items = apply_clear_bag(ch);
+            save(ch);
+            let n = items.len();
+            state.send_msg_to(id, &CheatDeleteAllInvenItemAck { result: 0, items });
+            format!("{cname}: cleared {n} bag item(s).")
+        }
+        "upgrade" | "forceupgrade" => {
+            let (weapon, lv) = if name == "upgrade" {
+                (true, required::<i64>(tokens, 1, "Usage: upgrade <level>")?)
+            } else {
+                let usage = "Usage: forceupgrade <weapon|cloth> <level>";
+                let kind = tokens.get(1).ok_or(usage)?;
+                (
+                    kind.eq_ignore_ascii_case("weapon"),
+                    required::<i64>(tokens, 2, usage)?,
+                )
+            };
+            let changed = apply_equip_upgrade(gd, ch, lv, |i| {
+                i.container == EQUIPPED_CONTAINER && (i.slot == 0) == weapon
+            });
+            if changed.is_empty() {
+                return Err(format!("{cname}: no matching equipped item found."));
+            }
+            save(ch);
+            let n = changed.len();
+            state.send_msg_to(
+                id,
+                &DragItemAck {
+                    result: 0,
+                    items: changed,
+                },
+            );
+            format!(
+                "{cname}: set {n} equipped item(s) to +{}.",
+                lv.clamp(0, i64::from(MAX_UPGRADE))
             )
         }
-        "level" | "lv" | "levelup" => {
-            use darkblood_protocol::messages::system::LevelUpNot;
-            let lv: u16 = tokens
-                .get(1)
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(ch.level + 1);
-            ch.level = lv.clamp(1, 60);
-            let _ = state.db.save_character(&ch);
-            if let Some(p) = state.online.write().get_mut(&ch.id) {
-                p.level = ch.level;
+        "durability" => {
+            let v: i64 = required(tokens, 1, "Usage: durability <value>")?;
+            let changed = apply_equip_durability(gd, ch, v);
+            save(ch);
+            let n = changed.len();
+            if n > 0 {
+                state.send_msg_to(
+                    id,
+                    &DragItemAck {
+                        result: 0,
+                        items: changed,
+                    },
+                );
             }
-            let ap = (state.game_data.character.total_ap(ch.level) - ch.sp_spent).max(0) as u32;
-            let lvl_not = LevelUpNot {
-                ap_slots: vec![ap, ap],
-                char_uid: ch.id,
-                new_level: ch.level as u8,
-                exp: ch.exp as u32,
-                total_ap: ap,
-                flag: false,
-            };
-            state.send_to_char(ch.id, LevelUpNot::OPCODE, &lvl_not.to_bytes());
-            (true, format!("{} set to Lv {}", ch.name, ch.level))
+            format!(
+                "{cname}: durability set to {} on {n} equipped item(s).",
+                v.max(0)
+            )
         }
-        "item" | "give" | "itemcall" => {
-            let Some(code) = tokens.get(1) else {
-                return (false, "Usage: item <item_code> [count]".to_owned());
-            };
-            let count: u16 = tokens.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
-            let slot = (0u8..30)
-                .find(|&s| !ch.items.iter().any(|i| i.container == 3 && i.slot == s))
-                .unwrap_or(0);
-            let uid = ch.alloc_item_uid();
-            let rec = ItemRecord {
-                uid,
-                code: (*code).to_owned(),
-                container: 3,
-                slot,
-                count,
-                durability: state.game_data.items.max_durability(code),
-                upgrade: 0xffff,
-                quality: 0,
-                rand_attrs: Vec::new(),
-                dyes: Vec::new(),
-            };
-            let wire = rec.to_wire(UPDATE_OWNER);
-            ch.items.push(rec);
-            let _ = state.db.save_character(&ch);
-            let ack = DragItemAck {
-                result: 0,
-                items: vec![wire],
-            };
-            state.send_to_char(ch.id, DragItemAck::OPCODE, &ack.to_bytes());
-            (true, format!("Granted {} x{} to {}", code, count, ch.name))
+        "incdepot" => {
+            apply_depot_expand(ch, 30);
+            save(ch);
+            state.send_msg_to(id, &CheatDepotSizeIncreaseAck { result: 0 });
+            format!("{cname}: depot expanded.")
+        }
+        "skill" => {
+            let usage = "Usage: skill <skill_index> <level>";
+            let (idx, lv) =
+                apply_learn_skill(ch, required(tokens, 1, usage)?, required(tokens, 2, usage)?);
+            save(ch);
+            let mut one = ch.clone();
+            one.skills = [(idx, lv)].into();
+            state.send_msg_to(
+                id,
+                &LearnSkillListAck {
+                    result: 0,
+                    skills: learned_skill_map(&one),
+                    remain_sp: ch.sp,
+                    remain_gold: ch.gold,
+                },
+            );
+            format!("{cname}: skill {idx} set to Lv.{lv}.")
         }
         "skillinit" => {
-            ch.skills.clear();
-            ch.sp_spent = 0;
-            let _ = state.db.save_character(&ch);
-            (
-                true,
-                format!("Reset skills and refunded AP for {}", ch.name),
+            let sp = apply_skill_reset(gd, ch);
+            save(ch);
+            state.send_msg_to(
+                id,
+                &InitSkillNot {
+                    result: 0,
+                    sp,
+                    skills: Default::default(),
+                },
+            );
+            format!("{cname}: skills reset, refunded {sp} AP.")
+        }
+        "questcancel" => {
+            apply_quest_reset(ch);
+            save(ch);
+            state.send_msg_to(id, &CheatQuestResetAck::default());
+            format!("{cname}: active quests cleared.")
+        }
+        "dualskill" => {
+            let days: i64 = arg(tokens, 1)?.unwrap_or(30).max(1);
+            let not = apply_dual_skill(ch, days);
+            save(ch);
+            state.send_msg_to(id, &not);
+            format!("{cname}: Dual Skill activated for {days} day(s).")
+        }
+        "exp" => {
+            let amount: i64 = arg(tokens, 1)?.unwrap_or(1000);
+            grant_exp(state, ch, amount);
+            save(ch);
+            format!(
+                "{cname} gained {amount} EXP (Lv {}, total {}).",
+                ch.level, ch.exp
             )
         }
-        "clearinven" => {
-            ch.items.retain(|i| i.container != 3);
-            let _ = state.db.save_character(&ch);
-            (true, format!("Cleared bag inventory for {}", ch.name))
+        "gp" => {
+            let amount: i32 = arg(tokens, 1)?.unwrap_or(1000);
+            ch.gp = ch.gp.saturating_add(amount).max(0);
+            save(ch);
+            format!("{cname} now has {} GP.", ch.gp)
         }
-        "promotion" | "class" => {
-            let Some(cls) = tokens.get(1).and_then(|s| s.parse::<u8>().ok()) else {
-                return (false, "Usage: promotion <class_id>".to_owned());
-            };
-            ch.char_class = cls;
-            let _ = state.db.save_character(&ch);
-            (true, format!("{} class set to {}", ch.name, cls))
+        "promotion" => {
+            let class: u8 = required(tokens, 1, "Usage: promotion <class_id>")?;
+            ch.char_class = class;
+            save(ch);
+            format!("{cname}: class set to {class} (relog to apply).")
         }
-        "rebirth" | "coins" => {
-            let coins: u16 = tokens.get(1).and_then(|s| s.parse().ok()).unwrap_or(10);
-            ch.rebirth_coins = coins;
-            let _ = state.db.save_character(&ch);
-            (true, format!("{} rebirth coins set to {}", ch.name, coins))
-        }
-        "clear_tutorial" | "cleartutorial" => {
+        "clear_tutorial" => {
             ch.tutorial_cleared = true;
-            let _ = state.db.save_character(&ch);
-            (true, format!("Tutorial cleared for {}", ch.name))
+            save(ch);
+            format!("{cname}: tutorial cleared.")
         }
-        "dualskill" => (true, format!("Dual skill activated for {}", ch.name)),
-        "info" => (
-            true,
-            format!(
-                "{} (id={}, class={}, lv={}, exp={}, gold={}, items={})",
-                ch.name,
-                ch.id,
-                ch.char_class,
-                ch.level,
-                ch.exp,
-                ch.gold,
-                ch.items.len()
-            ),
+        "info" => format!(
+            "{} (id={}, class={}, lv={}, exp={}, gold={}, items={})",
+            ch.name,
+            ch.id,
+            ch.char_class,
+            ch.level,
+            ch.exp,
+            ch.gold,
+            ch.items.len()
         ),
         "questhistory" => {
             let names: Vec<String> = ch
@@ -204,7 +381,7 @@ pub fn execute_gm_command(
                 )
             };
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
         "questlist" => {
             let active: Vec<String> = ch
@@ -264,17 +441,17 @@ pub fn execute_gm_command(
                 )
             };
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
         "questinfo" => {
             let Some(raw) = tokens.get(1) else {
-                return (false, "Usage: questinfo <quest_id>".to_owned());
+                return Err("Usage: questinfo <quest_id>".to_owned());
             };
             let qhash = darkblood_protocol::hashing::jhash(raw);
             let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
                 let msg = format!("Unknown quest: {raw}");
                 send_gm_chat(state, ch.id, &msg);
-                return (false, msg);
+                return Err(msg);
             };
             let status = if ch.active_quests.contains_key(&qhash) {
                 "active"
@@ -326,17 +503,17 @@ pub fn execute_gm_command(
                 missions.join(", ")
             );
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
         "questenable" => {
             let Some(raw) = tokens.get(1) else {
-                return (false, "Usage: questenable <quest_id>".to_owned());
+                return Err("Usage: questenable <quest_id>".to_owned());
             };
             let qhash = darkblood_protocol::hashing::jhash(raw);
             let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
                 let msg = format!("Quest not found: {raw}");
                 send_gm_chat(state, ch.id, &msg);
-                return (false, msg);
+                return Err(msg);
             };
             let msg = if ch.active_quests.contains_key(&qhash) {
                 format!("{}: already ACTIVE on {}.", qdef.quest_id, ch.name)
@@ -352,20 +529,17 @@ pub fn execute_gm_command(
                 )
             };
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
         "queststart" => {
-            use darkblood_database::ActiveQuestRecord;
-            use darkblood_protocol::messages::gm::CheatQuestResetAck;
-            use darkblood_protocol::messages::quests::QuestStartAck;
             let Some(raw) = tokens.get(1) else {
-                return (false, "Usage: queststart <quest_id>".to_owned());
+                return Err("Usage: queststart <quest_id>".to_owned());
             };
             let qhash = darkblood_protocol::hashing::jhash(raw);
             let Some(qdef) = state.game_data.quests.quests.get(&qhash) else {
                 let msg = format!("Quest not found: {raw}");
                 send_gm_chat(state, ch.id, &msg);
-                return (false, msg);
+                return Err(msg);
             };
             let was_completed = ch.completed_quests.contains(&qhash);
             if was_completed {
@@ -377,26 +551,8 @@ pub fn execute_gm_command(
                 state.send_to_char(ch.id, CheatQuestResetAck::OPCODE, &reset_ack.to_bytes());
             }
             let already_active = ch.active_quests.contains_key(&qhash);
-            let mission_count = state
-                .game_data
-                .quests
-                .chains
-                .get(&qhash)
-                .map(|c| c.len())
-                .unwrap_or(0);
-            let tracked = ch.active_quests.values().filter(|q| q.tracked).count() < 5;
-            let uid = ch
-                .active_quests
-                .entry(qhash)
-                .or_insert_with(|| ActiveQuestRecord {
-                    quest_id: qhash,
-                    uid: state.alloc_uid(),
-                    tracked,
-                    counters: vec![0; mission_count],
-                    start_time: 0,
-                })
-                .uid;
-            let _ = state.db.save_character(&ch);
+            let uid = crate::handlers::quests::activate_quest(state, ch, qhash);
+            save(ch);
             if !already_active {
                 let start_ack = QuestStartAck {
                     result: 0,
@@ -420,11 +576,11 @@ pub fn execute_gm_command(
                 )
             };
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
         "questdropinfo" => {
             let Some(mon_id) = tokens.get(1) else {
-                return (false, "Usage: questdropinfo <monster_id>".to_owned());
+                return Err("Usage: questdropinfo <monster_id>".to_owned());
             };
             let mut hits: Vec<String> = Vec::new();
             for (qhash, chain) in &state.game_data.quests.chains {
@@ -450,278 +606,22 @@ pub fn execute_gm_command(
                 )
             };
             send_gm_chat(state, ch.id, &msg);
-            (true, msg)
+            msg
         }
-        other => (false, format!("Unknown GM command: {other}")),
-    }
+        _ => return Ok(None),
+    };
+    Ok(Some(msg))
 }
 
-fn send_gm_chat(state: &Arc<ServerState>, char_id: i64, message: &str) {
-    use darkblood_protocol::messages::social::ChatAck;
-    let ack = ChatAck {
-        result: 0,
-        channel: 1,
-        sender: "[GM]".to_owned(),
-        message: message.to_owned(),
-        ..Default::default()
-    };
-    state.send_to_char(char_id, ChatAck::OPCODE, &ack.to_bytes());
-}
-
-/// Native client GM opcode handlers (`%allskill`, `%skill`, `%coin`, `%cash`, `%pet`, `%dungeonmaster`, etc.).
-pub fn handle_cheat_learn_all_skill(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-) {
-    use darkblood_protocol::messages::gm::CheatLearnAllSkillAck;
-    let Some(char_id) = sess.char_id else {
-        return;
-    };
-    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
-        return;
-    };
-    for &(sk_idx, lv) in state.game_data.skills.skills.keys() {
-        let entry = ch.skills.entry(sk_idx).or_insert(0);
-        if lv > *entry {
-            *entry = lv;
-        }
-    }
-    let _ = state.db.save_character(&ch);
-    let skills = crate::handlers::build_learned_skills(&ch)
-        .into_values()
-        .collect();
-    let ack = CheatLearnAllSkillAck { result: 0, skills };
-    sess.handle
-        .send_event(CheatLearnAllSkillAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_learn_skill(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatLearnSkillAck, CheatLearnSkillReq};
-    let (Some(char_id), Ok(req)) = (sess.char_id, CheatLearnSkillReq::from_bytes(body)) else {
-        return;
-    };
-    let Some(mut ch) = state.db.get_character(char_id).ok().flatten() else {
-        return;
-    };
-    ch.skills
-        .insert(req.skill_id as u16, u16::from(req.skill_level.max(1)));
-    let _ = state.db.save_character(&ch);
-    let skills = crate::handlers::build_learned_skills(&ch)
-        .into_values()
-        .collect();
-    let ack = CheatLearnSkillAck { result: 0, skills };
-    sess.handle
-        .send_event(CheatLearnSkillAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_insert_coin(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatInsertCoinAck, CheatInsertCoinReq};
-    let (Some(char_id), Ok(req)) = (sess.char_id, CheatInsertCoinReq::from_bytes(body)) else {
-        return;
-    };
-    let mut total = 10i16;
-    if let Ok(Some(mut ch)) = state.db.get_character(char_id) {
-        ch.rebirth_coins =
-            (i32::from(ch.rebirth_coins) + i32::from(req.coins)).clamp(0, 999) as u16;
-        total = ch.rebirth_coins as i16;
-        let _ = state.db.save_character(&ch);
-    }
-    let ack = CheatInsertCoinAck {
-        result: 0,
-        total_coins: total,
-    };
-    sess.handle
-        .send_event(CheatInsertCoinAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_billing_cash_change(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatBillingCashChangeAck, CheatBillingCashChangeReq};
-    let req = CheatBillingCashChangeReq::from_bytes(body).unwrap_or_default();
-    let mut cur_cash = 100_000i64;
-    if let Some(account) = sess.account.as_deref()
-        && let Ok(mut acc) = state.db.ensure_account(account)
-    {
-        acc.cash = (acc.cash + i64::from(req.amount)).max(0);
-        cur_cash = acc.cash;
-        let _ = state.db.save_account(&acc);
-    }
-    let ack = CheatBillingCashChangeAck {
-        result: 0,
-        cur_cash,
-    };
-    sess.handle
-        .send_event(CheatBillingCashChangeAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_guild_level(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatGuildLevelAck, CheatGuildLevelReq};
-    let req = CheatGuildLevelReq::from_bytes(body).unwrap_or_default();
-    let mut level = req.level.clamp(1, 20);
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(ch)) = state.db.get_character(char_id)
-        && let Some(gid) = ch.guild_id
-        && let Ok(Some(mut g)) = state.db.get_guild(gid)
-    {
-        g.level = level as u16;
-        level = g.level as i16;
-        let _ = state.db.save_guild(&g);
-    }
-    let ack = CheatGuildLevelAck { result: 0, level };
-    sess.handle
-        .send_event(CheatGuildLevelAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_pet_satiety(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatPetSatietyAck, CheatPetSatietyReq};
-    let req = CheatPetSatietyReq::from_bytes(body).unwrap_or_default();
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-        && let Some(p) = ch.pets.first_mut()
-    {
-        p.satiety = i32::from(req.satiety).clamp(0, 100);
-        let _ = state.db.save_character(&ch);
-    }
-    let ack = CheatPetSatietyAck {
-        result: 0,
-        satiety: req.satiety,
-        is_cash_food: false,
-    };
-    sess.handle
-        .send_event(CheatPetSatietyAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_pet_level(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatPetLevelAck, CheatPetLevelReq};
-    let req = CheatPetLevelReq::from_bytes(body).unwrap_or_default();
-    let mut pet_uid = 0i64;
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-        && let Some(p) = ch.pets.first_mut()
-    {
-        p.level = u16::from(req.level.max(1));
-        pet_uid = p.uid;
-        let _ = state.db.save_character(&ch);
-    }
-    let ack = CheatPetLevelAck {
-        result: 0,
-        pet_uid,
-        level: req.level.max(1),
-        exp: 0,
-    };
-    sess.handle
-        .send_event(CheatPetLevelAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_quest_reset(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatQuestResetAck, CheatQuestResetReq};
-    let req = CheatQuestResetReq::from_bytes(body).unwrap_or_default();
-    let qhash = darkblood_protocol::hashing::jhash(&req.quest_code);
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-    {
-        ch.active_quests.remove(&qhash);
-        ch.completed_quests.retain(|&q| q != qhash);
-        let _ = state.db.save_character(&ch);
-    }
-    let ack = CheatQuestResetAck {
-        result: 0,
-        quest_id: qhash,
-    };
-    sess.handle
-        .send_event(CheatQuestResetAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_dungeon_master(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    body: &[u8],
-) {
-    use darkblood_protocol::hashing::jhash;
-    let _ = body;
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-    {
-        for d in state.game_data.world.dungeon_maps.values() {
-            ch.dungeon_history.insert(jhash(&d.dungeon_id), 4);
-        }
-        let _ = state.db.save_character(&ch);
-    }
-}
-
-pub fn handle_cheat_visible_change(
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatVisibleChangeAck, CheatVisibleChangeReq};
-    let req = CheatVisibleChangeReq::from_bytes(body).unwrap_or_default();
-    let ack = CheatVisibleChangeAck {
-        result: 0,
-        is_hide: !req.visible,
-    };
-    sess.handle
-        .send_event(CheatVisibleChangeAck::OPCODE, &ack.to_bytes(), corr);
-}
-
-pub fn handle_cheat_insert_pvp_point(
-    state: &Arc<ServerState>,
-    sess: &mut crate::transport::GameSession,
-    corr: u64,
-    body: &[u8],
-) {
-    use darkblood_protocol::messages::gm::{CheatInsertPvpPointAck, CheatInsertPvpPointReq};
-    let req = CheatInsertPvpPointReq::from_bytes(body).unwrap_or_default();
-    let mut cur = req.points;
-    if let Some(char_id) = sess.char_id
-        && let Ok(Some(mut ch)) = state.db.get_character(char_id)
-    {
-        ch.league_arena.league_points = ch
-            .league_arena
-            .league_points
-            .saturating_add(req.points as i32);
-        cur = i64::from(ch.league_arena.league_points);
-        let _ = state.db.save_character(&ch);
-    }
-    let ack = CheatInsertPvpPointAck {
-        result: 0,
-        cur_pvp_point: cur,
-    };
-    sess.handle
-        .send_event(CheatInsertPvpPointAck::OPCODE, &ack.to_bytes(), corr);
+fn send_gm_chat(state: &ServerState, char_id: i64, message: &str) {
+    state.send_msg_to(
+        char_id,
+        &ChatAck {
+            result: 0,
+            channel: 1,
+            sender: "[GM]".to_owned(),
+            message: message.to_owned(),
+            ..Default::default()
+        },
+    );
 }

@@ -98,6 +98,10 @@ pub(crate) fn parse_u32(s: &str) -> u32 {
     }
 }
 
+pub(crate) fn jhash_str(s: &str) -> u32 {
+    darkblood_protocol::jhash(s)
+}
+
 pub(crate) fn parse_i64(s: &str) -> i64 {
     s.parse::<i64>().unwrap_or(0)
 }

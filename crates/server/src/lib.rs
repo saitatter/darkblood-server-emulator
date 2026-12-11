@@ -3,6 +3,7 @@
 
 pub mod dispatch;
 pub mod frontend;
+pub mod game;
 pub mod handlers;
 pub mod headless;
 pub mod state;
@@ -157,7 +158,7 @@ mod tests {
 
     async fn start_test_server() -> RunningServer {
         let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-        spawn_server(ServerConfig {
+        let srv = spawn_server(ServerConfig {
             host: "127.0.0.1".to_owned(),
             game_port: 0,
             relay_port: 0,
@@ -168,7 +169,9 @@ mod tests {
             options_path: None,
         })
         .await
-        .unwrap()
+        .unwrap();
+        srv.state.options.write().gm_mode = true;
+        srv
     }
 
     async fn login_and_create(
@@ -243,6 +246,15 @@ mod tests {
             let sel_ack = lobby::SelectCharacterAck::from_bytes(&sel_ev.body).unwrap();
             assert_eq!(sel_ack.result, 0);
             assert!(!sel_ack.items.is_empty(), "starter gear present");
+            // Town loaded (5124): peers are announced from now on.
+            client
+                .send_event(handlers::life::OPCODE_GTARGET_LIST_REQ, &[], 4)
+                .await
+                .unwrap();
+            client
+                .recv_opcode(darkblood_protocol::messages::system::GTargetListAck::OPCODE)
+                .await
+                .unwrap();
         }
 
         // Clear tutorial for c1
@@ -298,7 +310,7 @@ mod tests {
         tokio::io::AsyncReadExt::read_to_string(&mut gm_stream, &mut gm_resp)
             .await
             .unwrap();
-        assert!(gm_resp.contains("5000 AR"), "gm output: {gm_resp}");
+        assert!(gm_resp.contains("AR is now 5000"), "gm output: {gm_resp}");
 
         // Send mail with 1000 AR from WarriorOne to MageTwo (atomic)
         let send_mail = mail::PostSendReq {
@@ -420,7 +432,12 @@ mod tests {
         assert_eq!(s1.player_count, 2);
         assert_eq!(s1.rand_seed, s2.rand_seed);
 
-        // Arena finish game updates Elo & populates ladder
+        // Arena finish game updates Elo; the ladder lists players past 10 placement games.
+        {
+            let mut ch = srv.state.db.get_character(id1).unwrap().unwrap();
+            ch.league_arena.win_count = 9;
+            srv.state.db.save_character(&ch).unwrap();
+        }
         c1.send_event(arena::ArenaFinishGameReq::OPCODE, &[], 13)
             .await
             .unwrap();
@@ -440,7 +457,8 @@ mod tests {
             .unwrap();
         let rank_ack = arena::LeagueSeasonArenaGetRankAck::from_bytes(&rank_ev.body).unwrap();
         assert_eq!(rank_ack.ranks[0].char_name, "WarriorOne");
-        assert_eq!(rank_ack.ranks[0].rating, 1016);
+        assert_eq!(rank_ack.ranks[0].rating, 1316);
+        assert_eq!(rank_ack.ranks[0].wins, 10);
 
         // Relay P2P group test
         let mut r1 = HeadlessClient::connect(srv.relay_addr).await.unwrap();

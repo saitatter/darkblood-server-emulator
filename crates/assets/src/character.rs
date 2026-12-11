@@ -135,14 +135,33 @@ impl CharacterAssets {
         (level, hp, mp, next_up)
     }
 
-    /// Total skill AP granted up to `level` (Lv 1 starts with 0 AP; AP is gained on Lv 2+).
+    /// AP gained on reaching `level` (`DictChar:LoadLevelUp`; 3 below Lv 20, else 4 without a row).
+    pub fn ap_at_level(&self, level: u16) -> i32 {
+        self.levelup_ap
+            .get(&level)
+            .copied()
+            .unwrap_or(if level < 20 { 3 } else { 4 })
+    }
+
+    /// AP earned from levels `2..=level` (Lv 1 starts with 0 AP).
     pub fn total_ap(&self, level: u16) -> i32 {
-        if level < 2 {
-            return 0;
+        (2..=level).map(|lv| self.ap_at_level(lv)).sum()
+    }
+
+    /// `(upexp, hp, mp)` for a class and level, with the client fallback formula.
+    pub fn level_stat(&self, char_class: u8, level: u16) -> (i64, i32, i32) {
+        if let Some(row) = self
+            .char_stats
+            .get(&(char_class, level))
+            .or_else(|| self.char_stats.get(&(char_class & 0x0f, level)))
+        {
+            return (row.up_exp, row.hp, row.mp);
         }
-        let sum: i32 = (2..=level)
-            .map(|lv| self.levelup_ap.get(&lv).copied().unwrap_or(1))
-            .sum();
-        sum.min(1000)
+        let lv = i32::from(level);
+        (
+            (144.0 * 1.5f64.powi(lv - 1)) as i64,
+            200 + lv * 150,
+            50 + lv * 20,
+        )
     }
 }

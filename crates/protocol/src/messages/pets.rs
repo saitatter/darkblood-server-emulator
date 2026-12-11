@@ -57,6 +57,18 @@ impl TameingMonsterInsertReq {
     }
 }
 
+impl crate::Message for TameingMonsterInsertReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// 8-byte element of vecTameingList (raw 8),
 /// the same struct the 2348 sender writes with a client routine. The split into two i32
 /// follows the request's earlier guess and is not confirmed.
@@ -150,6 +162,18 @@ impl TamingMonsterInsertAck {
     }
 }
 
+impl crate::Message for TamingMonsterInsertAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2350: `eEGS_TAMEING_MONSTER_DELETE_REQ`.
 /// Sender: two 4-byte values.
 #[derive(Debug, Clone, PartialEq)]
@@ -196,6 +220,18 @@ impl TameingMonsterDeleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TameingMonsterDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -251,6 +287,18 @@ impl TamingMonsterDeleteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TamingMonsterDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -351,6 +399,18 @@ impl RidingGetListReq {
     }
 }
 
+impl crate::Message for RidingGetListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2435: `eEGS_RIDING_GET_LIST_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -405,6 +465,18 @@ impl RidingGetListAck {
     }
 }
 
+impl crate::Message for RidingGetListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2437: `eEGS_RIDING_RIDE_OBJECT_REQ`.
 /// Sender: one 4-byte value.
 #[derive(Debug, Clone, PartialEq)]
@@ -447,6 +519,18 @@ impl RidingRideObjectReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RidingRideObjectReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -494,6 +578,18 @@ impl RidingRideObjectAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RidingRideObjectAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -632,6 +728,18 @@ impl PetCreateReq {
     }
 }
 
+impl crate::Message for PetCreateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2465: `eEGS_PET_CREATE_ACK`.
 /// Handler (assert: vecItem >> nItemID >> jNewPetInfo).
 /// Updates inventory (vecItem), registers jNewPetInfo, refreshes
@@ -696,6 +804,18 @@ impl PetCreateAck {
     }
 }
 
+impl crate::Message for PetCreateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2466: `eEGS_PET_DELETE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -738,6 +858,18 @@ impl PetDeleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -788,6 +920,18 @@ impl PetDeleteAck {
     }
 }
 
+impl crate::Message for PetDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2468: `eEGS_PET_SUMMON_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -822,6 +966,18 @@ impl PetSummonReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetSummonReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -875,6 +1031,18 @@ impl PetSummonAck {
     }
 }
 
+impl crate::Message for PetSummonAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2470: `eEGS_PET_RELEASE_SUMMON_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -909,6 +1077,18 @@ impl PetReleaseSummonReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetReleaseSummonReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -950,6 +1130,18 @@ impl PetReleaseSummonAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetReleaseSummonAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -996,6 +1188,18 @@ impl PetSaveReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetSaveReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1046,6 +1250,18 @@ impl PetSaveAck {
     }
 }
 
+impl crate::Message for PetSaveAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2475: `eEGS_PET_LOAD_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1088,6 +1304,18 @@ impl PetLoadReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetLoadReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1138,6 +1366,18 @@ impl PetLoadAck {
     }
 }
 
+impl crate::Message for PetLoadAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2477: `eEGS_PET_REPLACE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1180,6 +1420,18 @@ impl PetReplaceReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetReplaceReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1230,6 +1482,18 @@ impl PetReplaceAck {
     }
 }
 
+impl crate::Message for PetReplaceAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2480: `eEGS_PET_EAT_NORMAL_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1272,6 +1536,18 @@ impl PetEatNormalReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetEatNormalReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1337,6 +1613,18 @@ impl PetEatNormalAck {
     }
 }
 
+impl crate::Message for PetEatNormalAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2484: `eEGS_PET_EVOLUTION_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1371,6 +1659,18 @@ impl PetEvolutionReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetEvolutionReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1441,6 +1741,18 @@ impl PetEvolutionAck {
     }
 }
 
+impl crate::Message for PetEvolutionAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2510: `eEGS_PET_NICK_CHANGE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1487,6 +1799,18 @@ impl PetNickChangeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetNickChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1551,6 +1875,18 @@ impl PetNickChangeAck {
     }
 }
 
+impl crate::Message for PetNickChangeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2436: `eEGS_RIDING_CHANGE_LIST_NOT`.
 /// Handler (assert: mapRidingInfo, reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -1599,6 +1935,18 @@ impl RidingChangeListNot {
     }
 }
 
+impl crate::Message for RidingChangeListNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2479: `eEGS_PET_CONSUME_SATIETY_NOT`.
 /// Handler (assert: nPetUID >> sConsumeSatiety).
 #[derive(Debug, Clone, PartialEq)]
@@ -1644,6 +1992,18 @@ impl PetConsumeSatietyNot {
     }
 }
 
+impl crate::Message for PetConsumeSatietyNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2482: `eEGS_PET_EAT_CASH_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1686,6 +2046,18 @@ impl PetEatCashReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetEatCashReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1748,6 +2120,18 @@ impl PetEatCashAck {
     }
 }
 
+impl crate::Message for PetEatCashAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2492: `eEGS_PET_CASH_FOOD_EQUIP_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1790,6 +2174,18 @@ impl PetCashFoodEquipReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetCashFoodEquipReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1840,6 +2236,18 @@ impl PetCashFoodEquipAck {
     }
 }
 
+impl crate::Message for PetCashFoodEquipAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2494: `eEGS_PET_CASH_FOOD_UNEQUIP_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1881,6 +2289,18 @@ impl PetCashFoodUnequipReq {
     }
 }
 
+impl crate::Message for PetCashFoodUnequipReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2495: `eEGS_PET_CASH_FOOD_UNEQUIP_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -1919,6 +2339,18 @@ impl PetCashFoodUnequipAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetCashFoodUnequipAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1968,6 +2400,18 @@ impl PetExtendDepotReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetExtendDepotReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2030,6 +2474,18 @@ impl PetExtendDepotAck {
     }
 }
 
+impl crate::Message for PetExtendDepotAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2500: `eEGS_PET_SWITCH_STORAGE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -2076,6 +2532,18 @@ impl PetSwitchStorageReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetSwitchStorageReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2130,6 +2598,18 @@ impl PetSwitchStorageAck {
     }
 }
 
+impl crate::Message for PetSwitchStorageAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2502: `eEGS_PET_DEPOT_EXTEND_EXPIRE_NOT`.
 /// Handler (assert: sPetDepotIndex).
 #[derive(Debug, Clone, PartialEq)]
@@ -2168,6 +2648,18 @@ impl PetDepotExtendExpireNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetDepotExtendExpireNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2257,6 +2749,18 @@ impl PetDyeingNot {
     }
 }
 
+impl crate::Message for PetDyeingNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2646: `eEGS_RIDING_EXPIRE_UPDATE_REQ`.
 /// Sender (assert: nItemUID << iRidingID).
 #[derive(Debug, Clone, PartialEq)]
@@ -2303,6 +2807,18 @@ impl RidingExpireUpdateReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RidingExpireUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2365,6 +2881,18 @@ impl RidingExpireUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RidingExpireUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2458,6 +2986,18 @@ impl PetLevelUpNot {
     }
 }
 
+impl crate::Message for PetLevelUpNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5324: `eERC_PET_CHANGE_EXP_NOT`.
 /// Handler (assert: nPetUID >> nChangeExp >> jGainExp).
 #[derive(Debug, Clone, PartialEq)]
@@ -2536,6 +3076,18 @@ impl PetChangeExpNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PetChangeExpNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2723,6 +3275,18 @@ impl MonsterCardListAck {
     }
 }
 
+impl crate::Message for MonsterCardListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2603: `eEGS_MONSTERCARD_CHANGE_LIST_NOT`.
 /// Handler (assert: vecNewCard >> vecDelCard >> bFromRandomCard).
 #[derive(Debug, Clone, PartialEq)]
@@ -2780,6 +3344,18 @@ impl MonsterCardChangeListNot {
     }
 }
 
+impl crate::Message for MonsterCardChangeListNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2604: `eEGS_MONSTERCARD_INSERT_REQ`.
 /// Insert monster card request.
 #[derive(Debug, Clone, PartialEq)]
@@ -2825,6 +3401,18 @@ impl MonsterCardInsertReq {
     }
 }
 
+impl crate::Message for MonsterCardInsertReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2605: `eEGS_MONSTERCARD_INSERT_ACK`.
 /// Reply to 2604.
 #[derive(Debug, Clone, PartialEq)]
@@ -2863,6 +3451,18 @@ impl MonsterCardInsertAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardInsertAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2912,6 +3512,18 @@ impl MonsterCardMergeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardMergeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2978,6 +3590,18 @@ impl MonsterCardMergeAck {
     }
 }
 
+impl crate::Message for MonsterCardMergeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2609: `eEGS_MONSTERCARD_GET_CHAR_DECK_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -3030,6 +3654,18 @@ impl MonsterCardDeckAck {
     }
 }
 
+impl crate::Message for MonsterCardDeckAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2610: `eEGS_MONSTERCARD_SET_CHAR_DECK_REQ`.
 /// Equip monster card deck request.
 #[derive(Debug, Clone, PartialEq)]
@@ -3076,6 +3712,18 @@ impl MonsterCardSetCharDeckReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardSetCharDeckReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3138,6 +3786,18 @@ impl MonsterCardSetCharDeckAck {
     }
 }
 
+impl crate::Message for MonsterCardSetCharDeckAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2613: `eEGS_MONSTERCARD_RELEASE_ALL_CHAR_REQ`.
 /// Release all equipped monster cards request.
 #[derive(Debug, Clone, PartialEq)]
@@ -3180,6 +3840,18 @@ impl MonsterCardReleaseAllCharReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardReleaseAllCharReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3238,6 +3910,18 @@ impl MonsterCardReleaseAllCharAck {
     }
 }
 
+impl crate::Message for MonsterCardReleaseAllCharAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2615: `eEGS_MONSTERCARD_EXTEND_SLOT_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -3272,6 +3956,18 @@ impl MonsterCardExtendSlotReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardExtendSlotReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3323,6 +4019,18 @@ impl MonsterCardExtendSlotAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardExtendSlotAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3378,6 +4086,18 @@ impl MonsterCardAlbumAck {
     }
 }
 
+impl crate::Message for MonsterCardAlbumAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2619: `eEGS_MONSTERCARD_INSERT_ALBUM_NOT`.
 /// Handler (assert: nAlbumCardID).
 #[derive(Debug, Clone, PartialEq)]
@@ -3416,6 +4136,18 @@ impl MonsterCardInsertAlbumNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardInsertAlbumNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3470,6 +4202,18 @@ impl MonsterCardChangeEventCardListNot {
     }
 }
 
+impl crate::Message for MonsterCardChangeEventCardListNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2633: `eEGS_MONSTERCARD_LOTTO_REG_REQ`.
 /// Register monster card lotto numbers.
 #[derive(Debug, Clone, PartialEq)]
@@ -3516,6 +4260,18 @@ impl MonsterCardLottoRegReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardLottoRegReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3580,6 +4336,18 @@ impl MonsterCardLottoRegAck {
     }
 }
 
+impl crate::Message for MonsterCardLottoRegAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2635: `eEGS_MONSTERCARD_LOTTO_NUMBER_NOT`.
 /// Monster card lotto number notice.
 #[derive(Debug, Clone, PartialEq)]
@@ -3629,6 +4397,18 @@ impl MonsterCardLottoNumberNot {
     }
 }
 
+impl crate::Message for MonsterCardLottoNumberNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2636: `eEGS_MONSTERCARD_GET_REWARD_LOTTO_REQ`.
 /// Claim monster card lotto reward.
 #[derive(Debug, Clone, PartialEq)]
@@ -3671,6 +4451,18 @@ impl MonsterCardGetRewardLottoReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardGetRewardLottoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3733,6 +4525,18 @@ impl MonsterCardGetRewardLottoAck {
     }
 }
 
+impl crate::Message for MonsterCardGetRewardLottoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2638: `eEGS_MONSTERCARD_GET_REWARD_POINT_ARRIVAL_REQ`.
 /// Claim monster card event point reward.
 #[derive(Debug, Clone, PartialEq)]
@@ -3775,6 +4579,18 @@ impl MonsterCardGetRewardPointArrivalReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardGetRewardPointArrivalReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3830,6 +4646,18 @@ impl MonsterCardGetRewardPointArrivalAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardGetRewardPointArrivalAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3916,6 +4744,18 @@ impl MonsterCardLottoInfoNot {
     }
 }
 
+impl crate::Message for MonsterCardLottoInfoNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2644: `eEGS_MONSTERCARD_LOTTO_NOTIFY_NOT`.
 /// Monster card lotto notification.
 #[derive(Debug, Clone, PartialEq)]
@@ -3954,6 +4794,18 @@ impl MonsterCardLottoNotifyNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardLottoNotifyNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4011,6 +4863,18 @@ impl MonsterCardLottoInfoUpdateNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MonsterCardLottoInfoUpdateNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

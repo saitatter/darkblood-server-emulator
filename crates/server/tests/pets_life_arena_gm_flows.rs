@@ -2,84 +2,17 @@
 //! Port of Python `test_pets_flow.py`, `test_life_skills_flow.py`, `test_arena_flow.py`,
 //! `test_gm_flow.py`, and `test_relay_flow.py`.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_database::PetRecord;
 use darkblood_protocol::messages::{arena, lobby, quests, system};
 use darkblood_server::handlers::gm::execute_gm_command;
-use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
-use darkblood_server::handlers::square::OPCODE_GTARGET_LIST_REQ;
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    c.send_event(OPCODE_AUTH_REQ, format!("DBACC:{account};").as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let cr = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &cr.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr_ack = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    c.recv_opcode(lobby::CharListAck::OPCODE).await.unwrap();
-    let cid = cr_ack.character.char_id as i64;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: cid as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-        .await
-        .unwrap();
-    c.recv_opcode(quests::QuestHistoryNot::OPCODE)
-        .await
-        .unwrap();
-    (c, cid)
-}
+use darkblood_server::handlers::life::OPCODE_GTARGET_LIST_REQ;
 
 #[tokio::test]
 async fn login_ack_carries_nurture_pet_and_gtarget_list_returns_nodes() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, cid) = login_select(&srv, "PetAcc", "PetHero", 0).await;
 
     // Seed an unsummoned nurture pet (slot -1) and verify 2007 carries it on relog
@@ -93,6 +26,7 @@ async fn login_ack_carries_nurture_pet_and_gtarget_list_returns_nodes() {
             exp: 50,
             satiety: 100,
             active: false,
+            is_cash_food: false,
             slot: -1,
             skills: Vec::new(),
         });
@@ -136,7 +70,7 @@ async fn login_ack_carries_nurture_pet_and_gtarget_list_returns_nodes() {
 
 #[tokio::test]
 async fn arena_room_and_gm_commands_parity() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, cid) = login_select(&srv, "ArenaAcc", "ArenaHero", 0).await;
 
     // Arena room create (5153 -> 5154) and leave (5148 -> 5149)
@@ -180,7 +114,7 @@ async fn arena_room_and_gm_commands_parity() {
 #[tokio::test]
 async fn life_skills_base_supply_and_two_chosen_cap() {
     use darkblood_protocol::messages::skills;
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, cid) = login_select(&srv, "LifeAcc", "LifeHero", 0).await;
 
     // 2006 SelectCharacterReq automatically grants BaseSupply=1 life skills (9005, 9006, 9009)
@@ -257,7 +191,7 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     use darkblood_protocol::messages::{guild, inventory, pets, quests, skills, stalls, system};
     use std::collections::BTreeMap;
 
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, char_id) = login_select(&srv, "SecAcc", "SecHero", 0).await;
 
     // 1. Taming monster insert + delete
@@ -417,9 +351,11 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     assert!(init_pf.skills.contains_key(&9005));
 
     // 5. Guild create proposal + learn skill + toggle use state + all skill init + intro + siege team
+    // Founding by proposal needs a 4-member party; the direct request only needs the fee.
+    execute_gm_command(&srv.state, "", "ar 100000");
     c.send_event(
-        guild::GuildCreateProposalReq::OPCODE,
-        &guild::GuildCreateProposalReq {
+        guild::GuildCreateReq::OPCODE,
+        &guild::GuildCreateReq {
             guild_name: "ParityGuild".to_owned(),
             ..Default::default()
         }
@@ -520,11 +456,12 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     .unwrap();
     assert_eq!(leave_ack.result, 0);
 
-    // 7. AchieveUpdateReq persists and emits AchieveCompleteNot
+    // 7. AchieveUpdateReq persists and emits AchieveCompleteNot (only table ids count).
+    let ach_hash = srv.state.game_data.character.achievements[0].achieve_hash;
     c.send_event(
         system::AchieveUpdateReq::OPCODE,
         &system::AchieveUpdateReq {
-            hashes: vec![0x1234_5678],
+            hashes: vec![0x1234_5678, ach_hash],
             ..Default::default()
         }
         .to_bytes(),
@@ -543,5 +480,5 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     )
     .unwrap();
     assert_eq!(ach_not.entries.len(), 1);
-    assert_eq!(ach_not.entries[0].achieve_hash, 0x1234_5678);
+    assert_eq!(ach_not.entries[0].achieve_hash, ach_hash);
 }

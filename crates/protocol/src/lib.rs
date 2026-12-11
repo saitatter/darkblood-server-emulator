@@ -26,6 +26,13 @@ pub use opcodes::OpcodeTable;
 pub use proudnet::ProtocolError;
 pub use results::ResultCodeTable;
 
+/// A typed `JEvent` body with a client opcode (implemented by every generated message).
+pub trait Message: Sized {
+    const OPCODE: u32;
+    fn to_bytes(&self) -> Vec<u8>;
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError>;
+}
+
 #[cfg(test)]
 mod generated_tests {
     use crate::messages::{arena, character, dungeon, lobby, mail};

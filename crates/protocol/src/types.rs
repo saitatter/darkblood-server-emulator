@@ -4,6 +4,9 @@
 use crate::hashing::jhash;
 use crate::jser::{JSerReader, JSerWriter, WireError};
 
+/// Town `SquareID`s the client can enter.
+pub const SQUARE_IDS: [&str; 4] = ["Act1", "Act2", "ArenaLobby", "Act4"];
+
 /// Default starting town square (`Act1`).
 pub const DEFAULT_SQUARE: &str = "Act1";
 /// Default starting town layer (`0`).

@@ -4,13 +4,15 @@
 pub mod social;
 
 pub use social::{
-    BrokerListingRecord, FriendRecord, GuildMemberRecord, GuildRecord, LeagueArenaRecord,
-    MailRecord, PetRecord,
+    BrokerListingRecord, FriendRecord, GuildHistoryRecord, GuildMemberRecord, GuildRecord,
+    LeagueArenaRecord, PetRecord,
 };
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
-use darkblood_protocol::types::{ActiveQuest, Bag, DEFAULT_LAYER, DEFAULT_SQUARE, Item, ItemDye};
+use darkblood_assets::GameData;
+use darkblood_protocol::hashing::jhash;
+use darkblood_protocol::types::{ActiveQuest, Bag, Item, ItemDye, default_layer_net_id};
 use serde::{Deserialize, Serialize};
 
 /// Persisted account record.
@@ -24,6 +26,28 @@ pub struct AccountRecord {
     pub depot_items: Vec<ItemRecord>,
     #[serde(default)]
     pub cash_items: Vec<u32>,
+    /// Monster card book capacity (60 base slots plus extensions).
+    #[serde(default = "default_card_slots")]
+    pub monster_card_max_slots: u16,
+    /// Account-shared monster card book.
+    #[serde(default)]
+    pub monster_cards: Vec<MonsterCardRecord>,
+    /// Card codes ever collected (album).
+    #[serde(default)]
+    pub monster_card_album: Vec<String>,
+}
+
+/// A monster card in the account book (`owner_uid` = character whose deck holds it, or 0).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct MonsterCardRecord {
+    pub uid: i64,
+    pub code: String,
+    pub level: u8,
+    pub owner_uid: i64,
+}
+
+fn default_card_slots() -> u16 {
+    60
 }
 
 impl AccountRecord {
@@ -31,37 +55,79 @@ impl AccountRecord {
         Self {
             uid,
             name,
-            cash: 100_000,
+            cash: 0,
             depot_ar: 0,
             depot_slots: 30,
             depot_items: Vec::new(),
             cash_items: Vec::new(),
+            monster_card_max_slots: 60,
+            monster_cards: Vec::new(),
+            monster_card_album: Vec::new(),
         }
     }
 }
 
+/// Per-item rune options (`MarkAdvanID`/`MarkPenalID` sources and rates).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RuneRoll {
+    #[serde(default)]
+    pub adv: String,
+    #[serde(default = "default_rate")]
+    pub adv_rate: f32,
+    #[serde(default)]
+    pub pnt: String,
+    #[serde(default = "default_rate")]
+    pub pnt_rate: f32,
+}
+
+fn default_rate() -> f32 {
+    1.0
+}
+
+impl Default for RuneRoll {
+    fn default() -> Self {
+        Self {
+            adv: String::new(),
+            adv_rate: 1.0,
+            pnt: String::new(),
+            pnt_rate: 1.0,
+        }
+    }
+}
+
+/// Undyed block (`part 0xFFFF`, `color`/`effect` all ones).
+pub const NO_DYE: (u16, u32, u32) = (0xffff, 0xffff_ffff, 0xffff_ffff);
+/// Dye positions on an item: `0` Dyeing_out, `1` Dyeing_in.
+pub const ITEM_DYE_POSITIONS: u8 = 2;
+
 /// Persisted item instance inside equipment, bag, depot, or mail.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ItemRecord {
     pub uid: i64,
     pub code: String,
     pub container: i64,
     pub slot: u8,
+    #[serde(default = "default_count")]
     pub count: u16,
-    #[serde(default = "default_durability")]
-    pub durability: f32,
+    /// Current durability; `None` means the table maximum.
+    #[serde(default)]
+    pub durability: Option<f32>,
+    /// Upgrade step; `0xFFFF` = un-upgraded.
     #[serde(default = "default_upgrade")]
     pub upgrade: u16,
     #[serde(default)]
     pub quality: u16,
     #[serde(default)]
     pub rand_attrs: Vec<u32>,
+    /// `None` = never dyed (empty array); `Some` (even empty) sends both positions.
     #[serde(default)]
-    pub dyes: Vec<(u16, u32, u32)>,
+    pub dyes: Option<BTreeMap<u8, (u16, u32, u32)>>,
+    #[serde(default)]
+    pub mark: Option<RuneRoll>,
 }
 
-fn default_durability() -> f32 {
-    100.0
+fn default_count() -> u16 {
+    1
 }
 
 fn default_upgrade() -> u16 {
@@ -69,7 +135,49 @@ fn default_upgrade() -> u16 {
 }
 
 impl ItemRecord {
-    pub fn to_wire(&self, owner: i64) -> Item {
+    /// A new stack of `count` with default state.
+    pub fn new(uid: i64, code: &str, container: i64, slot: u8, count: u16) -> Self {
+        Self {
+            uid,
+            code: code.to_owned(),
+            container,
+            slot,
+            count: count.max(1),
+            durability: None,
+            upgrade: 0xffff,
+            quality: 0,
+            rand_attrs: Vec::new(),
+            dyes: None,
+            mark: None,
+        }
+    }
+
+    /// Wire record; durability is capped by the table maximum and rune options resolved.
+    pub fn to_wire(&self, gd: &GameData, owner: i64) -> Item {
+        let max = gd.items.durability(&self.code).map(|m| m.trunc());
+        let durability = match (self.durability, max) {
+            (Some(v), Some(m)) => v.min(m),
+            (Some(v), None) => v,
+            (None, Some(m)) => m,
+            (None, None) => 100.0,
+        };
+        let dyes = self
+            .dyes
+            .as_ref()
+            .map(|d| {
+                (0..ITEM_DYE_POSITIONS)
+                    .map(|pos| {
+                        let (part, color, effect) = d.get(&pos).copied().unwrap_or(NO_DYE);
+                        ItemDye {
+                            part,
+                            color,
+                            effect,
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let (adv_id, adv_rate, pnt_id, pnt_rate) = self.rune_options(gd);
         Item {
             code: self.code.clone(),
             code_hash: None,
@@ -78,21 +186,54 @@ impl ItemRecord {
             container: self.container,
             slot: self.slot,
             count: self.count,
-            durability: self.durability,
+            durability,
             upgrade: self.upgrade,
             quality: self.quality,
-            dyes: self
-                .dyes
-                .iter()
-                .map(|&(part, color, effect)| ItemDye {
-                    part,
-                    color,
-                    effect,
-                })
-                .collect(),
+            dyes,
             rand_attrs: self.rand_attrs.clone(),
-            ..Item::default()
+            mark_advan_id: adv_id,
+            mark_advan_rate: adv_rate,
+            mark_penal_id: pnt_id,
+            mark_penal_rate: pnt_rate,
         }
+    }
+
+    /// `(MarkAdvanID, MarkAdvanRate, MarkPenalID, MarkPenalRate)` of a rune, else the `-1` defaults.
+    ///
+    /// The advantage is the item's `AdjValue`; without a stored roll the penalty is picked by
+    /// uid (hypothesis, as in the reference server). Rates are unrecovered and sent as `1.0`.
+    pub fn rune_options(&self, gd: &GameData) -> (u32, f32, u32, f32) {
+        let Some(info) = gd.items.mark_items.get(&self.code) else {
+            return (u32::MAX, -1.0, u32::MAX, -1.0);
+        };
+        let stored = self.mark.clone().unwrap_or_default();
+        let adv = if stored.adv.is_empty() {
+            info.adj_value.clone()
+        } else {
+            stored.adv
+        };
+        let pnt = if !stored.pnt.is_empty() {
+            stored.pnt
+        } else if gd.items.mark_penalties.is_empty() {
+            String::new()
+        } else {
+            let n = gd.items.mark_penalties.len() as i64;
+            gd.items.mark_penalties[self.uid.rem_euclid(n) as usize].clone()
+        };
+        (
+            if adv.is_empty() {
+                u32::MAX
+            } else {
+                jhash(&adv)
+            },
+            stored.adv_rate,
+            if pnt.is_empty() {
+                u32::MAX
+            } else {
+                jhash(&pnt)
+            },
+            stored.pnt_rate,
+        )
     }
 }
 
@@ -116,6 +257,52 @@ impl Default for CharacterAppearance {
     }
 }
 
+/// One dual skill set: combat skills, quickslots and remaining AP.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DualSkillSet {
+    pub skills: BTreeMap<u16, u16>,
+    pub quickslots: Vec<QuickSlotRecord>,
+    pub sp: i32,
+}
+
+/// A fishing permit: the permit item and its absolute expiry (unix seconds).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct FishingLicense {
+    pub item: String,
+    pub expires_at: f64,
+}
+
+/// A learned guild skill.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GuildSkillRecord {
+    pub level: u8,
+    pub is_used: bool,
+    pub remain_time: u32,
+    pub cool_time: u32,
+    pub param: u32,
+}
+
+/// Cleared dungeon: the regular map and its difficulty.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct DungeonClearRecord {
+    pub map: String,
+    pub diff: u8,
+}
+
+/// Persisted dungeon leave/wipeout penalty (`DungeonPenalty.lua`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct DungeonPenaltyRecord {
+    pub count: i32,
+    pub started_at: f64,
+    pub step: i32,
+}
+
+fn default_depot_extend_remain() -> Vec<i64> {
+    vec![0, 0]
+}
+
 /// Persisted equipped bag container.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BagRecord {
@@ -137,7 +324,7 @@ fn default_bag_capacity() -> u8 {
 }
 
 fn default_sell_enabled() -> bool {
-    true
+    false
 }
 
 impl BagRecord {
@@ -155,7 +342,6 @@ impl BagRecord {
         b.b29 = self.capacity;
         b.w2a = self.slot;
         b.name = self.name.clone();
-        b.f2e = self.sell_enabled;
         b
     }
 }
@@ -211,10 +397,18 @@ pub struct CharacterRecord {
     pub exp: i64,
     pub gold: i64,
     pub gp: i32,
-    pub sp_spent: i32,
+    /// Remaining (unspent) skill AP.
+    pub sp: i32,
+    /// AP earned so far (levels, GM grants); the client shows it beside `sp`.
+    pub total_ap: i32,
+    #[serde(default)]
+    pub max_hp: i32,
+    #[serde(default)]
+    pub max_mp: i32,
     pub tutorial_cleared: bool,
-    pub square: String,
-    pub layer: u32,
+    /// Last town layer (`5030`): high dword `jhash(SquareID)`, low dword layer id.
+    #[serde(default = "default_layer_net_id")]
+    pub join_layer_net_id: u64,
     pub appearance: CharacterAppearance,
     pub hair_dye: (u16, u32, u32),
     pub skin_dye: (u16, u32, u32),
@@ -236,16 +430,46 @@ pub struct CharacterRecord {
     pub stress_week: i16,
     #[serde(default)]
     pub stress_pcb: i16,
+    /// Local day (`YYYY-MM-DD`) of the last stress reset.
+    #[serde(default)]
+    pub stress_date: String,
+    /// Unix time (seconds) of the last stress recovery step.
+    #[serde(default)]
+    pub stress_updated_at: Option<f64>,
+    #[serde(default)]
+    pub today_cronos_stress: i32,
+    /// Dungeon leave (`[0]`) and wipeout (`[1]`) penalties.
+    #[serde(default)]
+    pub penalties: [DungeonPenaltyRecord; 2],
+    /// Depot rental deadlines (unix seconds, `0` = none) and remaining seconds.
+    #[serde(default)]
+    pub depot_extend_expires: Vec<i64>,
+    #[serde(default = "default_depot_extend_remain")]
+    pub depot_extend_remain: Vec<i64>,
+    #[serde(default)]
+    pub dun_enter_day: String,
+    #[serde(default)]
+    pub daily_dun_enter_counts: BTreeMap<String, i32>,
+    #[serde(default)]
+    pub daily_dun_clear_counts: BTreeMap<String, i32>,
+    #[serde(default)]
+    pub citadel_week: String,
+    #[serde(default)]
+    pub citadel_last_day: String,
     #[serde(default)]
     pub dual_skill_index: u16,
     #[serde(default)]
     pub dual_skill_expire: i64,
+    /// Saved combat skill sets by dual skill index.
+    #[serde(default)]
+    pub dual_skill_sets: BTreeMap<u16, DualSkillSet>,
     #[serde(default)]
     pub main_spirit_stone_item_id: u32,
     #[serde(default)]
     pub summoned_pet: Option<i64>,
+    /// Mounts by ride code.
     #[serde(default)]
-    pub ridings: BTreeMap<String, i64>,
+    pub ridings: BTreeMap<String, RidingRecord>,
     #[serde(default)]
     pub mounted_ride_id: u32,
     #[serde(default)]
@@ -261,12 +485,21 @@ pub struct CharacterRecord {
     #[serde(default)]
     pub guide_waitlist: Vec<u32>,
     #[serde(default)]
+    pub mark_active: bool,
+    #[serde(default)]
+    pub mark_base_count: u16,
+    #[serde(default)]
     pub mark_bonus_count: u16,
     #[serde(default)]
     pub guild_grade: u16,
     pub greeting: String,
     #[serde(default)]
     pub guild_memo: String,
+    /// Guild name shown above the character (`5027`/`5096`).
+    #[serde(default)]
+    pub guild_name: String,
+    #[serde(default)]
+    pub guild_greeting: String,
     #[serde(default)]
     pub guild_fallout: bool,
     #[serde(default)]
@@ -283,18 +516,97 @@ pub struct CharacterRecord {
     pub temp_skills: Option<TempSkillsRecord>,
     pub completed_quests: Vec<u32>,
     pub met_npcs: Vec<u32>,
-    pub dungeon_history: BTreeMap<u32, u8>,
+    /// Highest cleared map and difficulty per dungeon id (`5044` history).
+    #[serde(default)]
+    pub dungeon_history: BTreeMap<String, DungeonClearRecord>,
     pub friends: Vec<FriendRecord>,
     pub blocked: Vec<FriendRecord>,
-    pub inbox: Vec<MailRecord>,
     pub pets: Vec<PetRecord>,
     #[serde(default)]
-    pub tamed_monsters: Vec<(u32, u8)>,
-    pub achievements: HashMap<i32, i64>,
-    pub completed_achievements: Vec<u32>,
+    pub tamed_monsters: Vec<(i32, i32)>,
+    /// Completed achievements: id -> completion time (unix seconds).
+    #[serde(default)]
+    pub achievements: BTreeMap<String, i64>,
+    /// Summed `2446` division reports.
+    #[serde(default)]
+    pub achieve_divisions: BTreeMap<i32, i64>,
+    /// Best single `2446` report per division.
+    #[serde(default)]
+    pub achieve_best: BTreeMap<i32, i64>,
+    #[serde(default)]
+    pub skill_speeches: BTreeMap<u16, String>,
+    #[serde(default)]
+    pub locked_skills: Vec<u16>,
+    #[serde(default)]
+    pub skill_show_cooltime: Vec<u16>,
+    #[serde(default)]
+    pub depot_gold: i64,
+    #[serde(default)]
+    pub share_depot_expire: i64,
+    #[serde(default)]
+    pub personal_store_expire_at: Option<i64>,
+    #[serde(default)]
+    pub monster_card_deck: Vec<i64>,
+    #[serde(default)]
+    pub pet_cash_food_uid: Option<i64>,
+    /// Pet depot rental seconds left per slot, and absolute deadlines by slot.
+    #[serde(default = "default_pet_depot_extend")]
+    pub pet_depot_extend: Vec<i64>,
+    #[serde(default)]
+    pub pet_depot_extend_expires: BTreeMap<u8, i64>,
+    #[serde(default)]
+    pub league_stat_exp: i64,
+    #[serde(default)]
+    pub pvp_points: i64,
+    #[serde(default)]
+    pub league_points: i64,
+    #[serde(default)]
+    pub arena_exp: i64,
+    #[serde(default)]
+    pub arena_level: i64,
+    #[serde(default)]
+    pub gm_hidden: bool,
+    /// Learned guild skills (per character).
+    #[serde(default)]
+    pub guild_skills: BTreeMap<u16, GuildSkillRecord>,
     pub league_arena: LeagueArenaRecord,
-    pub fishing_licenses: HashMap<String, i64>,
+    /// Type 47 fishing permits by special hole id.
+    #[serde(default)]
+    pub fishing_licenses: BTreeMap<String, FishingLicense>,
     pub play_options: Vec<u8>,
+    /// Beauty shop style slots (last care request).
+    #[serde(default)]
+    pub beauty_style_slots: Vec<u8>,
+    /// Sell-all equipment grade switches (`2586`).
+    #[serde(default)]
+    pub sale_by_bulk_options: BTreeMap<i16, bool>,
+    /// Sell-all custom item list (`2588`).
+    #[serde(default)]
+    pub sale_by_bulk_custom: Vec<i32>,
+    /// League season stat allocation (`2574`).
+    #[serde(default)]
+    pub league_season_stat: BTreeMap<String, i16>,
+    /// GM-granted guild points (`2324`).
+    #[serde(default)]
+    pub guild_points: i64,
+    /// Teaching flags set by GM `5364`: novice / accepting requests.
+    #[serde(default)]
+    pub teach_novice: bool,
+    #[serde(default)]
+    pub teach_request: bool,
+}
+
+fn default_pet_depot_extend() -> Vec<i64> {
+    vec![0; 4]
+}
+
+/// A mount: absolute expiry (unix seconds, `0` = 30 days from now) and dye colours (hex).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RidingRecord {
+    #[serde(default)]
+    pub expire_ts: i64,
+    #[serde(default)]
+    pub dye_colors: Vec<String>,
 }
 
 fn default_roulette_points() -> f32 {
@@ -320,10 +632,12 @@ impl CharacterRecord {
             exp: 0,
             gold: 0,
             gp: 0,
-            sp_spent: 0,
+            sp: 0,
+            total_ap: 0,
+            max_hp: 0,
+            max_mp: 0,
             tutorial_cleared: false,
-            square: DEFAULT_SQUARE.to_owned(),
-            layer: DEFAULT_LAYER,
+            join_layer_net_id: default_layer_net_id(),
             appearance: CharacterAppearance::default(),
             hair_dye: (0, 0, 0),
             skin_dye: (0, 0, 0),
@@ -337,8 +651,20 @@ impl CharacterRecord {
             stress: 0,
             stress_week: 0,
             stress_pcb: 0,
+            stress_date: String::new(),
+            stress_updated_at: None,
+            today_cronos_stress: 0,
+            penalties: [DungeonPenaltyRecord::default(); 2],
+            depot_extend_expires: Vec::new(),
+            depot_extend_remain: vec![0, 0],
+            dun_enter_day: String::new(),
+            daily_dun_enter_counts: BTreeMap::new(),
+            daily_dun_clear_counts: BTreeMap::new(),
+            citadel_week: String::new(),
+            citadel_last_day: String::new(),
             dual_skill_index: 0,
             dual_skill_expire: 0,
+            dual_skill_sets: BTreeMap::new(),
             main_spirit_stone_item_id: 0,
             summoned_pet: None,
             ridings: BTreeMap::new(),
@@ -349,10 +675,14 @@ impl CharacterRecord {
             learned_proficiencies: Vec::new(),
             guide_donelist: Vec::new(),
             guide_waitlist: Vec::new(),
+            mark_active: false,
+            mark_base_count: 0,
             mark_bonus_count: 0,
             guild_grade: 0,
             greeting: String::new(),
             guild_memo: String::new(),
+            guild_name: String::new(),
+            guild_greeting: String::new(),
             guild_fallout: false,
             guild_dismissal: false,
             guild_id: None,
@@ -366,7 +696,7 @@ impl CharacterRecord {
                     b28: 0xff,
                     capacity: 0,
                     name: String::new(),
-                    sell_enabled: true,
+                    sell_enabled: false,
                 },
                 BagRecord {
                     bag_id: 3,
@@ -375,7 +705,7 @@ impl CharacterRecord {
                     b28: 0,
                     capacity: 5,
                     name: String::new(),
-                    sell_enabled: true,
+                    sell_enabled: false,
                 },
             ],
             items: Vec::new(),
@@ -388,14 +718,38 @@ impl CharacterRecord {
             dungeon_history: BTreeMap::new(),
             friends: Vec::new(),
             blocked: Vec::new(),
-            inbox: Vec::new(),
             pets: Vec::new(),
             tamed_monsters: Vec::new(),
-            achievements: HashMap::new(),
-            completed_achievements: Vec::new(),
+            achievements: BTreeMap::new(),
+            achieve_divisions: BTreeMap::new(),
+            achieve_best: BTreeMap::new(),
+            skill_speeches: BTreeMap::new(),
+            locked_skills: Vec::new(),
+            skill_show_cooltime: Vec::new(),
+            depot_gold: 0,
+            share_depot_expire: 0,
+            personal_store_expire_at: None,
+            monster_card_deck: Vec::new(),
+            pet_cash_food_uid: None,
+            pet_depot_extend: vec![0; 4],
+            pet_depot_extend_expires: BTreeMap::new(),
+            league_stat_exp: 0,
+            pvp_points: 0,
+            league_points: 0,
+            arena_exp: 0,
+            arena_level: 0,
+            gm_hidden: false,
+            guild_skills: BTreeMap::new(),
             league_arena: LeagueArenaRecord::default(),
-            fishing_licenses: HashMap::new(),
+            fishing_licenses: BTreeMap::new(),
             play_options: Vec::new(),
+            beauty_style_slots: Vec::new(),
+            sale_by_bulk_options: BTreeMap::new(),
+            sale_by_bulk_custom: Vec::new(),
+            league_season_stat: BTreeMap::new(),
+            guild_points: 0,
+            teach_novice: false,
+            teach_request: false,
         }
     }
 

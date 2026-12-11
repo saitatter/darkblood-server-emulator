@@ -133,4 +133,22 @@ impl EconomyAssets {
 
         Ok(out)
     }
+
+    /// `(npc id, items)` of every store an NPC opens, in table order, without duplicates.
+    pub fn items_for_npc(&self, npc_hash: u32) -> Option<(String, Vec<(String, i16)>)> {
+        let (npc, stores) = self
+            .npc_stores
+            .iter()
+            .find(|(n, _)| crate::jhash_str(n) == npc_hash)?;
+        let mut seen = std::collections::HashSet::new();
+        let mut items = Vec::new();
+        for store in stores {
+            for e in self.stores.get(store).into_iter().flatten() {
+                if seen.insert(e.item_code.clone()) {
+                    items.push((e.item_code.clone(), e.count));
+                }
+            }
+        }
+        Some((npc.clone(), items))
+    }
 }

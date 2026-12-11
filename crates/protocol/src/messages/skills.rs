@@ -212,6 +212,18 @@ impl LearnSkillReq {
     }
 }
 
+impl crate::Message for LearnSkillReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2051: `eEGS_LEARN_SKILL_ACK`.
 /// On_eEGS_LEARN_SKILL_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -269,6 +281,18 @@ impl LearnSkillAck {
     }
 }
 
+impl crate::Message for LearnSkillAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2117: `eEGS_UPDATE_SKILL_LOCKED_REQ`.
 /// Sender: A client routine sKindNameIndex, a client routine bLocked.
 #[derive(Debug, Clone, PartialEq)]
@@ -315,6 +339,18 @@ impl UpdateSkillLockedReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for UpdateSkillLockedReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -367,6 +403,18 @@ impl UpdateSkillLockedAck {
     }
 }
 
+impl crate::Message for UpdateSkillLockedAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2053: `eEGS_MODIFY_SKILL_SPEECH_REQ`.
 /// Sender: A client routine sKindNameIndex, a client routine strSpeech (J-wstring).
 #[derive(Debug, Clone, PartialEq)]
@@ -413,6 +461,18 @@ impl ModifySkillSpeechReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ModifySkillSpeechReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -465,6 +525,18 @@ impl ModifySkillSpeechAck {
     }
 }
 
+impl crate::Message for ModifySkillSpeechAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2055: `eEGS_DELETE_SKILL_SPEECH_REQ`.
 /// Sender: A client routine sKindNameIndex.
 #[derive(Debug, Clone, PartialEq)]
@@ -510,6 +582,18 @@ impl DeleteSkillSpeechReq {
     }
 }
 
+impl crate::Message for DeleteSkillSpeechReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2056: `eEGS_DELETE_SKILL_SPEECH_ACK`.
 /// On_eEGS_DELETE_SKILL_SPEECH_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -552,6 +636,18 @@ impl DeleteSkillSpeechAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DeleteSkillSpeechAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -614,6 +710,18 @@ impl InitSkillNot {
     }
 }
 
+impl crate::Message for InitSkillNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2111: `eEGS_USE_LEARN_SKILL_ITEM_REQ`.
 /// Sender: A client routine item uid, a client routine skill id (4 bytes).
 #[derive(Debug, Clone, PartialEq)]
@@ -660,6 +768,18 @@ impl UseLearnSkillItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for UseLearnSkillItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -734,6 +854,18 @@ impl UseLearnSkillItemAck {
     }
 }
 
+impl crate::Message for UseLearnSkillItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2109: `eEGS_INSERT_AP_NOT`.
 /// Handler: reads iTotalAp (written to player +0x88, delta printed
 /// in chat as iTotalAp - old_total) then iMarginAp (written to player +0x8C).
@@ -777,6 +909,18 @@ impl InsertApNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for InsertApNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -827,6 +971,18 @@ impl LearnSkillListReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LearnSkillListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -889,6 +1045,18 @@ impl LearnSkillListAck {
     }
 }
 
+impl crate::Message for LearnSkillListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2152: `eEGS_SKILL_UPDATE_SHOWCOOLTIME_REQ`.
 /// Sender. Assert a client routine: sSkillKindNameIdx << bShowCoolTime.
 /// Fire-and-forget: client applies locally; 2153 has no handler.
@@ -941,6 +1109,18 @@ impl SkillUpdateShowCoolTimeReq {
     }
 }
 
+impl crate::Message for SkillUpdateShowCoolTimeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2302: `eEGS_READJUST_QUALITY_REQ`.
 /// Sender: two i64 item UIDs (target equipment + readjust scroll).
 #[derive(Debug, Clone, PartialEq)]
@@ -987,6 +1167,18 @@ impl ReadjustQualityReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ReadjustQualityReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1042,6 +1234,18 @@ impl ReadjustQualityAck {
     }
 }
 
+impl crate::Message for ReadjustQualityAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2384: `eEGS_INIT_PROFICIENCY_REQ`.
 /// Sender: i64 item UID + i32 proficiency index.
 #[derive(Debug, Clone, PartialEq)]
@@ -1088,6 +1292,18 @@ impl InitProficiencyReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for InitProficiencyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1164,6 +1380,18 @@ impl InitProficiencyAck {
     }
 }
 
+impl crate::Message for InitProficiencyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2577: `eEGS_DUALSKILL_EXPIRE_NOT`.
 /// Handler. Assert a client routine: sCurDualSkillIndex.
 #[derive(Debug, Clone, PartialEq)]
@@ -1202,6 +1430,18 @@ impl DualSkillExpireNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DualSkillExpireNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1262,6 +1502,18 @@ impl DualSkillActiveNot {
     }
 }
 
+impl crate::Message for DualSkillActiveNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2579: `eEGS_DUALSKILL_CHANGE_INDEX_REQ`.
 /// Sender: u16 sDualSkillIndex (0 or 1).
 #[derive(Debug, Clone, PartialEq)]
@@ -1304,6 +1556,18 @@ impl DualSkillChangeIndexReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DualSkillChangeIndexReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1377,6 +1641,18 @@ impl DualSkillChangeIndexAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DualSkillChangeIndexAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

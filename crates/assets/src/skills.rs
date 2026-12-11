@@ -79,4 +79,17 @@ impl SkillAssets {
 
         Ok(out)
     }
+
+    /// `(SP, AR)` to raise skill `index` from level `current` to `target` (missing rows cost 0).
+    pub fn learn_cost(&self, index: u16, current: u16, target: u16) -> (i32, i64) {
+        let mut sp = 0;
+        let mut ar = 0;
+        for lv in current.saturating_add(1)..=target {
+            if let Some(c) = self.skills.get(&(index, lv)) {
+                sp += c.demand_sp;
+                ar += c.demand_ar;
+            }
+        }
+        (sp, ar)
+    }
 }

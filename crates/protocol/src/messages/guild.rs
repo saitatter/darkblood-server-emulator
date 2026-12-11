@@ -52,6 +52,18 @@ impl GuildCreateReq {
     }
 }
 
+impl crate::Message for GuildCreateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5121: `eERC_GUILD_CREATE_PROPOSAL_REQ`.
 /// Sender writes a J-wstring.
 #[derive(Debug, Clone, PartialEq)]
@@ -94,6 +106,18 @@ impl GuildCreateProposalReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildCreateProposalReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -155,6 +179,18 @@ impl GuildCreateAck {
     }
 }
 
+impl crate::Message for GuildCreateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5122: `eERC_GUILD_CREATE_PROPOSAL_ACK`.
 /// On_eERC_GUILD_CREATE_PROPOSAL_ACK a client routine: a nonzero result is shown through
 /// A client routine; result 0 only logs "Never get here~!". Success is answered with
@@ -195,6 +231,18 @@ impl GuildCreateProposalAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildCreateProposalAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -243,6 +291,18 @@ impl GuildPersonJoinReq {
     }
 }
 
+impl crate::Message for GuildPersonJoinReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2156: `eEGS_GUILD_PERSON_JOIN_ACK`.
 /// On_eEGS_GUILD_PERSON_JOIN_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -281,6 +341,18 @@ impl GuildPersonJoinAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonJoinAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -329,6 +401,18 @@ impl GuildInviteReq {
     }
 }
 
+impl crate::Message for GuildInviteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2161: `eEGS_GUILD_INVITE_ACK`.
 /// On_eEGS_GUILD_INVITE_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -367,6 +451,18 @@ impl GuildInviteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildInviteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -411,6 +507,18 @@ impl GuildPersonLeaveReq {
     }
 }
 
+impl crate::Message for GuildPersonLeaveReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2163: `eEGS_GUILD_PERSON_LEAVE_ACK`.
 /// On_eEGS_GUILD_PERSON_LEAVE_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -449,6 +557,18 @@ impl GuildPersonLeaveAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonLeaveAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -494,6 +614,18 @@ impl GuildMoneyInReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildMoneyInReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -545,6 +677,18 @@ impl GuildMoneyInAck {
     }
 }
 
+impl crate::Message for GuildMoneyInAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2181: `eEGS_GUILD_MONEY_OUT_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -587,6 +731,18 @@ impl GuildMoneyOutReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildMoneyOutReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -638,6 +794,18 @@ impl GuildMoneyOutAck {
     }
 }
 
+impl crate::Message for GuildMoneyOutAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2183: `eEGS_GUILD_LEVEL_UP_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -676,6 +844,18 @@ impl GuildLevelUpReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildLevelUpReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -726,6 +906,18 @@ impl GuildLevelUpAck {
     }
 }
 
+impl crate::Message for GuildLevelUpAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2185: `eEGS_GUILD_NOTICE_MODIFY_REQ`.
 /// Sender writes a J-wstring.
 #[derive(Debug, Clone, PartialEq)]
@@ -771,6 +963,18 @@ impl GuildNoticeModifyReq {
     }
 }
 
+impl crate::Message for GuildNoticeModifyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2186: `eEGS_GUILD_NOTICE_MODIFY_ACK`.
 /// On_eEGS_GUILD_NOTICE_MODIFY_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -809,6 +1013,18 @@ impl GuildNoticeModifyAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildNoticeModifyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -853,6 +1069,18 @@ impl GuildNoticeDeleteReq {
     }
 }
 
+impl crate::Message for GuildNoticeDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2189: `eEGS_GUILD_NOTICE_DELETE_ACK`.
 /// On_eEGS_GUILD_NOTICE_DELETE_ACK a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -894,6 +1122,18 @@ impl GuildNoticeDeleteAck {
     }
 }
 
+impl crate::Message for GuildNoticeDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2214: `eEGS_GUILD_ALL_SKILL_INIT_REQ`.
 /// No fields known.
 #[derive(Debug, Clone, PartialEq)]
@@ -932,6 +1172,18 @@ impl GuildAllSkillInitReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildAllSkillInitReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -980,6 +1232,18 @@ impl GuildAllSkillInitAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildAllSkillInitAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1034,6 +1298,18 @@ impl GuildNameChangeReq {
     }
 }
 
+impl crate::Message for GuildNameChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2315: `eEGS_GUILD_NAME_CHANGE_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -1084,6 +1360,18 @@ impl GuildNameChangeAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildNameChangeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1323,6 +1611,18 @@ impl GuildInfoNot {
     }
 }
 
+impl crate::Message for GuildInfoNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2158: `eEGS_GUILD_PERSON_LIST_NOT`.
 /// Handler (assert: vecModifyPersonList).
 #[derive(Debug, Clone, PartialEq)]
@@ -1366,6 +1666,18 @@ impl GuildPersonListNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonListNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1422,6 +1734,18 @@ impl GuildPersonGradeModifyReq {
     }
 }
 
+impl crate::Message for GuildPersonGradeModifyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2165: `eEGS_GUILD_PERSON_GRADE_MODIFY_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -1470,6 +1794,18 @@ impl GuildPersonGradeModifyAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonGradeModifyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1576,6 +1912,18 @@ impl GuildSkillNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildSkillNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1706,6 +2054,18 @@ impl GuildHistoryNot {
     }
 }
 
+impl crate::Message for GuildHistoryNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2166: `eEGS_GUILD_FALLOUT_START_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1744,6 +2104,18 @@ impl GuildFalloutStartReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildFalloutStartReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1788,6 +2160,18 @@ impl GuildFalloutStartAck {
     }
 }
 
+impl crate::Message for GuildFalloutStartAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2168: `eEGS_GUILD_FALLOUT_STOP_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1826,6 +2210,18 @@ impl GuildFalloutStopReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildFalloutStopReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1870,6 +2266,18 @@ impl GuildFalloutStopAck {
     }
 }
 
+impl crate::Message for GuildFalloutStopAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2172: `eEGS_GUILD_FALLOUT_COMPLETE_NOT`.
 /// Handler (assert: nDelGuildUID).
 #[derive(Debug, Clone, PartialEq)]
@@ -1908,6 +2316,18 @@ impl GuildFalloutCompleteNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildFalloutCompleteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1956,6 +2376,18 @@ impl GuildGradeDelegationReq {
     }
 }
 
+impl crate::Message for GuildGradeDelegationReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2174: `eEGS_GUILD_GRADE_DELEGATION_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -1994,6 +2426,18 @@ impl GuildGradeDelegationAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildGradeDelegationAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2046,6 +2490,18 @@ impl GuildPersonExpulsionReq {
     }
 }
 
+impl crate::Message for GuildPersonExpulsionReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2176: `eEGS_GUILD_PERSON_EXPULSION_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2084,6 +2540,18 @@ impl GuildPersonExpulsionAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonExpulsionAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2132,6 +2600,18 @@ impl GuildViewedNoticeNot {
     }
 }
 
+impl crate::Message for GuildViewedNoticeNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2190: `eEGS_GUILD_DISMISSAL_START_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -2170,6 +2650,18 @@ impl GuildDismissalStartReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildDismissalStartReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2214,6 +2706,18 @@ impl GuildDismissalStartAck {
     }
 }
 
+impl crate::Message for GuildDismissalStartAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2192: `eEGS_GUILD_DISMISSAL_STOP_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -2255,6 +2759,18 @@ impl GuildDismissalStopReq {
     }
 }
 
+impl crate::Message for GuildDismissalStopReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2193: `eEGS_GUILD_DISMISSAL_STOP_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2293,6 +2809,18 @@ impl GuildDismissalStopAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildDismissalStopAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2345,6 +2873,18 @@ impl GuildLearnSkillReq {
     }
 }
 
+impl crate::Message for GuildLearnSkillReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2207: `eEGS_GUILD_LEARN_SKILL_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2383,6 +2923,18 @@ impl GuildLearnSkillAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildLearnSkillAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2431,6 +2983,18 @@ impl GuildSkillChangeUseStateReq {
     }
 }
 
+impl crate::Message for GuildSkillChangeUseStateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2209: `eEGS_GUILD_SKILL_CHANGE_USE_STATE_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2469,6 +3033,18 @@ impl GuildSkillChangeUseStateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildSkillChangeUseStateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2517,6 +3093,18 @@ impl RefuseGuildInviteNot {
     }
 }
 
+impl crate::Message for RefuseGuildInviteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5123: `eERC_GUILD_CREATE_COMPLETE_NOT`.
 /// Handler (assert: nNewGuildUID >> strGuildName).
 #[derive(Debug, Clone, PartialEq)]
@@ -2559,6 +3147,18 @@ impl GuildCreateCompleteNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildCreateCompleteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2612,6 +3212,18 @@ impl CurrentGuildSkillNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CurrentGuildSkillNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2682,6 +3294,18 @@ impl GuildInviteNot {
     }
 }
 
+impl crate::Message for GuildInviteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6016: `eERT_GUILD_INVITE_ACK`.
 /// Handler (eERT_GUILD_INVITE_ACK; reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2723,6 +3347,18 @@ impl GuildInviteResultAck {
     }
 }
 
+impl crate::Message for GuildInviteResultAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6017: `eERT_GUILD_PERSON_EXPULSION_COMPLETE_NOT`.
 /// Handler (empty body; clears client guild state and shows GAME_281).
 #[derive(Debug, Clone, PartialEq)]
@@ -2757,6 +3393,18 @@ impl GuildPersonExpulsionCompleteNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonExpulsionCompleteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2802,6 +3450,18 @@ impl RefuseGuildInviteForwardNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RefuseGuildInviteForwardNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2854,6 +3514,18 @@ impl GuildPersonIntroductionReq {
     }
 }
 
+impl crate::Message for GuildPersonIntroductionReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2675: `eEGS_GUILD_PERSON_INTRODUTION_ACK`.
 /// Handler (assert: strGreeting >> strMemo).
 #[derive(Debug, Clone, PartialEq)]
@@ -2902,6 +3574,18 @@ impl GuildPersonIntroductionAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonIntroductionAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2984,6 +3668,18 @@ impl GuildMissionNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildMissionNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3101,6 +3797,18 @@ impl GuildBrokerListReq {
     }
 }
 
+impl crate::Message for GuildBrokerListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2679: `eEGS_GUILD_BROKER_LIST_ACK`.
 /// Handler (assert: mapGuildBroker >> nRemainSecond).
 #[derive(Debug, Clone, PartialEq)]
@@ -3158,6 +3866,18 @@ impl GuildBrokerListAck {
     }
 }
 
+impl crate::Message for GuildBrokerListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2680: `eEGS_GUILD_BROKER_BID_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3204,6 +3924,18 @@ impl GuildBrokerBidReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildBrokerBidReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3258,6 +3990,18 @@ impl GuildBrokerBidAck {
     }
 }
 
+impl crate::Message for GuildBrokerBidAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2682: `eEGS_GUILD_BROKER_RETURN_POINT_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3300,6 +4044,18 @@ impl GuildBrokerReturnPointReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildBrokerReturnPointReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3354,6 +4110,18 @@ impl GuildBrokerReturnPointAck {
     }
 }
 
+impl crate::Message for GuildBrokerReturnPointAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2684: `eEGS_GUILD_SUPPLY_GET_REWARD_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3396,6 +4164,18 @@ impl GuildSupplyGetRewardReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildSupplyGetRewardReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3454,6 +4234,18 @@ impl GuildSupplyGetRewardAck {
     }
 }
 
+impl crate::Message for GuildSupplyGetRewardAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2686: `eEGS_GUILD_SUPPLY_LIST_NOT`.
 /// Handler (assert: mapRewardItem >> vecRewardBuff).
 #[derive(Debug, Clone, PartialEq)]
@@ -3506,6 +4298,18 @@ impl GuildSupplyListNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildSupplyListNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3562,6 +4366,18 @@ impl GuildPersonArenaGradeModifyReq {
     }
 }
 
+impl crate::Message for GuildPersonArenaGradeModifyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2427: `eEGS_GUILD_PERSON_ARENA_GRADE_MODIFY_ACK`.
 /// Handler (assert: vecChangeCharUID >> sChangeArenaPermission).
 #[derive(Debug, Clone, PartialEq)]
@@ -3614,6 +4430,18 @@ impl GuildPersonArenaGradeModifyAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonArenaGradeModifyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3703,6 +4531,18 @@ impl GuildSiegeChangeOfficerReq {
     }
 }
 
+impl crate::Message for GuildSiegeChangeOfficerReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2451: `eEGS_GUILD_SIEGE_CHANGE_OFFICER_ACK`.
 /// Handler (assert: nChangeCharUID >> mapChangeCharUID).
 #[derive(Debug, Clone, PartialEq)]
@@ -3760,6 +4600,18 @@ impl GuildSiegeChangeOfficerAck {
     }
 }
 
+impl crate::Message for GuildSiegeChangeOfficerAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2452: `eEGS_GUILD_SIEGE_CHANGE_OFFICER_NOT`.
 /// Handler (assert: nNewOfficerUID).
 #[derive(Debug, Clone, PartialEq)]
@@ -3798,6 +4650,18 @@ impl GuildSiegeChangeOfficerNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildSiegeChangeOfficerNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3849,6 +4713,18 @@ impl GuildPersonSiegeTeamIdxModifyReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonSiegeTeamIdxModifyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3905,6 +4781,18 @@ impl GuildPersonSiegeTeamIdxModifyAck {
     }
 }
 
+impl crate::Message for GuildPersonSiegeTeamIdxModifyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2455: `eEGS_GUILD_PERSON_SIEGE_TEAMIDX_MODIFY_NOT`.
 /// Handler (assert: mapTeamCharList, reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -3949,6 +4837,18 @@ impl GuildPersonSiegeTeamIdxModifyNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuildPersonSiegeTeamIdxModifyNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4007,6 +4907,18 @@ impl GuildUpdateSiegeInfoNot {
     }
 }
 
+impl crate::Message for GuildUpdateSiegeInfoNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2599: `eEGS_CITADEL_ROUND_CLEAR_REQ`.
 /// Sender (assert: nCurRound).
 #[derive(Debug, Clone, PartialEq)]
@@ -4049,6 +4961,18 @@ impl CitadelRoundClearReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CitadelRoundClearReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4099,6 +5023,18 @@ impl CitadelRoundClearAck {
     }
 }
 
+impl crate::Message for CitadelRoundClearAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2631: `eEGS_CIDADEL_PLAY_COUNT_UPDATE_NOT`.
 /// Handler (assert: sRemainCitadelPlayCount; writes player +0x304).
 #[derive(Debug, Clone, PartialEq)]
@@ -4137,6 +5073,18 @@ impl CitadelPlayCountUpdateNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CitadelPlayCountUpdateNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4184,6 +5132,18 @@ impl UpdateCitadelHistoryNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for UpdateCitadelHistoryNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

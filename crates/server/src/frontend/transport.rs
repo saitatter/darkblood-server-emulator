@@ -40,9 +40,18 @@ pub struct GameSession {
     pub handle: SessionHandle,
     pub account: Option<String>,
     pub account_uid: i64,
+    /// Set by a valid `5386`; other events are dropped until then.
+    pub authenticated: bool,
     pub char_id: Option<i64>,
-    pub channel_id: u32,
+    /// Channel square id from `5028 JoinSquareReq`.
+    pub square_id: u32,
     pub client_port: u16,
+    /// GM `alldrop` (`5115`): every drop group drops in this session's runs.
+    pub gm_all_drop: bool,
+    /// War flag selected by `2422 ActiveWarFlagReq`.
+    pub active_war_flag: u32,
+    /// Arena room/square/team the session joined.
+    pub arena: crate::state::ArenaSession,
 }
 
 impl GameSession {
@@ -51,12 +60,34 @@ impl GameSession {
             handle,
             account: None,
             account_uid: 0,
+            authenticated: false,
             char_id: None,
-            channel_id: 1,
+            square_id: 1,
             client_port,
+            gm_all_drop: false,
+            active_war_flag: 0,
+            arena: crate::state::ArenaSession::default(),
         }
     }
+
+    /// Account name (the default offline account before authentication).
+    pub fn account_name(&self) -> &str {
+        self.account.as_deref().unwrap_or(DEFAULT_ACCOUNT)
+    }
+
+    /// Reply to the current request with a typed message.
+    pub fn reply<M: darkblood_protocol::Message>(&self, msg: &M, correlation: u64) {
+        self.handle.reply(msg, correlation);
+    }
+
+    /// Send an unsolicited typed message.
+    pub fn send<M: darkblood_protocol::Message>(&self, msg: &M) {
+        self.handle.send(msg);
+    }
 }
+
+/// Account used when the ticket carries none.
+pub const DEFAULT_ACCOUNT: &str = "OfflinePlayer";
 
 pub fn server_settings() -> Vec<u8> {
     let mut out = Vec::with_capacity(48);
@@ -100,7 +131,8 @@ pub async fn run_connection(
 
     let write_task = tokio::spawn(async move {
         while let Some(bytes) = rx.recv().await {
-            if writer.write_all(&bytes).await.is_err() {
+            // An empty frame is the kick signal (`SessionHandle::close`).
+            if bytes.is_empty() || writer.write_all(&bytes).await.is_err() {
                 break;
             }
         }
@@ -117,8 +149,21 @@ pub async fn run_connection(
 
     debug!(%peer, host_id, ?role, "client connected");
 
+    let mut timers = tokio::time::interval(std::time::Duration::from_secs(5));
+    timers.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    timers.tick().await;
+
     loop {
-        let n = match reader.read(&mut tmp).await {
+        let read = tokio::select! {
+            r = reader.read(&mut tmp) => r,
+            _ = timers.tick() => {
+                if let Some(sess) = game_session.as_mut() {
+                    crate::handlers::tick_timers(&state, sess);
+                }
+                continue;
+            }
+        };
+        let n = match read {
             Ok(0) => break,
             Ok(n) => n,
             Err(_) => break,
@@ -285,10 +330,8 @@ pub async fn run_connection(
     if let Some(ref rg) = relay {
         rg.leave(host_id);
     }
-    if let Some(ref sess) = game_session
-        && let Some(char_id) = sess.char_id
-    {
-        crate::handlers::on_disconnect(&state, char_id, host_id);
+    if let Some(sess) = game_session.as_mut() {
+        crate::handlers::on_disconnect(&state, sess);
     }
 
     drop(handle);

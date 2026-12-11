@@ -119,15 +119,15 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Rust port (P10)
 The project has completed its migration from Python to Rust on `feat/rust-port`, following `tera-server-emulator`. The Python server (`src/darkblood/`, `run_server.py`), Python test suite (`tests/`), Python launcher (`tools/launcher/`), and Python message codegen (`tools/codegen/gen_messages.py`) have been retired.
 - [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, launching `darkblood-server.exe` directly.
-- [x] Rust workspace (`crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`): all 388 server opcodes covered (stateful domain handlers + typed schema-generated ACK routes), 906 generated structs across 18 domains, SQLite persistence (`rusqlite` bundled), JPK archive CLI, and pure-Rust CI (`.github/workflows/ci.yml`).
+- [x] Rust workspace (`crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`): all 388 former Python handlers ported 1:1 into domain modules (`handlers/*`, shared logic in `game/`), with no fallback ACK table left, 906 generated structs across 18 domains, SQLite persistence (`rusqlite` bundled), JPK archive CLI, and pure-Rust CI (`.github/workflows/ci.yml`).
 - [ ] Live client (`DarkBlood.exe`) verification against `darkblood-server.exe` and merge `feat/rust-port` into `main`.
 
 ---
 
 ## Verification
 
-Headless suite: `python -m unittest discover -s tests -v` (drives the server with `tools/automation/headless_client.py`; real
-handshake and encryption, no window). CI runs it on every push (`.github/workflows/ci.yml`).
+Headless suite: `cargo test --workspace --locked` (integration tests in `crates/server/tests/` drive the server with the Rust
+`HeadlessClient`; real handshake and encryption, no window). CI runs it on every push (`.github/workflows/ci.yml`).
 
 Live checks: every behaviour that is headless-verified but not yet confirmed in the client is listed in
 [`docs/LIVE_CHECKS.md`](docs/LIVE_CHECKS.md) with steps and expected results (use `tools/automation/gamectl.py enter-lobby`;

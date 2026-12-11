@@ -75,8 +75,11 @@ impl PetAssets {
 
         for row in read_tsv_rows(&dir.join("pet_level_exp.tsv"))? {
             if row.len() >= 2 {
-                out.level_exp
-                    .insert(parse_i32(&row[0]) as u16, parse_i64(&row[1]));
+                // UPExp is fractional in pet.lua; the server compares integer EXP (`int()`).
+                out.level_exp.insert(
+                    parse_i32(&row[0]) as u16,
+                    row[1].trim().parse::<f64>().unwrap_or(0.0) as i64,
+                );
             }
         }
 
@@ -87,5 +90,15 @@ impl PetAssets {
         }
 
         Ok(out)
+    }
+
+    /// `DictPet:LoadPetSatiety` value (`Max`, `Burst`, `BurstCash`).
+    pub fn satiety_value(&self, key: &str, default: i32) -> i32 {
+        self.satiety.get(key).copied().unwrap_or(default)
+    }
+
+    /// Highest pet level (`80` without the table).
+    pub fn max_level(&self) -> u16 {
+        self.level_exp.keys().copied().max().unwrap_or(80)
     }
 }

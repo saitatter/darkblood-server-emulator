@@ -169,6 +169,18 @@ impl GetStoreInfoReq {
     }
 }
 
+impl crate::Message for GetStoreInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2066: `eEGS_GET_STORE_INFO_ACK`.
 /// Handler. Draft schema from tools/extract_schemas.py.
 #[derive(Debug, Clone, PartialEq)]
@@ -232,6 +244,18 @@ impl StoreInfoAck {
     }
 }
 
+impl crate::Message for StoreInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2370: `eEGS_BILLING_GET_CURRENT_CASH_ACK`.
 /// Case: result, implicit struct (reader
 /// A client routine, stored at +0x124) logged as cash and mileage.
@@ -279,6 +303,18 @@ impl CurrentCashAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CurrentCashAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -333,6 +369,18 @@ impl BuyItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BuyItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -424,6 +472,18 @@ impl BuyItemAck {
     }
 }
 
+impl crate::Message for BuyItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2069: `eEGS_SELL_ITEM_REQ`.
 /// Sender. Live (2026-11-17): ffffff7f, i32 npc id, i64 item uid, u16 count.
 #[derive(Debug, Clone, PartialEq)]
@@ -474,6 +534,18 @@ impl SellItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SellItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -558,6 +630,18 @@ impl SellItemAck {
     }
 }
 
+impl crate::Message for SellItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2071: `eEGS_REPURCHASE_ITEM_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -600,6 +684,18 @@ impl RepurchaseItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RepurchaseItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -665,6 +761,18 @@ impl RepurchaseItemAck {
     }
 }
 
+impl crate::Message for RepurchaseItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2086: `eEGS_BUY_LIFE_WATER_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -708,6 +816,18 @@ impl BuyLifeWaterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BuyLifeWaterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -760,6 +880,18 @@ impl BuyLifeWaterAck {
     }
 }
 
+impl crate::Message for BuyLifeWaterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5069: `eERC_REQUEST_TRADE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -802,6 +934,18 @@ impl RequestTradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RequestTradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -868,6 +1012,18 @@ impl RequestTradeAck {
     }
 }
 
+impl crate::Message for RequestTradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5071: `eERC_ACCEPT_REQUEST_TRADE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -910,6 +1066,18 @@ impl AcceptRequestTradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for AcceptRequestTradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -964,6 +1132,18 @@ impl AcceptRequestTradeAck {
     }
 }
 
+impl crate::Message for AcceptRequestTradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5073: `eERC_CANCEL_TRADE_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -998,6 +1178,18 @@ impl CancelTradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CancelTradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1056,6 +1248,18 @@ impl CancelTradeAck {
     }
 }
 
+impl crate::Message for CancelTradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5075: `eERC_INSERT_TRADE_ITEM_REQ`.
 /// Sender: A client routine uid, a client routine (2 bytes; the earlier decoder read 4).
 #[derive(Debug, Clone, PartialEq)]
@@ -1102,6 +1306,18 @@ impl InsertTradeItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for InsertTradeItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1156,6 +1372,18 @@ impl InsertTradeItemAck {
     }
 }
 
+impl crate::Message for InsertTradeItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5077: `eERC_DELETE_TRADE_ITEM_REQ`.
 /// Sender: ItemUID and the return bag selected.
 #[derive(Debug, Clone, PartialEq)]
@@ -1202,6 +1430,18 @@ impl DeleteTradeItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DeleteTradeItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1256,6 +1496,18 @@ impl DeleteTradeItemAck {
     }
 }
 
+impl crate::Message for DeleteTradeItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5079: `eERC_UPDATE_TRADE_AR_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1298,6 +1550,18 @@ impl UpdateTradeArReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for UpdateTradeArReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1352,6 +1616,18 @@ impl UpdateTradeArAck {
     }
 }
 
+impl crate::Message for UpdateTradeArAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5081: `eERC_ACCEPT_TRADE_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1386,6 +1662,18 @@ impl AcceptTradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for AcceptTradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1448,6 +1736,18 @@ impl AcceptTradeAck {
     }
 }
 
+impl crate::Message for AcceptTradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5083: `eERC_FINALLY_ACCEPT_TRADE_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -1482,6 +1782,18 @@ impl FinallyAcceptTradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FinallyAcceptTradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1522,6 +1834,18 @@ impl FinallyAcceptTradeAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for FinallyAcceptTradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1571,6 +1895,18 @@ impl DepotSaveArReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DepotSaveArReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1633,6 +1969,18 @@ impl DepotSaveArAck {
     }
 }
 
+impl crate::Message for DepotSaveArAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2230: `eEGS_DEPOT_LOAD_AR_REQ`.
 /// Sender: depot_uid (selected depot char UID), gold (AR amount).
 #[derive(Debug, Clone, PartialEq)]
@@ -1679,6 +2027,18 @@ impl DepotLoadArReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DepotLoadArReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1741,6 +2101,18 @@ impl DepotLoadArAck {
     }
 }
 
+impl crate::Message for DepotLoadArAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2712: `eEGS_BILLING_STEAM_INIT_BUY_ITEM_NOT`.
 /// Sender Lua_BuyItem a client routine: SteamID (ISteamUser vf08), vector of ProductID
 /// (writer; DictCash:LoadProductList in item_cash.lua).
@@ -1795,6 +2167,18 @@ impl SteamInitBuyItemNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SteamInitBuyItemNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1859,6 +2243,18 @@ impl SteamFinalizeBuyItemAck {
     }
 }
 
+impl crate::Message for SteamFinalizeBuyItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2392: `eEGS_BILLING_GET_ITEMLIST_REQ`.
 /// eEGS_BILLING_GET_ITEMLIST_REQ. No sender found in this build (no push of
 /// 0x958); the body is not recovered and is ignored.
@@ -1898,6 +2294,18 @@ impl BillingGetItemListReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BillingGetItemListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1954,6 +2362,18 @@ impl BillingGetItemListAck {
     }
 }
 
+impl crate::Message for BillingGetItemListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2394: `eEGS_BILLING_USE_ITEM_REQ`.
 /// JAppPageGameMenuInventory::UnlockCashItemOK a client routine (assert a client routine:
 /// SendPacket( eEGS_BILLING_USE_ITEM_REQ ).Add() << m_nUnlockCashID, writer
@@ -2000,6 +2420,18 @@ impl BillingUseItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BillingUseItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2066,6 +2498,18 @@ impl BillingUseItemAck {
     }
 }
 
+impl crate::Message for BillingUseItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2243: `eEGS_DEPOT_SHARE_EXPIRE_TIME_GET_ACK`.
 /// Handler (assert: mapShareTime, map<i64, i64> reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -2116,6 +2560,18 @@ impl DepotShareExpireTimeGetAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DepotShareExpireTimeGetAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2174,6 +2630,18 @@ impl DepotShareExpireTimeAddNot {
     }
 }
 
+impl crate::Message for DepotShareExpireTimeAddNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2401: `eEGS_DEPOT_SIZE_INCREASE_NOT`.
 /// Handler (assert: ucCurDBAddDepotCount).
 #[derive(Debug, Clone, PartialEq)]
@@ -2218,6 +2686,18 @@ impl DepotSizeIncreaseNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DepotSizeIncreaseNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2314,6 +2794,18 @@ impl BeautyShopCareReq {
     }
 }
 
+impl crate::Message for BeautyShopCareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2417: `eEGS_BEAUTYSHOP_CARE_ACK`.
 /// Handler (assert: jBeautyshop >> nCurAr >> vecItemOut).
 #[derive(Debug, Clone, PartialEq)]
@@ -2373,6 +2865,18 @@ impl BeautyShopCareAck {
     }
 }
 
+impl crate::Message for BeautyShopCareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2590: `eEGS_SELL_ITEM_ALL_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -2411,6 +2915,18 @@ impl SellItemAllReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SellItemAllReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2484,6 +3000,18 @@ impl SellItemAllAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SellItemAllAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2633,6 +3161,18 @@ impl VipServiceInfoNot {
     }
 }
 
+impl crate::Message for VipServiceInfoNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2721: `eEGS_STEAM_BUY_PACKAGE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -2678,6 +3218,18 @@ impl SteamBuyPackageReq {
     }
 }
 
+impl crate::Message for SteamBuyPackageReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2722: `eEGS_STEAM_BUY_PACKAGE_ACK`.
 /// Reply to 2721.
 #[derive(Debug, Clone, PartialEq)]
@@ -2719,6 +3271,18 @@ impl SteamBuyPackageAck {
     }
 }
 
+impl crate::Message for SteamBuyPackageAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5085: `eERC_CANCEL_ACCEPT_TRADE_NOT`.
 /// Handler (assert: nCharUID).
 #[derive(Debug, Clone, PartialEq)]
@@ -2757,6 +3321,18 @@ impl CancelAcceptTradeNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CancelAcceptTradeNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2815,6 +3391,18 @@ impl TradeResultNot {
     }
 }
 
+impl crate::Message for TradeResultNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2386: `eEGS_ROULETTE_ROLL_DICE_REQ`.
 /// Roll roulette dice request.
 #[derive(Debug, Clone, PartialEq)]
@@ -2857,6 +3445,18 @@ impl RouletteRollDiceReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RouletteRollDiceReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2952,6 +3552,18 @@ impl RouletteRollDiceAck {
     }
 }
 
+impl crate::Message for RouletteRollDiceAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2388: `eEGS_ROULETTE_NOTICE_REQ`.
 /// Roulette notice request.
 #[derive(Debug, Clone, PartialEq)]
@@ -2993,6 +3605,18 @@ impl RouletteNoticeReq {
     }
 }
 
+impl crate::Message for RouletteNoticeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2389: `eEGS_ROULETTE_POINT_INSERT_NOT`.
 /// Handler (assert: jRouletteCharInfo,: 4 raw bytes f32 -> player+0x328).
 #[derive(Debug, Clone, PartialEq)]
@@ -3031,6 +3655,18 @@ impl RoulettePointInsertNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RoulettePointInsertNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3079,6 +3715,18 @@ impl DepotSlotExtendExpireNot {
     }
 }
 
+impl crate::Message for DepotSlotExtendExpireNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2530: `eEGS_STORAGE_SHARE_REQ`.
 /// Share storage request.
 #[derive(Debug, Clone, PartialEq)]
@@ -3121,6 +3769,18 @@ impl StorageShareReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for StorageShareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3175,6 +3835,18 @@ impl StorageShareAck {
     }
 }
 
+impl crate::Message for StorageShareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2622: `eEGS_CASH_PAINT_EXPIRE_NOT`.
 /// Handler (empty body).
 #[derive(Debug, Clone, PartialEq)]
@@ -3209,6 +3881,18 @@ impl CashPaintExpireNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CashPaintExpireNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3258,6 +3942,18 @@ impl CashPaintActiveNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CashPaintActiveNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

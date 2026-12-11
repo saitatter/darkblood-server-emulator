@@ -57,6 +57,18 @@ impl RouletteManagerInfoAck {
     }
 }
 
+impl crate::Message for RouletteManagerInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2095: `eEGS_NPC_FIRST_MEET_ACK`.
 /// Reader.
 #[derive(Debug, Clone, PartialEq)]
@@ -102,6 +114,18 @@ impl NpcFirstMeetAck {
     }
 }
 
+impl crate::Message for NpcFirstMeetAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5351: `eERC_REQUEST_TEACHING_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RequestTeachingReq {
@@ -139,6 +163,18 @@ impl RequestTeachingReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RequestTeachingReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -209,6 +245,18 @@ impl RequestTeachingAck {
     }
 }
 
+impl crate::Message for RequestTeachingAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5353: `eERC_ACCEPT_REQUEST_TEACHING_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AcceptRequestTeachingReq {
@@ -246,6 +294,18 @@ impl AcceptRequestTeachingReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for AcceptRequestTeachingReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -302,6 +362,18 @@ impl AcceptRequestTeachingAck {
     }
 }
 
+impl crate::Message for AcceptRequestTeachingAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5355: `eERC_TEACHING_GET_INFO_NOT`.
 /// Handler. Layout not recovered; 32 zero bytes by default.
 #[derive(Debug, Clone, PartialEq)]
@@ -340,6 +412,18 @@ impl TeachingGetInfoNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingGetInfoNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -384,6 +468,18 @@ impl TreasureStartNot {
     }
 }
 
+impl crate::Message for TreasureStartNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5345: `eERC_TREASURE_END_NOT`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -422,6 +518,18 @@ impl TreasureEndNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TreasureEndNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -476,6 +584,18 @@ impl CitadelRewardNot {
     }
 }
 
+impl crate::Message for CitadelRewardNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5362: `eERC_GOLDGOBLIEN_APPEAR_NOT`.
 /// Handler (assert: nWarflagSlotID >> vecMonID).
 #[derive(Debug, Clone, PartialEq)]
@@ -527,6 +647,18 @@ impl GoldGoblinAppearNot {
     }
 }
 
+impl crate::Message for GoldGoblinAppearNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5363: `eERC_GOLDGOBLIEN_ATTACK_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GoldGoblinAttackReq {
@@ -571,6 +703,18 @@ impl GoldGoblinAttackReq {
     }
 }
 
+impl crate::Message for GoldGoblinAttackReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5364: `eERC_GOLDGOBLIEN_ATTACK_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -612,6 +756,18 @@ impl GoldGoblinAttackAck {
     }
 }
 
+impl crate::Message for GoldGoblinAttackAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5365: `eERC_GOLDGOBLIEN_DEAD_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GoldGoblinDeadReq {
@@ -649,6 +805,18 @@ impl GoldGoblinDeadReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GoldGoblinDeadReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -723,6 +891,18 @@ impl GoldGoblinDeadAck {
     }
 }
 
+impl crate::Message for GoldGoblinDeadAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5367: `eERC_GOLDGOBLIEN_DISAPPEAR_NOT`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GoldGoblinDisappearNot {
@@ -760,6 +940,18 @@ impl GoldGoblinDisappearNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GoldGoblinDisappearNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

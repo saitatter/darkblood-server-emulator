@@ -53,6 +53,18 @@ impl InviteUseNickReq {
     }
 }
 
+impl crate::Message for InviteUseNickReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5049: `eERC_INVITE_REQ`.
 /// Senders: A client routine.
 /// Live 2026-11-21: the first i64 is the target's square UID (key 31 | square id,
@@ -110,6 +122,18 @@ impl PartyInviteReq {
     }
 }
 
+impl crate::Message for PartyInviteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5050: `eERC_INVITE_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -148,6 +172,18 @@ impl PartyInviteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PartyInviteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -263,6 +299,18 @@ impl PartyInviteNot {
     }
 }
 
+impl crate::Message for PartyInviteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5054: `eERC_ACCEPT_INVITE_REQ`.
 /// Sender: host square UID, then host UID.
 #[derive(Debug, Clone, PartialEq)]
@@ -312,6 +360,18 @@ impl PartyAcceptInviteReq {
     }
 }
 
+impl crate::Message for PartyAcceptInviteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5055: `eERC_ACCEPT_INVITE_ACK`.
 /// No client handler in handler_map.txt.
 #[derive(Debug, Clone, PartialEq)]
@@ -350,6 +410,18 @@ impl PartyAcceptInviteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PartyAcceptInviteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -403,6 +475,18 @@ impl PartyAcceptInviteNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for PartyAcceptInviteNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -567,6 +651,18 @@ impl GuideWaitlistUpdateReq {
     }
 }
 
+impl crate::Message for GuideWaitlistUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2357: `eEGS_GUIDE_WAITLIST_UPDATE_ACK`.
 /// Reply to 2356.
 #[derive(Debug, Clone, PartialEq)]
@@ -608,6 +704,18 @@ impl GuideWaitlistUpdateAck {
     }
 }
 
+impl crate::Message for GuideWaitlistUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2359: `eEGS_GUIDE_BEGINNER_UPDATE_ACK`.
 /// Reply to beginner guide update.
 #[derive(Debug, Clone, PartialEq)]
@@ -646,6 +754,18 @@ impl GuideBeginnerUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuideBeginnerUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -698,6 +818,18 @@ impl GuideDonelistUpdateReq {
     }
 }
 
+impl crate::Message for GuideDonelistUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2361: `eEGS_GUIDE_DONELIST_UPDATE_ACK`.
 /// Reply to 2360.
 #[derive(Debug, Clone, PartialEq)]
@@ -736,6 +868,18 @@ impl GuideDonelistUpdateAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GuideDonelistUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -784,6 +928,18 @@ impl TeachingStressRewardReq {
     }
 }
 
+impl crate::Message for TeachingStressRewardReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2649: `eEGS_TEACHING_STRESS_REWARD_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -822,6 +978,18 @@ impl TeachingStressRewardAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingStressRewardAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -958,6 +1126,18 @@ impl TeachingGetHistoryNot {
     }
 }
 
+impl crate::Message for TeachingGetHistoryNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2658: `eEGS_TEACHING_GRADUATION_REWARD_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1011,6 +1191,18 @@ impl TeachingGraduationRewardReq {
     }
 }
 
+impl crate::Message for TeachingGraduationRewardReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2659: `eEGS_TEACHING_GRADUATION_REWARD_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -1049,6 +1241,18 @@ impl TeachingGraduationRewardAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingGraduationRewardAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1097,6 +1301,18 @@ impl SummonAcknowledgeReq {
     }
 }
 
+impl crate::Message for SummonAcknowledgeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5131: `eERC_SUMMON_ACKNOWLEDGE_ACK`.
 /// Reply to 5130.
 #[derive(Debug, Clone, PartialEq)]
@@ -1135,6 +1351,18 @@ impl SummonAcknowledgeAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SummonAcknowledgeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1180,6 +1408,18 @@ impl TeachingSummonAcceptReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingSummonAcceptReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1234,6 +1474,18 @@ impl TeachingSummonAcceptAck {
     }
 }
 
+impl crate::Message for TeachingSummonAcceptAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6030: `eERT_TEACHING_DELETE_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1276,6 +1528,18 @@ impl TeachingDeleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1330,6 +1594,18 @@ impl TeachingDeleteAck {
     }
 }
 
+impl crate::Message for TeachingDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 6032: `eERT_TEACHING_SUMMON_REQUEST_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -1380,6 +1656,18 @@ impl TeachingSummonRequestReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingSummonRequestReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1443,6 +1731,18 @@ impl TeachingSummonRequestAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for TeachingSummonRequestAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

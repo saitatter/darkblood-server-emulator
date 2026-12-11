@@ -1,81 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! End-to-end integration tests for guilds, commerce, trade, stalls, broker, mail return, and 10-client load.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_protocol::messages::{commerce, guild, lobby, mail, stalls};
 use darkblood_protocol::types::layer_net_id;
 use darkblood_server::handlers::gm::execute_gm_command;
-use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
 use darkblood_server::handlers::square::OPCODE_JOIN_LAYER_ACK;
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    let ticket = format!("DBACC:{account};");
-    c.send_event(OPCODE_AUTH_REQ, ticket.as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let create = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &create.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    let cid = cr.character.char_id as i64;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: cid as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-        .await
-        .unwrap();
-    (c, cid)
-}
 
 #[tokio::test]
 async fn guild_founding_funds_and_membership_flow() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c1, _id1) = login_select(&srv, "G1", "GuildLeader", 0).await;
     let (mut c2, id2) = login_select(&srv, "G2", "GuildMember", 3).await;
 
@@ -137,7 +73,7 @@ async fn guild_founding_funds_and_membership_flow() {
     .unwrap();
     assert_eq!(dep_ack.result, 0);
     assert_eq!(dep_ack.remain_gold, 5000);
-    assert_eq!(srv.state.db.get_guild(gid).unwrap().unwrap().funds, 5000);
+    assert_eq!(srv.state.db.get_guild(gid).unwrap().unwrap().money, 5000);
 
     // Promote member grade
     let gr = guild::GuildPersonGradeModifyReq {
@@ -165,7 +101,7 @@ async fn guild_founding_funds_and_membership_flow() {
 
 #[tokio::test]
 async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c1, id1) = login_select(&srv, "T1", "TraderA", 0).await;
     let (mut c2, id2) = login_select(&srv, "T2", "TraderB", 1).await;
 
@@ -201,7 +137,30 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     c1.send_event(commerce::RequestTradeReq::OPCODE, &treq.to_bytes(), 11)
         .await
         .unwrap();
-    c1.recv_opcode(commerce::RequestTradeAck::OPCODE)
+    // The invitation dialog opens for the target only; the target accepts it.
+    let invite = commerce::RequestTradeAck::from_bytes(
+        &c2.recv_opcode(commerce::RequestTradeAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(invite.target_uid, id1);
+    c2.send_event(
+        commerce::AcceptRequestTradeReq::OPCODE,
+        &commerce::AcceptRequestTradeReq {
+            source_uid: id1,
+            ..Default::default()
+        }
+        .to_bytes(),
+        11,
+    )
+    .await
+    .unwrap();
+    c1.recv_opcode(commerce::AcceptRequestTradeAck::OPCODE)
+        .await
+        .unwrap();
+    c2.recv_opcode(commerce::AcceptRequestTradeAck::OPCODE)
         .await
         .unwrap();
 
@@ -299,7 +258,7 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     .unwrap();
     c1.recv_opcode(mail::PostSendAck::OPCODE).await.unwrap();
 
-    let mail_uid = srv.state.db.get_character(id2).unwrap().unwrap().inbox[0].uid;
+    let mail_uid = srv.state.db.mail_inbox(id2).unwrap()[0].uid;
     c2.send_event(
         mail::PostReturnReq::OPCODE,
         &mail::PostReturnReq {
@@ -324,7 +283,7 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     );
 
     // TraderA received the returned mail with can_return=false
-    let returned = &srv.state.db.get_character(id1).unwrap().unwrap().inbox[0];
+    let returned = &srv.state.db.mail_inbox(id1).unwrap()[0];
     assert!(!returned.can_return);
 
     srv.shutdown();
@@ -332,7 +291,7 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
 
 #[tokio::test]
 async fn ten_simultaneous_clients_town_presence() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let mut clients = Vec::new();
     for i in 0..10 {
         let acc = format!("LoadAcc{i}");
@@ -352,7 +311,16 @@ async fn ten_simultaneous_clients_town_presence() {
         c.recv_opcode(OPCODE_JOIN_LAYER_ACK).await.unwrap();
         clients.push(c);
     }
-    assert_eq!(srv.state.players_in_layer("Act1", 0).len(), 10);
+    let layer = layer_net_id("Act1", 0) as u64;
+    assert_eq!(
+        srv.state
+            .online
+            .read()
+            .values()
+            .filter(|p| p.layer_id == layer)
+            .count(),
+        10
+    );
     srv.shutdown();
 }
 
@@ -360,7 +328,7 @@ async fn ten_simultaneous_clients_town_presence() {
 async fn broker_upgrade_cheats_and_secondary_opcodes_flow() {
     use darkblood_protocol::messages::{gm, inventory, quests, system};
 
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c1, id1) = login_select(&srv, "E1", "SellerOne", 0).await;
     let (mut c2, id2) = login_select(&srv, "E2", "BuyerTwo", 3).await;
 
@@ -422,7 +390,7 @@ async fn broker_upgrade_cheats_and_secondary_opcodes_flow() {
         25
     );
 
-    // Upgrade first starter item
+    // Enhancement is not implemented (like the Python server): refused.
     let item_uid = srv.state.db.get_character(id1).unwrap().unwrap().items[0].uid;
     c1.send_event(
         inventory::ItemUpgradeReq::OPCODE,
@@ -444,7 +412,7 @@ async fn broker_upgrade_cheats_and_secondary_opcodes_flow() {
         )
         .unwrap()
         .result,
-        0
+        darkblood_protocol::results::INVALID_STATE
     );
 
     // Register item on Broker and buy from c2

@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood Online SQLite persistence layer (`rusqlite` bundled).
 
+pub mod mail;
 pub mod models;
 
 use std::fmt;
 use std::fs;
 use std::path::Path;
 
-use darkblood_assets::GameData;
-use darkblood_protocol::types::EQUIPPED_CONTAINER;
 use parking_lot::Mutex;
 use rusqlite::{Connection, OptionalExtension, params};
 
-pub use models::{
-    AccountRecord, ActiveQuestRecord, BagRecord, BrokerListingRecord, CharacterAppearance,
-    CharacterRecord, FriendRecord, GuildMemberRecord, GuildRecord, ItemRecord, LeagueArenaRecord,
-    MailRecord, PetRecord, QuickSlotRecord, TempSkillsRecord,
-};
+pub use mail::{Mail, NewMail};
+pub use models::*;
 
 #[derive(Debug)]
 pub enum DbError {
@@ -126,6 +122,7 @@ impl Database {
             );
             ",
         )?;
+        conn.execute_batch(mail::SCHEMA)?;
         Ok(())
     }
 
@@ -184,83 +181,23 @@ impl Database {
 
     // -------------------------------------------------------------- Characters
 
-    pub fn create_character(
-        &self,
-        account: &str,
-        name: &str,
-        char_class: u8,
-        mut appearance: CharacterAppearance,
-        game_data: Option<&GameData>,
-    ) -> Result<CharacterRecord, DbError> {
-        self.ensure_account(account)?;
+    /// Insert a prepared character under a unique (case-insensitive) name; assigns its id.
+    pub fn create_character(&self, mut ch: CharacterRecord) -> Result<CharacterRecord, DbError> {
+        self.ensure_account(&ch.account)?;
         let conn = self.conn.lock();
         let exists: Option<i64> = conn
             .query_row(
                 "SELECT id FROM characters WHERE LOWER(name) = LOWER(?1)",
-                params![name],
+                params![ch.name],
                 |r| r.get(0),
             )
             .optional()?;
         if exists.is_some() {
-            return Err(DbError::DuplicateName(name.to_owned()));
+            return Err(DbError::DuplicateName(ch.name));
         }
-
-        // Stock Knight face and hair fallback when missing (matches Python KNIGHT_APPEARANCE).
-        if (char_class & 0x0f) == 1 {
-            if appearance.face == 0 {
-                appearance.face = 0x7e01_bf4a;
-            }
-            if appearance.hair == 0 {
-                appearance.hair = 0xbc20_c6cc;
-            }
-        }
-
-        let mut ch = CharacterRecord::new(0, account.to_owned(), name.to_owned(), char_class);
-        ch.appearance = appearance;
-
-        // Populate starter equipment in canonical equipment slots (matching Python ensure_inventory).
-        if let Some(gd) = game_data
-            && let Some(starter) = gd.character.starter_equipment.get(&(char_class & 0x0f))
-        {
-            let mut equipped_slots = std::collections::HashSet::new();
-            let mut bag_slot = 0u8;
-            for code in starter {
-                // Skip costume package entries (C* prefix), matching Python's ensure_inventory.
-                if code.starts_with('C') {
-                    continue;
-                }
-                let uid = ch.alloc_item_uid();
-                let dur = gd.items.max_durability(code);
-                let (container, slot) = match equip_slot_for_code(code, &equipped_slots) {
-                    Some(s) => {
-                        equipped_slots.insert(s);
-                        (EQUIPPED_CONTAINER, s)
-                    }
-                    None => {
-                        let s = bag_slot;
-                        bag_slot = bag_slot.saturating_add(1);
-                        (3, s)
-                    }
-                };
-                ch.items.push(ItemRecord {
-                    uid,
-                    code: code.clone(),
-                    container,
-                    slot,
-                    count: 1,
-                    durability: dur,
-                    upgrade: 0xffff,
-                    quality: 0,
-                    rand_attrs: Vec::new(),
-                    dyes: Vec::new(),
-                });
-            }
-        }
-
-        let json = serde_json::to_string(&ch)?;
         conn.execute(
-            "INSERT INTO characters (account, name, char_class, level, data) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![account, name, i64::from(char_class), i64::from(ch.level), json],
+            "INSERT INTO characters (account, name, char_class, level, data) VALUES (?1, ?2, ?3, ?4, '{}')",
+            params![ch.account, ch.name, i64::from(ch.char_class), i64::from(ch.level)],
         )?;
         ch.id = conn.last_insert_rowid();
         let json = serde_json::to_string(&ch)?;
@@ -355,6 +292,32 @@ impl Database {
         Ok(())
     }
 
+    /// Save an account and one of its characters in one transaction (Premium inventory use).
+    pub fn save_characters_with_account(
+        &self,
+        acc: &AccountRecord,
+        ch: &CharacterRecord,
+    ) -> Result<(), DbError> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        tx.execute(
+            "UPDATE accounts SET data = ?1 WHERE uid = ?2",
+            params![serde_json::to_string(acc)?, acc.uid],
+        )?;
+        tx.execute(
+            "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
+            params![
+                ch.name,
+                i64::from(ch.char_class),
+                i64::from(ch.level),
+                serde_json::to_string(ch)?,
+                ch.id
+            ],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn delete_character(&self, id: i64) -> Result<bool, DbError> {
         let conn = self.conn.lock();
         let affected = conn.execute("DELETE FROM characters WHERE id = ?1", params![id])?;
@@ -363,54 +326,63 @@ impl Database {
 
     // ------------------------------------------------------------------ Guilds
 
-    pub fn create_guild(
-        &self,
-        name: &str,
-        leader: &CharacterRecord,
-    ) -> Result<GuildRecord, DbError> {
+    /// Insert a guild under a unique name (assigns its id); `None` when the name is taken.
+    pub fn create_guild(&self, mut g: GuildRecord) -> Result<Option<GuildRecord>, DbError> {
         let conn = self.conn.lock();
         let exists: Option<i64> = conn
             .query_row(
                 "SELECT id FROM guilds WHERE LOWER(name) = LOWER(?1)",
-                params![name],
+                params![g.name],
                 |r| r.get(0),
             )
             .optional()?;
         if exists.is_some() {
-            return Err(DbError::DuplicateName(name.to_owned()));
+            return Ok(None);
         }
-
-        let mut g = GuildRecord {
-            id: 0,
-            name: name.to_owned(),
-            leader_id: leader.id,
-            level: 1,
-            exp: 0,
-            funds: 0,
-            notice: String::new(),
-            members: vec![GuildMemberRecord {
-                char_id: leader.id,
-                name: leader.name.clone(),
-                grade: 0,
-                char_class: leader.char_class,
-                level: leader.level,
-            }],
-            skills: Default::default(),
-            active_skills: Vec::new(),
-            history: Vec::new(),
-        };
-        let json = serde_json::to_string(&g)?;
         conn.execute(
-            "INSERT INTO guilds (name, leader_id, data) VALUES (?1, ?2, ?3)",
-            params![name, leader.id, json],
+            "INSERT INTO guilds (name, leader_id, data) VALUES (?1, ?2, '{}')",
+            params![g.name, g.master_id],
         )?;
         g.id = conn.last_insert_rowid();
-        let json = serde_json::to_string(&g)?;
         conn.execute(
             "UPDATE guilds SET data = ?1 WHERE id = ?2",
-            params![json, g.id],
+            params![serde_json::to_string(&g)?, g.id],
         )?;
-        Ok(g)
+        Ok(Some(g))
+    }
+
+    pub fn guild_name_taken(&self, name: &str) -> Result<bool, DbError> {
+        let conn = self.conn.lock();
+        Ok(conn
+            .query_row(
+                "SELECT 1 FROM guilds WHERE LOWER(name) = LOWER(?1)",
+                params![name],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
+    }
+
+    /// Save characters and a guild in one transaction.
+    pub fn save_characters_with_guild(
+        &self,
+        chars: &[&CharacterRecord],
+        g: &GuildRecord,
+    ) -> Result<(), DbError> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        for ch in chars {
+            tx.execute(
+                "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
+                params![ch.name, i64::from(ch.char_class), i64::from(ch.level), serde_json::to_string(ch)?, ch.id],
+            )?;
+        }
+        tx.execute(
+            "UPDATE guilds SET name = ?1, leader_id = ?2, data = ?3 WHERE id = ?4",
+            params![g.name, g.master_id, serde_json::to_string(g)?, g.id],
+        )?;
+        tx.commit()?;
+        Ok(())
     }
 
     pub fn get_guild(&self, id: i64) -> Result<Option<GuildRecord>, DbError> {
@@ -431,7 +403,7 @@ impl Database {
         let json = serde_json::to_string(g)?;
         conn.execute(
             "UPDATE guilds SET name = ?1, leader_id = ?2, data = ?3 WHERE id = ?4",
-            params![g.name, g.leader_id, json, g.id],
+            params![g.name, g.master_id, json, g.id],
         )?;
         Ok(())
     }
@@ -463,6 +435,14 @@ impl Database {
         Ok(listing)
     }
 
+    pub fn update_broker_listing(&self, listing: &BrokerListingRecord) -> Result<(), DbError> {
+        self.conn.lock().execute(
+            "UPDATE broker_listings SET price = ?1, data = ?2 WHERE id = ?3",
+            params![listing.price, serde_json::to_string(listing)?, listing.id],
+        )?;
+        Ok(())
+    }
+
     pub fn list_broker(&self) -> Result<Vec<BrokerListingRecord>, DbError> {
         let conn = self.conn.lock();
         let mut stmt = conn.prepare("SELECT data FROM broker_listings ORDER BY id")?;
@@ -481,47 +461,6 @@ impl Database {
     }
 }
 
-/// Map a Dark Blood starter item code prefix to its canonical equipment slot.
-///
-/// Main weapons take the right hand (slot 0). Shields (`Ashi`), books (`Abok`),
-/// and dual-wield offhands (`Wshu`, `WTof`) take the left hand (slot 1).
-/// Single-weapon classes never occupy slot 1; alternate weapons (e.g. Warrior
-/// `Waxew0000`) return `None` so they go to the starter bag.
-fn equip_slot_for_code(code: &str, taken: &std::collections::HashSet<u8>) -> Option<u8> {
-    let slot = if code.starts_with("Abod") {
-        Some(2)
-    } else if code.starts_with("Aglo") {
-        Some(3)
-    } else if code.starts_with("Asho") {
-        Some(4)
-    } else if code.starts_with("Abel") {
-        Some(5)
-    } else if code.starts_with("Ader") {
-        Some(6)
-    } else if code.starts_with("Aclo") {
-        Some(7)
-    } else if code.starts_with("Anec") {
-        Some(8)
-    } else if code.starts_with("Aear") {
-        Some(9)
-    } else if code.starts_with("Arin") {
-        Some(11)
-    } else if code.starts_with("Ahel") {
-        Some(13)
-    } else if code.starts_with("Ashi")
-        || code.starts_with("Abok")
-        || code.starts_with("Wshu")
-        || code.starts_with("WTof")
-    {
-        Some(1)
-    } else if code.starts_with('W') {
-        Some(0)
-    } else {
-        None
-    };
-    slot.filter(|s| !taken.contains(s))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,53 +471,16 @@ mod tests {
         let acc = db.ensure_account("OfflinePlayer").unwrap();
         assert_eq!(acc.uid, 1);
 
-        let gd_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-        let gd = GameData::load(&gd_dir).unwrap();
-
-        let mut c1 = db
-            .create_character(
-                "OfflinePlayer",
-                "WarriorOne",
-                0,
-                CharacterAppearance {
-                    body_sliders: [100, 100, 100, 100, 100],
-                    face: 0x7e01_bf4a,
-                    hair: 0xbc20_c6cc,
-                    extra: 0,
-                },
-                Some(&gd),
-            )
-            .unwrap();
-        assert!(!c1.items.is_empty(), "starter gear populated");
-        assert_eq!(c1.appearance.face, 0x7e01_bf4a);
-        assert_eq!(c1.appearance.hair, 0xbc20_c6cc);
-        // Warrior's alternate weapon Waxew0000 goes to bag container 3, not offhand slot 1.
-        assert!(
-            c1.items
-                .iter()
-                .any(|i| i.code == "Waxew0000" && i.container == 3)
-        );
-        assert!(!c1.items.iter().any(|i| i.code.starts_with('C')));
-        assert!(
-            db.create_character(
-                "OfflinePlayer",
-                "warriorone",
-                0,
-                CharacterAppearance::default(),
-                None
-            )
-            .is_err()
-        );
-
-        let mut c2 = db
-            .create_character(
-                "OfflinePlayer",
-                "MageTwo",
-                3,
-                CharacterAppearance::default(),
-                Some(&gd),
-            )
-            .unwrap();
+        let new = |name: &str, class: u8| {
+            CharacterRecord::new(0, "OfflinePlayer".into(), name.into(), class)
+        };
+        let mut c1 = db.create_character(new("WarriorOne", 0)).unwrap();
+        assert!(c1.id > 0);
+        assert!(matches!(
+            db.create_character(new("warriorone", 0)),
+            Err(DbError::DuplicateName(_))
+        ));
+        let mut c2 = db.create_character(new("MageTwo", 3)).unwrap();
 
         c1.gold = 500;
         c2.gold = 1500;
@@ -586,8 +488,14 @@ mod tests {
         assert_eq!(db.get_character(c1.id).unwrap().unwrap().gold, 500);
         assert_eq!(db.get_character(c2.id).unwrap().unwrap().gold, 1500);
 
-        let g = db.create_guild("IronClad", &c1).unwrap();
+        let g = GuildRecord {
+            name: "IronClad".into(),
+            master_id: c1.id,
+            ..Default::default()
+        };
+        let g = db.create_guild(g.clone()).unwrap().unwrap();
         assert_eq!(db.get_guild(g.id).unwrap().unwrap().name, "IronClad");
+        assert!(db.create_guild(g).unwrap().is_none(), "unique name");
         assert!(db.delete_character(c2.id).unwrap());
         assert_eq!(db.list_characters("OfflinePlayer").unwrap().len(), 1);
     }

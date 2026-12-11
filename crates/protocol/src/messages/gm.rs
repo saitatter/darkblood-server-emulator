@@ -55,6 +55,18 @@ impl CheatLevelUpReq {
     }
 }
 
+impl crate::Message for CheatLevelUpReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2058: `eEGS_CHEAT_LEVEL_UP_ACK`.
 /// Handler (assert: jChar).
 #[derive(Debug, Clone, PartialEq)]
@@ -99,6 +111,18 @@ impl CheatLevelUpAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatLevelUpAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -150,6 +174,18 @@ impl CheatInsertCoinAck {
     }
 }
 
+impl crate::Message for CheatInsertCoinAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2104: `eEGS_CHEAT_INSERT_AR_ACK`.
 /// Handler: u32 result, i64 nCurAr.
 #[derive(Debug, Clone, PartialEq)]
@@ -198,6 +234,18 @@ impl CheatInsertArAck {
     }
 }
 
+impl crate::Message for CheatInsertArAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2106: `eEGS_CHEAT_INSERT_AP_ACK`.
 /// Handler: u32 result.
 #[derive(Debug, Clone, PartialEq)]
@@ -236,6 +284,18 @@ impl CheatInsertApAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatInsertApAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -281,6 +341,18 @@ impl CheatItemDropReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatItemDropReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -340,6 +412,18 @@ impl CheatItemDropAck {
     }
 }
 
+impl crate::Message for CheatItemDropAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2061: `eEGS_CHEAT_LEARN_ALL_SKILL_REQ`.
 /// Sender (console: allskill).
 #[derive(Debug, Clone, PartialEq)]
@@ -382,6 +466,18 @@ impl CheatLearnAllSkillReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatLearnAllSkillReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -437,6 +533,18 @@ impl CheatLearnAllSkillAck {
     }
 }
 
+impl crate::Message for CheatLearnAllSkillAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2063: `eEGS_CHEAT_LEARN_SKILL_REQ`.
 /// Sender (console: skill <id> <lv>).
 #[derive(Debug, Clone, PartialEq)]
@@ -483,6 +591,18 @@ impl CheatLearnSkillReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatLearnSkillReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -535,6 +655,18 @@ impl CheatLearnSkillAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatLearnSkillAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -648,6 +780,18 @@ impl CheatPleaseReq {
     }
 }
 
+impl crate::Message for CheatPleaseReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2089: `eEGS_CHEAT_PLEASE_ACK`.
 /// Handler (assert: jAck, reader).
 #[derive(Debug, Clone, PartialEq)]
@@ -692,6 +836,18 @@ impl CheatPleaseAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPleaseAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -742,6 +898,18 @@ impl CheatQuestCompleteReq {
     }
 }
 
+impl crate::Message for CheatQuestCompleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2096: `eEGS_CHEAT_QUEST_RESET_REQ`.
 /// Console: questcancel <quest_id> (case 0x18): the quest reference as in 2093.
 #[derive(Debug, Clone, PartialEq)]
@@ -784,6 +952,18 @@ impl CheatQuestResetReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatQuestResetReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -831,6 +1011,18 @@ impl CheatQuestResetAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatQuestResetAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -884,6 +1076,18 @@ impl CheatQuestStartReq {
     }
 }
 
+impl crate::Message for CheatQuestStartReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2101: `eEGS_CHEAT_INSERT_COIN_REQ`.
 /// Sender (console: coin <amount>; assert: sRebirthCoin > 0).
 #[derive(Debug, Clone, PartialEq)]
@@ -926,6 +1130,18 @@ impl CheatInsertCoinReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatInsertCoinReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -974,6 +1190,18 @@ impl CheatInsertArReq {
     }
 }
 
+impl crate::Message for CheatInsertArReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2105: `eEGS_CHEAT_INSERT_AP_REQ`.
 /// Sender (console: ap <amount>; assert: nInsertAP > 0).
 #[derive(Debug, Clone, PartialEq)]
@@ -1019,6 +1247,18 @@ impl CheatInsertApReq {
     }
 }
 
+impl crate::Message for CheatInsertApReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2107: `eEGS_CHEAT_DELETE_ALL_INVEN_ITEM_REQ`.
 /// Sender (console: clearbag; empty body).
 #[derive(Debug, Clone, PartialEq)]
@@ -1057,6 +1297,18 @@ impl CheatDeleteAllInvenItemReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatDeleteAllInvenItemReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1108,6 +1360,18 @@ impl CheatDeleteAllInvenItemAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatDeleteAllInvenItemAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1164,6 +1428,18 @@ impl CheatItemUpgradeReq {
     }
 }
 
+impl crate::Message for CheatItemUpgradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2124: `eEGS_CHEAT_PROMOTION_REQ`.
 /// Promotion cheat request.
 #[derive(Debug, Clone, PartialEq)]
@@ -1206,6 +1482,18 @@ impl CheatPromotionReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPromotionReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1253,6 +1541,18 @@ impl CheatPromotionAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPromotionAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1313,6 +1613,18 @@ impl CheatChangeStressReq {
     }
 }
 
+impl crate::Message for CheatChangeStressReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2137: `eEGS_CHEAT_ITEM_CALL_REQ`.
 /// Sender (console: itemcall <item_id> <count>).
 #[derive(Debug, Clone, PartialEq)]
@@ -1363,6 +1675,18 @@ impl CheatItemCallReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatItemCallReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1421,6 +1745,18 @@ impl CheatItemCallAck {
     }
 }
 
+impl crate::Message for CheatItemCallAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2141: `eEGS_CHEAT_CHANGE_ITEM_QUALITY_REQ`.
 /// Console: quality.
 #[derive(Debug, Clone, PartialEq)]
@@ -1467,6 +1803,18 @@ impl CheatChangeItemQualityReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatChangeItemQualityReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1521,6 +1869,18 @@ impl CheatChangeItemQualityAck {
     }
 }
 
+impl crate::Message for CheatChangeItemQualityAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2170: `eEGS_CHEAT_GUILD_FALLOUT_FINISH_REQ`.
 /// Sender (console: falloutend).
 #[derive(Debug, Clone, PartialEq)]
@@ -1559,6 +1919,18 @@ impl CheatGuildFalloutFinishReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildFalloutFinishReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1603,6 +1975,18 @@ impl CheatGuildFalloutFinishAck {
     }
 }
 
+impl crate::Message for CheatGuildFalloutFinishAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2194: `eEGS_CHEAT_GUILD_DISMISSAL_FINISH_REQ`.
 /// Sender (console: dismissalend).
 #[derive(Debug, Clone, PartialEq)]
@@ -1644,6 +2028,18 @@ impl CheatGuildDismissalFinishReq {
     }
 }
 
+impl crate::Message for CheatGuildDismissalFinishReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2195: `eEGS_CHEAT_GUILD_DISMISSAL_FINISH_ACK`.
 /// Reply to 2194.
 #[derive(Debug, Clone, PartialEq)]
@@ -1682,6 +2078,18 @@ impl CheatGuildDismissalFinishAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildDismissalFinishAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1730,6 +2138,18 @@ impl CheatGuildAddPointReq {
     }
 }
 
+impl crate::Message for CheatGuildAddPointReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2198: `eEGS_CHEAT_GUILD_ADD_POINT_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -1768,6 +2188,18 @@ impl CheatGuildAddPointAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildAddPointAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1813,6 +2245,18 @@ impl CheatGuildLevelReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildLevelReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1863,6 +2307,18 @@ impl CheatGuildLevelAck {
     }
 }
 
+impl crate::Message for CheatGuildLevelAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2212: `eEGS_CHEAT_GUILD_ALL_SKILL_INIT_REQ`.
 /// Sender (console: guildskillinit).
 #[derive(Debug, Clone, PartialEq)]
@@ -1901,6 +2357,18 @@ impl CheatGuildAllSkillInitReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildAllSkillInitReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1945,6 +2413,18 @@ impl CheatGuildAllSkillInitAck {
     }
 }
 
+impl crate::Message for CheatGuildAllSkillInitAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2232: `eEGS_CHEAT_DEPOT_SIZE_INCREASE_REQ`.
 /// Sender (console: incdepot).
 #[derive(Debug, Clone, PartialEq)]
@@ -1986,6 +2466,18 @@ impl CheatDepotSizeIncreaseReq {
     }
 }
 
+impl crate::Message for CheatDepotSizeIncreaseReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2233: `eEGS_CHEAT_DEPOT_SIZE_INCREASE_ACK`.
 /// Reply to 2232.
 #[derive(Debug, Clone, PartialEq)]
@@ -2024,6 +2516,18 @@ impl CheatDepotSizeIncreaseAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatDepotSizeIncreaseAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2073,6 +2577,18 @@ impl CheatProficiencyChangeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatProficiencyChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2127,6 +2643,18 @@ impl CheatProficiencyChangeAck {
     }
 }
 
+impl crate::Message for CheatProficiencyChangeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2488: `eEGS_CHEAT_PET_SATIETY_REQ`.
 /// Sender (console: petsatiety).
 #[derive(Debug, Clone, PartialEq)]
@@ -2173,6 +2701,18 @@ impl CheatPetSatietyReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPetSatietyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2227,6 +2767,18 @@ impl CheatPetSatietyAck {
     }
 }
 
+impl crate::Message for CheatPetSatietyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2490: `eEGS_CHEAT_PET_EVOLUTION_REQ`.
 /// Sender (console: petevolution).
 #[derive(Debug, Clone, PartialEq)]
@@ -2273,6 +2825,18 @@ impl CheatPetEvolutionReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPetEvolutionReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2336,6 +2900,18 @@ impl CheatPetEvolutionAck {
     }
 }
 
+impl crate::Message for CheatPetEvolutionAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2512: `eEGS_CHEAT_TITLE_GET_ALL_REQ`.
 /// Console: title get all.
 #[derive(Debug, Clone, PartialEq)]
@@ -2374,6 +2950,18 @@ impl CheatTitleGetAllReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatTitleGetAllReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2422,6 +3010,18 @@ impl CheatTitleChangeReq {
     }
 }
 
+impl crate::Message for CheatTitleChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2522: `eEGS_CHEAT_ACHIEVE_COMPLETE_REQ`.
 /// Console: achieve complete.
 #[derive(Debug, Clone, PartialEq)]
@@ -2467,6 +3067,18 @@ impl CheatAchieveCompleteReq {
     }
 }
 
+impl crate::Message for CheatAchieveCompleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2624: `eEGS_CHEAT_MONSTERCARD_CLEAR_REQ`.
 /// Clear monster card inventory.
 #[derive(Debug, Clone, PartialEq)]
@@ -2508,6 +3120,18 @@ impl CheatMonsterCardClearReq {
     }
 }
 
+impl crate::Message for CheatMonsterCardClearReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2625: `eEGS_CHEAT_MONSTERCARD_CLEAR_ACK`.
 /// Reply to 2624.
 #[derive(Debug, Clone, PartialEq)]
@@ -2546,6 +3170,18 @@ impl CheatMonsterCardClearAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatMonsterCardClearAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2591,6 +3227,18 @@ impl CheatIndulgenceTimeChangeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatIndulgenceTimeChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2641,6 +3289,18 @@ impl CheatExploreCompleteReq {
     }
 }
 
+impl crate::Message for CheatExploreCompleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2661: `eEGS_CHEAT_EXPLORE_COMPLETE_ACK`.
 /// Reply to 2660.
 #[derive(Debug, Clone, PartialEq)]
@@ -2679,6 +3339,18 @@ impl CheatExploreCompleteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatExploreCompleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2723,6 +3395,18 @@ impl CheatGuildBrokerExitReq {
     }
 }
 
+impl crate::Message for CheatGuildBrokerExitReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2688: `eEGS_CHEAT_GUILD_BROKER_EXIT_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -2761,6 +3445,18 @@ impl CheatGuildBrokerExitAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildBrokerExitAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2805,6 +3501,18 @@ impl CheatGuildBrokerRewardReq {
     }
 }
 
+impl crate::Message for CheatGuildBrokerRewardReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2690: `eEGS_CHEAT_GUILD_BROKER_REWARD_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -2843,6 +3551,18 @@ impl CheatGuildBrokerRewardAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatGuildBrokerRewardAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2891,6 +3611,18 @@ impl CheatChangeValidGuildCountReq {
     }
 }
 
+impl crate::Message for CheatChangeValidGuildCountReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2692: `eEGS_CHEAT_CHANGE_VALIDGUILD_COUNT_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -2932,6 +3664,18 @@ impl CheatChangeValidGuildCountAck {
     }
 }
 
+impl crate::Message for CheatChangeValidGuildCountAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5117: `eERC_CHEAT_VIEW_ITEM_DROP_LOG_NOT`.
 /// Handler (assert: strLog).
 #[derive(Debug, Clone, PartialEq)]
@@ -2970,6 +3714,18 @@ impl CheatViewItemDropLogNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatViewItemDropLogNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3026,6 +3782,18 @@ impl CheatSummonRequestNot {
     }
 }
 
+impl crate::Message for CheatSummonRequestNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5252: `eERC_CHEAT_FORCE_ITEM_DROP_NOT`.
 /// Console: forcedrop (case 0x7C): an empty event sent with a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -3064,6 +3832,18 @@ impl CheatForceItemDropNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatForceItemDropNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3108,6 +3888,18 @@ impl CheatSecondPassDeleteReq {
     }
 }
 
+impl crate::Message for CheatSecondPassDeleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5263: `eERC_CHEAT_SECOND_PASS_DELETE_ACK`.
 /// Reply to 5262.
 #[derive(Debug, Clone, PartialEq)]
@@ -3146,6 +3938,18 @@ impl CheatSecondPassDeleteAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatSecondPassDeleteAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3195,6 +3999,18 @@ impl CheatDepotShareExpireTimeAddReq {
     }
 }
 
+impl crate::Message for CheatDepotShareExpireTimeAddReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2260: `eEGS_CHEAT_VISIBLE_CHANGE_REQ`.
 /// Console: showme (true) / hideme (false), sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3237,6 +4053,18 @@ impl CheatVisibleChangeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatVisibleChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3287,6 +4115,18 @@ impl CheatVisibleChangeAck {
     }
 }
 
+impl crate::Message for CheatVisibleChangeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2274: `eEGS_CHEAT_REQUEST_TELEPORT_NOT`.
 /// Console: movetouser <name> (case 0x7B) -> sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3329,6 +4169,18 @@ impl CheatRequestTeleportNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatRequestTeleportNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3396,6 +4248,18 @@ impl AcknowledgeTeleportNot {
     }
 }
 
+impl crate::Message for AcknowledgeTeleportNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2277: `eEGS_CHEAT_KICK_CHAR_REQ`.
 /// Console: kick <name> (case 0x3F): wstr then bool. No ACK handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -3443,6 +4307,18 @@ impl CheatKickCharReq {
     }
 }
 
+impl crate::Message for CheatKickCharReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2279: `eEGS_CHEAT_INIT_SKILL_REQ`.
 /// Console: skillinit (case 0x40): empty. Reply 2280 InitSkillNot.
 #[derive(Debug, Clone, PartialEq)]
@@ -3481,6 +4357,18 @@ impl CheatInitSkillReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatInitSkillReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3526,6 +4414,18 @@ impl CheatInitProficiencyReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatInitProficiencyReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3587,6 +4487,18 @@ impl CheatInitProficiencyAck {
     }
 }
 
+impl crate::Message for CheatInitProficiencyAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2312: `eEGS_CHEAT_ARENA_LEVEL_UP_REQ`.
 /// Console: arenagrade <level> <exp_percent> (case 0x44): i16 then f32.
 #[derive(Debug, Clone, PartialEq)]
@@ -3633,6 +4545,18 @@ impl CheatArenaLevelUpReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatArenaLevelUpReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3683,6 +4607,18 @@ impl CheatArenaLevelUpAck {
     }
 }
 
+impl crate::Message for CheatArenaLevelUpAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2316: `eEGS_CHEAT_INSERT_PVP_POINT_REQ`.
 /// Console: arenapoint <points> (case 0x45) -> sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -3725,6 +4661,18 @@ impl CheatInsertPvpPointReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatInsertPvpPointReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3775,6 +4723,18 @@ impl CheatInsertPvpPointAck {
     }
 }
 
+impl crate::Message for CheatInsertPvpPointAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2375: `eEGS_CHEAT_DUNGEON_COUNT_CLEAR_REQ`.
 /// Console: dungeonenterinit (case 0x46): empty. No ACK handler in this build.
 #[derive(Debug, Clone, PartialEq)]
@@ -3813,6 +4773,18 @@ impl CheatDungeonCountClearReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatDungeonCountClearReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3861,6 +4833,18 @@ impl CheatPersonalShopExpireTimeUpdateReq {
     }
 }
 
+impl crate::Message for CheatPersonalShopExpireTimeUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2379: `eEGS_CHEAT_PERSONALSHOP_EXPIRE_TIME_CLEAR_REQ`.
 /// Console: pstoreinit (case 0x48): empty. No ACK.
 #[derive(Debug, Clone, PartialEq)]
@@ -3899,6 +4883,18 @@ impl CheatPersonalShopExpireTimeClearReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPersonalShopExpireTimeClearReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3944,6 +4940,18 @@ impl CheatBillingCashChangeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatBillingCashChangeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3994,6 +5002,18 @@ impl CheatBillingCashChangeAck {
     }
 }
 
+impl crate::Message for CheatBillingCashChangeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2412: `eEGS_CHEAT_MISSION_COMPLETE_REQ`.
 /// Console: missionclear <quest>,<index> (case 0x81): the mission's
 /// reference (quest +0x2A4 missions, 0xA4 bytes each, +0x20) written like 2093.
@@ -4037,6 +5057,18 @@ impl CheatMissionCompleteReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatMissionCompleteReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4086,6 +5118,18 @@ impl CheatForceItemUpgradeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatForceItemUpgradeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4140,6 +5184,18 @@ impl CheatForceItemUpgradeAck {
     }
 }
 
+impl crate::Message for CheatForceItemUpgradeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2430: `eEGS_CHEAT_DUNGEON_MASTER_REQ`.
 /// Console: dungeonmaster (case 0x85): empty. 2431 has no reader.
 #[derive(Debug, Clone, PartialEq)]
@@ -4178,6 +5234,18 @@ impl CheatDungeonMasterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatDungeonMasterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4223,6 +5291,18 @@ impl CheatPetLevelReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatPetLevelReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4281,6 +5361,18 @@ impl CheatPetLevelAck {
     }
 }
 
+impl crate::Message for CheatPetLevelAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2560: `eEGS_CHEAT_LEAGUE_SEASON_ARENA_CHASTAT_EXP_REQ`.
 /// Console: statexp <exp> (case 0x97). No ACK handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -4323,6 +5415,18 @@ impl CheatLeagueSeasonArenaStatExpReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatLeagueSeasonArenaStatExpReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4376,6 +5480,18 @@ impl CheatMonsterCardInsertReq {
     }
 }
 
+impl crate::Message for CheatMonsterCardInsertReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2670: `eEGS_CHEAT_TEACHING_CHANGEINFO_REQ`.
 /// Console: teachinfo <novice|request>,<on|off> (case 0x9D): i32 then bool.
 #[derive(Debug, Clone, PartialEq)]
@@ -4422,6 +5538,18 @@ impl CheatTeachingChangeInfoReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatTeachingChangeInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4476,6 +5604,18 @@ impl CheatTeachingChangeInfoAck {
     }
 }
 
+impl crate::Message for CheatTeachingChangeInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5115: `eERC_CHEAT_FULL_ITEM_DROP_NOT`.
 /// Console: alldrop (case 0x31): empty relay event.
 #[derive(Debug, Clone, PartialEq)]
@@ -4517,6 +5657,18 @@ impl CheatFullItemDropNot {
     }
 }
 
+impl crate::Message for CheatFullItemDropNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5116: `eERC_CHEAT_VIEW_ITEM_DROP_NOT`.
 /// Console: viewdrop (case 0x32): empty relay event.
 #[derive(Debug, Clone, PartialEq)]
@@ -4555,6 +5707,18 @@ impl CheatViewItemDropNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatViewItemDropNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

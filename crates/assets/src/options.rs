@@ -37,6 +37,11 @@ impl Default for ServerOptions {
 
 impl ServerOptions {
     /// Load options from an INI file if present, falling back to defaults.
+    /// A numeric launcher option (`options.json` key), or `default` when unset.
+    pub fn number(&self, key: &str, default: f64) -> f64 {
+        self.raw_numbers.get(key).copied().unwrap_or(default)
+    }
+
     pub fn load_ini(path: impl AsRef<Path>) -> Self {
         let mut opts = Self::default();
         let Ok(text) = fs::read_to_string(path) else {

@@ -2,106 +2,31 @@
 //! Comprehensive Rust parity test suite porting all gameplay and protocol domains
 //! from the retired Python `tests/test_*_flow.py` suite.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_protocol::messages::{
     arena, commerce, dungeon, events, fishing, gm, guild, inventory, lobby, party, pets, quests,
     skills, social, stalls, system,
 };
 use darkblood_protocol::types::layer_net_id;
-use darkblood_server::handlers::commerce::OPCODE_STEAM_FINALIZE_BUY_REQ;
+use darkblood_server::handlers::commerce::cash_shop::OPCODE_STEAM_FINALIZE_BUY_REQ;
+use darkblood_server::handlers::commerce::stores::OPCODE_ROULETTE_MANAGER_INFO_REQ;
 use darkblood_server::handlers::gm::execute_gm_command;
 use darkblood_server::handlers::lobby::{
-    OPCODE_AUTH_REQ, OPCODE_CHANNEL_LIST_REQ, OPCODE_CHAR_LIST_REQ, OPCODE_DB_LIST_REQ,
-    OPCODE_SERVER_LIST_REQ, OPCODE_UNDELETE_CHAR_REQ,
+    OPCODE_AUTH_REQ, OPCODE_CHAR_LIST_REQ, OPCODE_DB_LIST_REQ, OPCODE_KNOCK_SQUARE_LIST_REQ,
+    OPCODE_SQUARE_LIST_REQ, OPCODE_UNDELETE_CHAR_REQ,
 };
-use darkblood_server::handlers::parity_ext::{
-    OPCODE_FRIEND_BLOCK_LIST_REQ, OPCODE_MONSTER_CARD_ALBUM_REQ, OPCODE_MONSTER_CARD_DECK_REQ,
-    OPCODE_MONSTER_CARD_LIST_REQ, OPCODE_ROULETTE_MANAGER_INFO_REQ,
+use darkblood_server::handlers::pets::cards::{
+    OPCODE_MONSTER_CARD_ALBUM_REQ, OPCODE_MONSTER_CARD_DECK_REQ, OPCODE_MONSTER_CARD_LIST_REQ,
 };
+use darkblood_server::handlers::social::friends::OPCODE_FRIEND_BLOCK_LIST_REQ;
 use darkblood_server::handlers::square::OPCODE_JOIN_LAYER_ACK;
 use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    let ticket = format!("DBACC:{account};");
-    c.send_event(OPCODE_AUTH_REQ, ticket.as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let create = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &create.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert_eq!(cr.result, 0);
-    let char_id = cr.character.char_id;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: char_id as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    let ack = lobby::SelectCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert_eq!(ack.result, 0);
-    let qhist = quests::QuestHistoryNot::from_bytes(
-        &c.recv_opcode(quests::QuestHistoryNot::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert!(!qhist.weekly);
-    (c, char_id as i64)
-}
 
 #[tokio::test]
 async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
     c.recv_opcode(2).await.unwrap();
 
@@ -130,7 +55,9 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
     assert!(entry.flag_c);
 
     // 2001 Knock -> 2002, 2021 SquareList -> single Channel 1 (a=0, load=100)
-    c.send_event(OPCODE_SERVER_LIST_REQ, &[], 3).await.unwrap();
+    c.send_event(OPCODE_KNOCK_SQUARE_LIST_REQ, &[], 3)
+        .await
+        .unwrap();
     let knock = lobby::KnockSquareListAck::from_bytes(
         &c.recv_opcode(lobby::KnockSquareListAck::OPCODE)
             .await
@@ -140,7 +67,7 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
     .unwrap();
     assert_eq!(knock.result, 0);
 
-    c.send_event(OPCODE_CHANNEL_LIST_REQ, &[], 4).await.unwrap();
+    c.send_event(OPCODE_SQUARE_LIST_REQ, &[], 4).await.unwrap();
     let sqlist = lobby::SquareListAck::from_bytes(
         &c.recv_opcode(lobby::SquareListAck::OPCODE)
             .await
@@ -250,7 +177,7 @@ async fn lobby_auth_server_list_channel_list_and_character_lifecycle() {
 
 #[tokio::test]
 async fn tutorial_clear_resends_worn_gear_and_implied_join_layer_works() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, _cid) = login_select(&srv, "TutAcc", "TutHero", 1).await;
 
     let clear = quests::ClearTutorialReq {
@@ -290,7 +217,7 @@ async fn tutorial_clear_resends_worn_gear_and_implied_join_layer_works() {
 
 #[tokio::test]
 async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, cid) = login_select(&srv, "DunAcc", "Slayer", 1).await;
 
     let start = dungeon::StartGameReq {
@@ -316,7 +243,8 @@ async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
         .world
         .monsters
         .iter()
-        .find(|(_, m)| m.hp > 0.0)
+        // Python sends no 5086 for a 0-EXP monster; pick one that grants EXP.
+        .find(|(_, m)| m.hp > 0.0 && m.exp >= 1.0)
         .expect("monsters loaded");
     let mut ar_drop_uid = None;
     for i in 0u32..80 {
@@ -414,7 +342,7 @@ async fn dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards() {
 
 #[tokio::test]
 async fn cash_shop_roulette_and_skills_parity() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, _cid) = login_select(&srv, "ShopAcc", "Buyer", 1).await;
 
     let (&pid, _) = srv
@@ -516,7 +444,8 @@ async fn cash_shop_roulette_and_skills_parity() {
     )
     .unwrap();
     assert_eq!(rack.result, 0);
-    assert!(rack.reward_ar > 0);
+    // A spin pays either jackpot AR (type 0) or one item (type 1).
+    assert!(rack.reward_ar > 0 || rack.reward_items.len() == 1);
 
     // Skills: speech, lock, dual skill
     let sp = skills::ModifySkillSpeechReq {
@@ -561,7 +490,7 @@ async fn cash_shop_roulette_and_skills_parity() {
 
 #[tokio::test]
 async fn inventory_crafting_pets_cards_and_fishing_parity() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c, _cid) = login_select(&srv, "CraftAcc", "Crafter", 1).await;
 
     // Grant test item via GM bridge
@@ -592,11 +521,21 @@ async fn inventory_crafting_pets_cards_and_fishing_parity() {
             .body,
     )
     .unwrap();
-    assert_eq!(uack.result, 0);
+    // Not implemented in Python either: refused with JERI_INVALID_STATE.
+    assert_eq!(uack.result, darkblood_protocol::results::INVALID_STATE);
 
-    // Pet create, rename, feed, dismiss, delete
+    // Pet create, rename, feed, dismiss, delete (2464 hatches a carried Pegg* egg).
+    let (ok, _) = execute_gm_command(&srv.state, "Crafter", "%item Pegg1Reven 1");
+    assert!(ok);
+    let egg = inventory::DragItemAck::from_bytes(
+        &c.recv_opcode(inventory::DragItemAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
     let pcr = pets::PetCreateReq {
-        pet_uid: item_uid,
+        pet_uid: egg.items[0].uid,
         ..Default::default()
     };
     c.send_event(pets::PetCreateReq::OPCODE, &pcr.to_bytes(), 11)
@@ -665,7 +604,7 @@ async fn inventory_crafting_pets_cards_and_fishing_parity() {
 
 #[tokio::test]
 async fn social_block_list_party_invite_guild_admin_arena_gbb_and_gm_native() {
-    let srv = start_server().await;
+    let srv = start_gm_server().await;
     let (mut c1, _id1) = login_select(&srv, "SocAcc1", "Alpha", 1).await;
     let (mut c2, id2) = login_select(&srv, "SocAcc2", "Beta", 2).await;
 
@@ -678,7 +617,7 @@ async fn social_block_list_party_invite_guild_admin_arena_gbb_and_gm_native() {
     c1.send_event(party::PartyInviteReq::OPCODE, &inv.to_bytes(), 10)
         .await
         .unwrap();
-    c1.recv_opcode(party::PartyInviteAck::OPCODE).await.unwrap();
+    // Python sends no 5050 on success (the client prints any 5050 as an error).
     let not = party::PartyInviteNot::from_bytes(
         &c2.recv_opcode(party::PartyInviteNot::OPCODE)
             .await
@@ -807,7 +746,8 @@ async fn social_block_list_party_invite_guild_admin_arena_gbb_and_gm_native() {
             .body,
     )
     .unwrap();
-    assert!(cack.cur_cash >= 105_000);
+    // Python starts the account balance at 0.
+    assert_eq!(cack.cur_cash, 5000);
 
     let pshop = stalls::PersonalShopGetProductsReq {
         seller_uid: id2,

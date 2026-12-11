@@ -604,6 +604,25 @@ fn emit_struct(st: &StructDef, out: &mut String) {
 
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
+
+    if st.opcode.is_some() {
+        writeln!(out, "impl crate::Message for {} {{", st.name).unwrap();
+        writeln!(out, "    const OPCODE: u32 = Self::OPCODE;").unwrap();
+        writeln!(out).unwrap();
+        writeln!(out, "    fn to_bytes(&self) -> Vec<u8> {{").unwrap();
+        writeln!(out, "        Self::to_bytes(self)").unwrap();
+        writeln!(out, "    }}").unwrap();
+        writeln!(out).unwrap();
+        writeln!(
+            out,
+            "    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {{"
+        )
+        .unwrap();
+        writeln!(out, "        Self::from_bytes(data)").unwrap();
+        writeln!(out, "    }}").unwrap();
+        writeln!(out, "}}").unwrap();
+        writeln!(out).unwrap();
+    }
 }
 
 fn cond_truth_expr(st: &StructDef, ident: &str, positive: bool, is_self: bool) -> String {

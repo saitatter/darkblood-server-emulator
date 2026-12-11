@@ -249,6 +249,18 @@ impl AuthenticateGameUserAck {
     }
 }
 
+impl crate::Message for AuthenticateGameUserAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2403: `eEGS_DB_LIST_GET_ACK`.
 /// On_eEGS_DB_LIST_GET_ACK a client routine: server list keyed by server id.
 #[derive(Debug, Clone, PartialEq)]
@@ -300,6 +312,18 @@ impl DbListAck {
     }
 }
 
+impl crate::Message for DbListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2022: `eEGS_SQUARELIST_ACK`.
 /// On_eEGS_SQUARELIST_ACK a client routine: channel list.
 #[derive(Debug, Clone, PartialEq)]
@@ -346,6 +370,18 @@ impl SquareListAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SquareListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -421,6 +457,18 @@ impl CharListAck {
     }
 }
 
+impl crate::Message for CharListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2012: `eEGS_CREATE_CHARACTER_REQ`.
 /// Native character creation request (observed in the local client).
 #[derive(Debug, Clone, PartialEq)]
@@ -488,6 +536,18 @@ impl CreateCharacterReq {
     }
 }
 
+impl crate::Message for CreateCharacterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2013: `eEGS_CREATE_CHARACTER_ACK`.
 /// On_eEGS_CREATE_CHARACTER_ACK a client routine: the new lobby entry.
 #[derive(Debug, Clone, PartialEq)]
@@ -534,6 +594,18 @@ impl CreateCharacterAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CreateCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -755,6 +827,18 @@ impl KnockSquareListAck {
     }
 }
 
+impl crate::Message for KnockSquareListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2017: `eEGS_ENTER_MAPTOOL_ACK`.
 /// Handler (reply to 2016); the server sends only the result.
 #[derive(Debug, Clone, PartialEq)]
@@ -793,6 +877,18 @@ impl EnterMaptoolAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for EnterMaptoolAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -838,6 +934,18 @@ impl SelectCharacterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for SelectCharacterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1304,6 +1412,18 @@ impl SelectCharacterAck {
     }
 }
 
+impl crate::Message for SelectCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5028: `eERC_JOIN_SQUARE_REQ`.
 /// Live: ffffff7f + u64 square id.
 #[derive(Debug, Clone, PartialEq)]
@@ -1346,6 +1466,18 @@ impl JoinSquareReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for JoinSquareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1400,6 +1532,18 @@ impl JoinLayerReq {
     }
 }
 
+impl crate::Message for JoinLayerReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5029: `eERC_JOIN_SQUARE_ACK`.
 /// Reader.
 #[derive(Debug, Clone, PartialEq)]
@@ -1442,6 +1586,18 @@ impl JoinSquareAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for JoinSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1489,6 +1645,18 @@ impl RelayAddressNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for RelayAddressNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1559,6 +1727,18 @@ impl BackToSquareAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for BackToSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1731,6 +1911,18 @@ impl JoinLayerNot {
     }
 }
 
+impl crate::Message for JoinLayerNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2014: `eEGS_DELETE_CHARACTER_REQ`.
 /// Live: ffffff7f 0200000000000000 deletes character 2.
 #[derive(Debug, Clone, PartialEq)]
@@ -1776,6 +1968,18 @@ impl DeleteCharacterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DeleteCharacterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1830,6 +2034,18 @@ impl DeleteCharacterAck {
     }
 }
 
+impl crate::Message for DeleteCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2244: `eEGS_CHEAT_SYSTEM_DELETE_CHARACTER_REQ`.
 /// Live: ffffff7f 0800000000000000 (Instant Delete button on character select).
 #[derive(Debug, Clone, PartialEq)]
@@ -1873,6 +2089,18 @@ impl CheatSystemDeleteCharacterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CheatSystemDeleteCharacterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1923,6 +2151,18 @@ impl CheatSystemDeleteCharacterAck {
     }
 }
 
+impl crate::Message for CheatSystemDeleteCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2247: `eEGS_UNDELETE_CHARACTER_ACK`.
 /// Handler. Result 0 clears the pending deletion of that slot
 /// (with flag 0, time 0). Request 2246 has the same body as 2014.
@@ -1969,6 +2209,18 @@ impl UndeleteCharacterAck {
     }
 }
 
+impl crate::Message for UndeleteCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5165: `eERC_ARENA_BACK_TO_SQUARE_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArenaBackToSquareReq {
@@ -2002,6 +2254,18 @@ impl ArenaBackToSquareReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaBackToSquareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2043,6 +2307,18 @@ impl ArenaBackToSquareAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaBackToSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2099,6 +2375,18 @@ impl CharNickChangeByIntegrateReq {
     }
 }
 
+impl crate::Message for CharNickChangeByIntegrateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2324: `eEGS_CHAR_NICK_CHANGE_BY_INTEGRATE_ACK`.
 /// Handler (assert: nCharUID >> strNewNick).
 #[derive(Debug, Clone, PartialEq)]
@@ -2150,6 +2438,18 @@ impl CharNickChangeByIntegrateAck {
     }
 }
 
+impl crate::Message for CharNickChangeByIntegrateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2404: `eEGS_EVENT_DELETE_CHARACTER_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -2192,6 +2492,18 @@ impl EventDeleteCharacterReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for EventDeleteCharacterReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2242,6 +2554,18 @@ impl EventDeleteCharacterAck {
     }
 }
 
+impl crate::Message for EventDeleteCharacterAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2441: `eEGS_CHARSLOT_EXTEND_REQ`.
 /// Sender.
 #[derive(Debug, Clone, PartialEq)]
@@ -2284,6 +2608,18 @@ impl CharSlotExtendReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for CharSlotExtendReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2342,6 +2678,18 @@ impl CharSlotExtendAck {
     }
 }
 
+impl crate::Message for CharSlotExtendAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5128: `eERC_IMPLIED_JOIN_LAYER_REQ`.
 /// Sender -> replies with 5031 JoinLayerAck.
 #[derive(Debug, Clone, PartialEq)]
@@ -2391,6 +2739,18 @@ impl ImpliedJoinLayerReq {
     }
 }
 
+impl crate::Message for ImpliedJoinLayerReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5033: `eERC_LEAVE_SQUARE_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2432,6 +2792,18 @@ impl LeaveSquareAck {
     }
 }
 
+impl crate::Message for LeaveSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5038: `eERC_LEAVE_LAYER_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -2470,6 +2842,18 @@ impl LeaveLayerAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeaveLayerAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2515,6 +2899,18 @@ impl LeaveLayerNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeaveLayerNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

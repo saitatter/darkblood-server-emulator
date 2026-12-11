@@ -2,79 +2,12 @@
 //! Port of Python `test_inventory_flow.py`, `test_bag_flow.py`, `test_cash_shop_flow.py`,
 //! `test_stall_flow.py`, and `test_trade_flow.py`.
 
-use std::path::Path;
+mod common;
+use common::*;
 
 use darkblood_database::ItemRecord;
-use darkblood_protocol::messages::{commerce, inventory, lobby, quests};
-use darkblood_server::handlers::commerce::OPCODE_STEAM_FINALIZE_BUY_REQ;
-use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
-use darkblood_server::headless::HeadlessClient;
-use darkblood_server::{RunningServer, ServerConfig, spawn_server};
-
-async fn start_server() -> RunningServer {
-    let assets_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    spawn_server(ServerConfig {
-        host: "127.0.0.1".to_owned(),
-        game_port: 0,
-        relay_port: 0,
-        gm_port: None,
-        assets_dir,
-        db_path: None,
-        rsa_key_path: None,
-        options_path: None,
-    })
-    .await
-    .unwrap()
-}
-
-async fn login_select(
-    srv: &RunningServer,
-    account: &str,
-    name: &str,
-    class: u8,
-) -> (HeadlessClient, i64) {
-    let mut c = HeadlessClient::connect(srv.game_addr).await.unwrap();
-    c.recv_opcode(2).await.unwrap();
-    c.send_event(OPCODE_AUTH_REQ, format!("DBACC:{account};").as_bytes(), 1)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::AuthenticateGameUserAck::OPCODE)
-        .await
-        .unwrap();
-
-    let cr = lobby::CreateCharacterReq {
-        char_class: class,
-        name: name.to_owned(),
-        ..Default::default()
-    };
-    c.send_event(lobby::CreateCharacterReq::OPCODE, &cr.to_bytes(), 2)
-        .await
-        .unwrap();
-    let cr_ack = lobby::CreateCharacterAck::from_bytes(
-        &c.recv_opcode(lobby::CreateCharacterAck::OPCODE)
-            .await
-            .unwrap()
-            .body,
-    )
-    .unwrap();
-    c.recv_opcode(lobby::CharListAck::OPCODE).await.unwrap();
-    let cid = cr_ack.character.char_id as i64;
-
-    let sel = lobby::SelectCharacterReq {
-        char_id: cid as u64,
-        ..Default::default()
-    };
-    c.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 3)
-        .await
-        .unwrap();
-    c.recv_opcode(lobby::SelectCharacterAck::OPCODE)
-        .await
-        .unwrap();
-    c.recv_opcode(quests::QuestHistoryNot::OPCODE)
-        .await
-        .unwrap();
-    (c, cid)
-}
+use darkblood_protocol::messages::{commerce, inventory};
+use darkblood_server::handlers::commerce::cash_shop::OPCODE_STEAM_FINALIZE_BUY_REQ;
 
 #[tokio::test]
 async fn drag_merges_stacks_partial_delete_and_full_delete_clears_quickslots() {
@@ -92,11 +25,12 @@ async fn drag_merges_stacks_partial_delete_and_full_delete_clears_quickslots() {
             container: 3,
             slot: 0,
             count: 3,
-            durability: 100.0,
+            durability: Some(100.0),
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
-            dyes: Vec::new(),
+            mark: None,
+            dyes: None,
         });
         ch.items.push(ItemRecord {
             uid: ub,
@@ -104,11 +38,12 @@ async fn drag_merges_stacks_partial_delete_and_full_delete_clears_quickslots() {
             container: 3,
             slot: 1,
             count: 4,
-            durability: 100.0,
+            durability: Some(100.0),
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
-            dyes: Vec::new(),
+            mark: None,
+            dyes: None,
         });
         srv.state.db.save_character(&ch).unwrap();
         (ua, ub)
@@ -210,11 +145,12 @@ async fn sell_item_populates_repurchase_and_bundle_sale_toggle_persists() {
             container: 3,
             slot: 0,
             count: 2,
-            durability: 100.0,
+            durability: Some(100.0),
             upgrade: 0xffff,
             quality: 0,
             rand_attrs: Vec::new(),
-            dyes: Vec::new(),
+            mark: None,
+            dyes: None,
         });
         srv.state.db.save_character(&ch).unwrap();
         uid
@@ -311,11 +247,12 @@ async fn cash_shop_buy_and_open_random_box() {
                 container: 3,
                 slot: 0,
                 count: 1,
-                durability: 100.0,
+                durability: Some(100.0),
                 upgrade: 0xffff,
                 quality: 0,
                 rand_attrs: Vec::new(),
-                dyes: Vec::new(),
+                mark: None,
+                dyes: None,
             });
             srv.state.db.save_character(&ch).unwrap();
             uid

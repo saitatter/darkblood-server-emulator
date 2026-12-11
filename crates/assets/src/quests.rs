@@ -45,7 +45,12 @@ pub struct QuestAssets {
     pub item_groups: HashMap<String, Vec<QuestItemGroupEntry>>,
     pub promotions: HashMap<u32, u8>,
     pub temp_skills_by_hash: HashMap<u32, u16>,
+    /// `(quest hash, objective index, mission id)` in quest order.
+    pub chain_entries: Vec<(u32, usize, String)>,
 }
+
+/// One quest objective a target advances: `(quest hash, objective index, target value)`.
+pub type Objective = (u32, usize, u32);
 
 impl QuestAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
@@ -75,6 +80,8 @@ impl QuestAssets {
             if row.len() >= 3 {
                 let qhash = jhash(&row[0]);
                 out.chains.entry(qhash).or_default().push(row[2].clone());
+                out.chain_entries
+                    .push((qhash, parse_i32(&row[1]).max(0) as usize, row[2].clone()));
             }
         }
 
@@ -124,5 +131,62 @@ impl QuestAssets {
         }
 
         Ok(out)
+    }
+
+    /// `target id -> objectives` for missions of the given types.
+    pub fn objectives_by_target(&self, types: &[i32]) -> HashMap<String, Vec<Objective>> {
+        let mut out: HashMap<String, Vec<Objective>> = HashMap::new();
+        for (qhash, idx, mid) in &self.chain_entries {
+            let Some(m) = self.missions.get(mid) else {
+                continue;
+            };
+            if !types.contains(&m.mission_type) || m.target_id.is_empty() {
+                continue;
+            }
+            out.entry(m.target_id.clone())
+                .or_default()
+                .push((*qhash, *idx, m.target_value));
+        }
+        out
+    }
+
+    /// Monster kill objectives (mission type 0) keyed by monster id.
+    pub fn monster_objectives(&self, monster_id: &str) -> Vec<Objective> {
+        self.objectives_by_target(&[0])
+            .remove(monster_id)
+            .unwrap_or_default()
+    }
+
+    /// Item collection objectives (mission type 1) keyed by item code.
+    pub fn item_objectives(&self) -> HashMap<String, Vec<Objective>> {
+        self.objectives_by_target(&[1])
+    }
+
+    /// Dungeon clear objectives: `(by dungeon id (type 2), by map id (type 3))`.
+    pub fn dungeon_objectives(
+        &self,
+    ) -> (
+        HashMap<String, Vec<Objective>>,
+        HashMap<String, Vec<Objective>>,
+    ) {
+        (
+            self.objectives_by_target(&[2]),
+            self.objectives_by_target(&[3]),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    #[test]
+    fn hex_columns_parse() {
+        let q = super::QuestAssets::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/game/quests"),
+        )
+        .unwrap();
+        assert!(q.promotions.values().any(|&c| c == 0x10));
+        assert_eq!(q.temp_skills_by_hash.get(&0x9b8e_6fa8), Some(&366));
     }
 }

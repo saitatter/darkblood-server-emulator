@@ -57,6 +57,18 @@ impl DuelRequestReq {
     }
 }
 
+impl crate::Message for DuelRequestReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5101: `eERC_DUEL_REQUEST_ACK`.
 /// Table case.
 #[derive(Debug, Clone, PartialEq)]
@@ -113,6 +125,18 @@ impl DuelRequestAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DuelRequestAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -290,6 +314,18 @@ impl DuelStartReq {
     }
 }
 
+impl crate::Message for DuelStartReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5098: `eERC_DUEL_START_ACK`.
 /// Table case (assert: jDuel >> mapChallengerSkillList >>
 /// mapChampionSkillList >> vecChallengerProficiency >> vecChampionProficiency >>
@@ -394,6 +430,18 @@ impl DuelStartAck {
     }
 }
 
+impl crate::Message for DuelStartAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5099: `eERC_DUEL_START_NOT`.
 /// Table case: 36-byte jDuel struct for spectators.
 #[derive(Debug, Clone, PartialEq)]
@@ -432,6 +480,18 @@ impl DuelStartNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DuelStartNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -480,6 +540,18 @@ impl DuelP2pDirectConnectResultNot {
     }
 }
 
+impl crate::Message for DuelP2pDirectConnectResultNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5105: `eERC_DUEL_RESULT_REQ`.
 /// Live 2026-11-29: 21-byte DuelResultInfo (winner_uid, loser_uid=-1, end_type, duel_uid=-1).
 #[derive(Debug, Clone, PartialEq)]
@@ -522,6 +594,18 @@ impl DuelResultReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DuelResultReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -570,6 +654,18 @@ impl DuelResultAck {
     }
 }
 
+impl crate::Message for DuelResultAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5108: `eERC_DUEL_GIVEUP_NOT`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DuelGiveupNot {
@@ -607,6 +703,18 @@ impl DuelGiveupNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DuelGiveupNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -651,6 +759,18 @@ impl DuelRefuseReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for DuelRefuseReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -713,6 +833,18 @@ impl DuelRefuseAck {
     }
 }
 
+impl crate::Message for DuelRefuseAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2304: `eEGS_ARENA_SQUARELIST_REQ`.
 /// The native Arena button sends no request fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -747,6 +879,18 @@ impl ArenaSquareListReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaSquareListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -848,6 +992,18 @@ impl ArenaSquareListAck {
     }
 }
 
+impl crate::Message for ArenaSquareListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5137: `eERC_ARENA_JOIN_SQUARE_REQ`.
 /// Native channel confirmation writes the selected channel UID.
 #[derive(Debug, Clone, PartialEq)]
@@ -890,6 +1046,18 @@ impl ArenaJoinSquareReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaJoinSquareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -937,6 +1105,18 @@ impl ArenaJoinSquareAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaJoinSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1118,6 +1298,18 @@ impl ArenaGetRoomListReq {
     }
 }
 
+impl crate::Message for ArenaGetRoomListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2307: `eEGS_ARENA_GET_ROOMLIST_ACK`.
 /// Case, item a client routine.
 #[derive(Debug, Clone, PartialEq)]
@@ -1176,6 +1368,18 @@ impl ArenaGetRoomListAck {
     }
 }
 
+impl crate::Message for ArenaGetRoomListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5153: `eERC_ARENA_CREATE_ROOM_REQ`.
 /// Serializer.
 #[derive(Debug, Clone, PartialEq)]
@@ -1218,6 +1422,18 @@ impl ArenaCreateRoomReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaCreateRoomReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1270,6 +1486,18 @@ impl ArenaCreateRoomAck {
     }
 }
 
+impl crate::Message for ArenaCreateRoomAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5145: `eERC_ARENA_JOIN_ROOM_REQ`.
 /// Encoded.
 #[derive(Debug, Clone, PartialEq)]
@@ -1316,6 +1544,18 @@ impl ArenaJoinRoomReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaJoinRoomReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1377,6 +1617,18 @@ impl ArenaJoinRoomAck {
     }
 }
 
+impl crate::Message for ArenaJoinRoomAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5148: `eERC_ARENA_LEAVE_ROOM_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArenaLeaveRoomReq {
@@ -1414,6 +1666,18 @@ impl ArenaLeaveRoomReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaLeaveRoomReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1489,6 +1753,18 @@ impl ArenaLeaveRoomAck {
     }
 }
 
+impl crate::Message for ArenaLeaveRoomAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2308: `eEGS_ARENA_GET_INVITELIST_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArenaGetInviteListReq {
@@ -1526,6 +1802,18 @@ impl ArenaGetInviteListReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaGetInviteListReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1581,6 +1869,18 @@ impl ArenaGetInviteListAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaGetInviteListAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1715,6 +2015,18 @@ impl ArenaTeamCreateReq {
     }
 }
 
+impl crate::Message for ArenaTeamCreateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5270: `eERC_ARENA_TEAM_CREATE_ACK`.
 /// Table case.
 #[derive(Debug, Clone, PartialEq)]
@@ -1784,6 +2096,18 @@ impl ArenaTeamCreateAck {
     }
 }
 
+impl crate::Message for ArenaTeamCreateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5271: `eERC_ARENA_TEAM_JOIN_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArenaTeamJoinReq {
@@ -1825,6 +2149,18 @@ impl ArenaTeamJoinReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamJoinReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1897,6 +2233,18 @@ impl ArenaTeamJoinAck {
     }
 }
 
+impl crate::Message for ArenaTeamJoinAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5274: `eERC_ARENA_TEAM_LEAVE_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArenaTeamLeaveReq {
@@ -1934,6 +2282,18 @@ impl ArenaTeamLeaveReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamLeaveReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -1980,6 +2340,18 @@ impl ArenaTeamLeaveAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamLeaveAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2114,6 +2486,18 @@ impl LeagueSeasonArenaGetRankReq {
     }
 }
 
+impl crate::Message for LeagueSeasonArenaGetRankReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2551: `eEGS_LEAGUE_SEASON_ARENA_GET_RANK_ACK`.
 /// Case (assert: nPageIdx >> m_vecSeasonRank >> jSeasonBeginTime).
 #[derive(Debug, Clone, PartialEq)]
@@ -2174,6 +2558,18 @@ impl LeagueSeasonArenaGetRankAck {
     }
 }
 
+impl crate::Message for LeagueSeasonArenaGetRankAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2552: `eEGS_LEAGUE_SEASON_ARENA_GET_MY_RANK_REQ`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LeagueSeasonArenaGetMyRankReq {
@@ -2215,6 +2611,18 @@ impl LeagueSeasonArenaGetMyRankReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeagueSeasonArenaGetMyRankReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2262,6 +2670,18 @@ impl LeagueSeasonArenaGetMyRankAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeagueSeasonArenaGetMyRankAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2317,6 +2737,18 @@ impl LeagueSeasonCharAwardNot {
     }
 }
 
+impl crate::Message for LeagueSeasonCharAwardNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2538: `eEGS_LEAGUE_SEASON_GUILD_AWARD_NOT`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -2365,6 +2797,18 @@ impl LeagueSeasonGuildAwardNot {
     }
 }
 
+impl crate::Message for LeagueSeasonGuildAwardNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2715: `eEGS_MINIGAME_GBB_START_REQ`.
 /// Sender writes no fields (Rock-Paper-Scissors minigame).
 #[derive(Debug, Clone, PartialEq)]
@@ -2406,6 +2850,18 @@ impl MinigameGbbStartReq {
     }
 }
 
+impl crate::Message for MinigameGbbStartReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2716: `eEGS_MINIGAME_GBB_START_ACK`.
 /// Reply to 2715.
 #[derive(Debug, Clone, PartialEq)]
@@ -2444,6 +2900,18 @@ impl MinigameGbbStartAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for MinigameGbbStartAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2489,6 +2957,18 @@ impl GbbChallengeReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GbbChallengeReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2541,6 +3021,18 @@ impl GbbChallengeAck {
     }
 }
 
+impl crate::Message for GbbChallengeAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2719: `eEGS_GBB_GIVEUP_REQ`.
 /// Sender writes no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -2579,6 +3071,18 @@ impl GbbGiveupReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for GbbGiveupReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2623,6 +3127,18 @@ impl GbbGiveupAck {
     }
 }
 
+impl crate::Message for GbbGiveupAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5135: `eERC_ARENA_SQUARE_CHANGE_RELAY_ADDRESS_NOT`.
 /// Handler (assert: *m_spArenaSquareP2PAddr, struct).
 #[derive(Debug, Clone, PartialEq)]
@@ -2662,6 +3178,18 @@ impl ArenaSquareChangeRelayAddressNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaSquareChangeRelayAddressNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2716,6 +3244,18 @@ impl ArenaRandomMatchingUserCntNot {
     }
 }
 
+impl crate::Message for ArenaRandomMatchingUserCntNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2556: `eEGS_LEAGUE_SEASON_ARENA_CHARSTAT_UPDATE_REQ`.
 /// Update league arena season char stats -> 2557.
 #[derive(Debug, Clone, PartialEq)]
@@ -2764,6 +3304,18 @@ impl LeagueSeasonArenaCharStatUpdateReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeagueSeasonArenaCharStatUpdateReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2820,6 +3372,18 @@ impl LeagueSeasonArenaCharStatUpdateAck {
     }
 }
 
+impl crate::Message for LeagueSeasonArenaCharStatUpdateAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 2561: `eEGS_LEAGUE_SEASON_ARENA_CHARSTAT_INIT_REQ`.
 /// Reset league arena season char stats -> 2562.
 #[derive(Debug, Clone, PartialEq)]
@@ -2858,6 +3422,18 @@ impl LeagueSeasonArenaCharStatInitReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for LeagueSeasonArenaCharStatInitReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2912,6 +3488,18 @@ impl LeagueSeasonArenaCharStatInitAck {
     }
 }
 
+impl crate::Message for LeagueSeasonArenaCharStatInitAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5139: `eERC_ARENA_LEAVE_SQUARE_REQ`.
 /// Leave arena square -> 5140 ArenaLeaveSquareAck.
 #[derive(Debug, Clone, PartialEq)]
@@ -2946,6 +3534,18 @@ impl ArenaLeaveSquareReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaLeaveSquareReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -2987,6 +3587,18 @@ impl ArenaLeaveSquareAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaLeaveSquareAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3037,6 +3649,18 @@ impl ArenaLeaveLayerNot {
     }
 }
 
+impl crate::Message for ArenaLeaveLayerNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5142: `eERC_ARENA_JOIN_LAYER_REQ`.
 /// Join arena square layer -> 5143.
 #[derive(Debug, Clone, PartialEq)]
@@ -3079,6 +3703,18 @@ impl ArenaJoinLayerReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaJoinLayerReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3137,6 +3773,18 @@ impl ArenaJoinLayerAck {
     }
 }
 
+impl crate::Message for ArenaJoinLayerAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5144: `eERC_ARENA_JOIN_LAYER_NOT`.
 /// Handler (assert: vecPageCharTemp).
 #[derive(Debug, Clone, PartialEq)]
@@ -3179,6 +3827,18 @@ impl ArenaJoinLayerNot {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaJoinLayerNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3229,6 +3889,18 @@ impl ArenaLeaveRoomNot {
     }
 }
 
+impl crate::Message for ArenaLeaveRoomNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5163: `eERC_ARENA_BANISH_USER_REQ`.
 /// Kick member from arena room -> 5164.
 #[derive(Debug, Clone, PartialEq)]
@@ -3271,6 +3943,18 @@ impl ArenaBanishUserReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaBanishUserReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3321,6 +4005,18 @@ impl ArenaBanishUserAck {
     }
 }
 
+impl crate::Message for ArenaBanishUserAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5168: `eERC_ARENA_CHANGE_ROOMHOST_REQ`.
 /// Change arena room host -> 5169.
 #[derive(Debug, Clone, PartialEq)]
@@ -3363,6 +4059,18 @@ impl ArenaChangeRoomHostReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaChangeRoomHostReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3413,6 +4121,18 @@ impl ArenaChangeRoomHostAck {
     }
 }
 
+impl crate::Message for ArenaChangeRoomHostAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5172: `eERC_ARENA_START_GAME_REQ`.
 /// Start arena match -> 5173.
 #[derive(Debug, Clone, PartialEq)]
@@ -3451,6 +4171,18 @@ impl ArenaStartGameReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaStartGameReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3565,6 +4297,18 @@ impl ArenaStartGameAck {
     }
 }
 
+impl crate::Message for ArenaStartGameAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5179: `eERC_ARENA_FINISH_GAME_NOT`.
 /// Handler (assert: vecResultInfo >> mapArenaCharInfo >> mapLeagueArenaCharInfo >> nArenaType >> nArenaMode >> sStreakWin).
 #[derive(Debug, Clone, PartialEq)]
@@ -3647,6 +4391,18 @@ impl ArenaFinishGameNot {
     }
 }
 
+impl crate::Message for ArenaFinishGameNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5180: `eERC_ARENA_FINISH_GAME_REQ`.
 /// Sender writes opcode 0x143C with no fields.
 #[derive(Debug, Clone, PartialEq)]
@@ -3681,6 +4437,18 @@ impl ArenaFinishGameReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaFinishGameReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3726,6 +4494,18 @@ impl ArenaReadyGameReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaReadyGameReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3780,6 +4560,18 @@ impl ArenaReadyGameAck {
     }
 }
 
+impl crate::Message for ArenaReadyGameAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5202: `eERC_ARENA_RANDOM_MATCHING_REQUEST_REQ`.
 /// Queue for arena random matching -> 5203.
 #[derive(Debug, Clone, PartialEq)]
@@ -3825,6 +4617,18 @@ impl ArenaRandomMatchingRequestReq {
     }
 }
 
+impl crate::Message for ArenaRandomMatchingRequestReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5203: `eERC_ARENA_RANDOM_MATCHING_REQUEST_ACK`.
 /// Handler (reads u32 result only).
 #[derive(Debug, Clone, PartialEq)]
@@ -3866,6 +4670,18 @@ impl ArenaRandomMatchingRequestAck {
     }
 }
 
+impl crate::Message for ArenaRandomMatchingRequestAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5220: `eERC_ARENA_RANDOM_MATCHING_INIT_ACK`.
 /// Handler (empty body).
 #[derive(Debug, Clone, PartialEq)]
@@ -3900,6 +4716,18 @@ impl ArenaRandomMatchingInitAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaRandomMatchingInitAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -3954,6 +4782,18 @@ impl ArenaSelectSubCharAck {
     }
 }
 
+impl crate::Message for ArenaSelectSubCharAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5265: `eERC_ARENA_CHANGE_ROOMCHAR_INFO_REQ`.
 /// Change arena room team/ready -> 5266.
 #[derive(Debug, Clone, PartialEq)]
@@ -4000,6 +4840,18 @@ impl ArenaChangeRoomCharInfoReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaChangeRoomCharInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4113,6 +4965,18 @@ impl ArenaChangeRoomCharInfoAck {
     }
 }
 
+impl crate::Message for ArenaChangeRoomCharInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5267: `eERC_ARENA_CHANGE_SLOTCHAR_INFO_REQ`.
 /// Change arena room slot -> 5268.
 #[derive(Debug, Clone, PartialEq)]
@@ -4155,6 +5019,18 @@ impl ArenaChangeSlotCharInfoReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaChangeSlotCharInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4212,6 +5088,18 @@ impl ArenaChangeSlotCharInfoAck {
     }
 }
 
+impl crate::Message for ArenaChangeSlotCharInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5276: `eERC_ARENA_TEAM_LEAVE_NOT`.
 /// Handler (assert: jNotInfo, struct: 14 raw bytes).
 #[derive(Debug, Clone, PartialEq)]
@@ -4259,6 +5147,18 @@ impl ArenaTeamLeaveNot {
     }
 }
 
+impl crate::Message for ArenaTeamLeaveNot {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5282: `eERC_ARENA_TEAM_BANISH_REQ`.
 /// Kick member from arena team -> 5283.
 #[derive(Debug, Clone, PartialEq)]
@@ -4301,6 +5201,18 @@ impl ArenaTeamBanishReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamBanishReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4351,6 +5263,18 @@ impl ArenaTeamBanishAck {
     }
 }
 
+impl crate::Message for ArenaTeamBanishAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5286: `eERC_ARENA_TEAM_CHANGE_HOST_REQ`.
 /// Change arena team leader -> 5287.
 #[derive(Debug, Clone, PartialEq)]
@@ -4393,6 +5317,18 @@ impl ArenaTeamChangeHostReq {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamChangeHostReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4440,6 +5376,18 @@ impl ArenaTeamChangeHostAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaTeamChangeHostAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 
@@ -4492,6 +5440,18 @@ impl ArenaChangeTeamInfoReq {
     }
 }
 
+impl crate::Message for ArenaChangeTeamInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
 /// Opcode 5302: `eERC_ARENA_CHANGE_TEAMINFO_ACK`.
 /// Handler.
 #[derive(Debug, Clone, PartialEq)]
@@ -4540,6 +5500,18 @@ impl ArenaChangeTeamInfoAck {
     pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
         let mut r = JSerReader::new(data);
         Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ArenaChangeTeamInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
     }
 }
 

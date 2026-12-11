@@ -1,4 +1,25 @@
-# Session handoff — 2026-12-06
+# Session handoff — 2026-12-11
+
+## 1:1 Python -> Rust handler port completed on `feat/rust-port` (2026-12-11)
+
+- **All 388 former Python `@packet_handler` routes are owned by real Rust handlers** in
+  `crates/server/src/handlers/{lobby,dungeon,social,mail,pets,inventory,life,guild,skills,quests,commerce,arena,gm}`
+  with shared game logic in `crates/server/src/game/` (progression, inventory, character, party,
+  world, loot, quests, achievements, league, guilds, life_targets, gm). `dispatch.rs` now only tries
+  the domain `route` functions; the legacy match, `handlers/parity/` and the old flat modules are gone.
+  Unknown opcodes are logged and get no reply, like the Python dispatcher.
+- Database: mail table (`crates/database/src/mail.rs`), Python-shaped `CharacterRecord`/`AccountRecord`
+  fields; assets: life-skill tables, dungeon prizes, quest chain entries and objectives.
+- **Tests realigned with the Python behaviour** (the handlers were checked against the Python source, and the old
+  assertions were wrong): no `5050 PartyInviteAck` on a successful invite; `2077` arrives before
+  `2283 PromotionNot`; random upgrade (`2284`) is refused with `JERI_INVALID_STATE` as in Python;
+  pet hatching (`2464`) needs a carried `Pegg*` egg; `2444` accepts only achievement-table hashes and
+  `2446` accumulates per division; account cash starts at 0; paid dungeon chests need rank >= 1.
+  Random-order assumptions (roulette reward type, 0-EXP monsters, starter bag capacity) were removed.
+- Verified: `codegen --check`, `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
+  `cargo test --workspace --locked` (78 tests, 3 consecutive green runs), `verify-assets`.
+- **Next**: live client (`DarkBlood.exe`) pass against `darkblood-server.exe` (lobby, town, dungeon,
+  party, GM console), then merge `feat/rust-port` into `main`.
 
 ## Live client wire fixes, 227 stateful handlers & launcher v0.4.2 (2026-12-06)
 
@@ -46,149 +67,16 @@
 - Python: 371 tests, generated messages and progress checks pass.
 - **Next:** desktop check of the Rust launcher (inputs, Patches save, GM send through the channel, multibox launch), then the self-updater and release packaging in Rust before retiring `tools/launcher`.
 
-## Assets reorganization: domain subfolders + 100% TSV format (2026-11-30)
-
-- **Reorganized `assets/` from 48 flat mixed TSV/JSON files (4.42 MB) into 65 domain-grouped files in 100% TSV format (3.17 MB)**:
-  - `assets/ui/darkblood.ico` (launcher icon).
-  - `assets/protocol/` (`opcodes.tsv`, `opcode_pairs.tsv`, `opcode_flags.tsv`, `result_codes.tsv`).
-  - `assets/game/{character,economy,items,life_skills,pets,quests,skills,world}/*.tsv` — converted all 14 legacy JSON assets (`untradeable_items`, `dye_items`, `mount_items`, `random_attributes`, `random_boxes`, `dungeon_entry_rules`, `dungeon_rewards`, `looting`, `waypoints`, `pet_energy`/`pet_forms`/`pet_level_exp`, `life_targets`) to normalized relational TSV tables.
-- Updated all loaders in `src/darkblood/games/game_data/` (`items.py`, `cash_items.py`, `cash_shop.py`, `pets.py`, `world.py`, `life_skills.py`, `progression.py`, `quests.py`, `stores.py`), `handlers/pets/{mounts,cards}.py`, `tools/client_data/{export_assets,extract_gtargets}.py`, `tools/codegen/*`, `tools/automation/*`, `tools/launcher/*`, `tools/reverse/*`, and `docs/OPCODE_REGISTRY.md`.
-- Verified 371/371 headless tests, `ruff`, `mypy`, `extract_gtargets.py --check`, and all three codegen checks.
-
-## Client hook isolation, Steam vtables, typed handlers, store & launcher splits (2026-11-30)
-
-- **Complete offline network isolation (`client_hook/patches/network_redirect.c`)**:
-  - Added `AF_INET6` blocking in `connect`/`WSAConnect`, `WSAIoctl` interception
-    for `WSAID_CONNECTEX` (`Hook_ConnectEx`), outbound UDP filtering in
-    `sendto`/`WSASendTo` (allows only loopback or configured target host), and
-    DNS sinkholing (`gethostbyname`/`getaddrinfo`) for `changyou.com`
-    (`mon.changyou.com`) and `jcrsoft.co.kr`.
-- **Safe Steam interface vtables (`client_hook/steam_api_hook.c`)**:
-  - Replaced `(void*)1` placeholders on `SteamApps`, `SteamUtils`,
-    `SteamNetworking`, and `SteamClient` with static 48-slot stub vtables
-    (`SafeSteamStub`) so accidental calls never crash on address `0x1`.
-  - Rebuilt `client_hook/steam_api.dll` cleanly with MSVC x86.
-- **Typed packet handlers (`src/darkblood/games/handlers/`)**:
-  - Converted 27 hardcoded `@packet_handler(<int>)` decorators across 13 handler
-    files to reference `proto.XReq` schemas (reducing int-decorated handlers
-    from 54 to 27).
-- **Storage interface split (`src/darkblood/player_management/`)**:
-  - Extracted `ICharacterStore` and `TimerRefresher` into `interfaces.py`
-    (re-exported in `store.py`) and added `SqliteCharacterStore.list_accounts()`.
-- **Launcher modular split & web dashboard removal (`tools/launcher/`)**:
-  - Removed standalone web dashboard (`dashboard.py` / `dashboard_ui.py`),
-    superseded by the launcher's built-in GM tab.
-  - Extracted `PagesTabMixin` (News & Patches tabs) from `launcher.py` into
-    `launcher_app/pages_tab.py` (`launcher.py`: 1,028 → 813 lines) and narrowed
-    `except Exception` blocks.
-
-## Gameplay & Multiplayer milestone: Party co-op sync, Arena 5138/league results, Fishing permits & boosts, Skill formulas (2026-11-30)
-
-- **Shared party dungeon sync**:
-  - `5091 ChoiceRewardPartyRankAck` (`dungeon/rewards.py`): now broadcasts a peer
-    notice (`result=0`, picker `char_uid`, `item_id`, `count`, `box_type`, empty
-    `items`/`gold`) to all other run members so a client routine
-    reveals every teammate's chest pick on the result screen.
-  - `5094 GameplayDieCharAck` (`dungeon/combat.py`): now broadcasts death/revive
-    to all other run members and supports reviving a fallen teammate
-    (`nFromCharUID` = coin spender, `nToCharUID` = revived target).
-  - `5053 AgainSelectDungeonAck` (`dungeon/gate.py`): host returning to the
-    dungeon gate now broadcasts `5053` to all party members.
-- **Arena lobby transition (`5138`) & League results (`5180` -> `5179`)**:
-  - Decompiled a client routine (`5138`), a client routine (`5143`), and a client routine
-    (`5135`): `5138` switches to `eAS_ArenaLobby`, whose `5143` handler requires
-    Relay Client #1 to be connected via `5135
-    ArenaSquareChangeRelayAddressNot`. `5137` now sends `5135` with
-    `relay_address()` before `5138`, `5142` echoes the selected Arena square UID
-    and sends `5144`, and `5139` -> `5140` handles leaving the Arena square.
-  - Added `5180 ArenaFinishGameReq` and `5179 ArenaFinishGameNot`
-, plus `record_league_match_result` in `arena/league.py`
-    (Elo `K=32`, win/lose/draw, win streak, league points) so completed Arena
-    matches persist into `char['league_arena']` and populate the `2550`/`2552`
-    ladder.
-- **Fishing permits (Type 47, `2541`/`2542`) & boost items (`AddGroup`)**:
-  - Exported Type 47 permits (`ILicR5`..`7` -> `Fish_ACT1_S1`/`S3`/`S5`),
-    `DictKairo:LoadBoostItemGroup`, and `AddGroup` into `assets/life_targets.json`.
-  - Using a Type 47 permit (`2038`) accumulates 30 min per permit on
-    `char['fishing_licenses']` and sends `2541 FishingLicenseChangeNot` (ms
-    remaining, verified); town entry (`5124`) syncs active
-    permits, `2523` enforces permits on special holes, and expiration emits
-    `2542 FishingLicenseExpireNot`.
-  - Optional `boost_item_id` in `2523` consumes one matching `Boost_Group` item
-    per cast and rolls bonus catches from the hole's `AddGroup` table.
-- **Skill formulas & cooldowns (`Data/Dict/skill.lua`)**:
-  - Exported all 3,586 `DictSkill:LoadSkill` rows (`ReuseDelay`, `WasteMP`,
-    `WasteMPRate`, `WasteHP`, `AtkValue`, `AtkAddValue`, `AtkRatePerHit`) to
-    `assets/skill_formulas.tsv` with `progression.skill_formulas()`,
-    `skill_formula()`, and `estimate_skill_damage()`. (Note: real-time dungeon
-    monster AI, hitboxes, and per-hit damage run client-side / P2P-host-side.)
-
-## Refactoring pass: typed handlers, GuildRecord, wire_log toggle, social/launcher splits (2026-11-29)
-
-- **Typed empty-body handlers**: Converted 53 empty-body `@packet_handler`
-  methods (26 `raw=True` and 27 raw `int` opcodes) across 22 handler modules to
-  typed `@packet_handler(proto.XReq)` signatures.
-- **Guild typing**: Added `GuildRecord` and `GuildMemberRecord` `TypedDict`s in
-  `src/darkblood/player_management/character_record.py` and applied them across
-  `store.py`, `guilds.py`, `social/service_base.py`, and `social/guild.py`.
-- **Wire capture toggle**: Added `wire_log` (`[server]`, default `True`) in
-  `src/darkblood/core/options.py` and wired `BootstrapServer` / `Session.record`
-  to skip encoding, hex formatting, and starting the background log thread when
-  disabled.
-- **Module splits**: Extracted `ProfileHandlers` (character/item inspect,
-  achievements, second password, profile settings, banish, telemetry) from
-  `social/friends.py` into `social/profile.py`; extracted the 845-line GM
-  Commands tab and pinned macro editor from `tools/launcher/launcher.py` into
-  `tools/launcher/launcher_app/gm_tab.py` (`GmTabMixin`).
-- **Character slots 14 → 18, `main_spirit_stone_item_id`, and `rune_slot_swap` fix**:
-  - Raised `CHAR_SLOTS` in `src/darkblood/games/config.py` and
-    `client_hook/patches/char_slots.c` (`6A 06` → `6A 12`) to 18
-    (3 full pages × 6 models).
-  - Named `CharacterWorldDetails +0x1AC` as `main_spirit_stone_item_id`
-    (`player +0x134`, `nMainSpiritStoneItemID` as in `2582`), bringing
-    `character` to **88/109 (81%)**.
-  - Fixed `client_hook/patches/rune_slot_swap.c`: `Lua_OnBtnDrop_EquipFrame`
-    checks `cmp dword ptr [a client routine], 0` (0 = dragged from
-    EquipFrame, 1 = dragged from bag) and exited before reaching a client routine.
-    Moved the detour so dragging an equipped rune onto another
-    Rune Slate slot (`23..30`) now calls `DragItemREQ` (`2036`).
-    Rebuilt `client_hook/steam_api.dll`.
-- **CharacterWorldDetails field recovery (`character`: 58% → 80%)**:
-  Decompiled a client routine, and a client routine (`2007` consumer) and
-  named 21 previously anonymous fields in `schemas/character.jsch`:
-  `daily_post_send_count` (`+0x82`), `dun_leave_penalty_count` /
-  `dun_wipeout_penalty_count` / `dun_leave_penalty_remain_sec` /
-  `dun_wipeout_penalty_remain_sec` (`+0xA2..+0xAA`, `JDictDunPenalty`
-  a client routine), `dun_bonus_exp_rate` /
-  `dun_bonus_exp_remain_sec` (`+0xAE..+0xB2`, same consumer as `2301`
-  a client routine), `bonus_stat_0..7` (`+0xBA..+0xC8`, same 8 stats as `2110`
-  a client routine), `arena_grade: ArenaGradeInfo` (`+0xCB`, moved `ArenaGradeInfo`
-  from `gm.jsch` to `character.jsch` to avoid circular imports),
-  `guide_donelist` / `guide_waitlist` (`+0x139`/`+0x149`, `JGuideManager`
-  a client routine), `roulette_points` (`+0x169`),
-  `monster_card_deck` (`+0x1B0`, Page `0x93`), and `greeting`
-  (`+0x1CF`, `"인사말: "`).
-- **Duel end (`5105` → `5106`)**: Live wire capture showed `5105` sends the full
-  21-byte `DuelResultInfo` with `loser_uid=-1` and `duel_uid=-1`. Because the
-  handler matched active duels by `{winner_id, loser_id}`, it returned
-  `duel_uid=-1` only to the reporter and both clients stayed stuck. Updated
-  `5105` in `schemas/arena.jsch` to `DuelResultInfo`, matched active duels by
-  caller/winner, filled `loser_uid` and `duel_uid`, broadcast `5106` to both
-  participants and spectators, and added a no-op handler for `5102`.
-- Restarted the live server (`run_server.py`) on `127.0.0.1:9400`/`9401` for
-  owner testing. Verified 367/367 tests, `ruff`, `mypy`, and all three codegen
-  checks.
-
 ## Older sessions
 
 Sessions from 2026-11-30 and earlier are in the gitignored `docs/SESSION_HISTORY.local.md` on the owner's machine; git history keeps them as well.
 
 ## Verification status
 
-- **Rust workspace**: `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo fmt --all -- --check`, and release build pass (32/32 tests).
+- **Rust workspace**: `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo fmt --all -- --check`, `codegen --check` and `verify-assets` pass (78 tests).
 
 ## Open targets / next investigations
 
-- **Remaining secondary fallback stubs** in `crates/server/src/handlers/fallbacks.rs` (see `docs/OPCODE_REGISTRY.md`): remaining native GM opcodes, dungeon events (`Cronos`, `Explore`, `ClearRank`), arena extended/teams, guild siege, and party teaching/summon.
+- **Handlers that refuse, as in Python** (`JERI_INVALID_STATE`): random upgrade, spirit change, Avatar Zam insert/erase/merge and avatar merge still need recovered client rules.
 - **Launcher**: searchable ID pickers for GM item/skill/monster parameters in `emu-launcher-ui`.
 - **Roadmap priorities (`ROADMAP.md`)**: Shared co-op dungeon instances, town movement desync, remaining unmapped fields (`docs/UNMAPPED_FIELDS.md`).

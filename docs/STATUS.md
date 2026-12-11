@@ -599,8 +599,8 @@ drag tests. That keeps the character-UID destination unambiguous when running
 the inventory module alone, where a character can be allocated UID 3.
 
 ```powershell
-python -m unittest discover -s tests -v          # server end-to-end, ~1 s
-python tools\automation\headless_client.py --port 9400 --select 1   # against a running server
+cargo test --workspace --locked                  # server end-to-end (Rust HeadlessClient)
+cargo run -p darkblood-tools -- probe            # against a running server
 ```
 
 `tools/automation/headless_client.py` performs the client side of the handshake (RSA-OAEP-SHA1

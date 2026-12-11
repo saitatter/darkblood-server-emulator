@@ -197,18 +197,17 @@ The server targets exactly one build of the Steam client; addresses, handlers an
 
 ## Building from source
 
-Windows, Python 3.8+ (`pefile`, `capstone`), MSVC x86 build tools for the hook, and Rust 1.93+ for the new launcher.
+Windows, Rust (workspace `rust-version`), and MSVC x86 build tools for the hook; Python 3.8+ (`pefile`, `capstone`) only for the reverse-engineering scripts.
 
 ```powershell
-python -m unittest discover -s tests -v        # headless tests
+cargo test --workspace --locked                  # headless integration tests
 client_hook\build.bat                           # x86 hook, with the client closed
 Copy-Item client_hook\steam_api.dll research\client\steam_api.dll
-python run_server.py                             # game :9400, relay :9401
-python tools\launcher\launcher.py                # Python launcher
-cargo run --release -p darkblood-launcher        # Rust launcher (emu-launcher kit)
+cargo run --release -p darkblood-server          # game :9400, relay :9401, GM bridge :9402
+cargo run --release -p darkblood-launcher        # launcher (emu-launcher kit)
 ```
 
-The project is moving from Python to Rust: the Rust launcher has the same pages and reads the same `darkblood_options.ini`; the Python launcher stays until the Rust one also has the self-updater and packaging ([ROADMAP](ROADMAP.md) P10).
+The server, tools and launcher are Rust; the Python server was ported handler by handler and retired ([ROADMAP](ROADMAP.md) P10).
 
 <details>
 <summary><b>Automation, cash shop catalog, game data and model viewer</b></summary>

@@ -265,13 +265,27 @@ impl ItemAssets {
         self.durabilities.get(code).copied().unwrap_or(100.0)
     }
 
+    /// Max durability from the equipment tables, or `None` when the item has none.
+    pub fn durability(&self, code: &str) -> Option<f32> {
+        self.durabilities.get(code).copied()
+    }
+
+    /// Stack size from `item_overlap` (longest matching prefix), or `None` without a rule.
+    pub fn stack_limit(&self, code: &str) -> Option<u16> {
+        self.overlap_by_prefix
+            .iter()
+            .filter(|(prefix, _)| code.starts_with(prefix.as_str()))
+            .max_by(|a, b| a.0.len().cmp(&b.0.len()).then_with(|| b.0.cmp(a.0)))
+            .map(|(_, &n)| n.max(1))
+    }
+
     pub fn max_stack(&self, code: &str) -> u16 {
-        if code.len() >= 4
-            && let Some(&n) = self.overlap_by_prefix.get(&code[..4])
-        {
-            return n;
-        }
-        1
+        self.stack_limit(code).unwrap_or(1)
+    }
+
+    /// Rune (`MMrk*`) slot type from `mark.lua` (`1` base slots, `0` bonus slots).
+    pub fn mark_type(&self, code: &str) -> Option<i32> {
+        self.mark_items.get(code).map(|m| m.kind)
     }
 
     pub fn bag_capacity(&self, code: &str) -> u16 {
@@ -284,5 +298,40 @@ impl ItemAssets {
 
     pub fn resolve_hash(&self, hash: u32) -> Option<&str> {
         self.code_by_hash.get(&hash).map(String::as_str)
+    }
+
+    /// Equipment of `kind` (`Weapon`/`Armor`/`Accessory`), grade and `DemandLv` `lo..=hi`
+    /// usable by `base_class` (`DemandBClass`: one char per base class 0..6).
+    pub fn equip_pool(
+        &self,
+        kind: &str,
+        lo: u16,
+        hi: u16,
+        grade: i32,
+        base_class: u8,
+    ) -> Vec<&str> {
+        const ARMOR: [&str; 6] = ["Abod", "Aglo", "Asho", "Abel", "Ader", "Ahel"];
+        const ACCESSORY: [&str; 4] = ["Aclo", "Anec", "Aear", "Arin"];
+        let mut out: Vec<&str> = self
+            .equip_index
+            .values()
+            .filter(|r| r.grade == grade && (lo..=hi).contains(&r.demand_lv))
+            .filter(|r| {
+                let code = r.item_id.as_str();
+                let prefix = code.get(..4).unwrap_or("");
+                match kind {
+                    "Weapon" => code.starts_with('W'),
+                    "Armor" => ARMOR.contains(&prefix),
+                    _ => ACCESSORY.contains(&prefix),
+                }
+            })
+            .filter(|r| {
+                let mask = r.demand_bclass.as_bytes();
+                mask.is_empty() || mask.get(usize::from(base_class)) == Some(&b'1')
+            })
+            .map(|r| r.item_id.as_str())
+            .collect();
+        out.sort_unstable();
+        out
     }
 }

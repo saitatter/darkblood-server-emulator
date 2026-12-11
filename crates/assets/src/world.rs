@@ -65,6 +65,15 @@ pub struct LootItemDef {
     pub groups: Vec<String>,
 }
 
+/// `dungeonreward.lua` prize: fixed items, or an equipment kind/level/grade to roll.
+#[derive(Debug, Clone, Default)]
+pub struct DungeonPrize {
+    pub items: Vec<(String, u32)>,
+    pub kind: String,
+    pub level: u16,
+    pub grade: i32,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct WorldAssets {
     pub monsters: HashMap<u32, MonsterDef>,
@@ -78,6 +87,9 @@ pub struct WorldAssets {
     pub waypoints: Vec<WaypointDef>,
     pub waypoint_costs: HashMap<(String, String), i32>,
     pub waypoint_level_ratios: HashMap<u16, f64>,
+    pub dungeon_prizes: HashMap<String, DungeonPrize>,
+    /// Dungeon id -> `(prize code, [N, S, R, U] probabilities)`.
+    pub dungeon_reward_tables: HashMap<String, Vec<(String, [f64; 4])>>,
 }
 
 impl WorldAssets {
@@ -200,6 +212,46 @@ impl WorldAssets {
             }
         }
 
+        for row in read_tsv_rows(&dir.join("dungeon_reward_prizes.tsv"))? {
+            if row.len() >= 4 {
+                let items = row
+                    .get(4)
+                    .map(|cell| {
+                        cell.split(',')
+                            .filter_map(|e| e.split_once(':'))
+                            .map(|(c, n)| (c.to_owned(), n.trim().parse().unwrap_or(1)))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                out.dungeon_prizes.insert(
+                    row[0].clone(),
+                    DungeonPrize {
+                        items,
+                        kind: row[1].clone(),
+                        level: parse_i32(&row[2]).max(0) as u16,
+                        grade: parse_i32(&row[3]),
+                    },
+                );
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("dungeon_reward_dungeons.tsv"))? {
+            if row.len() >= 6 {
+                out.dungeon_reward_tables
+                    .entry(row[0].clone())
+                    .or_default()
+                    .push((
+                        row[1].clone(),
+                        [
+                            parse_f64(&row[2]),
+                            parse_f64(&row[3]),
+                            parse_f64(&row[4]),
+                            parse_f64(&row[5]),
+                        ],
+                    ));
+            }
+        }
+
         for row in read_tsv_rows(&dir.join("waypoints.tsv"))? {
             if row.len() >= 6 {
                 let id = row[2].clone();
@@ -231,5 +283,43 @@ impl WorldAssets {
         }
 
         Ok(out)
+    }
+
+    /// Regular map a quest map duplicates (`same_as`), else the map itself.
+    pub fn map_copy_of<'a>(&'a self, map_code: &'a str) -> &'a str {
+        self.dungeon_maps
+            .get(map_code)
+            .filter(|m| !m.same_as.is_empty())
+            .map_or(map_code, |m| m.same_as.as_str())
+    }
+
+    /// Waypoint of a town layer (`layer_net_id`: high dword `jhash(square)`, low dword layer).
+    pub fn waypoint_info(&self, layer_net_id: u64) -> Option<&WaypointDef> {
+        self.waypoints.iter().find(|w| {
+            (u64::from(darkblood_protocol::hashing::jhash(&w.square)) << 32 | u64::from(w.layer))
+                == layer_net_id
+        })
+    }
+
+    /// Waypoint teleport AR cost (`DictSquarePortal::GetCost`: `int(base * ratio + 0.5)`).
+    pub fn portal_cost(&self, start: &str, dest: &str, level: u16) -> i64 {
+        if start.is_empty() || dest.is_empty() || start == dest {
+            return 0;
+        }
+        let Some(&base) = self
+            .waypoint_costs
+            .get(&(start.to_owned(), dest.to_owned()))
+        else {
+            return 0;
+        };
+        let max_lv = self
+            .waypoint_level_ratios
+            .keys()
+            .copied()
+            .max()
+            .unwrap_or(1);
+        let lv = level.clamp(1, max_lv.max(1));
+        let ratio = self.waypoint_level_ratios.get(&lv).copied().unwrap_or(1.0);
+        (f64::from(base) * ratio + 0.5).max(0.0) as i64
     }
 }
