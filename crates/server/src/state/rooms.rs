@@ -72,6 +72,10 @@ pub struct DungeonRun {
     pub finish_game_reply: Option<(i64, Vec<u8>)>,
     /// Last dungeon pet energy drain tick (unix seconds).
     pub pet_energy_last_tick: Option<f64>,
+    /// Start of the current run (unix seconds), for citadel clear times.
+    pub started_at: f64,
+    /// Whether this run's citadel clear time was already recorded.
+    pub citadel_recorded: bool,
 }
 
 impl DungeonRun {
@@ -84,5 +88,9 @@ impl DungeonRun {
         self.finish_game_reply = None;
         self.reward_card = None;
         self.reward_cards_claimed.clear();
+        self.started_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64());
+        self.citadel_recorded = false;
     }
 }

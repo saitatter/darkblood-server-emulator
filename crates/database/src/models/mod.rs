@@ -496,6 +496,22 @@ pub struct CharacterRecord {
     pub citadel_week: String,
     #[serde(default)]
     pub citadel_last_day: String,
+    /// Best citadel clear per map: `(clear time in ms, unix time of the clear)`.
+    #[serde(default)]
+    pub citadel_best: BTreeMap<String, (u32, i64)>,
+    /// Comment shown on the citadel ranking (`5380`).
+    #[serde(default)]
+    pub citadel_comment: String,
+    /// Ranking season (ISO week) of `citadel_best`.
+    #[serde(default)]
+    pub citadel_season: String,
+    /// The last settled season this character was ranked in: week, rank and best times.
+    #[serde(default)]
+    pub citadel_last_season: String,
+    #[serde(default)]
+    pub citadel_last_rank: i32,
+    #[serde(default)]
+    pub citadel_last_best: BTreeMap<String, (u32, i64)>,
     #[serde(default)]
     pub dual_skill_index: u16,
     #[serde(default)]
@@ -688,6 +704,12 @@ impl CharacterRecord {
             custom_keys: String::new(),
             waypoints: Vec::new(),
             citadel_play_count: 3,
+            citadel_best: BTreeMap::new(),
+            citadel_comment: String::new(),
+            citadel_season: String::new(),
+            citadel_last_season: String::new(),
+            citadel_last_rank: 0,
+            citadel_last_best: BTreeMap::new(),
             stress: 0,
             stress_week: 0,
             stress_pcb: 0,

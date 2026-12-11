@@ -10,6 +10,7 @@ extern VipServiceInfo from commerce readable
 extern LearnedSkill from skills readable
 extern PetInfo from pets readable
 extern AddedItemNotice from inventory readable
+extern DateTime6 from commerce readable
 
 struct RoomInfo
   ## Untagged jRoomInfo, reader, shared by 5002, 5004 and 2011.
@@ -800,6 +801,62 @@ message 2540 ClearRankHistoryInfoAck ok_only
   i32 map_id
   vector<DungeonClearRankInfo> rank_infos
   DungeonClearRankInfo my_rank_info = DungeonClearRankInfo()
+end
+
+struct CitadelMapClear
+  ## Citadel ranking cell per map (value of CitadelRankInfo.clears).
+  u32 grade                  # low byte picks the cell colour
+  u32 clear_time_ms          # shown as m'ss"cc and summed into the row total
+  u32 round                  # meaning not recovered; the final round is sent
+  DateTime6 clear_date = DateTime6()
+end
+
+struct CitadelRankInfo
+  ## Citadel speed ranking row (5377 / 2696), 0x7F bytes in client memory.
+  i32 rank                   # +0x00
+  i32 prev_rank              # +0x04: 0 shows "New", equal "-", else an up/down change
+  i64 char_uid               # +0x08: highlights the viewer's own row
+  i32 u10                    # +0x10: compared with a client value before highlighting, not recovered
+  i64 u14                    # +0x14 not recovered
+  u8 char_class              # +0x1C (hypothesis)
+  u8 level                   # +0x1D (hypothesis)
+  wstr name                  # +0x1E character name
+  wstr guild_name            # +0x3A (hypothesis)
+  wstr comment               # +0x56 (hypothesis: the 5380 comment)
+  bool flag                  # +0x72 not recovered
+  map<h32,CitadelMapClear> clears  # +0x73: citadel map hash -> best clear, one column per header
+end
+
+message 5376 ClearCitadelRankInfoReq header?
+  ## Citadel ranking page request -> 5377.
+  i32 page
+end
+
+message 5377 ClearCitadelRankInfoAck ok_only
+  ## Citadel ranking page (handled by the ranking page itself).
+  u32 result
+  i32 cur_page
+  vector<CitadelRankInfo> ranks
+  CitadelRankInfo my_rank = CitadelRankInfo()
+end
+
+message 2695 ClearCitadelRankHistoryInfoReq header?
+  ## Previous citadel ranking page request -> 2696.
+  i32 page
+end
+
+message 2696 ClearCitadelRankHistoryInfoAck ok_only
+  ## Previous citadel ranking page.
+  u32 result
+  i64 start_time
+  i32 cur_page
+  vector<CitadelRankInfo> ranks
+  CitadelRankInfo my_rank = CitadelRankInfo()
+end
+
+message 5380 ClearCitadelRankAddCommentReq header?
+  ## Ranking comment from the citadel ranking page; no reply handler was found.
+  wstr comment
 end
 
 message 5228 ClearRankInfoReq header?

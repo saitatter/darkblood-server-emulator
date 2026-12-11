@@ -5,6 +5,7 @@
 
 use crate::jser::{JSerReader, JSerWriter, REQUEST_HEADER, REQUEST_HEADER_BYTES, WireError};
 use crate::messages::character::CharacterWorldDetails;
+use crate::messages::commerce::DateTime6;
 use crate::messages::commerce::VipServiceInfo;
 use crate::messages::inventory::AddedItemNotice;
 use crate::messages::pets::PetInfo;
@@ -6513,6 +6514,474 @@ impl ClearRankHistoryInfoAck {
 }
 
 impl crate::Message for ClearRankHistoryInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
+/// Citadel ranking cell per map (value of CitadelRankInfo.clears).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CitadelMapClear {
+    // low byte picks the cell colour
+    pub grade: u32,
+    // shown as m'ss"cc and summed into the row total
+    pub clear_time_ms: u32,
+    // meaning not recovered; the final round is sent
+    pub round: u32,
+    pub clear_date: DateTime6,
+}
+
+impl Default for CitadelMapClear {
+    fn default() -> Self {
+        Self {
+            grade: 0,
+            clear_time_ms: 0,
+            round: 0,
+            clear_date: DateTime6::default(),
+        }
+    }
+}
+
+impl CitadelMapClear {
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.grade);
+        w.write_u32(self.clear_time_ms);
+        w.write_u32(self.round);
+        self.clear_date.encode(w);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        out.grade = r.read_u32()?;
+        out.clear_time_ms = r.read_u32()?;
+        out.round = r.read_u32()?;
+        out.clear_date = DateTime6::decode(r)?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+/// Citadel speed ranking row (5377 / 2696), 0x7F bytes in client memory.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CitadelRankInfo {
+    // +0x00
+    pub rank: i32,
+    // +0x04: 0 shows "New", equal "-", else an up/down change
+    pub prev_rank: i32,
+    // +0x08: highlights the viewer's own row
+    pub char_uid: i64,
+    // +0x10: compared with a client value before highlighting, not recovered
+    pub u10: i32,
+    // +0x14 not recovered
+    pub u14: i64,
+    // +0x1C (hypothesis)
+    pub char_class: u8,
+    // +0x1D (hypothesis)
+    pub level: u8,
+    // +0x1E character name
+    pub name: String,
+    // +0x3A (hypothesis)
+    pub guild_name: String,
+    // +0x56 (hypothesis: the 5380 comment)
+    pub comment: String,
+    // +0x72 not recovered
+    pub flag: bool,
+    // +0x73: citadel map hash -> best clear, one column per header
+    pub clears: std::collections::BTreeMap<u32, CitadelMapClear>,
+}
+
+impl Default for CitadelRankInfo {
+    fn default() -> Self {
+        Self {
+            rank: 0,
+            prev_rank: 0,
+            char_uid: 0,
+            u10: 0,
+            u14: 0,
+            char_class: 0,
+            level: 0,
+            name: String::new(),
+            guild_name: String::new(),
+            comment: String::new(),
+            flag: false,
+            clears: std::collections::BTreeMap::new(),
+        }
+    }
+}
+
+impl CitadelRankInfo {
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_i32(self.rank);
+        w.write_i32(self.prev_rank);
+        w.write_i64(self.char_uid);
+        w.write_i32(self.u10);
+        w.write_i64(self.u14);
+        w.write_u8(self.char_class);
+        w.write_u8(self.level);
+        w.write_wstring(&self.name);
+        w.write_wstring(&self.guild_name);
+        w.write_wstring(&self.comment);
+        w.write_bool(self.flag);
+        w.write_u8(crate::jser::TAG_MAP);
+        w.write_varuint(self.clears.len() as u32);
+        for (k, v) in &self.clears {
+            w.write_u8(crate::jser::TAG_PAIR);
+            w.write_u32(*k);
+            v.encode(w);
+        }
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        out.rank = r.read_i32()?;
+        out.prev_rank = r.read_i32()?;
+        out.char_uid = r.read_i64()?;
+        out.u10 = r.read_i32()?;
+        out.u14 = r.read_i64()?;
+        out.char_class = r.read_u8()?;
+        out.level = r.read_u8()?;
+        out.name = r.read_wstring()?;
+        out.guild_name = r.read_wstring()?;
+        out.comment = r.read_wstring()?;
+        out.flag = r.read_bool()?;
+        out.clears = r.read_tagged_map(|r| Ok(r.read_u32()?), |r| Ok(CitadelMapClear::decode(r)?))?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+/// Opcode 5376: `eERC_CLEAR_CITADEL_RANK_INFO_REQ`.
+/// Citadel ranking page request -> 5377.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClearCitadelRankInfoReq {
+    pub header: u32,
+    pub page: i32,
+}
+
+impl Default for ClearCitadelRankInfoReq {
+    fn default() -> Self {
+        Self {
+            header: REQUEST_HEADER,
+            page: 0,
+        }
+    }
+}
+
+impl ClearCitadelRankInfoReq {
+    pub const OPCODE: u32 = 5376;
+    pub const CLIENT_NAME: &'static str = "eERC_CLEAR_CITADEL_RANK_INFO_REQ";
+
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.header);
+        w.write_i32(self.page);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        if r.peek(4) == REQUEST_HEADER_BYTES { out.header = r.read_u32()?; }
+        out.page = r.read_i32()?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ClearCitadelRankInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
+/// Opcode 5377: `eERC_CLEAR_CITADEL_RANK_INFO_ACK`.
+/// Citadel ranking page (handled by the ranking page itself).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClearCitadelRankInfoAck {
+    pub result: u32,
+    pub cur_page: i32,
+    pub ranks: Vec<CitadelRankInfo>,
+    pub my_rank: CitadelRankInfo,
+}
+
+impl Default for ClearCitadelRankInfoAck {
+    fn default() -> Self {
+        Self {
+            result: 0,
+            cur_page: 0,
+            ranks: Vec::new(),
+            my_rank: CitadelRankInfo::default(),
+        }
+    }
+}
+
+impl ClearCitadelRankInfoAck {
+    pub const OPCODE: u32 = 5377;
+    pub const CLIENT_NAME: &'static str = "eERC_CLEAR_CITADEL_RANK_INFO_ACK";
+
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.result);
+        if self.result != 0 { return; }
+        w.write_i32(self.cur_page);
+        w.write_u8(crate::jser::TAG_VECTOR);
+        w.write_varuint(self.ranks.len() as u32);
+        for item in &self.ranks {
+            item.encode(w);
+        }
+        self.my_rank.encode(w);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        out.result = r.read_u32()?;
+        if out.result != 0 { return Ok(out); }
+        out.cur_page = r.read_i32()?;
+        out.ranks = r.read_tagged_vector(|r| Ok(CitadelRankInfo::decode(r)?))?;
+        out.my_rank = CitadelRankInfo::decode(r)?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ClearCitadelRankInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
+/// Opcode 2695: `eEGS_CLEAR_CITADEL_RANK_HISTORY_INFO_REQ`.
+/// Previous citadel ranking page request -> 2696.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClearCitadelRankHistoryInfoReq {
+    pub header: u32,
+    pub page: i32,
+}
+
+impl Default for ClearCitadelRankHistoryInfoReq {
+    fn default() -> Self {
+        Self {
+            header: REQUEST_HEADER,
+            page: 0,
+        }
+    }
+}
+
+impl ClearCitadelRankHistoryInfoReq {
+    pub const OPCODE: u32 = 2695;
+    pub const CLIENT_NAME: &'static str = "eEGS_CLEAR_CITADEL_RANK_HISTORY_INFO_REQ";
+
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.header);
+        w.write_i32(self.page);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        if r.peek(4) == REQUEST_HEADER_BYTES { out.header = r.read_u32()?; }
+        out.page = r.read_i32()?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ClearCitadelRankHistoryInfoReq {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
+/// Opcode 2696: `eEGS_CLEAR_CITADEL_RANK_HISTORY_INFO_ACK`.
+/// Previous citadel ranking page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClearCitadelRankHistoryInfoAck {
+    pub result: u32,
+    pub start_time: i64,
+    pub cur_page: i32,
+    pub ranks: Vec<CitadelRankInfo>,
+    pub my_rank: CitadelRankInfo,
+}
+
+impl Default for ClearCitadelRankHistoryInfoAck {
+    fn default() -> Self {
+        Self {
+            result: 0,
+            start_time: 0,
+            cur_page: 0,
+            ranks: Vec::new(),
+            my_rank: CitadelRankInfo::default(),
+        }
+    }
+}
+
+impl ClearCitadelRankHistoryInfoAck {
+    pub const OPCODE: u32 = 2696;
+    pub const CLIENT_NAME: &'static str = "eEGS_CLEAR_CITADEL_RANK_HISTORY_INFO_ACK";
+
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.result);
+        if self.result != 0 { return; }
+        w.write_i64(self.start_time);
+        w.write_i32(self.cur_page);
+        w.write_u8(crate::jser::TAG_VECTOR);
+        w.write_varuint(self.ranks.len() as u32);
+        for item in &self.ranks {
+            item.encode(w);
+        }
+        self.my_rank.encode(w);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        out.result = r.read_u32()?;
+        if out.result != 0 { return Ok(out); }
+        out.start_time = r.read_i64()?;
+        out.cur_page = r.read_i32()?;
+        out.ranks = r.read_tagged_vector(|r| Ok(CitadelRankInfo::decode(r)?))?;
+        out.my_rank = CitadelRankInfo::decode(r)?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ClearCitadelRankHistoryInfoAck {
+    const OPCODE: u32 = Self::OPCODE;
+
+    fn to_bytes(&self) -> Vec<u8> {
+        Self::to_bytes(self)
+    }
+
+    fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        Self::from_bytes(data)
+    }
+}
+
+/// Opcode 5380: `eERC_CLEAR_CITADEL_RANK_ADD_COMMENT_REQ`.
+/// Ranking comment from the citadel ranking page; no reply handler was found.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClearCitadelRankAddCommentReq {
+    pub header: u32,
+    pub comment: String,
+}
+
+impl Default for ClearCitadelRankAddCommentReq {
+    fn default() -> Self {
+        Self {
+            header: REQUEST_HEADER,
+            comment: String::new(),
+        }
+    }
+}
+
+impl ClearCitadelRankAddCommentReq {
+    pub const OPCODE: u32 = 5380;
+    pub const CLIENT_NAME: &'static str = "eERC_CLEAR_CITADEL_RANK_ADD_COMMENT_REQ";
+
+    pub fn encode(&self, w: &mut JSerWriter) {
+        w.write_u32(self.header);
+        w.write_wstring(&self.comment);
+    }
+
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut w = JSerWriter::new();
+        self.encode(&mut w);
+        w.into_bytes()
+    }
+
+    pub fn decode(r: &mut JSerReader<'_>) -> Result<Self, WireError> {
+        let mut out = Self::default();
+        if r.peek(4) == REQUEST_HEADER_BYTES { out.header = r.read_u32()?; }
+        out.comment = r.read_wstring()?;
+        Ok(out)
+    }
+
+    pub fn from_bytes(data: &[u8]) -> Result<Self, WireError> {
+        let mut r = JSerReader::new(data);
+        Self::decode(&mut r)
+    }
+}
+
+impl crate::Message for ClearCitadelRankAddCommentReq {
     const OPCODE: u32 = Self::OPCODE;
 
     fn to_bytes(&self) -> Vec<u8> {

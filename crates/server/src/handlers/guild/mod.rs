@@ -6,25 +6,25 @@ use std::collections::BTreeMap;
 use darkblood_database::{CharacterRecord, GuildRecord, GuildSkillRecord};
 use darkblood_protocol::messages::guild::GuildMember;
 use darkblood_protocol::messages::guild::{
-    CitadelRoundClearAck, CitadelRoundClearReq, CurrentGuildSkillNot, GuildAllSkillInitAck,
-    GuildAllSkillInitReq, GuildBrokerBidAck, GuildBrokerBidReq, GuildBrokerListAck,
-    GuildBrokerListReq, GuildBrokerReturnPointAck, GuildBrokerReturnPointReq, GuildCreateAck,
-    GuildCreateCompleteNot, GuildCreateProposalAck, GuildCreateProposalReq, GuildCreateReq,
-    GuildDismissalStartAck, GuildDismissalStartReq, GuildDismissalStopAck, GuildDismissalStopReq,
-    GuildFalloutStartAck, GuildFalloutStartReq, GuildFalloutStopAck, GuildFalloutStopReq,
-    GuildGradeDelegationAck, GuildGradeDelegationReq, GuildInfoNot, GuildInviteAck, GuildInviteNot,
-    GuildInviteReq, GuildLearnSkillAck, GuildLearnSkillReq, GuildLevelUpAck, GuildLevelUpReq,
-    GuildMoneyInAck, GuildMoneyInReq, GuildMoneyOutAck, GuildMoneyOutReq, GuildNameChangeAck,
-    GuildNameChangeReq, GuildNoticeDeleteAck, GuildNoticeDeleteReq, GuildNoticeModifyAck,
-    GuildNoticeModifyReq, GuildPersonArenaGradeModifyAck, GuildPersonArenaGradeModifyReq,
-    GuildPersonExpulsionAck, GuildPersonExpulsionCompleteNot, GuildPersonExpulsionReq,
-    GuildPersonGradeModifyAck, GuildPersonGradeModifyReq, GuildPersonIntroductionAck,
-    GuildPersonIntroductionReq, GuildPersonJoinAck, GuildPersonJoinReq, GuildPersonLeaveAck,
-    GuildPersonLeaveReq, GuildPersonListNot, GuildPersonSiegeTeamIdxModifyAck,
-    GuildPersonSiegeTeamIdxModifyReq, GuildSiegeChangeOfficerAck, GuildSiegeChangeOfficerReq,
-    GuildSkillChangeUseStateAck, GuildSkillChangeUseStateReq, GuildSkillEntry, GuildSkillNot,
-    GuildSupplyGetRewardAck, GuildSupplyGetRewardReq, GuildViewedNoticeNot,
-    RefuseGuildInviteForwardNot, RefuseGuildInviteNot, SiegeTeamMembers,
+    CurrentGuildSkillNot, GuildAllSkillInitAck, GuildAllSkillInitReq, GuildBrokerBidAck,
+    GuildBrokerBidReq, GuildBrokerListAck, GuildBrokerListReq, GuildBrokerReturnPointAck,
+    GuildBrokerReturnPointReq, GuildCreateAck, GuildCreateCompleteNot, GuildCreateProposalAck,
+    GuildCreateProposalReq, GuildCreateReq, GuildDismissalStartAck, GuildDismissalStartReq,
+    GuildDismissalStopAck, GuildDismissalStopReq, GuildFalloutStartAck, GuildFalloutStartReq,
+    GuildFalloutStopAck, GuildFalloutStopReq, GuildGradeDelegationAck, GuildGradeDelegationReq,
+    GuildInfoNot, GuildInviteAck, GuildInviteNot, GuildInviteReq, GuildLearnSkillAck,
+    GuildLearnSkillReq, GuildLevelUpAck, GuildLevelUpReq, GuildMoneyInAck, GuildMoneyInReq,
+    GuildMoneyOutAck, GuildMoneyOutReq, GuildNameChangeAck, GuildNameChangeReq,
+    GuildNoticeDeleteAck, GuildNoticeDeleteReq, GuildNoticeModifyAck, GuildNoticeModifyReq,
+    GuildPersonArenaGradeModifyAck, GuildPersonArenaGradeModifyReq, GuildPersonExpulsionAck,
+    GuildPersonExpulsionCompleteNot, GuildPersonExpulsionReq, GuildPersonGradeModifyAck,
+    GuildPersonGradeModifyReq, GuildPersonIntroductionAck, GuildPersonIntroductionReq,
+    GuildPersonJoinAck, GuildPersonJoinReq, GuildPersonLeaveAck, GuildPersonLeaveReq,
+    GuildPersonListNot, GuildPersonSiegeTeamIdxModifyAck, GuildPersonSiegeTeamIdxModifyReq,
+    GuildSiegeChangeOfficerAck, GuildSiegeChangeOfficerReq, GuildSkillChangeUseStateAck,
+    GuildSkillChangeUseStateReq, GuildSkillEntry, GuildSkillNot, GuildSupplyGetRewardAck,
+    GuildSupplyGetRewardReq, GuildViewedNoticeNot, RefuseGuildInviteForwardNot,
+    RefuseGuildInviteNot, SiegeTeamMembers,
 };
 use darkblood_protocol::results;
 
@@ -970,19 +970,6 @@ pub fn route(
                     result: 0,
                     change_char_uid: uid,
                     changed_chars: BTreeMap::new(),
-                },
-                corr,
-            );
-        }
-        // Citadel (time-ranked 10-round dungeons): the client sends this after each cleared
-        // round and only loads the next one on success, so a refusal leaves the run stuck
-        // after round 1. Round rewards (5346) are still not sent.
-        CitadelRoundClearReq::OPCODE => {
-            let round = CitadelRoundClearReq::from_bytes(body).map_or(0, |r| r.cur_round);
-            sess.reply(
-                &CitadelRoundClearAck {
-                    result: 0,
-                    next_round: round + 1,
                 },
                 corr,
             );

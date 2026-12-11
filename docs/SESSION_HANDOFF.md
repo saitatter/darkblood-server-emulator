@@ -19,7 +19,15 @@
   `2362`/`2364` insert/remove `Cmag*` gems (`zam_gems.tsv`), `2254`/`2256`/`2258` enchant with magic
   stones (`magic_stones.tsv`), remove options and expand slots. Gems are no longer wearable. Tables come
   from `tools/reverse/export_socket_tables.py` (Lua 5.1 data loader `luadata.py`). Live check pending.
-- **Open from the same report**: citadel speed ranking (`5374`-`5381`, `2695`) with dice and mount rewards for top ranks.
+- **Citadel speed ranking**: schemas for `5376`/`5377` (ranking page), `2695`/`2696` (previous season)
+  and `5380` (comment; the client has no `5381` handler). The server times each run from game start
+  to round 10 (`2599`) or a `5017` clear, keeps the best time per map per ISO week, and ranks by maps
+  cleared then total time. The first request or clear of a new week settles the old season and mails
+  the `dict/dungeonseason.lua` rewards (ranks 1-32: `IRpr1R277`/`IRor1R278`, rank 1 the `IRdp1M274`
+  mount; `citadel_rank_rewards.tsv`). Row fields `+0x10`, `+0x14`, `+0x72`, cell `grade`/`round`
+  are not recovered; class, level, guild and comment placement are hypotheses. Live check pending.
+- **Still open**: citadel round reward boxes (`5346 CitadelRewardNot`, `DictCitadel:LoadReward` box
+  counts and `LoadCitadelRewardItemGroup`); its map layout is not recovered.
 
 ## CI cache and verification (2026-12-11)
 

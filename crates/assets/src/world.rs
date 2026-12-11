@@ -90,6 +90,8 @@ pub struct WorldAssets {
     pub dungeon_prizes: HashMap<String, DungeonPrize>,
     /// Dungeon id -> `(prize code, [N, S, R, U] probabilities)`.
     pub dungeon_reward_tables: HashMap<String, Vec<(String, [f64; 4])>>,
+    /// Citadel ranking season rewards: rank -> `(item code, count)`.
+    pub citadel_rank_rewards: HashMap<i32, Vec<(String, u16)>>,
 }
 
 impl WorldAssets {
@@ -249,6 +251,15 @@ impl WorldAssets {
                             parse_f64(&row[5]),
                         ],
                     ));
+            }
+        }
+
+        for row in read_tsv_rows(&dir.join("citadel_rank_rewards.tsv"))? {
+            if row.len() >= 3 {
+                out.citadel_rank_rewards
+                    .entry(parse_i32(&row[0]))
+                    .or_default()
+                    .push((row[1].clone(), parse_i32(&row[2]).max(1) as u16));
             }
         }
 

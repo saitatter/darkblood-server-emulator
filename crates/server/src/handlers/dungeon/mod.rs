@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Dungeon domain: rooms (the client's party), gate, entry, combat, rewards and events.
 
+pub mod citadel;
 pub mod combat;
 pub mod entry;
 pub mod events;
@@ -172,4 +173,5 @@ pub fn route(
         || combat::route(state, sess, opcode, corr, body)
         || rewards::route(state, sess, opcode, corr, body)
         || events::route(state, sess, opcode, corr, body)
+        || citadel::route(state, sess, opcode, corr, body)
 }

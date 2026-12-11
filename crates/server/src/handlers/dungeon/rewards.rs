@@ -283,6 +283,11 @@ pub fn handle_finish_game(state: &ServerState, sess: &GameSession, corr: u64, bo
         let refs: Vec<_> = chars.iter().collect();
         let _ = state.db.save_characters_atomic(&refs);
     }
+    if req.is_clear {
+        for &m in &members {
+            super::citadel::record_citadel_clear(state, m);
+        }
+    }
     let rank = party_rank(&scores, total_hp, &ranks, fallback);
     let citadel = state
         .game_data

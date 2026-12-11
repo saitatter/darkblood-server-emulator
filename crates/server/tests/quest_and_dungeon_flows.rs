@@ -379,3 +379,139 @@ async fn citadel_round_clear_advances_to_the_next_round() {
     assert_eq!(ack.result, 0);
     assert_eq!(ack.next_round, 2);
 }
+
+#[tokio::test]
+async fn citadel_final_round_records_a_ranked_clear_time() {
+    use darkblood_protocol::messages::guild::{CitadelRoundClearAck, CitadelRoundClearReq};
+
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "RankAcc", "Runner", 0).await;
+    // Two other characters: one with two maps cleared, one with a single faster map.
+    for (name, best) in [
+        (
+            "TwoMaps",
+            vec![("Citadel_A13", 90_000), ("Citadel_A23", 95_000)],
+        ),
+        ("OneMap", vec![("Citadel_A13", 30_000)]),
+    ] {
+        let mut ch = srv
+            .state
+            .db
+            .create_character(darkblood_database::CharacterRecord::new(
+                0,
+                "Others".to_owned(),
+                name.to_owned(),
+                0,
+            ))
+            .unwrap();
+        for (map, ms) in best {
+            ch.citadel_best.insert(map.to_owned(), (ms, 1_700_000_000));
+        }
+        ch.citadel_season = current_week();
+        srv.state.db.save_character(&ch).unwrap();
+    }
+
+    srv.state.with_run(cid, |r| {
+        r.map_code = "Citadel_A13".to_owned();
+        r.reset_stats();
+    });
+    let req = CitadelRoundClearReq {
+        cur_round: 10,
+        ..Default::default()
+    };
+    c.send_event(CitadelRoundClearReq::OPCODE, &req.to_bytes(), 10)
+        .await
+        .unwrap();
+    let ack = CitadelRoundClearAck::from_bytes(
+        &c.recv_opcode(CitadelRoundClearAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    assert!(ch.citadel_best.contains_key("Citadel_A13"));
+
+    let req = dungeon::ClearCitadelRankInfoReq {
+        page: 0,
+        ..Default::default()
+    };
+    c.send_event(
+        dungeon::ClearCitadelRankInfoReq::OPCODE,
+        &req.to_bytes(),
+        11,
+    )
+    .await
+    .unwrap();
+    let ack = dungeon::ClearCitadelRankInfoAck::from_bytes(
+        &c.recv_opcode(dungeon::ClearCitadelRankInfoAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    let names: Vec<&str> = ack.ranks.iter().map(|r| r.name.as_str()).collect();
+    // More maps first, then the lower total: Runner's near-instant clear beats OneMap.
+    assert_eq!(names, ["TwoMaps", "Runner", "OneMap"]);
+    assert_eq!(ack.ranks[0].clears.len(), 2);
+    assert_eq!(
+        ack.ranks[0].clears[&jhash("Citadel_A23")].clear_time_ms,
+        95_000
+    );
+    assert_eq!(ack.my_rank.rank, 2);
+    assert_eq!(ack.my_rank.char_uid, cid);
+}
+
+fn current_week() -> String {
+    use chrono::Datelike;
+    let iso = chrono::Local::now().iso_week();
+    format!("{}-W{:02}", iso.year(), iso.week())
+}
+
+#[tokio::test]
+async fn finished_citadel_season_mails_rank_rewards() {
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "SeasonAcc", "Champion", 0).await;
+    {
+        let mut ch = srv.state.db.get_character(cid).unwrap().unwrap();
+        ch.citadel_best
+            .insert("Citadel_A13".to_owned(), (60_000, 1_700_000_000));
+        ch.citadel_season = "2000-W01".to_owned();
+        srv.state.db.save_character(&ch).unwrap();
+    }
+    let req = dungeon::ClearCitadelRankInfoReq {
+        page: 0,
+        ..Default::default()
+    };
+    c.send_event(
+        dungeon::ClearCitadelRankInfoReq::OPCODE,
+        &req.to_bytes(),
+        10,
+    )
+    .await
+    .unwrap();
+    let ack = dungeon::ClearCitadelRankInfoAck::from_bytes(
+        &c.recv_opcode(dungeon::ClearCitadelRankInfoAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert!(ack.ranks.is_empty());
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    assert!(ch.citadel_best.is_empty());
+    assert_eq!(ch.citadel_last_rank, 1);
+    assert_eq!(ch.citadel_last_season, "2000-W01");
+    let mail = srv.state.db.mail_inbox(cid).unwrap();
+    let codes: Vec<&str> = mail
+        .iter()
+        .flat_map(|m| m.items.iter().map(|i| i.code.as_str()))
+        .collect();
+    assert!(
+        codes.contains(&"IRdp1M274"),
+        "rank 1 gets the mount: {codes:?}"
+    );
+    assert!(codes.contains(&"IRpr1R277"));
+}
