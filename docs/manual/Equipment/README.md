@@ -4,84 +4,72 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `Abel0NF` | `AbelF47M` | 0 | 175 |
-| [2](0002.md) | `AbelF47M` | `AbelH50S` | 0 | 175 |
-| [3](0003.md) | `AbelH50S` | `AbelM37R1313` | 0 | 175 |
-| [4](0004.md) | `AbelM37RR` | `AbelT34M` | 0 | 175 |
-| [5](0005.md) | `AbelT34M` | `AbelW37U1352` | 0 | 175 |
-| [6](0006.md) | `AbelW37U1352` | `Abelh0058` | 0 | 175 |
-| [7](0007.md) | `Abelh0059` | `Abelm0036` | 0 | 175 |
-| [8](0008.md) | `Abelm0036` | `Abelw0059` | 0 | 175 |
-| [9](0009.md) | `Abelw0059` | `AbodF40U` | 0 | 175 |
-| [10](0010.md) | `AbodF44M` | `AbodH47U` | 0 | 175 |
-| [11](0011.md) | `AbodH47U` | `AbodM27S1167` | 0 | 175 |
-| [12](0012.md) | `AbodM27S1167` | `AbodT27R` | 0 | 175 |
-| [13](0013.md) | `AbodT27S` | `AbodW30U` | 0 | 175 |
-| [14](0014.md) | `AbodW30U` | `Abodh0051` | 0 | 175 |
-| [15](0015.md) | `Abodh0051` | `Abodm0007` | 0 | 175 |
-| [16](0016.md) | `Abodm0008` | `Abodw0046` | 0 | 175 |
-| [17](0017.md) | `Abodw0046` | `AbokM50U` | 0 | 175 |
-| [18](0018.md) | `AbokM50U` | `AcloF34N` | 0 | 175 |
-| [19](0019.md) | `AcloF34RR` | `AcloH40RR` | 0 | 175 |
-| [20](0020.md) | `AcloH40RR` | `AcloK50RR` | 0 | 175 |
-| [21](0021.md) | `AcloK50RR` | `AcloT27RR` | 0 | 175 |
-| [22](0022.md) | `AcloT27R` | `AcloW37M1327` | 0 | 175 |
-| [23](0023.md) | `AcloW37M1327` | `Aclok0011` | 0 | 175 |
-| [24](0024.md) | `Aclok0011` | `Aclow0028` | 0 | 175 |
-| [25](0025.md) | `Aclow0029` | `AderF44N` | 0 | 175 |
-| [26](0026.md) | `AderF44N` | `AderH40RR` | 0 | 175 |
-| [27](0027.md) | `AderH40RR` | `AderK44R` | 0 | 175 |
-| [28](0028.md) | `AderK44S` | `AderM44N` | 0 | 175 |
-| [29](0029.md) | `AderM44N` | `AderT34S` | 0 | 175 |
-| [30](0030.md) | `AderT34S` | `AderW37M1324` | 0 | 175 |
-| [31](0031.md) | `AderW37N1234` | `Aderk0010` | 0 | 175 |
-| [32](0032.md) | `Aderk0010` | `Aderw0040` | 0 | 175 |
-| [33](0033.md) | `Aderw0040` | `Aeara0030` | 0 | 175 |
-| [34](0034.md) | `Aeara0031` | `AgloF40S` | 0 | 175 |
-| [35](0035.md) | `AgloF40S` | `AgloH47R` | 0 | 175 |
-| [36](0036.md) | `AgloH47R` | `AgloM27R1195` | 0 | 175 |
-| [37](0037.md) | `AgloM27RR` | `AgloT27RR` | 0 | 175 |
-| [38](0038.md) | `AgloT27RR` | `AgloW30M1393` | 0 | 175 |
-| [39](0039.md) | `AgloW30M1393` | `Agloh0050` | 0 | 175 |
-| [40](0040.md) | `Agloh0051` | `Aglom0012` | 0 | 175 |
-| [41](0041.md) | `Aglom0012` | `Aglow0054` | 0 | 175 |
-| [42](0042.md) | `Aglow0054` | `AhelF40U` | 0 | 175 |
-| [43](0043.md) | `AhelF44M` | `AhelH47U` | 0 | 175 |
-| [44](0044.md) | `AhelH47U` | `AhelM30M1382` | 0 | 175 |
-| [45](0045.md) | `AhelM30M1382` | `AhelT27S` | 0 | 175 |
-| [46](0046.md) | `AhelT30M` | `AhelW34RR` | 0 | 175 |
-| [47](0047.md) | `AhelW34RR` | `Ahelh0052` | 0 | 175 |
-| [48](0048.md) | `Ahelh0052` | `Ahelm0013` | 0 | 175 |
-| [49](0049.md) | `Ahelm0017` | `Ahelw0055` | 0 | 175 |
-| [50](0050.md) | `Ahelw0055` | `Aneca0022` | 0 | 175 |
-| [51](0051.md) | `Aneca0022` | `Arina0001` | 0 | 175 |
-| [52](0052.md) | `Arina0002` | `AshiK44U` | 0 | 175 |
-| [53](0053.md) | `AshiK44U` | `AshoF1S` | 0 | 175 |
-| [54](0054.md) | `AshoF1S` | `AshoF50S` | 0 | 175 |
-| [55](0055.md) | `AshoF50U` | `AshoK30RR` | 0 | 175 |
-| [56](0056.md) | `AshoK30RR` | `AshoM44U` | 0 | 175 |
-| [57](0057.md) | `AshoM44U` | `AshoT37U` | 0 | 175 |
-| [58](0058.md) | `AshoT40M` | `AshoW47M` | 0 | 175 |
-| [59](0059.md) | `AshoW47M` | `Ashok0007` | 0 | 175 |
-| [60](0060.md) | `Ashok0007` | `Ashom0045` | 0 | 175 |
-| [61](0061.md) | `Ashom0049` | `WGtl15R` | 0 | 175 |
-| [62](0062.md) | `WGtl15R` | `WGtl44U` | 0 | 175 |
-| [63](0063.md) | `WGtl44U` | `WTof34RQ` | 0 | 175 |
-| [64](0064.md) | `WTof34RR` | `Waxe30M` | 0 | 175 |
-| [65](0065.md) | `Waxe30M` | `Waxew0045` | 0 | 175 |
-| [66](0066.md) | `Waxew0045` | `Wdag30RR` | 0 | 175 |
-| [67](0067.md) | `Wdag30R` | `Wkni27RR` | 0 | 175 |
-| [68](0068.md) | `Wkni27RR` | `Wknik0017` | 0 | 175 |
-| [69](0069.md) | `Wknik0017` | `Wlbo40L` | 0 | 175 |
-| [70](0070.md) | `Wlbo40ME2` | `Wlboh0057` | 0 | 175 |
-| [71](0071.md) | `Wlboh0057` | `Wlsw47RR` | 0 | 175 |
-| [72](0072.md) | `Wlsw47RR` | `Wmac20RR` | 0 | 175 |
-| [73](0073.md) | `Wmac24RR` | `Wmack0011` | 0 | 175 |
-| [74](0074.md) | `Wmack0011` | `Wsbo37RR` | 0 | 175 |
-| [75](0075.md) | `Wsbo37RR` | `Wsboh0051` | 0 | 175 |
-| [76](0076.md) | `Wsboh0054` | `Wshu34R` | 0 | 175 |
-| [77](0077.md) | `Wshu34R` | `Wsta30RR` | 0 | 175 |
-| [78](0078.md) | `Wsta30RR` | `Wstam0047` | 0 | 175 |
-| [79](0079.md) | `Wstam0048` | `Wwan44R` | 0 | 175 |
-| [80](0080.md) | `Wwan44R` | `Wwanm0077` | 0 | 175 |
-| [81](0081.md) | `Wwanm0077` | `Wwanm0077` | 0 | 1 |
+| [1](0001.md) | (Event) Apocalypse Wand | [Gift] Bloody Doom Legplates | 0 | 175 |
+| [2](0002.md) | [Gift] Bloody Doom Legplates | [Gift] Oblato Jerkin | 0 | 175 |
+| [3](0003.md) | [Gift] Oblato Jerkin | [Gift]Das Solorima | 0 | 175 |
+| [4](0004.md) | [Gift]Death Flat | Agis Style Shoulderpads | 0 | 175 |
+| [5](0005.md) | Agis Style Shoulderpads | Anti Soul Tunic | 0 | 175 |
+| [6](0006.md) | Anti Soul Tunic | Basic warrior top | 0 | 175 |
+| [7](0007.md) | Basic warrior's leggings | Beginner Knight's Mace | 0 | 175 |
+| [8](0008.md) | Beginner Knight's Mace | Beginner Thief Top | 0 | 175 |
+| [9](0009.md) | Beginner Thief Top | Black Steel Helm | 0 | 175 |
+| [10](0010.md) | Black Steel Legplates | Blue Storm | 0 | 175 |
+| [11](0011.md) | Blue Storm | Cardinal Shoes | 0 | 175 |
+| [12](0012.md) | Cardinal Shoes | Combat Instructor's Boots | 0 | 175 |
+| [13](0013.md) | Combat Instructor's Cape | Cross Shield | 0 | 175 |
+| [14](0014.md) | Cross Shield | Dark Lord Crystal Ring | 0 | 175 |
+| [15](0015.md) | Dark Lord Crystal Ring | Dark Shard Boots | 0 | 175 |
+| [16](0016.md) | Dark Shard Cape | Death Singer's Shoes | 0 | 175 |
+| [17](0017.md) | Death Singer's Shoes | Desert Fighter Gauntlet | 0 | 175 |
+| [18](0018.md) | Desert Fighter Gauntlet | Double Marker Hat | 0 | 175 |
+| [19](0019.md) | Double Marker Jerkin | Earrings of Chaos | 0 | 175 |
+| [20](0020.md) | Earrings of Chaos | Evilian Hunter's Vambrace | 0 | 175 |
+| [21](0021.md) | Evilian Hunter's Vambrace | Fairy Side Shoulders | 0 | 175 |
+| [22](0022.md) | Fairy Side Vambrace | Force Silence Brogans | 0 | 175 |
+| [23](0023.md) | Force Silence Brogans | Gargoyle Black Treasure Headband | 0 | 175 |
+| [24](0024.md) | Gargoyle Black Treasure Headband | Gnogue Haram wand | 0 | 175 |
+| [25](0025.md) | Goblin Kalikos' War Hammer | Great Monk's Spirit Jacket | 0 | 175 |
+| [26](0026.md) | Great Monk's Spirit Jacket | Halic Antler | 0 | 175 |
+| [27](0027.md) | Halic Antler | Hephaestus Plate Hood | 0 | 175 |
+| [28](0028.md) | Hephaestus Plategloves | Immoral Chastise's Cape | 0 | 175 |
+| [29](0029.md) | Immoral Chastise's Cape | Iron Feather Jacket | 0 | 175 |
+| [30](0030.md) | Iron Feather Jacket | Knight's Titanium Breastplate | 0 | 175 |
+| [31](0031.md) | Knight's Titanium Cape | Leather-patched Plateboots | 0 | 175 |
+| [32](0032.md) | Leather-patched Plateboots | Light Steel Plate Hood | 0 | 175 |
+| [33](0033.md) | Light Steel Plate Hood | Magical Crystal | 0 | 175 |
+| [34](0034.md) | Magma Pick | Midnight Runner Cape | 0 | 175 |
+| [35](0035.md) | Midnight Runner Cape | Naturum Grips | 0 | 175 |
+| [36](0036.md) | Naturum Grips | Noble Hunting Knife | 0 | 175 |
+| [37](0037.md) | Noble Leather-patched Cape | Old Dark Berserker | 0 | 175 |
+| [38](0038.md) | Old Dark Berserker | Old Reinforced Bow | 0 | 175 |
+| [39](0039.md) | Old Reinforced Bow | Parasite | 0 | 175 |
+| [40](0040.md) | Pauldrons for training | Premium Firm Scale Cape | 0 | 175 |
+| [41](0041.md) | Premium Firm Scale Cape | Quana's Crack - Judgment | 0 | 175 |
+| [42](0042.md) | Quana's Crack - Judgment | Reynard's Steel Bandana | 0 | 175 |
+| [43](0043.md) | Reynard's Steel Boots | Schmier's Valuable Headband | 0 | 175 |
+| [44](0044.md) | Schmier's Valuable Headband | Sentinel Hunter's Brogans | 0 | 175 |
+| [45](0045.md) | Sentinel Hunter's Brogans | Shadow Spirit's Plategloves | 0 | 175 |
+| [46](0046.md) | Shadow Spirit's Sabatons | Silent Archer Jerkin | 0 | 175 |
+| [47](0047.md) | Silent Archer Jerkin | Spaulders for training | 0 | 175 |
+| [48](0048.md) | Spaulders for training | Special Black Steel Cape | 0 | 175 |
+| [49](0049.md) | Special Black Steel Chestplate | Special Dark Cubic Necklace | 0 | 175 |
+| [50](0050.md) | Special Dark Cubic Necklace | Special Eastern Bronze Hat | 0 | 175 |
+| [51](0051.md) | Special Eastern Bronze Hat | Special Freedom Will Helm | 0 | 175 |
+| [52](0052.md) | Special Freedom Will Legplates | Special Heines's Vambrace | 0 | 175 |
+| [53](0053.md) | Special Heines's Vambrace | Special Jacket for training | 0 | 175 |
+| [54](0054.md) | Special Jacket for training | Special Light Fur Brogans | 0 | 175 |
+| [55](0055.md) | Special Light Fur Cape | Special Milky Brown Shorts | 0 | 175 |
+| [56](0056.md) | Special Milky Brown Shorts | Special Old Professional Assassin Shoulderguards | 0 | 175 |
+| [57](0057.md) | Special Old Professional Assassin Shoulderguards | Special Premium Magic Diary | 0 | 175 |
+| [58](0058.md) | Special Premium Silver Earrings | Special short wand | 0 | 175 |
+| [59](0059.md) | Special short wand | Special Stone Guardian Necklace | 0 | 175 |
+| [60](0060.md) | Special Stone Guardian Necklace | Special Tower Wizard Leggings | 0 | 175 |
+| [61](0061.md) | Special Tower Wizard Pauldrons | Steel Dagger | 0 | 175 |
+| [62](0062.md) | Steel Dagger | Stormic Sand Cape | 0 | 175 |
+| [63](0063.md) | Stormic Sand Cape | Temple Guard Cape | 0 | 175 |
+| [64](0064.md) | Temple Guard Grips | Tonarion Ax | 0 | 175 |
+| [65](0065.md) | Tonarion Ax | Trouble Maker Headband | 0 | 175 |
+| [66](0066.md) | Trouble Maker Headband | Vicious Beast Lord Legplates | 0 | 175 |
+| [67](0067.md) | Vicious Beast Lord Plateboots | Wand of Three Moons | 0 | 175 |
+| [68](0068.md) | Wand of Three Moons | Wind Striker | 0 | 175 |
+| [69](0069.md) | Wind Striker | Worn-out Wind Slayer | 0 | 79 |

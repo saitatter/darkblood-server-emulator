@@ -4,12 +4,12 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `Act1_G1_A0_MF0` | `Act1_G1_A42` | 0 | 175 |
-| [2](0002.md) | `Act1_G1_A42` | `Act1_G2_B45` | 0 | 175 |
-| [3](0003.md) | `Act1_G2_B45` | `Act2_G1_A33` | 0 | 175 |
-| [4](0004.md) | `Act2_G1_A33` | `Act2_G2_B47` | 0 | 175 |
-| [5](0005.md) | `Act2_G2_B47` | `Act3_G2_B12` | 0 | 175 |
-| [6](0006.md) | `Act3_G2_B12` | `Act4_G1_A12` | 0 | 175 |
-| [7](0007.md) | `Act4_G1_A13` | `Act4_G2_B13` | 0 | 175 |
-| [8](0008.md) | `Act4_G2_B13` | `Act4_G2_R13` | 0 | 175 |
-| [9](0009.md) | `Act4_G2_R13` | `Citadel_A54` | 0 | 70 |
+| [1](0001.md) | 1st Level of Quern Outer Castle / Difficulty 0 | Castle Gate Arena / Difficulty 3 | 0 | 175 |
+| [2](0002.md) | Castle Gate Arena / Difficulty 3 | Dark Magic Altar / Difficulty 2 / Retaliation | 0 | 175 |
+| [3](0003.md) | Dark Magic Altar / Difficulty 2 / Retaliation | Forgotten Waterway / Difficulty 2 / In Search of the Secret Letter | 0 | 175 |
+| [4](0004.md) | Forgotten Waterway / Difficulty 2 / In Search of the Secret Letter | Goblin Hunting Ground / Difficulty 3 | 0 | 175 |
+| [5](0005.md) | Goblin Hunting Ground / Difficulty 3 | Ice Palace / Difficulty 1 | 0 | 175 |
+| [6](0006.md) | Ice Palace / Difficulty 1 | Red Rock Valley / Difficulty 3 | 0 | 175 |
+| [7](0007.md) | Rock Cave Valley / Difficulty 0 / Rock Cave Valley | Top Level of Quern Inner Castle / Difficulty 0 | 0 | 175 |
+| [8](0008.md) | Top Level of Quern Inner Castle / Difficulty 0 | Valley of Ice Dragon / Difficulty 3 / Cooperation with the Assistant | 0 | 175 |
+| [9](0009.md) | Valley of Ice Dragon / Difficulty 3 / Cooperation with the Assistant | Venom Marsh / Difficulty 3 | 0 | 70 |

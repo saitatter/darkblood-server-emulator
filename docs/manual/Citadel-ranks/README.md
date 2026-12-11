@@ -4,4 +4,4 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `10` | `9` | 0 | 32 |
+| [1](0001.md) | Citadel / Rank 01 | Citadel / Rank 32 | 0 | 32 |

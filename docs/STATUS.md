@@ -1,5 +1,7 @@
 # Research status and handoff
 
+The [playtest register](manual/README.md) now sorts by English display name. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
+
 Use the [manual playtest register](manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
 
 ## Guild, duel invitations and player trade — 2026-11-29

@@ -4,15 +4,13 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `Amake1003_Info/ma2700` | `Amake1223_Info/ma2700` | 0 | 175 |
-| [2](0002.md) | `Amake1224_Info/ma2700` | `Amake217_Info/ma2700` | 0 | 175 |
-| [3](0003.md) | `Amake218_Info/ma2700` | `Amake482_Info/ma2700` | 0 | 175 |
-| [4](0004.md) | `Amake483_Info/ma2700` | `Amake717_Info/ma2700` | 0 | 175 |
-| [5](0005.md) | `Amake718_Info/ma2700` | `Gmake129_Info/ma2710` | 0 | 175 |
-| [6](0006.md) | `Gmake130_Info/ma2710` | `Gmake34_Info/ma2710` | 0 | 175 |
-| [7](0007.md) | `Gmake356_Info/ma2710` | `Mmake68_Info/ma2710` | 0 | 175 |
-| [8](0008.md) | `Mmake69_Info/ma2710` | `Pmake92_Info/ma2710` | 0 | 175 |
-| [9](0009.md) | `Pmake93_Info/ma2710` | `Vmake264_Info/` | 0 | 175 |
-| [10](0010.md) | `Vmake265_Info/` | `Wmake159_Info/ma2700` | 0 | 175 |
-| [11](0011.md) | `Wmake160_Info/ma2700` | `Wmake66_Info/ma2700` | 0 | 175 |
-| [12](0012.md) | `Wmake67_Info/ma2700` | `Wmake96_Info/ma2700` | 0 | 22 |
+| [1](0001.md) | [A]Archer of the Dragon Cape | [A]Ranger of Dusk Suit | 0 | 175 |
+| [2](0002.md) | [A]Relic Explorer Bag | [Lv48] Demonic Potion | 0 | 175 |
+| [3](0003.md) | [Lv48] Iron Wall Potion | Blue Dragon Footguards | 0 | 175 |
+| [4](0004.md) | Blue Dragon Handguards | Debuff Success Chance Advanced Magic Stone | 0 | 175 |
+| [5](0005.md) | Debuff Success Chance Magic Stone | Gloves of Destruction | 0 | 175 |
+| [6](0006.md) | Goblin Kalikos' War Hammer | Lunatic Stone Ring | 0 | 175 |
+| [7](0007.md) | Magic Book of Determination | Piece of Scrap Iron | 0 | 175 |
+| [8](0008.md) | Piece of Scrap Iron | Skull Sharpener | 0 | 175 |
+| [9](0009.md) | Small High-level HP Potion | Veruta's Black Magic Book | 0 | 175 |
+| [10](0010.md) | Wand of Sun | Wolf's Horn | 0 | 51 |

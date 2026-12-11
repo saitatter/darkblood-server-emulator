@@ -53,9 +53,27 @@ fn previous(dir: &Path) -> Result<BTreeMap<String, bool>> {
     }
     Ok(old)
 }
-fn render(dir: &Path, mut cases: Cases, command: &str) -> Result<()> {
+type Labels = BTreeMap<(String, String), String>;
+fn valid(value: &str) -> bool {
+    let s = value.trim();
+    !s.is_empty()
+        && s.len() <= 90
+        && !s.contains(['<', '>', '\n', '\r', '\t', '`'])
+        && !s.starts_with('@')
+        && !matches!(s, "TBA" | "None" | "TBD")
+}
+fn named(labels: &Labels, group: &str, case: &str) -> Option<String> {
+    let (key, action) = case.strip_prefix('`')?.split_once("` ")?;
+    let label = match group {
+        "Session" | "Social" | "Party" | "Inventory" | "Combat" | "Launcher" => key.to_owned(),
+        _ => lookup(labels, group, key)?,
+    };
+    let label = label.replace('|', "/");
+    Some(format!("`{label}` {action} <!-- {key} -->"))
+}
+fn render(labels: &Labels, dir: &Path, mut cases: Cases, command: &str) -> Result<()> {
     let mut index = format!(
-        "# Manual playtests\n\nOnly mark a box after observing that exact result in the desktop client. Edit the relevant page on GitHub and change `[ ]` to `[x]`. Include the build, class, server revision and evidence in the commit or linked issue. Leave untested, blocked and failing checks open. Clear a pass on regression.\n\nIDs refer to the game tables. Some entries are candidates pending implementation. Use the first and last IDs below to find a page. Refresh counts from the workspace root with `{command} -- --summary`. Omit `-- --summary` to include new cases. Regeneration keeps previous cases and their marks. Change only the boxes on generated pages.\n\n| Area | Passed | Total |\n|---|---:|---:|\n"
+        "# Manual playtests\n\nOnly mark a box after observing that exact result in the desktop client. Edit the relevant page on GitHub and change `[ ]` to `[x]`. Include the build, class, server revision and evidence in the commit or linked issue. Leave untested, blocked and failing checks open. Clear a pass on regression.\n\nSearch by the English name displayed in the game. Technical keys are hidden in Markdown comments. Entries without an identified label are excluded from the named totals. Some entries are candidates pending implementation. Use the first and last names below to find a page. Refresh counts from the workspace root with `{command} -- --summary`. Omit `-- --summary` to include new cases with DARKBLOOD_STRINGS pointing to the extracted localization_st directory. Regeneration keeps previous cases and their marks. Change only the boxes on generated pages.\n\n| Area | Passed | Total |\n|---|---:|---:|\n"
     );
     if dir.exists() {
         for entry in fs::read_dir(dir)? {
@@ -73,8 +91,22 @@ fn render(dir: &Path, mut cases: Cases, command: &str) -> Result<()> {
     for (group, ids) in cases {
         let folder = dir.join(&group);
         let mut rows = previous(&folder)?;
+        // Localized names may change across builds. Match by action and hidden source key.
+        let mut existing = BTreeMap::new();
+        for row in rows.keys() {
+            if let Some((_, identity)) = row.rsplit_once("` ") {
+                existing.insert(identity.to_owned(), row.clone());
+            }
+        }
         for id in ids {
-            rows.entry(id).or_default();
+            if let Some(row) = named(labels, &group, &id) {
+                let identity = row.rsplit_once("` ").unwrap().1;
+                let mark = existing
+                    .remove(identity)
+                    .and_then(|old| rows.remove(&old))
+                    .unwrap_or_default();
+                rows.insert(row, mark);
+            }
         }
         if rows.is_empty() {
             continue;
@@ -86,7 +118,9 @@ fn render(dir: &Path, mut cases: Cases, command: &str) -> Result<()> {
         let mut list = format!(
             "# {group}\n\n[All checks](../README.md)\n\n| Page | First | Last | Passed | Total |\n|---|---|---|---:|---:|\n"
         );
-        for (i, page) in rows.into_iter().collect::<Vec<_>>().chunks(175).enumerate() {
+        let mut sorted: Vec<_> = rows.into_iter().collect();
+        sorted.sort_by_cached_key(|r| r.0.to_lowercase());
+        for (i, page) in sorted.chunks(175).enumerate() {
             let name = format!("{:04}.md", i + 1);
             let mut body = format!(
                 "# {group} / {}\n\n[Pages](README.md) · [Instructions](../README.md)\n\n",
@@ -95,7 +129,7 @@ fn render(dir: &Path, mut cases: Cases, command: &str) -> Result<()> {
             for (id, done) in page {
                 body += &format!("- [{}] {id}\n", if *done { 'x' } else { ' ' });
             }
-            let key = |i: usize| page[i].0.split_whitespace().next().unwrap();
+            let key = |i: usize| page[i].0.split('`').nth(1).unwrap();
             list += &format!(
                 "| [{}]({name}) | {} | {} | {} | {} |\n",
                 i + 1,
@@ -163,6 +197,11 @@ fn main() -> Result<()> {
         populate(&mut c)?;
     }
     render(
+        &if c.is_empty() {
+            Labels::new()
+        } else {
+            labels()?
+        },
         Path::new("docs/manual"),
         c,
         "cargo run --locked -p darkblood-tools --example manual",
@@ -178,13 +217,13 @@ fn human_pass_survives_insertion_and_missing_source() -> Result<()> {
     ));
     fs::create_dir(&path)?;
     let mut c = Cases::new();
-    add(&mut c, "Quest", 2, &["Finish"]);
-    render(&path, c, "test")?;
-    let page = path.join("Quest/0001.md");
+    add(&mut c, "Session", 2, &["Finish"]);
+    render(&Labels::new(), &path, c, "test")?;
+    let page = path.join("Session/0001.md");
     fs::write(&page, fs::read_to_string(&page)?.replace("[ ]", "[X]"))?;
     let mut c = Cases::new();
-    add(&mut c, "Quest", 1, &["Finish"]);
-    render(&path, c, "test")?;
+    add(&mut c, "Session", 1, &["Finish"]);
+    render(&Labels::new(), &path, c, "test")?;
     let text = fs::read_to_string(page)?;
     assert!(text.contains("[x] `2` Finish") && text.contains("[ ] `1` Finish"));
     fs::remove_dir_all(path)?;
@@ -395,4 +434,161 @@ fn populate(c: &mut Cases) -> Result<()> {
         }
     }
     Ok(())
+}
+fn labels() -> Result<Labels> {
+    let mut strings = BTreeMap::new();
+    let source = std::env::var("DARKBLOOD_STRINGS")
+        .unwrap_or_else(|_| "../darkblood-client-data/files/data/localization_st".into());
+    for entry in fs::read_dir(source)? {
+        let path = entry?.path();
+        if path.extension().is_none_or(|v| v != "dat") {
+            continue;
+        }
+        let bytes = fs::read(path)?;
+        let units: Vec<_> = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|p| u16::from_le_bytes([p[0], p[1]]))
+            .collect();
+        for line in String::from_utf16_lossy(&units)
+            .trim_start_matches('\u{feff}')
+            .lines()
+        {
+            if let Some((key, value)) = line.split_once('\t')
+                && valid(value)
+            {
+                strings.insert(key.to_string(), value.trim().to_owned());
+            }
+        }
+    }
+    let mut labels = Labels::new();
+    let mut put = |area: &str, id: &str, label: String| {
+        if valid(&label) {
+            labels.insert((area.into(), id.into()), label);
+        }
+    };
+    let get = |prefix: &str, id: &str| {
+        strings
+            .get(&format!("{prefix}_{id}"))
+            .cloned()
+            .unwrap_or_default()
+    };
+    let quest = |id: &str| {
+        [get("QTitleM", id), get("QTitleS", id)]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" / ")
+    };
+    tsv("assets/game/quests/quests.tsv", |r| {
+        put("Quests", r[0], quest(r[0]))
+    })?;
+    tsv("assets/game/skills/skill_formulas.tsv", |r| {
+        let mut skill = get("SkillName", r[2]);
+        if skill.is_empty()
+            && let Some(base) = r[2].get(..r[2].len().saturating_sub(2))
+        {
+            skill = get("SkillName", &format!("{base}01"));
+        }
+        if !skill.is_empty() {
+            put(
+                "Skills",
+                &r[..2].join("/"),
+                format!("{skill} / Rank {:0>2}", r[1]),
+            );
+        }
+    })?;
+    tsv("assets/game/world/dungeon_maps.tsv", |r| {
+        let mut name = get("DunName", r[1]);
+        if name.is_empty() && r[1].starts_with("Act1_G1_A0_") {
+            name = format!("Tutorial / {}", r[1].rsplit('_').next().unwrap())
+        }
+        if name.is_empty() {
+            return;
+        }
+        let mut label = format!("{name} / Difficulty {}", r[2]);
+        if !r[3].is_empty() {
+            label += &format!(" / {}", quest(r[3]));
+        }
+        put("Dungeon-maps", r[0], label.clone());
+        put("Entry-rules", &r[..2].join("/"), label);
+    })?;
+    tsv("assets/game/life_skills/making.tsv", |r| {
+        put(
+            "Crafting",
+            &r[..2].join("/"),
+            get("Item", r[11].split(':').next().unwrap()),
+        )
+    })?;
+    tsv("assets/game/economy/cash_shop.tsv", |r| {
+        put("Shop", r[0], get("Item", r[1]))
+    })?;
+    tsv("assets/game/world/waypoints.tsv", |r| {
+        put(
+            "Waypoints",
+            &r[..3].join("/"),
+            strings
+                .get(r[3].trim_start_matches('@'))
+                .cloned()
+                .unwrap_or_default(),
+        )
+    })?;
+    for (name, value) in strings {
+        for (prefix, area) in [
+            ("AMon_", "Monsters"),
+            ("NMon_", "Monsters"),
+            ("Mon_", "Monsters"),
+            ("NpcName_", "NPCs"),
+            ("Item_", "Items"),
+            ("AchvName", "Achievements"),
+            ("Gat_", "Gathering"),
+            ("Name_Fish_", "Fishing"),
+            ("Name_pet", "Pets"),
+        ] {
+            if let Some(id) = name.strip_prefix(prefix) {
+                let id = match area {
+                    "Fishing" => format!("Fish_{id}"),
+                    "Pets" => format!("PetCall{}", id.chars().take(3).collect::<String>()),
+                    _ => id.to_string(),
+                };
+                put(area, &id, value.clone());
+            }
+        }
+    }
+    Ok(labels)
+}
+fn lookup(labels: &Labels, group: &str, key: &str) -> Option<String> {
+    let get = |g: &str, k: &str| labels.get(&(g.into(), k.into())).cloned();
+    let mut parts = key.split('/');
+    let first = parts.next()?;
+    let class = || {
+        [
+            "Warrior",
+            "Knight",
+            "Hunter",
+            "Mage",
+            "Thief",
+            "Fighter",
+            "Hunter variant",
+        ]
+        .get(first.parse::<usize>().ok()?)
+        .map(|s| s.to_string())
+    };
+    match group {
+        "Classes" => class(),
+        "Level-up" => Some(format!("{} / Level {:0>2}", class()?, parts.next()?)),
+        "Quest-steps" => Some(format!(
+            "{} / Objective {:02}",
+            get("Quests", first)?,
+            parts.next()?.parse::<u32>().ok()? + 1
+        )),
+        "Promotions" => get("Quests", first),
+        "Citadel-ranks" => Some(format!("Citadel / Rank {key:0>2}")),
+        "Fishing" | "Gathering" => get(group, parts.next()?),
+        "Equipment" | "Dyes" | "Gems" | "Mounts" | "Enchants" => get("Items", key),
+        "Stores" => get("Items", parts.next()?),
+        "Systems" => Some(key.into()),
+        _ => get(group, key),
+    }
 }

@@ -4,4 +4,4 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `PetCall001` | `PetCall632` | 0 | 75 |
+| [1](0001.md) | Baby Glutton | Wind Worm | 0 | 75 |

@@ -4,4 +4,4 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `0` | `6` | 0 | 49 |
+| [1](0001.md) | Fighter | Warrior | 0 | 49 |

@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+The [playtest register](docs/manual/README.md) now sorts by English display name. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
+
 Use the [manual playtest register](docs/manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
 
 Updated **November 29, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).

@@ -4,6 +4,6 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `HACHV10000Lv1` | `OSACHV10044Lv4` | 0 | 175 |
-| [2](0002.md) | `OSACHV10044Lv5` | `OSACHV36Lv2` | 0 | 175 |
-| [3](0003.md) | `OSACHV36Lv3` | `OSACHV9Lv3` | 0 | 98 |
+| [1](0001.md) | 10 Sudden Death of Rare Monsters | Cunning Guys | 0 | 175 |
+| [2](0002.md) | Daily quests never stops! | The Conquest of Lucid Forest | 0 | 175 |
+| [3](0003.md) | The Conquest of Rock Cave Valley | You've been a great help | 0 | 52 |

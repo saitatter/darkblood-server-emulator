@@ -4,4 +4,4 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `Q1263S01e1/0x10` | `QMA116/0x16` | 0 | 22 |
+| [1](0001.md) | Born as Assassin | Born as Trickster [Male] | 0 | 22 |

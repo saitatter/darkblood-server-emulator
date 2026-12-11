@@ -4,9 +4,9 @@
 
 | Page | First | Last | Passed | Total |
 |---|---|---|---:|---:|
-| [1](0001.md) | `Q0002S01/0/QM14` | `Q0267S01/0/QM91` | 0 | 175 |
-| [2](0002.md) | `Q0270S01/0/QM645` | `Q0508S01/0/QM739` | 0 | 175 |
-| [3](0003.md) | `Q0509S01/0/QM485` | `Q0894S01act1/0/QM856act1` | 0 | 175 |
-| [4](0004.md) | `Q0894S01act3/0/QM843act3` | `Q1051S01/0/QM967` | 0 | 175 |
-| [5](0005.md) | `Q1052S01/0/QM968` | `Q1252S01e1/0/QM1150e` | 0 | 175 |
-| [6](0006.md) | `Q1253S01act4/0/QM1153act4` | `QMA115/0/QM75pro` | 0 | 89 |
+| [1](0001.md) | A Girl in Crisis / Objective 01 | Defeating Evil Dark Magician / Objective 01 | 0 | 175 |
+| [2](0002.md) | Defeating Floating Monsters / Objective 01 | Guards Reinforcing Operation! / Objective 01 | 0 | 175 |
+| [3](0003.md) | Guards Reinforcing Operation! / Objective 02 | Necromancer's Help / Objective 01 | 0 | 175 |
+| [4](0004.md) | Necromancer's Help / Objective 02 | Steel Armor Hyena / Study of Steel Armor / Objective 01 | 0 | 175 |
+| [5](0005.md) | Stolen Heritage / Lost Research Note / Objective 01 | Tracing the Magic Power / Objective 01 | 0 | 175 |
+| [6](0006.md) | Track Cardmos. / Objective 01 | Zombie Trolls' Threat / Objective 01 | 0 | 73 |
