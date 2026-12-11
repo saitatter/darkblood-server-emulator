@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Dungeon events: war flags, telemetry, beginner guides, Cronos, Explore (Forest of Oblivion)
-//! and clear rankings. Unimplemented rewards answer `JERI_INVALID_STATE` rather than a success
-//! that changes nothing.
+//! and clear rankings.
 
 use darkblood_protocol::messages::dungeon::{
     ActiveWarFlagReq, ClearRankHistoryInfoAck, ClearRankHistoryInfoReq, ClearRankInfoAck,
@@ -22,7 +21,7 @@ use crate::transport::GameSession;
 pub const OPCODE_FRAME_STAT_NOT: u32 = 2204;
 
 pub fn route(
-    _state: &ServerState,
+    state: &ServerState,
     sess: &mut GameSession,
     opcode: u32,
     corr: u64,
@@ -37,73 +36,40 @@ pub fn route(
         OPCODE_FRAME_STAT_NOT => {}
         GuideBeginnerUpdateReq::OPCODE => {} // recorded only; no ACK
         CronosRewardReq::OPCODE => {
-            let r = CronosRewardReq::from_bytes(body).unwrap_or_default();
-            sess.reply(
-                &CronosRewardAck {
-                    result: results::INVALID_STATE as _,
-                    index: r.index,
-                    reward_select: r.reward_select,
-                    ..Default::default()
-                },
-                corr,
-            );
+            let req = CronosRewardReq::from_bytes(body).ok();
+            let mut ack = CronosRewardAck::default();
+            let outcome = req.ok_or(INVALID_STATE).and_then(|r| {
+                ack.index = r.index;
+                ack.reward_select = r.reward_select;
+                let mut ch = character(state, sess)?;
+                let prize = attendance::select(
+                    &state.game_data,
+                    &mut ch,
+                    r.index,
+                    r.reward_select,
+                    now_secs(),
+                )?;
+                ack.items = grant(state, ch, prize)?;
+                Ok(())
+            });
+            ack.result = outcome.err().unwrap_or_default() as _;
+            sess.reply(&ack, corr);
         }
         CronosInfoReq::OPCODE => sess.reply(&CronosInfoAck::default(), corr),
-        CronosDateReq::OPCODE => sess.reply(&CronosDateAck::default(), corr),
-        CronosTodayTimeReq::OPCODE => sess.reply(
-            &CronosTodayTimeAck {
+        CronosDateReq::OPCODE => sess.reply(
+            &CronosDateAck {
+                date: date(now_secs()),
                 result: 0,
-                today_login_second: 60,
             },
             corr,
         ),
+        CronosTodayTimeReq::OPCODE => sess.reply(&CronosTodayTimeAck::default(), corr),
         CronosStampReq::OPCODE => sess.reply(&CronosStampAck::default(), corr),
-        ExploreStartReq::OPCODE => {
-            let r = ExploreStartReq::from_bytes(body).unwrap_or_default();
-            sess.reply(
-                &ExploreStartAck {
-                    result: 0,
-                    explore_char_uid: r.char_uid,
-                    explore_time: r.explore_time,
-                    ..Default::default()
-                },
-                corr,
-            );
-        }
-        ExploreCancelReq::OPCODE => {
-            let r = ExploreCancelReq::from_bytes(body).unwrap_or_default();
-            sess.reply(
-                &ExploreCancelAck {
-                    result: 0,
-                    explore_char_uid: r.explore_char_uid,
-                    ..Default::default()
-                },
-                corr,
-            );
-        }
-        ExploreGetRewardReq::OPCODE => {
-            let r = ExploreGetRewardReq::from_bytes(body).unwrap_or_default();
-            sess.reply(
-                &ExploreGetRewardAck {
-                    result: results::INVALID_STATE as _,
-                    reward_uid: r.reward_uid,
-                    items: Vec::new(),
-                },
-                corr,
-            );
-        }
-        ExploreCancelByUserUidReq::OPCODE => {
-            let r = ExploreCancelByUserUidReq::from_bytes(body).unwrap_or_default();
-            sess.reply(
-                &ExploreCancelByUserUidAck {
-                    result: 0,
-                    explore_char_uid: r.explore_char_uid,
-                    ..Default::default()
-                },
-                corr,
-            );
-        }
-        ExploreJoinReq::OPCODE => sess.reply(&ExploreJoinAck::default(), corr),
+        ExploreStartReq::OPCODE
+        | ExploreJoinReq::OPCODE
+        | ExploreCancelReq::OPCODE
+        | ExploreCancelByUserUidReq::OPCODE
+        | ExploreGetRewardReq::OPCODE => explore::route(state, sess, opcode, corr, body),
         ExploreLeaveReq::OPCODE => sess.reply(&ExploreLeaveAck { result: 0 }, corr),
         ClearRankHistoryInfoReq::OPCODE => {
             let r = ClearRankHistoryInfoReq::from_bytes(body).unwrap_or_default();
@@ -133,4 +99,59 @@ pub fn route(
         _ => return false,
     }
     true
+}
+
+mod attendance;
+mod explore;
+use crate::game::inventory::{add_reward_items, has_room};
+use darkblood_database::CharacterRecord;
+use darkblood_protocol::{
+    results::INVALID_STATE,
+    types::{Item, UPDATE_OWNER},
+};
+pub use explore::complete;
+
+fn character(state: &ServerState, sess: &GameSession) -> Result<CharacterRecord, i32> {
+    state
+        .db
+        .get_character(sess.char_id.ok_or(INVALID_STATE)?)
+        .ok()
+        .flatten()
+        .ok_or(INVALID_STATE)
+}
+
+// The consumed claim and the inventory change share a single character write.
+fn grant(
+    state: &ServerState,
+    mut ch: CharacterRecord,
+    prize: (String, u32),
+) -> Result<Vec<Item>, i32> {
+    let gd = &state.game_data;
+    let rewards = [prize];
+    if !has_room(gd, &ch, &rewards) {
+        return Err(results::INVEN_FULL);
+    }
+    let indices = add_reward_items(gd, &mut ch, &rewards);
+    if indices.is_empty() {
+        return Err(INVALID_STATE);
+    }
+    state.db.save_character(&ch).map_err(|_| INVALID_STATE)?;
+    Ok(indices
+        .into_iter()
+        .map(|i| ch.items[i].to_wire(gd, UPDATE_OWNER))
+        .collect())
+}
+
+fn date(at: i64) -> [u8; 12] {
+    let t = super::citadel::date6(at);
+    let mut bytes = [0; 12];
+    for (chunk, n) in bytes
+        .as_chunks_mut::<2>()
+        .0
+        .iter_mut()
+        .zip([t.year, t.month, t.day, t.hour, t.minute, t.second])
+    {
+        chunk.copy_from_slice(&n.to_le_bytes());
+    }
+    bytes
 }

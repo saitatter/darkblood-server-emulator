@@ -80,6 +80,8 @@ pub struct WorldAssets {
     /// Cumulative regular and completion boxes, indexed by cleared round minus one.
     pub citadel_rounds: Vec<(u16, u16)>,
     pub explore_durations: HashMap<u16, ExploreDuration>,
+    pub cronos_choices: HashMap<(u16, u16), Vec<(String, u32)>>,
+    pub explore_prizes: Vec<(f64, DungeonPrize)>,
     pub cronos_periods: Vec<u16>,
     pub monsters: HashMap<u32, MonsterDef>,
     pub map_gates: HashMap<String, Vec<String>>,
@@ -124,6 +126,58 @@ impl WorldAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
         let invalid = || io::Error::new(io::ErrorKind::InvalidData, "Invalid event reward table");
+        let items = |cell: &str| -> io::Result<Vec<(String, u32)>> {
+            cell.split(',')
+                .map(|part| {
+                    let (code, n) = part.split_once(':').ok_or_else(invalid)?;
+                    let n = positive_or_zero(n)?;
+                    if code.is_empty() || n == 0 {
+                        return Err(invalid());
+                    }
+                    Ok((code.to_string(), u32::from(n)))
+                })
+                .collect()
+        };
+        for row in read_tsv_rows(&dir.join("cronos_choices.tsv"))? {
+            let [period, min, max, cell] = row.as_slice() else {
+                return Err(invalid());
+            };
+            let choices = items(cell)?;
+            for level in positive_or_zero(min)?..=positive_or_zero(max)? {
+                if out
+                    .cronos_choices
+                    .insert((positive_or_zero(period)?, level), choices.clone())
+                    .is_some()
+                {
+                    return Err(invalid());
+                }
+            }
+        }
+        for row in read_tsv_rows(&dir.join("explore_prizes.tsv"))? {
+            let [weight, kind, level, grade, cell] = row.as_slice() else {
+                return Err(invalid());
+            };
+            let weight = weight.parse::<f64>().map_err(|_| invalid())?;
+            if !weight.is_finite()
+                || weight <= 0.0
+                || !matches!(kind.as_str(), "Weapon" | "Armor" | "Accessory" | "fixed")
+                || (kind == "fixed") != (cell != "-")
+            {
+                return Err(invalid());
+            }
+            out.explore_prizes.push((
+                weight,
+                DungeonPrize {
+                    kind: kind.clone(),
+                    level: positive_or_zero(level)?,
+                    grade: positive_or_zero(grade)?.into(),
+                    items: if cell == "-" { vec![] } else { items(cell)? },
+                },
+            ));
+        }
+        if (out.explore_prizes.iter().map(|p| p.0).sum::<f64>() - 1.0).abs() > 1e-6 {
+            return Err(invalid());
+        }
         for row in read_tsv_rows(&dir.join("citadel_rounds.tsv"))? {
             let [round, regular, finish] = row.as_slice() else {
                 return Err(invalid());
@@ -164,6 +218,10 @@ impl WorldAssets {
             .collect::<io::Result<_>>()?;
         if out.citadel_rounds.is_empty()
             || out.explore_durations.is_empty()
+            || out
+                .cronos_periods
+                .iter()
+                .any(|&p| (1..=50).any(|l| !out.cronos_choices.contains_key(&(p, l))))
             || out.cronos_periods.len() != 4
             || out.cronos_periods[0] == 0
             || out.cronos_periods.windows(2).any(|w| w[0] >= w[1])

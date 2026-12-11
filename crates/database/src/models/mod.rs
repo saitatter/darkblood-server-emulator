@@ -426,6 +426,22 @@ impl ActiveQuestRecord {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct Attendance {
+    pub day: String,
+    pub streak: u16,
+    pub daily_claim: String,
+    pub milestones: Vec<u16>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Expedition {
+    pub hours: i16,
+    pub due: i64,
+    pub notified: bool,
+    pub rewards: BTreeMap<i64, (String, u32)>,
+}
+
 /// Persisted character record (all domains).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CharacterRecord {
@@ -476,6 +492,10 @@ pub struct CharacterRecord {
     /// Unix time (seconds) of the last stress recovery step.
     #[serde(default)]
     pub stress_updated_at: Option<f64>,
+    #[serde(default)]
+    pub attendance: Attendance,
+    #[serde(default)]
+    pub expedition: Option<Expedition>,
     #[serde(default)]
     pub today_cronos_stress: i32,
     /// Dungeon leave (`[0]`) and wipeout (`[1]`) penalties.
@@ -715,6 +735,8 @@ impl CharacterRecord {
             stress_pcb: 0,
             stress_date: String::new(),
             stress_updated_at: None,
+            attendance: Attendance::default(),
+            expedition: None,
             today_cronos_stress: 0,
             penalties: [DungeonPenaltyRecord::default(); 2],
             depot_extend_expires: Vec::new(),

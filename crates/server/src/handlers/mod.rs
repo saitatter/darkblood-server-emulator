@@ -73,6 +73,7 @@ pub fn tick_timers(state: &ServerState, sess: &mut GameSession) {
             sess.send(&n);
         }
     }
+    dirty |= dungeon::events::complete(sess, &mut ch, at as i64);
     dirty |= refresh_depot_timers(&mut ch, at);
     if dirty {
         let _ = state.db.save_character(&ch);

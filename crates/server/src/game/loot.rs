@@ -159,7 +159,7 @@ fn weighted_index(rng: &mut impl Rng, weights: &[f64]) -> usize {
     weights.len() - 1
 }
 
-fn equip_for_prize(
+pub(crate) fn equip_for_prize(
     gd: &GameData,
     kind: &str,
     level: u16,

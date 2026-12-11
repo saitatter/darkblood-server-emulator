@@ -1,5 +1,7 @@
 # Research status and handoff
 
+Cronos and Forest of Oblivion now persist claims and inventory together. Headless regression covers replay and early claims. Check selection indices, dates, status display and multi-character dispatch in the client. See PROTOCOL.md.
+
 The handler split keeps the same protocol entry points. Guild membership, permissions, treasury and skills, arena rooms, teams, duels and results, life skills, GM commands and pet operations now have separate modules. See the roadmap for the remaining desktop checks.
 
 The [playtest register](manual/README.md) links each indexed name to the checklist and shows passes per name for quests, classes, skills and dungeons. The coverage report counts named and unresolved candidates separately from tester results. Summary refresh preserves the last source report.

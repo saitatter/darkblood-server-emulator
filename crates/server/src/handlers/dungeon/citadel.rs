@@ -147,7 +147,7 @@ pub fn record_citadel_clear(state: &ServerState, char_id: i64) {
     let _ = state.db.save_character(&ch);
 }
 
-fn date6(unix: i64) -> DateTime6 {
+pub(super) fn date6(unix: i64) -> DateTime6 {
     let t = Local
         .timestamp_opt(unix, 0)
         .single()

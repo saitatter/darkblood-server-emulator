@@ -592,3 +592,79 @@ async fn citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice() {
         }
     }
 }
+
+#[tokio::test]
+async fn cronos_and_forest_claims_persist_and_reject_replays() {
+    use darkblood_server::game::{
+        inventory::{add_reward_items, bag_item_count},
+        progression::{consume_stress, now},
+    };
+    use dungeon::*;
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "ForestAcc", "ForestHero", 0).await;
+    macro_rules! exchange {
+        ($req:ident,$value:expr,$ack:ident) => {{
+            c.send_event($req::OPCODE, &$value.to_bytes(), 10)
+                .await
+                .unwrap();
+            $ack::from_bytes(&c.recv_opcode($ack::OPCODE).await.unwrap().body).unwrap()
+        }};
+    }
+    let daily = CronosRewardReq::default();
+    assert_ne!(exchange!(CronosRewardReq, daily, CronosRewardAck).result, 0);
+    let get = || srv.state.db.get_character(cid).unwrap().unwrap();
+    let mut ch = get();
+    for day in (0..10).rev() {
+        consume_stress(&mut ch, 20, now() - 86400.0 * f64::from(day));
+    }
+    consume_stress(&mut ch, 150, now());
+    assert_eq!(ch.attendance.streak, 10);
+    add_reward_items(&srv.state.game_data, &mut ch, &[("IticR1".into(), 1)]);
+    srv.state.db.save_character(&ch).unwrap();
+    for index in [0, 1] {
+        let req = CronosRewardReq {
+            index,
+            ..Default::default()
+        };
+        let ack = exchange!(CronosRewardReq, req, CronosRewardAck);
+        assert_eq!(ack.result, 0);
+        assert!(!ack.items.is_empty());
+        assert_ne!(exchange!(CronosRewardReq, req, CronosRewardAck).result, 0);
+    }
+    let req = ExploreStartReq {
+        char_uid: cid,
+        explore_time: 2,
+        ..Default::default()
+    };
+    assert_eq!(exchange!(ExploreStartReq, req, ExploreStartAck).result, 0);
+    assert_ne!(exchange!(ExploreStartReq, req, ExploreStartAck).result, 0);
+    let mut ch = get();
+    assert_eq!(bag_item_count(&ch, "IticR1"), 0);
+    let e = ch.expedition.as_mut().unwrap();
+    let req = ExploreGetRewardReq {
+        reward_uid: *e.rewards.keys().next().unwrap(),
+        ..Default::default()
+    };
+    assert_ne!(
+        exchange!(ExploreGetRewardReq, req, ExploreGetRewardAck).result,
+        0
+    );
+    e.due = 1;
+    srv.state.db.save_character(&ch).unwrap();
+    let join = exchange!(ExploreJoinReq, ExploreJoinReq::default(), ExploreJoinAck);
+    assert_eq!(join.explore_rewards[&cid].len(), 2);
+    for &reward_uid in join.explore_rewards[&cid].keys() {
+        let req = ExploreGetRewardReq {
+            reward_uid,
+            ..Default::default()
+        };
+        let ack = exchange!(ExploreGetRewardReq, req, ExploreGetRewardAck);
+        assert_eq!(ack.result, 0);
+        assert!(!ack.items.is_empty());
+        assert_ne!(
+            exchange!(ExploreGetRewardReq, req, ExploreGetRewardAck).result,
+            0
+        );
+    }
+    assert!(get().expedition.is_none());
+}

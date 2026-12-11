@@ -1300,3 +1300,7 @@ The Broker timestamp candidate at `2007 +0x442` still has reader and adjacency
 evidence only. The Arena combat result vector is still sent empty. The client
 checks for one record before rendering that result.
 
+
+## Attendance and exploration
+
+Headless tests cover stress thresholds, 10-day attendance, ticket payment, early claims, rejoining the reward list and duplicate claims. Cronos uses zero-based period and choice indices. The 28-byte status and stamp records remain opaque. Explore currently sends the selected character only, interprets durations as hours and uses six local date components, completion state 2 and a random positive key per box. Cancellation before expiry forfeits the cost. Base box counts apply without equipment bonuses. These interpretations still need client observation.

@@ -182,6 +182,20 @@ pub fn consume_stress(ch: &mut CharacterRecord, amount: i32, at: f64) -> bool {
     ch.stress_updated_at = Some(at);
     if new > old {
         ch.today_cronos_stress += new - old;
+        let a = &mut ch.attendance;
+        if ch.today_cronos_stress >= 20 && a.day != ch.stress_date {
+            if local_date(at)
+                .pred_opt()
+                .is_some_and(|date| date.to_string() == a.day)
+                && a.streak < 100
+            {
+                a.streak += 1;
+            } else {
+                a.streak = 1;
+                a.milestones.clear();
+            }
+            a.day.clone_from(&ch.stress_date);
+        }
     }
     new != old
 }
