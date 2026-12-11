@@ -1,5 +1,7 @@
 # Research status and handoff
 
+Citadel now checks round numbers against the ten reward rows before ranking a clear. The asset loader also validates four Explore durations and the Cronos periods. Box contents and attendance payouts still require reward mappings. Fishing has a separate handler module.
+
 The [playtest register](manual/README.md) now sorts by English display name. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
 
 Use the [manual playtest register](manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.

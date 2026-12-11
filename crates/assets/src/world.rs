@@ -76,6 +76,10 @@ pub struct DungeonPrize {
 
 #[derive(Debug, Clone, Default)]
 pub struct WorldAssets {
+    /// Cumulative regular and completion boxes, indexed by cleared round minus one.
+    pub citadel_rounds: Vec<(u16, u16)>,
+    pub explore_durations: HashMap<u16, ExploreDuration>,
+    pub cronos_periods: Vec<u16>,
     pub monsters: HashMap<u32, MonsterDef>,
     pub map_gates: HashMap<String, Vec<String>>,
     pub dungeon_maps: HashMap<String, DungeonMapDef>,
@@ -94,9 +98,72 @@ pub struct WorldAssets {
     pub citadel_rank_rewards: HashMap<i32, Vec<(String, u16)>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExploreDuration {
+    pub ticket: String,
+    pub tickets: u16,
+    pub stress: u16,
+    pub boxes: u16,
+}
+
+fn positive_or_zero(value: &str) -> io::Result<u16> {
+    value.parse().map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("Invalid event count {value}"),
+        )
+    })
+}
 impl WorldAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
+        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "Invalid event reward table");
+        for row in read_tsv_rows(&dir.join("citadel_rounds.tsv"))? {
+            let [round, regular, finish] = row.as_slice() else {
+                return Err(invalid());
+            };
+            if usize::from(positive_or_zero(round)?) != out.citadel_rounds.len() + 1 {
+                return Err(invalid());
+            }
+            out.citadel_rounds
+                .push((positive_or_zero(regular)?, positive_or_zero(finish)?));
+        }
+        for row in read_tsv_rows(&dir.join("explore_durations.tsv"))? {
+            let [time, ticket, cost, stress, boxes] = row.as_slice() else {
+                return Err(invalid());
+            };
+            let time = positive_or_zero(time)?;
+            let rule = ExploreDuration {
+                ticket: ticket.clone(),
+                tickets: positive_or_zero(cost)?,
+                stress: positive_or_zero(stress)?,
+                boxes: positive_or_zero(boxes)?,
+            };
+            if time == 0
+                || ticket.is_empty()
+                || rule.tickets == 0
+                || rule.boxes == 0
+                || out.explore_durations.insert(time, rule).is_some()
+            {
+                return Err(invalid());
+            }
+        }
+        let periods = read_tsv_rows(&dir.join("cronos_periods.tsv"))?;
+        let [row] = periods.as_slice() else {
+            return Err(invalid());
+        };
+        out.cronos_periods = row
+            .iter()
+            .map(|v| positive_or_zero(v))
+            .collect::<io::Result<_>>()?;
+        if out.citadel_rounds.is_empty()
+            || out.explore_durations.is_empty()
+            || out.cronos_periods.len() != 4
+            || out.cronos_periods[0] == 0
+            || out.cronos_periods.windows(2).any(|w| w[0] >= w[1])
+        {
+            return Err(invalid());
+        }
 
         for row in read_tsv_rows(&dir.join("monsters.tsv"))? {
             if row.len() >= 5 {

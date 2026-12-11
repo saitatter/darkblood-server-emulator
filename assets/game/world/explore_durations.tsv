@@ -1,0 +1,5 @@
+Time	DemandItemID	DemandItemNum	UseStress	RewardBoxNum
+2	IticR1	1	15	2
+4	IticR1	2	30	3
+10	IticR1	5	75	6
+20	IticR1	10	150	10

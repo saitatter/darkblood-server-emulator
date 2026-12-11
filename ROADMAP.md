@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+Citadel now checks round numbers against the ten reward rows before ranking a clear. The asset loader also validates four Explore durations and the Cronos periods. Box contents and attendance payouts still require reward mappings. Fishing has a separate handler module.
+
 The [playtest register](docs/manual/README.md) now sorts by English display name. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
 
 Use the [manual playtest register](docs/manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
@@ -54,7 +56,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [x] Fishing cast loop from DictKairo:LoadFishing (live-verified 2026-11-27); town GTargets from the maps.
 - [x] Gathering nodes and `2177` seen live (W19); profession/recipe learning requirements (`DemandLv`, `DemandProficiency`, `DemandSkill`).
 - [x] Crafting (`DictKairo:LoadMaking`, 1947 recipes) through `2177`/`2496` (headless; W21 live check pending).
-- [ ] Fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`); `DictKairo:LoadRegenrevision` meaning; `2281` cheat init proficiency.
+- [ ] Live-check implemented fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`); `DictKairo:LoadRegenrevision` meaning; `2281` cheat init proficiency.
 - [x] Constructor defaults in the 2007 details (24-byte options block) and non-zero `nAuthLevel` in 5020 (`gm_mode`).
 - [ ] Live-check the random-box success notification (`2196`) and confirm the expected learned-skill map after subclass promotion.
 - [ ] Monster AI aggro and damage calculation from the client property tables.
@@ -88,7 +90,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Profile client revision eligibility and playback separately from relay forwarding; per-instance command
   ownership for shared room work.
 - [ ] **Shared dungeon instances**:
-  - Party members enter the same instance; complete the 5004 member fields and shared room/relay routing.
+  - Test shared runs, loot ownership and reconnects with two clients. Complete the 5004 member fields and verify relay routing.
   - Live-check the manual host handover (5021 -> 5022, headless-verified 2026-11-26) in the party room UI.
   - Live-check party 5014 (`player_count`, shared `rand_seed`, `peer_skills`, headless-verified 2026-11-26); the pet map's key and consumer remain open.
   - Synchronize monster health, damage numbers and boss cinematics (party death/revive `5093`/`5094` broadcast and teammate revive headless-verified 2026-11-30).

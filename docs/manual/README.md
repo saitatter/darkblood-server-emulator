@@ -35,6 +35,6 @@ Search by the English name displayed in the game. Technical keys are hidden in M
 | [Skills](Skills/README.md) | 0 | 10758 |
 | [Social](Social/README.md) | 0 | 17 |
 | [Stores](Stores/README.md) | 0 | 1760 |
-| [Systems](Systems/README.md) | 0 | 34 |
+| [Systems](Systems/README.md) | 0 | 52 |
 | [Waypoints](Waypoints/README.md) | 0 | 11 |
-| **Total** | **0** | **43981** |
+| **Total** | **0** | **43999** |

@@ -28,8 +28,6 @@ use crate::handlers::mail::send_system_mail;
 use crate::state::ServerState;
 use crate::transport::GameSession;
 
-/// Rounds of every citadel map (`DictCitadel:LoadRound`).
-pub const CITADEL_ROUNDS: i32 = 10;
 /// Ranking rows per page.
 const RANK_PAGE_SIZE: usize = 10;
 
@@ -164,7 +162,13 @@ fn date6(unix: i64) -> DateTime6 {
     }
 }
 
-fn rank_row(ch: &CharacterRecord, best: &BestTimes, rank: i32, prev_rank: i32) -> CitadelRankInfo {
+fn rank_row(
+    rounds: u32,
+    ch: &CharacterRecord,
+    best: &BestTimes,
+    rank: i32,
+    prev_rank: i32,
+) -> CitadelRankInfo {
     let clears: BTreeMap<u32, CitadelMapClear> = best
         .iter()
         .map(|(map, &(ms, at))| {
@@ -173,7 +177,7 @@ fn rank_row(ch: &CharacterRecord, best: &BestTimes, rank: i32, prev_rank: i32) -
                 CitadelMapClear {
                     grade: 0,
                     clear_time_ms: ms,
-                    round: CITADEL_ROUNDS as u32,
+                    round: rounds,
                     clear_date: date6(at),
                 },
             )
@@ -229,12 +233,19 @@ fn rank_page(
     } else {
         sort_ranked(&mut all);
     }
+    let rounds = state.game_data.world.citadel_rounds.len() as u32;
     let row = |c: &CharacterRecord, i: usize| {
         if history {
             let r = c.citadel_last_rank;
-            rank_row(c, &c.citadel_last_best, r, r)
+            rank_row(rounds, c, &c.citadel_last_best, r, r)
         } else {
-            rank_row(c, &c.citadel_best, i as i32 + 1, last_rank(c, &prev_week))
+            rank_row(
+                rounds,
+                c,
+                &c.citadel_best,
+                i as i32 + 1,
+                last_rank(c, &prev_week),
+            )
         }
     };
     let start = (page.max(0) as usize).saturating_mul(RANK_PAGE_SIZE);
@@ -250,6 +261,7 @@ fn rank_page(
         .or_else(|| {
             let ch = state.db.get_character(viewer?).ok().flatten()?;
             Some(rank_row(
+                rounds,
                 &ch,
                 &BTreeMap::new(),
                 0,
@@ -271,7 +283,18 @@ pub fn route(
         // The client sends this after each cleared round and only loads the next one on success.
         CitadelRoundClearReq::OPCODE => {
             let round = CitadelRoundClearReq::from_bytes(body).map_or(0, |r| r.cur_round);
-            if round >= CITADEL_ROUNDS
+            let last = state.game_data.world.citadel_rounds.len() as i32;
+            if !(1..=last).contains(&round) {
+                sess.reply(
+                    &CitadelRoundClearAck {
+                        result: darkblood_protocol::results::INVALID_STATE,
+                        next_round: 0,
+                    },
+                    corr,
+                );
+                return true;
+            }
+            if round == last
                 && let Some(id) = sess.char_id
             {
                 record_citadel_clear(state, id);

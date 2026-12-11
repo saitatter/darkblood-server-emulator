@@ -133,6 +133,11 @@ mod tests {
         assert!(!data.quests.quests.is_empty());
         assert!(!data.skills.skills.is_empty());
         assert!(!data.skills.formulas.is_empty());
+        assert_eq!(data.world.citadel_rounds.len(), 10);
+        assert_eq!(data.world.citadel_rounds.last(), Some(&(7, 1)));
+        assert_eq!(data.world.cronos_periods, [1, 10, 30, 100]);
+        assert_eq!(data.world.explore_durations[&20].boxes, 10);
+        assert_eq!(data.world.explore_durations[&2].tickets, 1);
         assert!(!data.world.monsters.is_empty());
         assert!(!data.world.dungeon_maps.is_empty());
         assert!(!data.world.waypoints.is_empty());

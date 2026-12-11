@@ -378,6 +378,22 @@ async fn citadel_round_clear_advances_to_the_next_round() {
     .unwrap();
     assert_eq!(ack.result, 0);
     assert_eq!(ack.next_round, 2);
+    for cur_round in [-1, 0, 11, i32::MAX] {
+        let request = CitadelRoundClearReq {
+            cur_round,
+            ..Default::default()
+        };
+        c.send_event(CitadelRoundClearReq::OPCODE, &request.to_bytes(), 11)
+            .await
+            .unwrap();
+        let reply = c.recv_opcode(CitadelRoundClearAck::OPCODE).await.unwrap();
+        assert_ne!(
+            CitadelRoundClearAck::from_bytes(&reply.body)
+                .unwrap()
+                .result,
+            0
+        );
+    }
 }
 
 #[tokio::test]

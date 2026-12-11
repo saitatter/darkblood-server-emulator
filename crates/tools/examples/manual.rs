@@ -195,6 +195,29 @@ fn main() -> Result<()> {
         c.clear();
     } else {
         populate(&mut c)?;
+        for (file, activity, unit) in [
+            ("citadel_rounds", "Citadel", "Round"),
+            ("explore_durations", "Forest of Oblivion", "Duration"),
+        ] {
+            tsv(&format!("assets/game/world/{file}.tsv"), |row| {
+                add(
+                    &mut c,
+                    "Systems",
+                    format!("{activity} / {unit} {:0>2}", row[0]),
+                    &["Verify reward box count"],
+                )
+            })?;
+        }
+        tsv("assets/game/world/cronos_periods.tsv", |row| {
+            for period in row {
+                add(
+                    &mut c,
+                    "Systems",
+                    format!("Cronos / Day {period:0>3}"),
+                    &["Claim attendance reward once"],
+                )
+            }
+        })?;
     }
     render(
         &if c.is_empty() {
