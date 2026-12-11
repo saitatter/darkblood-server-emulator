@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Dark Blood Online SQLite persistence layer (`rusqlite` bundled).
 
+pub mod legacy;
 pub mod mail;
 pub mod models;
 
@@ -11,6 +12,7 @@ use std::path::Path;
 use parking_lot::Mutex;
 use rusqlite::{Connection, OptionalExtension, params};
 
+pub use legacy::ImportReport;
 pub use mail::{Mail, NewMail};
 pub use models::*;
 
@@ -21,6 +23,7 @@ pub enum DbError {
     Io(std::io::Error),
     DuplicateName(String),
     NotFound(String),
+    Import(String),
 }
 
 impl fmt::Display for DbError {
@@ -31,6 +34,7 @@ impl fmt::Display for DbError {
             Self::Io(e) => write!(f, "I/O error: {e}"),
             Self::DuplicateName(name) => write!(f, "duplicate name: {name}"),
             Self::NotFound(what) => write!(f, "not found: {what}"),
+            Self::Import(why) => write!(f, "import failed: {why}"),
         }
     }
 }
@@ -53,16 +57,6 @@ impl From<std::io::Error> for DbError {
     fn from(e: std::io::Error) -> Self {
         Self::Io(e)
     }
-}
-
-/// Whether `path` holds the Python server's store: its `characters` table keeps the
-/// record in `data_json`, where the Rust store uses `data`.
-fn is_python_store(path: &Path) -> Result<bool, DbError> {
-    let conn = Connection::open(path)?;
-    let legacy = conn
-        .prepare("SELECT 1 FROM pragma_table_info('characters') WHERE name = 'data_json'")?
-        .exists([])?;
-    Ok(legacy)
 }
 
 /// Renames a Python store (and its WAL side files) out of the way, keeping it as a backup.
@@ -92,8 +86,8 @@ impl Database {
     /// Open or create a SQLite database at `path` (enables WAL mode).
     ///
     /// A store written by the retired Python server (v0.7.0-alpha and earlier) has an
-    /// incompatible layout. It is not migrated: it is renamed to
-    /// `<name>.python-legacy.bak` and a fresh database is created in its place.
+    /// incompatible layout: it is renamed to `<name>.python-legacy.bak` and a fresh database
+    /// is created in its place. [`Database::import_python_store`] imports the backup.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, DbError> {
         let path = path.as_ref();
         if let Some(parent) = path.parent()
@@ -101,7 +95,7 @@ impl Database {
         {
             fs::create_dir_all(parent)?;
         }
-        if path.is_file() && is_python_store(path)? {
+        if path.is_file() && legacy::is_python_store(path)? {
             set_aside_python_store(path)?;
         }
         let conn = Connection::open(path)?;

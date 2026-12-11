@@ -244,23 +244,31 @@ impl Launcher {
                             |_, _| {},
                         )?;
                         match kind {
+                            // The setup program replaces the files and reopens the launcher.
                             emu_launcher_core::update::InstallKind::Installer => {
                                 emu_launcher_core::update::run_installer(&pkg)?;
-                                Ok::<String, std::io::Error>(format!(
-                                    "Installer launched for {}.",
-                                    release.tag
+                                Ok::<(String, bool), std::io::Error>((
+                                    format!("Installing {}...", release.tag),
+                                    true,
                                 ))
                             }
+                            // Replaced files were renamed to *.old; the new launcher removes them.
                             emu_launcher_core::update::InstallKind::Portable => {
                                 emu_launcher_core::update::apply_portable(
                                     &pkg,
                                     &root,
                                     &["data", "research", "logs"],
                                 )?;
-                                Ok(format!(
-                                    "Updated to {}. Restart the launcher to use the new build.",
-                                    release.tag
-                                ))
+                                let restarted = emu_launcher_core::update::restart().is_ok();
+                                let msg = if restarted {
+                                    format!("Updated to {}. Restarting...", release.tag)
+                                } else {
+                                    format!(
+                                        "Updated to {}. Restart the launcher to use the new build.",
+                                        release.tag
+                                    )
+                                };
+                                Ok((msg, restarted))
                             }
                         }
                     })
@@ -268,9 +276,14 @@ impl Launcher {
                 let _ = view.update(cx, |view, cx| {
                     view.updating = false;
                     match result {
-                        Ok(msg) => {
+                        Ok((msg, quit)) => {
                             view.available_update = None;
                             view.message = msg;
+                            if quit {
+                                // Stop the server this launcher started: its files are replaced.
+                                view.shutdown_children();
+                                cx.quit();
+                            }
                         }
                         Err(err) => {
                             view.message = format!("Update install failed: {err}");

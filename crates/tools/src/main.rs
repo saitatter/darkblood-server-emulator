@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! `darkblood-tools` CLI: JPK archive extractor, JPK cipher, `jhash`, asset verification, and headless server probe.
+//! `darkblood-tools` CLI: JPK archive extractor, JPK cipher, `jhash`, asset verification,
+//! headless server probe and the Python database migration.
 
 mod jpk;
 
@@ -11,6 +12,7 @@ use std::process;
 
 use darkblood_assets::GameData;
 use darkblood_crypto::{decrypt_jpk_blob, encrypt_jpk_blob};
+use darkblood_database::Database;
 use darkblood_protocol::jhash;
 use darkblood_protocol::messages::lobby::AuthenticateGameUserAck;
 use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
@@ -134,6 +136,7 @@ async fn main() {
                 process::exit(1);
             }
         }
+        "migrate-python-db" => migrate_python_db(&args[1..]),
         _ => {
             print_usage();
             process::exit(1);
@@ -157,6 +160,60 @@ async fn run_probe(addr: SocketAddr) -> Result<(), String> {
     Ok(())
 }
 
+/// Imports a Python-era store (v0.7.0-alpha and earlier) into the Rust database.
+///
+/// Defaults suit a portable install: the server sets the old `data/darkblood.db` aside as
+/// `data/darkblood.db.python-legacy.bak`; if the server never ran, opening the target does it.
+fn migrate_python_db(args: &[String]) {
+    let mut from: Option<PathBuf> = None;
+    let mut to = PathBuf::from("data/darkblood.db");
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match (arg.as_str(), it.next()) {
+            ("--from", Some(v)) => from = Some(PathBuf::from(v)),
+            ("--to", Some(v)) => to = PathBuf::from(v),
+            _ => {
+                print_usage();
+                process::exit(1);
+            }
+        }
+    }
+    let db = Database::open(&to).unwrap_or_else(|e| {
+        eprintln!("Cannot open {}: {e}", to.display());
+        eprintln!("Stop the server (and the launcher's server) before migrating.");
+        process::exit(1);
+    });
+    let from = from.unwrap_or_else(|| {
+        let mut backup = to.clone().into_os_string();
+        backup.push(".python-legacy.bak");
+        PathBuf::from(backup)
+    });
+    if !from.is_file() {
+        eprintln!("No Python database at {}.", from.display());
+        process::exit(1);
+    }
+    println!("Importing {} into {}...", from.display(), to.display());
+    match db.import_python_store(&from) {
+        Ok(report) => {
+            for warning in &report.warnings {
+                println!("  warning: {warning}");
+            }
+            if !report.unmapped_fields.is_empty() {
+                let fields: Vec<&str> = report.unmapped_fields.iter().map(String::as_str).collect();
+                println!("  not carried over (no Rust field): {}", fields.join(", "));
+            }
+            println!(
+                "Imported {} account(s), {} character(s), {} guild(s), {} mail(s). The Python database was left unchanged.",
+                report.accounts, report.characters, report.guilds, report.mails
+            );
+        }
+        Err(e) => {
+            eprintln!("Migration failed, nothing was written: {e}");
+            process::exit(1);
+        }
+    }
+}
+
 fn print_usage() {
     eprintln!(
         "darkblood-tools <subcommand>\n\
@@ -165,6 +222,8 @@ fn print_usage() {
            verify-assets [assets_dir]   Load and validate all bundled TSV tables\n\
            jpk-decrypt <in> <out>       Decrypt a JPK entry blob\n\
            jpk-encrypt <in> <out>       Encrypt a JPK entry blob\n\
-           probe [host:port]            Verify live ProudNet handshake + auth"
+           probe [host:port]            Verify live ProudNet handshake + auth
+           migrate-python-db [--from <py.db>] [--to <db>]
+                                        Import characters from a v0.7.0-alpha (Python) database"
     );
 }

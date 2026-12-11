@@ -15,14 +15,19 @@ Only desktop testers mark checkboxes. Source keys stay in Markdown comments. Unr
 ## Release v0.8.0-alpha: Python -> Rust update path (2026-12-11)
 
 - Workspace version `0.8.0-alpha` (was `0.1.0`, so the launcher would have offered v0.7.0 as an "update").
-- `tools/release/package.ps1` (called by `release.yml`) writes `DarkBlood-Emulator-<ver>-windows-x64-portable.zip`
-  under one top-level folder, `SHA256SUMS.txt` and `<zip>.sha256`; it ships the Rust launcher as
-  `DarkBloodLauncher.exe` plus `docs/gm_ids`. See `tools/README.md` for both updaters' expectations.
-- `Database::open` sets a Python store (`characters.data_json`) aside as `darkblood.db.python-legacy.bak`.
-- Verified locally: the official v0.7.0 zip installed with the v0.7.0 updater, then updated by that updater
-  (API fallback, file URLs) with the old launcher running -> Rust layout, `.old` exe, data and ini kept,
-  hook deployed; the server started on the legacy DB and `probe` logged in; the new launcher opened and
-  removed `*.old`; `emu-launcher-core` downloaded, verified and applied the zip over a local HTTP server.
+- `tools/release/package.ps1` (run by `release.yml`) writes the portable zip (one top-level folder),
+  the Inno Setup installer (`installer.iss`, per-user), `SHA256SUMS.txt` and `<zip>.sha256`; it ships the
+  Rust launcher as `DarkBloodLauncher.exe`, `docs/gm_ids` and `Migrate-Python-Characters.cmd`. Release
+  notes: `docs/releases/<tag>.md`. See `tools/README.md` for both updaters' expectations.
+- `Database::open` sets a Python store aside as `darkblood.db.python-legacy.bak`;
+  `darkblood-tools migrate-python-db` (`crates/database/src/legacy.rs`) imports it, keeping ids.
+  The launcher quits after starting the installer, and restarts itself after a portable update.
+- Verified locally: v0.7.0 zip installed and updated by the v0.7.0 updater (old launcher running) ->
+  Rust layout, data/ini kept; server on the legacy DB + `probe`; launcher opens and clears `*.old`;
+  `emu-launcher-core` portable update over local HTTP; migration of 15 characters from three real
+  Python DBs with no field differences; `python_db_migration` test selects a migrated character into
+  town; installer: silent install, silent update with the launcher running (closed and reopened,
+  data kept), uninstall keeps `data/` and `research/`.
 
 ## Tester reports: mount dye, citadel rounds (2026-12-11)
 

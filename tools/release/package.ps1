@@ -7,9 +7,14 @@
 #   - the Python launcher of v0.7.0-alpha and earlier: it takes the release's only .zip,
 #     strips the top-level folder, reads <zip>.sha256 and restarts DarkBloodLauncher.exe.
 #     Shipping the Rust launcher under that name moves those installs onto the Rust build.
+# With -Installer it also compiles tools/release/installer.iss (Inno Setup 6) into
+# DarkBlood-Emulator-<version>-windows-x64-setup.exe from the same files; installed copies
+# update through that setup program.
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
-    [string]$OutDir = 'dist'
+    [string]$OutDir = 'dist',
+    [switch]$Installer,
+    [string]$Iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 )
 $ErrorActionPreference = 'Stop'
 
@@ -29,7 +34,7 @@ New-Item -ItemType Directory -Force -Path $root, "$root/client_hook", "$root/doc
 Copy-Item target/release/darkblood-launcher.exe "$root/DarkBloodLauncher.exe"
 Copy-Item target/release/darkblood-server.exe, target/release/darkblood-tools.exe $root
 Copy-Item client_hook/steam_api.dll "$root/client_hook/"
-Copy-Item LICENSE, NOTICE.md $root
+Copy-Item LICENSE, NOTICE.md, tools/release/Migrate-Python-Characters.cmd $root
 Copy-Item docs/GM_COMMANDS.md "$root/docs/"
 # Only tracked files: a local checkout also holds ignored, extracted game data.
 foreach ($file in @(git ls-files assets docs/gm_ids)) {
@@ -60,9 +65,20 @@ try {
 } finally {
     $archive.Dispose()
 }
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-$line = "$hash  $package.zip"
-$line | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
-$line | Set-Content -LiteralPath (Join-Path $OutDir 'SHA256SUMS.txt') -Encoding ascii
+$outFull = (Resolve-Path $OutDir).Path
+$packages = @("$package.zip")
+if ($Installer) {
+    if (!(Test-Path $Iscc)) { throw "Inno Setup compiler not found at $Iscc." }
+    $setup = "DarkBlood-Emulator-$version-windows-x64-setup"
+    & $Iscc /Q "/DAppVersion=$version" "/DSourceDir=$rootFull" "/DOutputDir=$outFull" "/DOutputName=$setup" tools/release/installer.iss
+    if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
+    $packages += "$setup.exe"
+}
+$sums = foreach ($name in $packages) {
+    "$((Get-FileHash (Join-Path $outFull $name) -Algorithm SHA256).Hash.ToLowerInvariant())  $name"
+}
+# The v0.7.0 Python updater reads the digest attached to the zip's own name.
+$sums[0] | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+$sums | Set-Content -LiteralPath (Join-Path $OutDir 'SHA256SUMS.txt') -Encoding ascii
 Remove-Item -Recurse -Force $stage
-Write-Output "Packaged $zip ($hash)"
+$sums | ForEach-Object { Write-Output "Packaged $_" }

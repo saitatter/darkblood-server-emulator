@@ -9,6 +9,7 @@ rust-version.workspace = true
 [dependencies]
 darkblood-assets = { path = "../assets" }
 darkblood-crypto = { path = "../crypto" }
+darkblood-database = { path = "../database" }
 darkblood-protocol = { path = "../protocol" }
 darkblood-server = { path = "../server" }
 flate2 = "1"
