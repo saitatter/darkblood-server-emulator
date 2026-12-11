@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-11
 
+The handler split keeps the same protocol entry points. Guild membership, permissions, treasury and skills, arena rooms, teams, duels and results, life skills, GM commands and pet operations now have separate modules. See the roadmap for the remaining desktop checks.
+
 The [playtest register](manual/README.md) links each indexed name to the checklist and shows passes per name for quests, classes, skills and dungeons. The coverage report counts named and unresolved candidates separately from tester results. Summary refresh preserves the last source report.
 
 Citadel round rewards use 770 weighted entries across five maps and seven level bands. The server interprets regular counts as cumulative, box type 0 as regular and 1 as completion. Active runs pay sequential round differences once per character. The 5346 item vector is populated, but the display map remains empty. Verify the panel, party delivery and box timing on desktop.

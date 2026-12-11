@@ -1,5 +1,16 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+## Implementation and client checks
+
+| System | Implemented | Desktop evidence still needed |
+|---|---|---|
+| Fishing | Cast loop, permit expiry, boost consumption | Permit renewal, expiry and bonus catch |
+| Shared dungeons | Room members, shared drops, party results | Two-player loot, disconnect, rejoin and host departure |
+| Citadel | Round prizes, clear times, weekly seasons, rank mail | Box display, rollover, party delivery |
+| Equipment | Costume gem sockets and magic enchants | Effect, removal and persistence |
+| Mounts | Dye storage and updates | Recolor and reconnect |
+
+
 The [playtest register](docs/manual/README.md) links each indexed name to the checklist and shows passes per name for quests, classes, skills and dungeons. The coverage report counts named and unresolved candidates separately from tester results. Summary refresh preserves the last source report.
 
 Citadel round rewards use 770 weighted entries across five maps and seven level bands. The server interprets regular counts as cumulative, box type 0 as regular and 1 as completion. Active runs pay sequential round differences once per character. The 5346 item vector is populated, but the display map remains empty. Verify the panel, party delivery and box timing on desktop.
@@ -29,7 +40,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 | **P3 Gameplay & Economy** | Combat, dungeons, drops, store, level-up | Mostly done | Monster AI/damage, live checks of the 11-20 work |
 | **P4 Assets & Config** | JPK unpacker, normalized `assets/` tables | Mostly done | Skill formulas, `DarkbloodKR.ini` flags |
 | **P5 Stability & Launcher** | Steam shim, `gamectl`, MCP, dashboard | Mostly done | Full network isolation, test-client staging, release build |
-| **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Movement desync, shared dungeon instances |
+| **P6 Multiplayer & Relay** | Relay, town presence, party, rooms | In progress | Town movement, shared-run recovery and party validation |
 | **P7 Commerce & Post** | Trade, mail, stalls, broker, depot | Done | Native two-player trade and other live checks |
 | **P8 Guild & Arena** | Guild bank/skills, duels, arenas, ranks | Mostly done | Arena lobby loading after channel confirmation, Arena match flow, duel acceptance/combat, guild war and siege |
 | **P9 Architecture** | Schema-generated messages, opcode registry | Mostly done | Items below |
@@ -54,7 +65,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
   collections, Arena combat records and guild and dungeon structures.
 
 ### Gameplay (P3)
-- [x] Attendance calendar (CRONOS 2289-2300), native GM cheat opcodes, fishing (9/9), guild domain sweep.
+- [x] Attendance message routing (calendar and rewards incomplete), native GM cheat opcodes, fishing (9/9), guild domain sweep.
 - [x] Fishing cast loop from DictKairo:LoadFishing (live-verified 2026-11-27); town GTargets from the maps.
 - [x] Gathering nodes and `2177` seen live (W19); profession/recipe learning requirements (`DemandLv`, `DemandProficiency`, `DemandSkill`).
 - [x] Crafting (`DictKairo:LoadMaking`, 1947 recipes) through `2177`/`2496` (headless; W21 live check pending).

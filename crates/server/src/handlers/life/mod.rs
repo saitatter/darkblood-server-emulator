@@ -2,6 +2,12 @@
 //! Town GTargets and life skills: target list (`5124`/`5125`/`5126`), gathering and crafting
 //! (`2177`/`2496`) and fishing (`2523`-`2529`, permits `2541`/`2542`).
 
+mod gathering;
+use gathering::handle_gathering;
+mod crafting;
+use crafting::craft;
+pub use crafting::handle_npc_making_kairo;
+
 use darkblood_assets::life_skills::{
     FISHING_PERMIT_DURATION_SEC, FISHING_PROFICIENCY, FishingKairo, MakingRecipe, TargetKind,
 };
@@ -195,172 +201,6 @@ fn kairo_result(
     }
 }
 
-/// `2177` for a gathering Kairo: the param is read as the node's GTarget uid (assumption).
-fn handle_gathering(state: &ServerState, sess: &GameSession, corr: u64, req: &ActKairoReq) {
-    let gd = &state.game_data;
-    let kairo = gd.life_skills.gathering[&req.kairo_id].clone();
-    let Some(mut ch) = current(state, sess) else {
-        sess.reply(
-            &ActKairoAck {
-                result: results::NO_EXIST_CHAR,
-                ..Default::default()
-            },
-            corr,
-        );
-        return;
-    };
-    let refuse = |result, gold| ActKairoAck {
-        result,
-        kairo: KairoResult::default(),
-        remain_gold: gold,
-    };
-    let at = now();
-    let square = session_square(state, sess);
-    let node = square.as_ref().filter(|_| req.param != -1).and_then(|sq| {
-        state
-            .life_targets
-            .lock()
-            .target(gd, sq, req.param, at)
-            .filter(|t| t.id == kairo.target)
-    });
-    if let (Some(sq), Some(_)) = (&square, &node)
-        && !state.life_targets.lock().is_active(gd, sq, req.param, at)
-    {
-        sess.reply(&refuse(GATHERING_COLLECTED, ch.gold), corr);
-        return;
-    }
-    let kind: Option<TargetKind> = node.clone().or_else(|| {
-        gd.life_skills
-            .targets
-            .values()
-            .find(|t| t.id == kairo.target)
-            .cloned()
-    });
-    if let Some(k) = &kind
-        && (skill_level(&ch, k.req_skill) < k.req_skill_lv
-            || proficiency(&ch, kairo.proficiency_type) < k.req_proficiency)
-    {
-        sess.reply(&refuse(results::INVALID_STATE, ch.gold), corr);
-        return;
-    }
-    let mut rng = rand::thread_rng();
-    let jackpot = rng.r#gen::<f64>() < kairo.jackpot_prob;
-    let pool = if jackpot {
-        &kairo.jackpot_items
-    } else {
-        &kairo.items
-    };
-    let rolled: Vec<(String, u32)> = pool
-        .iter()
-        .filter(|e| rng.r#gen::<f64>() < e.2)
-        .map(|e| (e.0.clone(), e.1))
-        .collect();
-    if free_cells(&ch).len() < slots_needed(gd, Some(&ch), &rolled) {
-        sess.reply(&refuse(results::INVEN_FULL, ch.gold), corr);
-        return;
-    }
-    let stored = add_reward_items(gd, &mut ch, &rolled);
-    let (changed, prof) =
-        raise_proficiency(state, &mut ch, kairo.proficiency_type, kairo.proficiency_up);
-    let depleted = match (&square, &node) {
-        (Some(sq), Some(_)) => state.life_targets.lock().deplete(gd, sq, req.param, at),
-        _ => None,
-    };
-    let _ = state.db.save_character(&ch);
-    let items = stored
-        .iter()
-        .map(|&i| ch.items[i].to_wire(gd, UPDATE_OWNER))
-        .collect();
-    sess.reply(
-        &ActKairoAck {
-            result: 0,
-            kairo: kairo_result(state, &req.kairo_id, changed, jackpot, prof, &rolled, items),
-            remain_gold: ch.gold,
-        },
-        corr,
-    );
-    if let (Some(sq), Some(d)) = (square, depleted) {
-        broadcast_targets(state, &sq, vec![d]);
-    }
-}
-
-fn making_refusal(state: &ServerState, ch: &CharacterRecord, r: &MakingRecipe) -> Option<i32> {
-    if skill_level(ch, r.req_skill) < r.req_skill_lv
-        || proficiency(ch, r.proficiency_type) < r.req_proficiency
-    {
-        return Some(results::INVALID_STATE);
-    }
-    if ch.gold < r.buy_price {
-        return Some(results::NOT_ENOUGH_AR);
-    }
-    if r.req_items.iter().any(|(c, n)| bag_item_count(ch, c) < *n) {
-        return Some(results::INVALID_STATE);
-    }
-    let _ = state;
-    None
-}
-
-/// Craft one recipe: `2177` -> `2178` (station) or `2496` -> `2497` (NPC). Materials and price
-/// are consumed either way; one of `ItemIN` (success) or `FailIN` is rolled; a failure's
-/// proficiency goes out with `2529`. Returns `(result, kairo, gold)`.
-fn craft(state: &ServerState, sess: &GameSession, kairo_id: &str) -> (i32, KairoResult, i64) {
-    let gd = &state.game_data;
-    let recipe = gd.life_skills.making[kairo_id].clone();
-    let Some(mut ch) = current(state, sess) else {
-        return (results::NO_EXIST_CHAR, KairoResult::default(), 0);
-    };
-    if let Some(code) = making_refusal(state, &ch, &recipe) {
-        return (code, KairoResult::default(), ch.gold);
-    }
-    let success = rand::thread_rng().r#gen::<f64>() < recipe.success_rate;
-    let produced: Vec<(String, u32)> = pick(if success {
-        &recipe.items
-    } else {
-        &recipe.fail_items
-    })
-    .into_iter()
-    .collect();
-    let mut probe = ch.clone();
-    let mut updates = Vec::new();
-    for (code, n) in &recipe.req_items {
-        updates.extend(take_bag_items(&mut probe, code, *n));
-    }
-    if free_cells(&probe).len() < slots_needed(gd, Some(&probe), &produced) {
-        return (results::INVEN_FULL, KairoResult::default(), ch.gold);
-    }
-    ch = probe;
-    add_gold(&mut ch, -recipe.buy_price);
-    let stored = add_reward_items(gd, &mut ch, &produced);
-    let amount = if success {
-        recipe.success_up
-    } else {
-        recipe.fail_up
-    };
-    let (changed, prof) = raise_proficiency(state, &mut ch, recipe.proficiency_type, amount);
-    let _ = state.db.save_character(&ch);
-    // A product may land in a just-emptied cell: the stored record wins.
-    let mut by_uid: Vec<Item> = Vec::new();
-    for u in &updates {
-        if !stored.iter().any(|&i| ch.items[i].uid == u.uid) {
-            by_uid.push(u.to_wire(gd, UPDATE_OWNER));
-        }
-    }
-    by_uid.extend(
-        stored
-            .iter()
-            .map(|&i| ch.items[i].to_wire(gd, UPDATE_OWNER)),
-    );
-    if changed && !success {
-        sess.send(&FishingProficiencyNot {
-            result: 0,
-            proficiency: prof,
-            proficiency_type: recipe.proficiency_type,
-        });
-    }
-    let kairo = kairo_result(state, kairo_id, success, false, prof, &produced, by_uid);
-    (0, kairo, ch.gold)
-}
-
 /// `2177 ActKairoReq`: gathering, crafting at a station, or a plain Kairo action.
 pub fn handle_act_kairo(state: &ServerState, sess: &GameSession, corr: u64, body: &[u8]) {
     let req = ActKairoReq::from_bytes(body).unwrap_or_default();
@@ -385,36 +225,6 @@ pub fn handle_act_kairo(state: &ServerState, sess: &GameSession, corr: u64, body
             result: 0,
             kairo: KairoResult {
                 kairo_id: req.kairo_id,
-                ..Default::default()
-            },
-            remain_gold: current(state, sess).map_or(0, |c| c.gold),
-        },
-        corr,
-    );
-}
-
-/// `2496 NpcMakingKairoReq` -> `2497`.
-pub fn handle_npc_making_kairo(state: &ServerState, sess: &GameSession, corr: u64, body: &[u8]) {
-    let id = NpcMakingKairoReq::from_bytes(body)
-        .map(|r| r.kairo_id)
-        .unwrap_or_default();
-    if state.game_data.life_skills.making.contains_key(&id) {
-        let (result, kairo, remain_gold) = craft(state, sess, &id);
-        sess.reply(
-            &NpcMakingKairoAck {
-                result,
-                kairo,
-                remain_gold,
-            },
-            corr,
-        );
-        return;
-    }
-    sess.reply(
-        &NpcMakingKairoAck {
-            result: 0,
-            kairo: KairoResult {
-                kairo_id: id,
                 ..Default::default()
             },
             remain_gold: current(state, sess).map_or(0, |c| c.gold),
