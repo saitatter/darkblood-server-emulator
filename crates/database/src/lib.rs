@@ -55,6 +55,34 @@ impl From<std::io::Error> for DbError {
     }
 }
 
+/// Whether `path` holds the Python server's store: its `characters` table keeps the
+/// record in `data_json`, where the Rust store uses `data`.
+fn is_python_store(path: &Path) -> Result<bool, DbError> {
+    let conn = Connection::open(path)?;
+    let legacy = conn
+        .prepare("SELECT 1 FROM pragma_table_info('characters') WHERE name = 'data_json'")?
+        .exists([])?;
+    Ok(legacy)
+}
+
+/// Renames a Python store (and its WAL side files) out of the way, keeping it as a backup.
+fn set_aside_python_store(path: &Path) -> Result<(), DbError> {
+    for suffix in ["", "-wal", "-shm"] {
+        let mut from = path.as_os_str().to_owned();
+        from.push(suffix);
+        let from = std::path::PathBuf::from(from);
+        if !from.is_file() {
+            continue;
+        }
+        let mut to = path.as_os_str().to_owned();
+        to.push(format!(".python-legacy.bak{suffix}"));
+        let to = std::path::PathBuf::from(to);
+        let _ = fs::remove_file(&to);
+        fs::rename(&from, &to)?;
+    }
+    Ok(())
+}
+
 /// Thread-safe SQLite database handle.
 pub struct Database {
     conn: Mutex<Connection>,
@@ -62,12 +90,19 @@ pub struct Database {
 
 impl Database {
     /// Open or create a SQLite database at `path` (enables WAL mode).
+    ///
+    /// A store written by the retired Python server (v0.7.0-alpha and earlier) has an
+    /// incompatible layout. It is not migrated: it is renamed to
+    /// `<name>.python-legacy.bak` and a fresh database is created in its place.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, DbError> {
         let path = path.as_ref();
         if let Some(parent) = path.parent()
             && !parent.as_os_str().is_empty()
         {
             fs::create_dir_all(parent)?;
+        }
+        if path.is_file() && is_python_store(path)? {
+            set_aside_python_store(path)?;
         }
         let conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
@@ -498,5 +533,36 @@ mod tests {
         assert!(db.create_guild(g).unwrap().is_none(), "unique name");
         assert!(db.delete_character(c2.id).unwrap());
         assert_eq!(db.list_characters("OfflinePlayer").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn python_store_is_set_aside_and_replaced() {
+        let dir = std::env::temp_dir().join(format!("darkblood-db-legacy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("darkblood.db");
+        {
+            // The v0.7.0-alpha Python layout.
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE characters (id INTEGER PRIMARY KEY, account TEXT NOT NULL,
+                     name TEXT NOT NULL, char_class INTEGER NOT NULL,
+                     level INTEGER NOT NULL DEFAULT 1, data_json TEXT NOT NULL);
+                 CREATE TABLE accounts (uid INTEGER PRIMARY KEY AUTOINCREMENT,
+                     name TEXT NOT NULL UNIQUE, created REAL NOT NULL);
+                 INSERT INTO characters VALUES (1, 'OfflinePlayer', 'Old', 0, 5, '{}');",
+            )
+            .unwrap();
+        }
+        let db = Database::open(&path).unwrap();
+        db.ensure_account("OfflinePlayer").unwrap();
+        assert!(db.list_characters("OfflinePlayer").unwrap().is_empty());
+        assert!(dir.join("darkblood.db.python-legacy.bak").is_file());
+        drop(db);
+        // A Rust store is opened as is.
+        let db = Database::open(&path).unwrap();
+        db.ensure_account("OfflinePlayer").unwrap();
+        drop(db);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

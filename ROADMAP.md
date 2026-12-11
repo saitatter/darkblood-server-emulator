@@ -89,7 +89,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Stability and tooling (P5)
 - [x] Verify complete network isolation: hook `ConnectEx` (via `WSAIoctl`), IPv6 (`AF_INET6`), UDP (`sendto`/`WSASendTo`), and DNS sinkhole (`gethostbyname`/`getaddrinfo`) in `client_hook/patches/network_redirect.c`.
 - [x] Automatic test-client staging (`stage_client_folder()` in `tools/launcher/launcher.py` — copies EXE, backs up `steam_api.dll`, creates `Data` junction, deploys hook).
-- [x] Release build producing a portable launcher zip (`tools/launcher/build_release.py` + `.github/workflows/release.yml` with prebuilt x86 `steam_api.dll` + GitHub Releases auto-updater in `tools/launcher/updater.py`).
+- [x] Release build producing a portable launcher zip (`tools/release/package.ps1` + `.github/workflows/release.yml` with prebuilt x86 `steam_api.dll`). The Rust launcher self-updates from GitHub Releases; Python-era installs (v0.7.0-alpha and earlier) update onto it once.
 - [x] Block `mon.changyou.com` / `changyou.com` / `jcrsoft.co.kr` monitoring & patcher hostnames via DNS sinkhole in `network_redirect.c` (`docs/CLIENT_LEADS.md`).
 - [x] Steam shim: replaced `(void*)1` placeholders on `SteamApps`, `SteamUtils`, `SteamNetworking`, and `SteamClient` with safe 48-slot stub vtables (`client_hook/steam_api_hook.c`).
 

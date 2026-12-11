@@ -229,11 +229,7 @@ impl Launcher {
             self.message = format!("Downloading {}...", release.tag);
             cx.notify();
             let root = self.paths.root.clone();
-            let source = emu_launcher_core::update::UpdateSource {
-                repository: "saitatter/darkblood-server-emulator".into(),
-                package: "DarkBlood-Emulator".into(),
-                prereleases: true,
-            };
+            let source = update_source();
             let executor = cx.background_executor().clone();
             cx.spawn(async move |view, cx| {
                 let result = executor
@@ -289,11 +285,7 @@ impl Launcher {
 
         self.message = "Checking GitHub Releases for updates...".into();
         cx.notify();
-        let source = emu_launcher_core::update::UpdateSource {
-            repository: "saitatter/darkblood-server-emulator".into(),
-            package: "DarkBlood-Emulator".into(),
-            prereleases: true,
-        };
+        let source = update_source();
         let current = emu_launcher_core::update::Version::parse(env!("CARGO_PKG_VERSION"))
             .unwrap_or_else(|_| emu_launcher_core::update::Version::new(0, 1, 0));
         let executor = cx.background_executor().clone();
@@ -719,6 +711,16 @@ impl Drop for Launcher {
     }
 }
 
+/// Releases this launcher updates from. `tools/release/package.ps1` names the portable
+/// package `DarkBlood-Emulator-<version>-windows-x64-portable.zip` to match.
+fn update_source() -> emu_launcher_core::update::UpdateSource {
+    emu_launcher_core::update::UpdateSource {
+        repository: "saitatter/darkblood-server-emulator".into(),
+        package: "DarkBlood-Emulator".into(),
+        prereleases: true,
+    }
+}
+
 fn find_rust_server_exe(root: &std::path::Path) -> Option<std::path::PathBuf> {
     let exe_name = if cfg!(windows) {
         "darkblood-server.exe"
@@ -773,4 +775,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         cx.activate(true);
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use emu_launcher_core::update::{InstallKind, Version, package_name};
+
+    #[test]
+    fn update_package_matches_the_release_script() {
+        let version = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        assert_eq!(
+            package_name(&super::update_source(), &version, InstallKind::Portable),
+            format!(
+                "DarkBlood-Emulator-{}-windows-x64-portable.zip",
+                env!("CARGO_PKG_VERSION")
+            )
+        );
+        let script = include_str!("../../../tools/release/package.ps1");
+        assert!(script.contains("$package = \"DarkBlood-Emulator-$version-windows-x64-portable\""));
+        assert!(script.contains("SHA256SUMS.txt"));
+    }
 }

@@ -72,27 +72,7 @@ jobs:
         shell: pwsh
         run: |
           $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
-          $stage = "dist/stage"
-          New-Item -ItemType Directory -Force -Path $stage, "$stage/client_hook" | Out-Null
-          Copy-Item target/release/darkblood-launcher.exe $stage/
-          Copy-Item target/release/darkblood-server.exe $stage/
-          Copy-Item target/release/darkblood-tools.exe $stage/
-          Copy-Item client_hook/steam_api.dll "$stage/client_hook/"
-          Copy-Item -Recurse assets "$stage/assets"
-          Copy-Item docs/GM_COMMANDS.md "$stage/docs/" -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
-          Copy-Item docs/GM_COMMANDS.md "$stage/docs/"
-          Copy-Item LICENSE, NOTICE.md "$stage/"
-          # Write the same log format the launcher parses, with the release tag on the first line.
-          $previous = git describe --tags --match "v[0-9]*" --abbrev=0 "HEAD^" 2>$null
-          $range = if ($LASTEXITCODE -eq 0) { "$previous..HEAD" } else { "HEAD" }
-          $entries = @(git -c i18n.logOutputEncoding=UTF-8 log --no-merges -n 400 --date=short '--format=%h%x1f%ad%x1f%an%x1f%s' $range)
-          if ($LASTEXITCODE -ne 0) { throw "Could not generate the release changelog." }
-          @($tag) + $entries | Set-Content -LiteralPath "$stage/release_changelog.txt" -Encoding utf8NoBOM
-          $zip = "dist/DarkBloodServer-$tag-win64.zip"
-          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path -Leaf $zip)" | Set-Content "$zip.sha256" -Encoding ascii
+          ./tools/release/package.ps1 -Tag $tag -OutDir dist
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
@@ -103,3 +83,4 @@ jobs:
           files: |
             dist/*.zip
             dist/*.sha256
+            dist/SHA256SUMS.txt

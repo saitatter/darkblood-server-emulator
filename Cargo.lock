@@ -1098,18 +1098,18 @@ checksum = "e2931af7e13dc045d8e9d26afccc6fa115d64e115c9c84b1166288b46f6782c2"
 
 [[package]]
 name = "darkblood-assets"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "darkblood-protocol",
 ]
 
 [[package]]
 name = "darkblood-codegen"
-version = "0.1.0"
+version = "0.8.0-alpha"
 
 [[package]]
 name = "darkblood-crypto"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "rand 0.8.8",
  "rsa",
@@ -1118,7 +1118,7 @@ dependencies = [
 
 [[package]]
 name = "darkblood-database"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "darkblood-assets",
  "darkblood-protocol",
@@ -1130,7 +1130,7 @@ dependencies = [
 
 [[package]]
 name = "darkblood-launcher"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "emu-launcher-core",
  "emu-launcher-ui",
@@ -1145,14 +1145,14 @@ dependencies = [
 
 [[package]]
 name = "darkblood-protocol"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "flate2",
 ]
 
 [[package]]
 name = "darkblood-server"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "chrono",
  "darkblood-assets",
@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "darkblood-tools"
-version = "0.1.0"
+version = "0.8.0-alpha"
 dependencies = [
  "darkblood-assets",
  "darkblood-crypto",

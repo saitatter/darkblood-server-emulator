@@ -12,6 +12,18 @@ Citadel now checks round numbers against the ten reward rows before ranking a cl
 
 Only desktop testers mark checkboxes. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
 
+## Release v0.8.0-alpha: Python -> Rust update path (2026-12-11)
+
+- Workspace version `0.8.0-alpha` (was `0.1.0`, so the launcher would have offered v0.7.0 as an "update").
+- `tools/release/package.ps1` (called by `release.yml`) writes `DarkBlood-Emulator-<ver>-windows-x64-portable.zip`
+  under one top-level folder, `SHA256SUMS.txt` and `<zip>.sha256`; it ships the Rust launcher as
+  `DarkBloodLauncher.exe` plus `docs/gm_ids`. See `tools/README.md` for both updaters' expectations.
+- `Database::open` sets a Python store (`characters.data_json`) aside as `darkblood.db.python-legacy.bak`.
+- Verified locally: the official v0.7.0 zip installed with the v0.7.0 updater, then updated by that updater
+  (API fallback, file URLs) with the old launcher running -> Rust layout, `.old` exe, data and ini kept,
+  hook deployed; the server started on the legacy DB and `probe` logged in; the new launcher opened and
+  removed `*.old`; `emu-launcher-core` downloaded, verified and applied the zip over a local HTTP server.
+
 ## Tester reports: mount dye, citadel rounds (2026-12-11)
 
 - **Mount dye** (`2210`): dyes of kind `mount` were consumed without effect. The coloring page sends the
