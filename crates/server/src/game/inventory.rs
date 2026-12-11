@@ -23,8 +23,10 @@ pub const UI_BAG_SLOTS: u16 = 5;
 
 pub const WEAPON_RIGHT: u8 = 0;
 pub const WEAPON_LEFT: u8 = 1;
-/// Shield (Knight), book (Mage), shuriken (Thief), tonfa (Fighter).
-const OFFHAND_PREFIXES: [&str; 4] = ["Ashi", "Abok", "Wshu", "WTof"];
+/// Shield (Knight) and book (Mage). Shurikens and tonfas are main weapons: the item table
+/// gives them weapon types 10 and 12, the `ReqWeapon` of the second Thief and Fighter
+/// (Martial Artist) subclass skills, which only work with that weapon in the right hand.
+const OFFHAND_PREFIXES: [&str; 2] = ["Ashi", "Abok"];
 
 /// Armour slots by item-id prefix (2 Armor, 3 Glove, 4 FootWear, 5 Belt, 6 Shoulder, 13 Helmet).
 fn armor_slot(code: &str) -> Option<u8> {
@@ -515,6 +517,10 @@ mod tests {
         let none = HashSet::new();
         assert_eq!(equip_slot_for("Waxew0000", &none), Some(WEAPON_RIGHT));
         assert_eq!(equip_slot_for("Ashi0001", &none), Some(WEAPON_LEFT));
+        assert_eq!(equip_slot_for("WTof1N", &none), Some(WEAPON_RIGHT));
+        assert!(fits_equip_slot(gd, "WTof50L", WEAPON_RIGHT));
+        assert!(fits_equip_slot(gd, "Wshu1N", WEAPON_RIGHT));
+        assert!(!fits_equip_slot(gd, "WTof50L", WEAPON_LEFT));
         assert_eq!(equip_slot_for("Abod0001", &none), Some(2));
         assert!(fits_equip_slot(gd, "Arin0001", 12));
         assert!(!fits_equip_slot(gd, "Arin0001", 2));
