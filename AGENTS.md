@@ -29,9 +29,14 @@ Machine-specific paths (workspace, supplied client, Ghidra, JDK, MSVC, REA) live
 
 Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not spawn agents unless the user or an applicable skill explicitly asks for delegation.
 
-## Rust migration
+## Rust workspace
 
-The project is moving from Python to Rust, like `tera-server-emulator`. New tools and the launcher are Rust. The launcher lives in `crates/launcher` and is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit (`emu-launcher-core` and `emu-launcher-ui` from crates.io; bump the version after a kit release, and use a local `[patch.crates-io]` override to work on both); verify it with `cargo test --workspace --locked` and `cargo clippy --workspace --all-targets --locked -- -D warnings`. Keep the Python server and `tools/launcher` working until their Rust replacements reach parity (ROADMAP P10). Shared data such as the option schema `assets/launcher/options.json` is read by both.
+The server, tools and launcher are Rust, like `tera-server-emulator`; the Python server was ported handler by handler and retired (ROADMAP P10). The Python reference lives only in git history (`origin/main` before the port merge).
+
+- Crates: `crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`.
+- The launcher (`crates/launcher`) is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit (`emu-launcher-core` and `emu-launcher-ui` from crates.io; bump the version after a kit release, and use a local `[patch.crates-io]` override to work on both). The option schema `assets/launcher/options.json` is shared by the launcher and the server.
+- Python remains only in the reverse-engineering helpers under `tools/reverse/`.
+- Verify every change with the CI set: `cargo run -p darkblood-codegen --locked -- --check`, `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, and `cargo run -p darkblood-tools --locked -- verify-assets`.
 
 ## Proprietary details stay local
 
@@ -48,9 +53,10 @@ Tracked files must not contain client memory addresses (VAs, Ghidra labels such 
 
 ## Implementation route
 
-- Current server: `python run_server.py` from the repo root, binding `127.0.0.1:9400` (game) and `9401` (relay).
-- Code layout follows MHServerEmu for the planned Rust port (ROADMAP P10): `src/darkblood/{core,frontend,player_management,games}`; read `docs/ARCHITECTURE.md` before adding handlers (new opcode = message schema in `schemas/<domain>.jsch` -> `gen_messages.py` -> `@packet_handler(proto.XReq)` in the domain mixin + headless test). **Never** add new handlers with a hardcoded integer opcode (`@packet_handler(1234)`) — always define a schema message and bind `@packet_handler(proto.XReq)` / `@packet_handler(proto.XNot)`.
-- Drive live tests with `tools/automation/gamectl.py` (or the `darkblood` MCP server): it verifies the client hash, refuses a busy port, and stops only processes it started. Use `enter-lobby` to reach character select.
+- Server: `cargo run --release -p darkblood-server` from the repo root, binding `127.0.0.1:9400` (game), `9401` (relay) and `9402` (GM bridge); `--port`, `--relay-port` and `--gm-port` override them. The launcher starts `darkblood-server.exe` itself. Do not restart a server the user is running; ask them to.
+- Server layout (`crates/server/src`): `frontend/` (ProudNet transport, relay, GM bridge), `dispatch.rs` (tries each domain `route`), `handlers/<domain>/` (packet handlers), `game/` (shared game rules), `state/` (online players, rooms, runs). Read `docs/ARCHITECTURE.md` before adding handlers.
+- New opcode = message schema in `schemas/<domain>.jsch` -> `cargo run -p darkblood-codegen` (regenerates `crates/protocol/src/messages/`) -> an `XReq::OPCODE => ...` arm in the domain's `route` -> an integration test in `crates/server/tests/` using `HeadlessClient`. **Never** match a hardcoded integer opcode in a route; always define a schema message and use its `OPCODE`.
+- Probe a running server with `cargo run -p darkblood-tools -- probe`.
 - Decompile with `tools/reverse/decomp.ps1 OUT.c 0xADDR...`; dump behaviour with the shim's `bp.txt` tracer and `sample.txt` sampler (see STATUS.md).
 - Opcode names: `assets/protocol/opcodes.tsv`. Handler addresses: `research/client/handler_map.txt` (written by the shim on connect).
 - No legacy or data-migration code until the first release: the speculative prototype and the JSON character store were removed on 2026-11-16. Change the stored format freely and reset `data/` instead of migrating.
@@ -78,13 +84,13 @@ Until the server emulator implementation is complete:
 - **10-Minute Git Sync Cycle**: During active work, check for remote changes every **10 minutes** with `git fetch origin` and integrate upstream changes cleanly. For repository owner `saitatter`, commit and push verified changes **directly to `main`** without creating a separate PR. Other contributors push to feature branches and open/update a PR targeting `main`.
 - **Semantic Commit Name Convention**: All git commits MUST strictly use the Semantic Commit / Conventional Commits format (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, etc.) with an optional scope and a clear imperative description (e.g. `fix(lobby): swap character level and class byte order in lobby entry`, `feat(wire): add opcode 2082 clear tutorial handler`, `docs(agents): mandate semantic commit convention`).
 - **Contributors & Branch Protection**: Recognized project contributors include repository owner `saitatter`, `CristianVita` (`cri999sti@gmail.com`), and `mauvalefotos@gmail.com`. Force pushes (`git push --force`) are strictly prohibited on `main`. Owner `saitatter` works and pushes directly on `main` (no separate PRs required); other contributors must contribute via feature branches and Pull Requests (PRs).
-- **Never Overwrite or Lose Progress**: Always rebase cleanly, verify tests with `gamectl`, and never perform destructive resets. Keep documentation in English and keep all evidence updated.
+- **Never Overwrite or Lose Progress**: Always rebase cleanly, verify with `cargo test --workspace --locked`, and never perform destructive resets. Keep documentation in English and keep all evidence updated.
 
 ## Known gaps
 
 - SteamUser implements only three initial slots; SteamFriends only the first slot. Other interfaces still return invalid placeholder `1`, and many export signatures/callbacks are incomplete.
 - Server → client messages are unencrypted; fast encryption (0x27) and UDP are not implemented. Control reply `0x1D -> 0x1F` is exploratory.
-- Headless tests: `python -m unittest discover -s tests -v` drives the server with `tools/automation/headless_client.py` (real handshake, encrypted events, no game window). Run them first; launch the client only to verify that it parses a changed response. The user asked to avoid opening the graphics window for every test.
+- Headless tests: `cargo test --workspace --locked` drives the server with the Rust `HeadlessClient` (`crates/server/src/headless.rs`: real handshake, encrypted events, no game window). Run them first; launch the client only to verify that it parses a changed response. The user asked to avoid opening the graphics window for every test.
 - `docs/CRYPTO_KEYS.md` is provisional. Existing extracted XML is malformed; do not treat it as plaintext or mass-extract using an unverified key.
 - Keep game binaries, dumps, generated DLLs, captures, and unrelated user files out of Git. Keep reproducible source and concise evidence notes.
 

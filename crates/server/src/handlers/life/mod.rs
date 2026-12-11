@@ -135,6 +135,21 @@ pub fn handle_get_gtarget_list(state: &ServerState, sess: &mut GameSession, corr
     crate::handlers::pets::restore_cash_food(state, sess);
     crate::handlers::guild::send_guild_state(state, sess);
     send_fishing_licenses(state, sess);
+    if !sess.greeted {
+        sess.greeted = true;
+        sess.send(&server_banner());
+    }
+}
+
+/// Server banner shown once per connection in the system chat.
+fn server_banner() -> darkblood_protocol::messages::social::ChatAck {
+    darkblood_protocol::messages::social::ChatAck {
+        result: 0,
+        channel: 1,
+        sender: "[Server]".to_owned(),
+        message: "Dark Blood Server Emulator by saitatter - github.com/saitatter/darkblood-server-emulator".to_owned(),
+        ..Default::default()
+    }
 }
 
 /// Weighted pick from `(code, count, weight)` entries.

@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use darkblood_protocol::messages::{lobby, quests, system};
+use darkblood_protocol::messages::{lobby, quests, social, system};
 use darkblood_server::handlers::life::OPCODE_GTARGET_LIST_REQ;
 use darkblood_server::handlers::lobby::OPCODE_AUTH_REQ;
 use darkblood_server::headless::HeadlessClient;
@@ -55,9 +55,14 @@ pub async fn connect_and_auth(srv: &RunningServer, account: &str) -> HeadlessCli
 }
 
 /// The client finished loading town (`5124` -> `5125`): peers are announced both ways.
+/// The first town load of a connection ends with the `[Server]` banner chat line.
 pub async fn town_ready(c: &mut HeadlessClient) {
     c.send_event(OPCODE_GTARGET_LIST_REQ, &[], 9).await.unwrap();
     c.recv_opcode(system::GTargetListAck::OPCODE).await.unwrap();
+    let banner =
+        social::ChatAck::from_bytes(&c.recv_opcode(social::ChatAck::OPCODE).await.unwrap().body)
+            .unwrap();
+    assert_eq!(banner.sender, "[Server]");
 }
 
 /// Authenticate, create `name` of `class`, select it and finish loading town.

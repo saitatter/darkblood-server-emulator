@@ -21,6 +21,30 @@ use crate::state::{ServerState, SessionHandle};
 
 const AES_KEY_BITS: i32 = 128;
 
+/// Seed of the instance GUID check tail.
+const GUID_SEED: u64 = 0x3f1d_844c_e3b8_a3cf;
+
+/// Eight-byte check tail over `head`.
+fn check_tail(seed: u64, head: &[u8]) -> [u8; 8] {
+    let mut h = seed;
+    for &b in head {
+        h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    h ^= h >> 33;
+    h.to_le_bytes()
+}
+
+/// Server instance GUID sent in `0x0b`: eight random bytes and their check tail.
+pub fn instance_guid() -> [u8; 16] {
+    let mut guid = [0u8; 16];
+    rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut guid[..8]);
+    let tail = check_tail(GUID_SEED, &guid[..8]);
+    guid[8..].copy_from_slice(&tail);
+    guid
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListenerRole {
     Game,
@@ -52,6 +76,8 @@ pub struct GameSession {
     pub active_war_flag: u32,
     /// Arena room/square/team the session joined.
     pub arena: crate::state::ArenaSession,
+    /// The server banner was shown on the first town load.
+    pub greeted: bool,
 }
 
 impl GameSession {
@@ -67,6 +93,7 @@ impl GameSession {
             gm_all_drop: false,
             active_war_flag: 0,
             arena: crate::state::ArenaSession::default(),
+            greeted: false,
         }
     }
 

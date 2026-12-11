@@ -18,6 +18,9 @@
   Random-order assumptions (roulette reward type, 0-EXP monsters, starter bag capacity) were removed.
 - Verified: `codegen --check`, `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`,
   `cargo test --workspace --locked` (78 tests, 3 consecutive green runs), `verify-assets`.
+- `AGENTS.md` now describes the Rust-only workflow (CI command set, server layout, schema -> codegen ->
+  route arm -> `HeadlessClient` test). The first town load of a connection ends with a `[Server]` chat line
+  naming the project and its GitHub link (the test helper `town_ready` consumes it).
 - **Next**: live client (`DarkBlood.exe`) pass against `darkblood-server.exe` (lobby, town, dungeon,
   party, GM console), then merge `feat/rust-port` into `main`.
 

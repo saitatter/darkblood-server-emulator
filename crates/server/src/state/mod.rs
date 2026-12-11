@@ -139,8 +139,7 @@ impl ServerState {
         rsa: RsaKey,
         relay_port: u16,
     ) -> Arc<Self> {
-        let mut guid = [0u8; 16];
-        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut guid);
+        let guid = crate::transport::instance_guid();
         Arc::new_cyclic(|me| Self {
             me: me.clone(),
             db,
