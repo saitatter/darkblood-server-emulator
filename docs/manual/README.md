@@ -2,7 +2,7 @@
 
 Only mark a box after observing that exact result in the desktop client. Edit the relevant page on GitHub and change `[ ]` to `[x]`. Include the build, class, server revision and evidence in the commit or linked issue. Leave untested, blocked and failing checks open. Clear a pass on regression.
 
-Search by the English name displayed in the game. Technical keys are hidden in Markdown comments. Entries without an identified label are excluded from the named totals. Some entries are candidates pending implementation. Use the first and last names below to find a page. Refresh counts from the workspace root with `cargo run --locked -p darkblood-tools --example manual -- --summary`. Omit `-- --summary` to include new cases with DARKBLOOD_STRINGS pointing to the extracted localization_st directory. Regeneration keeps previous cases and their marks. Change only the boxes on generated pages.
+Search by the English name displayed in the game. The [coverage report](coverage.md) shows how many source checks have names. Technical keys are hidden in Markdown comments. Entries without an identified label are excluded from the named totals. Some entries are candidates pending implementation. Use the first and last names below to find a page. Refresh counts from the workspace root with `cargo run --locked -p darkblood-tools --example manual -- --summary`. Omit `-- --summary` to include new cases with DARKBLOOD_STRINGS pointing to the extracted localization_st directory. Regeneration keeps previous cases and their marks. Change only the boxes on generated pages.
 
 | Area | Passed | Total |
 |---|---:|---:|
