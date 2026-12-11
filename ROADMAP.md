@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+Use the [manual playtest register](docs/manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
+
 Updated **November 29, 2026**. Target client `DarkBlood.exe` has SHA-256 `a82ae3d7…c931` (see the README).
 
 Final objective: launch without the original services, establish a local session, persist character and world

@@ -1,5 +1,7 @@
 # Research status and handoff
 
+Use the [manual playtest register](manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
+
 ## Guild, duel invitations and player trade — 2026-11-29
 
 Live reports captured the 54,976 AR deposit, repeated grade requests,

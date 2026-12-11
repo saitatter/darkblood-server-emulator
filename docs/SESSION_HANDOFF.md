@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-11
 
+Use the [manual playtest register](manual/README.md) to record desktop checks. Only testers edit checkboxes. Regenerate the summary after recording passes. The Rust generator retains prior cases when the source changes.
+
 ## Tester reports: mount dye, citadel rounds (2026-12-11)
 
 - **Mount dye** (`2210`): dyes of kind `mount` were consumed without effect. The coloring page sends the

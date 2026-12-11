@@ -30,6 +30,8 @@ Individual client hooks (`client_hook/patches/*.c`) and server toggles: borderle
 
 ## Status
 
+[Manual playtest progress by system, quest, class, skill and dungeon](docs/manual/README.md)
+
 Working, with headless tests and desktop checks:
 
 - ProudNet transport and crypto (RSA-OAEP + AES); the client hook redirects the client to the local server.
