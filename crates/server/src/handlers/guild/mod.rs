@@ -974,12 +974,14 @@ pub fn route(
                 corr,
             );
         }
-        // Not implemented: refused rather than a success that changes nothing.
+        // Citadel (time-ranked 10-round dungeons): the client sends this after each cleared
+        // round and only loads the next one on success, so a refusal leaves the run stuck
+        // after round 1. Round rewards (5346) are still not sent.
         CitadelRoundClearReq::OPCODE => {
             let round = CitadelRoundClearReq::from_bytes(body).map_or(0, |r| r.cur_round);
             sess.reply(
                 &CitadelRoundClearAck {
-                    result: results::INVALID_STATE,
+                    result: 0,
                     next_round: round + 1,
                 },
                 corr,

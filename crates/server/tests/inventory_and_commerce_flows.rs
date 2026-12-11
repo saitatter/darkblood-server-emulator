@@ -283,3 +283,75 @@ async fn cash_shop_buy_and_open_random_box() {
         assert!(rb_not.count >= 1);
     }
 }
+
+#[tokio::test]
+async fn mount_dye_is_stored_on_the_riding_and_pushed_to_the_client() {
+    use darkblood_database::RidingRecord;
+    use darkblood_protocol::hashing::jhash;
+    use darkblood_protocol::messages::pets;
+
+    let srv = start_server().await;
+    let (mut c, cid) = login_select(&srv, "DyeAcc", "DyeHero", 0).await;
+    let ride = "ridecall24";
+    let dye_uid = {
+        let mut ch = srv.state.db.get_character(cid).unwrap().unwrap();
+        let uid = ch.alloc_item_uid();
+        ch.items.push(ItemRecord {
+            uid,
+            code: "IdyeV1Cash29".to_owned(),
+            container: 3,
+            slot: 0,
+            count: 1,
+            durability: None,
+            upgrade: 0xffff,
+            quality: 0,
+            rand_attrs: Vec::new(),
+            mark: None,
+            dyes: None,
+        });
+        ch.ridings.insert(ride.to_owned(), RidingRecord::default());
+        ch.ridings
+            .insert("ridecall14".to_owned(), RidingRecord::default());
+        srv.state.db.save_character(&ch).unwrap();
+        uid
+    };
+
+    // The coloring page sends the riding id (sign-extended hash) as the target.
+    let req = inventory::UseDyeingItemReq {
+        dye_uid,
+        target_uid: i64::from(jhash(ride) as i32),
+        dye: inventory::DyeInfo {
+            part: 1,
+            effect: -1,
+            color: 0xFF94_5A4C,
+        },
+        flag: false,
+    };
+    c.send_event(inventory::UseDyeingItemReq::OPCODE, &req.to_bytes(), 10)
+        .await
+        .unwrap();
+    let list = pets::RidingChangeListNot::from_bytes(
+        &c.recv_opcode(pets::RidingChangeListNot::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    let info = &list.ridings[&jhash(ride)];
+    assert_eq!(info.dye_colors.len(), 1);
+    assert_eq!(&info.dye_colors[0][..2], &1u16.to_le_bytes());
+    assert_eq!(&info.dye_colors[0][2..6], &0xFF94_5A4Cu32.to_le_bytes());
+    assert!(list.ridings[&jhash("ridecall14")].dye_colors.is_empty());
+    let ack = inventory::UseDyeingItemAck::from_bytes(
+        &c.recv_opcode(inventory::UseDyeingItemAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+
+    let ch = srv.state.db.get_character(cid).unwrap().unwrap();
+    assert_eq!(ch.ridings[ride].dye_colors.len(), 1);
+    assert!(ch.items.iter().all(|i| i.uid != dye_uid));
+}

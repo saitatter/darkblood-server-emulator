@@ -1,5 +1,19 @@
 # Session handoff — 2026-12-11
 
+## Tester reports: mount dye, citadel rounds (2026-12-11)
+
+- **Mount dye** (`2210`): dyes of kind `mount` were consumed without effect. The coloring page sends the
+  riding id (ride code hash, sign-extended) as `target_uid`; the server now stores the 10-byte block
+  (part, colour, effect; at most two, by part) on `RidingRecord.dye_colors` and pushes `2436` before
+  `2211`. With no matching id and a single owned mount, that mount is dyed. Live check pending.
+- **Citadel stuck after round 1** (`2599 CitadelRoundClearReq`): the 2026-11-29 "refuse unimplemented"
+  pass made it answer `JERI_INVALID_STATE`, so the client never loaded round 2. It acknowledges again
+  (`next_round = cur + 1`). Round rewards (`5346`) and the clear-time rankings are still missing.
+- **Open from the same report**: Martial Artist (class 5) cannot use skills (needs a live repro or the
+  tester's save); costumes have no gem sockets and equipment no magic-stone slots (Item fields `+0x20`,
+  `+0x22`, `+0x42/+0x43`, `+0x53` are sent empty; Avatar Zam and magic enchant still refuse);
+  citadel speed ranking (`5374`-`5381`, `2695`) with dice and mount rewards for top ranks.
+
 ## CI cache and verification (2026-12-11)
 
 - CI caches Cargo builds (`Swatinem/rust-cache`, saved from branch pushes only), cancels superseded

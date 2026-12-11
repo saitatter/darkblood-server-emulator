@@ -355,3 +355,27 @@ async fn promotion_trial_grants_persists_on_relog_and_clears_temp_skills() {
     assert!(!ch.skills.contains_key(&42));
     assert!(ch.temp_skills.is_none());
 }
+
+#[tokio::test]
+async fn citadel_round_clear_advances_to_the_next_round() {
+    use darkblood_protocol::messages::guild::{CitadelRoundClearAck, CitadelRoundClearReq};
+
+    let srv = start_server().await;
+    let (mut c, _) = login_select(&srv, "CitAcc", "CitHero", 0).await;
+    let req = CitadelRoundClearReq {
+        cur_round: 1,
+        ..Default::default()
+    };
+    c.send_event(CitadelRoundClearReq::OPCODE, &req.to_bytes(), 10)
+        .await
+        .unwrap();
+    let ack = CitadelRoundClearAck::from_bytes(
+        &c.recv_opcode(CitadelRoundClearAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    assert_eq!(ack.next_round, 2);
+}

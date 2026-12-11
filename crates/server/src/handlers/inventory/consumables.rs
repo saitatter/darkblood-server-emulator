@@ -12,7 +12,7 @@ use darkblood_protocol::messages::inventory::{
     UseSelectedSkillChangeItemReq,
 };
 use darkblood_protocol::messages::pets::{
-    MonsterCardChangeListNot, MonsterCardInfo, MonsterCardInsertAlbumNot,
+    MonsterCardChangeListNot, MonsterCardInfo, MonsterCardInsertAlbumNot, RidingChangeListNot,
 };
 use darkblood_protocol::messages::skills::{DualSkillActiveNot, InsertApNot};
 use darkblood_protocol::messages::system::{
@@ -29,6 +29,7 @@ use crate::game::progression::{
     add_ap, clear_dungeon_penalty, life_water_cost, mark_base_count, now, now_secs,
     rune_slate_notices,
 };
+use crate::handlers::lobby::select::ridings_map;
 use crate::state::ServerState;
 use crate::transport::GameSession;
 
@@ -349,7 +350,42 @@ fn dye_block(d: &DyeInfo) -> (u16, u32, u32) {
     (d.part, d.color, d.effect as u32)
 }
 
-/// `2210 UseDyeingItemReq` -> `2211`: hair/skin dye (target `-1`) or an item's dye position.
+/// The mount a mount dye targets. The coloring page sends the riding id (the ride code's
+/// hash, sign-extended) as the target; with no match and a single owned mount, that mount.
+fn dyed_riding_code(c: &CharacterRecord, target_uid: i64) -> Option<String> {
+    let by_id = c.ridings.keys().find(|code| {
+        i64::from(jhash(code) as i32) == target_uid || i64::from(jhash(code)) == target_uid
+    });
+    by_id
+        .or_else(|| {
+            (c.ridings.len() == 1)
+                .then(|| c.ridings.keys().next())
+                .flatten()
+        })
+        .cloned()
+}
+
+/// Store (or, for a removal dye, clear) a mount's dye block for its part. `RidingInfo`
+/// carries at most two 10-byte blocks (part, colour, effect), kept in part order.
+fn set_riding_dye(dyes: &mut Vec<String>, block: (u16, u32, u32), removal: bool) {
+    let part_of = |hex: &String| -> Option<u16> {
+        let byte = |i: usize| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok();
+        Some(u16::from_le_bytes([byte(0)?, byte(2)?]))
+    };
+    dyes.retain(|h| part_of(h) != Some(block.0));
+    if !removal {
+        let mut raw = Vec::with_capacity(10);
+        raw.extend_from_slice(&block.0.to_le_bytes());
+        raw.extend_from_slice(&block.1.to_le_bytes());
+        raw.extend_from_slice(&block.2.to_le_bytes());
+        dyes.push(raw.iter().map(|b| format!("{b:02x}")).collect());
+        dyes.sort_by_key(|h| part_of(h));
+        dyes.truncate(2);
+    }
+}
+
+/// `2210 UseDyeingItemReq` -> `2211`: hair/skin dye (target `-1`), a mount (`2436` follows)
+/// or an item's dye position.
 pub fn handle_use_dyeing_item(state: &ServerState, sess: &GameSession, corr: u64, body: &[u8]) {
     let Ok(req) = UseDyeingItemReq::from_bytes(body) else {
         sess.reply(
@@ -402,6 +438,16 @@ pub fn handle_use_dyeing_item(state: &ServerState, sess: &GameSession, corr: u64
             c.hair_dye = value;
         } else {
             c.skin_dye = value;
+        }
+    } else if body_part == Some("mount") {
+        if let Some(code) = dyed_riding_code(c, req.target_uid) {
+            let r = c
+                .ridings
+                .get_mut(&code)
+                .expect("riding code from the same map");
+            set_riding_dye(&mut r.dye_colors, block, removal);
+            let ridings = ridings_map(c);
+            state.send_msg_to(c.id, &RidingChangeListNot { ridings });
         }
     } else if req.target_uid != -1
         && let Some(t) = c.items.iter_mut().find(|i| i.uid == req.target_uid)
