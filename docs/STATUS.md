@@ -1,5 +1,7 @@
 # Research status and handoff
 
+[Datasheet coverage](DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls. Run --check after regeneration. Unmatched headers and test names are review leads. Only manual checkboxes record client passes.
+
 Cronos and Forest of Oblivion now persist claims and inventory together. Headless regression covers replay and early claims. Check selection indices, dates, status display and multi-character dispatch in the client. See PROTOCOL.md.
 
 The handler split keeps the same protocol entry points. Guild membership, permissions, treasury and skills, arena rooms, teams, duels and results, life skills, GM commands and pet operations now have separate modules. See the roadmap for the remaining desktop checks.

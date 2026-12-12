@@ -1,5 +1,7 @@
 # Dark Blood Online: Offline & LAN Server Emulator
 
+[Datasheet coverage](docs/DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls.
+
 [![CI](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/saitatter/darkblood-server-emulator?include_prereleases&label=release)](https://github.com/saitatter/darkblood-server-emulator/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)

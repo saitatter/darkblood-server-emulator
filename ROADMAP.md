@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+[Datasheet coverage](docs/DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls. Run --check after regeneration. Unmatched headers and test names are review leads. Only manual checkboxes record client passes.
+
 ## Implementation and client checks
 
 | System | Implemented | Desktop evidence still needed |
