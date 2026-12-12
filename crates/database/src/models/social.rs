@@ -104,6 +104,8 @@ pub struct GuildRecord {
     pub id: i64,
     pub name: String,
     pub master_id: i64,
+    pub siege_officer: Option<i64>,
+    pub siege_teams: BTreeMap<i64, i16>,
     pub level: u16,
     pub money: i64,
     pub notice: String,

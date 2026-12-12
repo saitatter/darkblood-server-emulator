@@ -171,6 +171,20 @@ fn main() -> io::Result<()> {
     let g = darkblood_assets::GameData::load("assets")?;
     let tables = [
         (
+            "character/guild_skills",
+            "guildskill",
+            "Social",
+            "guild",
+            g.character.guild_skills.len(),
+        ),
+        (
+            "world/castles",
+            "siege",
+            "Siege",
+            "siege",
+            g.world.castles.len(),
+        ),
+        (
             "character/achievements",
             "achieve",
             "Achievements",
@@ -671,6 +685,13 @@ fn main() -> io::Result<()> {
             "Monsters",
             "money",
             g.world.money_drops.len(),
+        ),
+        (
+            "world/monster_ai",
+            "monster",
+            "Monsters",
+            "monster",
+            g.world.monster_ai.len(),
         ),
         (
             "world/monsters",

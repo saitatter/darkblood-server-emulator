@@ -90,7 +90,12 @@ impl RelayGroups {
 
         match rmi_id {
             RMI_JOIN_GROUP => self.join(handle, char_id, key),
-            RMI_LEAVE_GROUP => self.leave(handle.host_id),
+            RMI_LEAVE_GROUP => {
+                let current = self.memberships.lock().get(&handle.host_id).copied();
+                if current == Some((key, char_id)) {
+                    self.leave(handle.host_id)
+                }
+            }
             _ => {}
         }
         Ok(())
@@ -98,7 +103,7 @@ impl RelayGroups {
 
     fn join(&self, handle: &SessionHandle, char_id: i64, key: GroupKey) {
         let prev = self.memberships.lock().get(&handle.host_id).cloned();
-        let newcomer = prev.as_ref().map(|(k, _)| *k) != Some(key);
+        let newcomer = prev != Some((key, char_id));
         if newcomer {
             self.leave(handle.host_id);
         }
@@ -142,11 +147,12 @@ impl RelayGroups {
                 .insert(handle.host_id, (key, char_id));
         }
 
-        let roster: Vec<(u64, u32)> = group
+        let mut roster: Vec<(u64, u32)> = group
             .members
             .values()
             .map(|m| (m.char_id as u64, m.host_id))
             .collect();
+        roster.sort_unstable();
         let ack = join_group_ack(group.host_id, &roster);
         for member in group.members.values() {
             if member.host_id == handle.host_id || newcomer {
@@ -320,4 +326,38 @@ pub fn p2p_member_leave(group_host_id: u32, member_host_id: u32) -> Vec<u8> {
     out.extend_from_slice(&(group_host_id as i32).to_le_bytes());
     out.extend_from_slice(&(member_host_id as i32).to_le_bytes());
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::sync::mpsc::unbounded_channel;
+
+    #[test]
+    fn town_relay_replaces_character_on_same_connection_and_isolates_layers() {
+        let relay = RelayGroups::new();
+        let (tx, mut rx) = unbounded_channel();
+        let first = SessionHandle { host_id: 10, tx };
+        let (tx, mut other) = unbounded_channel();
+        let second = SessionHandle { host_id: 11, tx };
+        let town = (0, 1, 1);
+        relay.join(&first, 100, town);
+        relay.join(&second, 101, town);
+        relay.join(&first, 102, town);
+        assert_eq!(relay.groups.lock()[&town].members[&10].char_id, 102);
+        while rx.try_recv().is_ok() {}
+        while other.try_recv().is_ok() {}
+        let mut payload = vec![UNRELIABLE_RELAY1, 0];
+        payload.extend(scalar(1));
+        payload.extend(scalar(1));
+        payload.extend(11u32.to_le_bytes());
+        payload.extend(blob(b"movement"));
+        relay.forward(10, &payload);
+        assert!(other.try_recv().unwrap().ends_with(b"movement"));
+        assert!(rx.try_recv().is_err());
+        relay.join(&second, 101, (0, 1, 2));
+        while other.try_recv().is_ok() {}
+        relay.forward(10, &payload);
+        assert!(other.try_recv().is_err());
+    }
 }

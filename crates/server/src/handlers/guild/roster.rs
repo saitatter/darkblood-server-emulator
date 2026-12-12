@@ -103,6 +103,7 @@ pub fn send_guild_state(state: &ServerState, sess: &GameSession) {
     sess.send(&GuildInfoNot {
         guild: g::guild_info(&guild),
     });
+    sess.send(&siege::info(&guild));
     let list = roster(state, &guild);
     sess.send(&GuildPersonListNot {
         members: list.clone(),

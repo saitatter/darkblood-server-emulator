@@ -377,6 +377,11 @@ fn handle_decrypted_payload(
         return;
     }
     match inner[0] {
+        RELIABLE_RELAY1 | UNRELIABLE_RELAY1 => {
+            if let Some(groups) = relay {
+                groups.forward(handle.host_id, inner);
+            }
+        }
         0x02 | 0x03 => handle_user_message(&inner[1..], state, game_session),
         0x01 => handle_rmi(&inner[1..], state, handle, relay),
         _ => {}

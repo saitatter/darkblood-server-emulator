@@ -100,7 +100,12 @@ pub fn add_member(g: &mut GuildRecord, ch: &mut CharacterRecord, grade: u16) {
 pub fn remove_member(g: Option<&mut GuildRecord>, ch: &mut CharacterRecord) {
     if let Some(g) = g {
         g.members.remove(&ch.id);
+        g.siege_teams.remove(&ch.id);
+        if g.siege_officer == Some(ch.id) {
+            g.siege_officer = None;
+        }
     }
+    ch.guild_skills.clear();
     ch.guild_id = None;
     ch.guild_name.clear();
     ch.guild_grade = 0;

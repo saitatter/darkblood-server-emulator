@@ -10,7 +10,23 @@ use darkblood_protocol::jhash;
 use crate::{parse_f32, parse_f64, parse_i32, read_tsv_rows};
 
 #[derive(Debug, Clone)]
+pub struct MonsterAi {
+    pub targeting_range: f32,
+    pub initial_delay_rate: f32,
+    pub attack_time: [f32; 2],
+}
+
+#[derive(Debug, Clone)]
 pub struct MonsterDef {
+    pub ai: Option<String>,
+    pub aggro_max: Option<f32>,
+    pub aggro_value: Option<f32>,
+    pub attack: f32,
+    pub defence: f32,
+    pub magic_attack: f32,
+    pub magic_defence: f32,
+    pub critical_chance: f32,
+    pub critical_bonus: f32,
     pub monster_id: String,
     pub hp: f32,
     pub level: u16,
@@ -83,6 +99,8 @@ pub struct WorldAssets {
     pub cronos_choices: HashMap<(u16, u16), Vec<(String, u32)>>,
     pub explore_prizes: Vec<(f64, DungeonPrize)>,
     pub cronos_periods: Vec<u16>,
+    pub castles: HashMap<String, (u8, f32)>,
+    pub monster_ai: HashMap<String, MonsterAi>,
     pub monsters: HashMap<u32, MonsterDef>,
     pub map_gates: HashMap<String, Vec<String>>,
     pub dungeon_maps: HashMap<String, DungeonMapDef>,
@@ -229,19 +247,79 @@ impl WorldAssets {
             return Err(invalid());
         }
 
+        for row in read_tsv_rows(&dir.join("castles.tsv"))? {
+            let [id, kind, tax] = row.as_slice() else {
+                return Err(io::Error::other("Invalid castle"));
+            };
+            let kind = kind.parse::<u8>().map_err(io::Error::other)?;
+            let tax = tax.parse::<f32>().map_err(io::Error::other)?;
+            if !(0.0..=1.0).contains(&tax) || out.castles.insert(id.clone(), (kind, tax)).is_some()
+            {
+                return Err(io::Error::other("Invalid castle rule"));
+            }
+        }
+        let invalid_monster = || io::Error::other("Invalid monster or AI profile");
+        let number = |cell: &str| {
+            cell.parse::<f32>()
+                .ok()
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .ok_or_else(invalid_monster)
+        };
+        let optional = |cell: &str| (cell != "-").then(|| number(cell)).transpose();
+        for row in read_tsv_rows(&dir.join("monster_ai.tsv"))? {
+            let [id, range, delay, min, max] = row.as_slice() else {
+                return Err(invalid_monster());
+            };
+            let ai = MonsterAi {
+                targeting_range: number(range)?,
+                initial_delay_rate: number(delay)?,
+                attack_time: [number(min)?, number(max)?],
+            };
+            if out.monster_ai.insert(id.clone(), ai).is_some() {
+                return Err(invalid_monster());
+            }
+        }
         for row in read_tsv_rows(&dir.join("monsters.tsv"))? {
-            if row.len() >= 5 {
-                let id = row[0].clone();
-                out.monsters.insert(
-                    jhash(&id),
-                    MonsterDef {
-                        monster_id: id,
-                        hp: parse_f32(&row[1]),
-                        level: parse_i32(&row[2]).max(1) as u16,
-                        exp: parse_f32(&row[3]),
-                        drop_count: parse_i32(&row[4]).max(0) as u8,
-                    },
-                );
+            let [
+                id,
+                hp,
+                level,
+                exp,
+                count,
+                ai,
+                max,
+                value,
+                atk,
+                def,
+                matk,
+                mdef,
+                crit,
+                bonus,
+            ] = row.as_slice()
+            else {
+                return Err(invalid_monster());
+            };
+            if ai != "-" && !out.monster_ai.contains_key(ai) {
+                return Err(invalid_monster());
+            }
+            let monster = MonsterDef {
+                monster_id: id.clone(),
+                hp: parse_f32(hp),
+                level: parse_i32(level).max(1) as u16,
+                exp: parse_f32(exp),
+                drop_count: parse_i32(count).max(0) as u8,
+                ai: (ai != "-").then(|| ai.clone()),
+                aggro_max: optional(max)?,
+                aggro_value: optional(value)?,
+                attack: number(atk)?,
+                defence: number(def)?,
+                magic_attack: number(matk)?,
+                magic_defence: number(mdef)?,
+                critical_chance: number(crit)?,
+                critical_bonus: number(bonus)?,
+            };
+            if monster.critical_chance > 1.0 || out.monsters.insert(jhash(id), monster).is_some() {
+                return Err(invalid_monster());
             }
         }
 

@@ -124,6 +124,30 @@ fn run(
     let id = ch.id;
     let cname = ch.name.clone();
     let msg = match name {
+        "siege" => {
+            let [_, castle, action] = tokens else {
+                return Err("Use siege <castle> <start|breach|capture|withdraw>".into());
+            };
+            if !gd.world.castles.contains_key(*castle) {
+                return Err("Unknown castle".into());
+            }
+            let guild = ch
+                .guild_id
+                .and_then(|id| state.db.get_guild(id).ok().flatten())
+                .filter(|g| {
+                    g.members.contains_key(&ch.id)
+                        && (g.master_id == ch.id || g.siege_officer == Some(ch.id))
+                })
+                .ok_or("Select a guild master or siege officer")?;
+            if !state
+                .db
+                .siege_objective(castle, guild.id, action)
+                .map_err(|e| e.to_string())?
+            {
+                return Err("Objective unavailable at this stage".into());
+            }
+            format!("{} completed {action} at {castle}", guild.name)
+        }
         "lv" | "level" => {
             let target: i64 = required(tokens, 1, "Usage: lv <1..60>")?;
             let (lv, mark) = apply_level_up(gd, ch, target);

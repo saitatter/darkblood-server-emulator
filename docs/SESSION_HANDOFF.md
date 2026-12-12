@@ -1,4 +1,6 @@
-# Session handoff — 2026-12-11
+# Session handoff — 2026-12-12
+
+The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
 
 Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.
 
@@ -12,7 +14,7 @@ The [playtest register](manual/README.md) links each indexed name to the checkli
 
 Citadel round rewards use 770 weighted entries across five maps and seven level bands. The server interprets regular counts as cumulative, box type 0 as regular and 1 as completion. Active runs pay sequential round differences once per character. The 5346 item vector is populated, but the display map remains empty. Verify the panel, party delivery and box timing on desktop.
 
-Citadel now checks round numbers against the ten reward rows before ranking a clear. The asset loader also validates four Explore durations and the Cronos periods. Explore and attendance payouts still require reward mappings. Fishing has a separate handler module.
+Citadel now checks round numbers against the ten reward rows before ranking a clear. The asset loader also validates four Explore durations and the Cronos periods. Fishing has a separate handler module.
 
 Only desktop testers mark checkboxes. Source keys stay in Markdown comments. Unresolved labels are omitted from the totals. Use DARKBLOOD_STRINGS for the extracted localization_st directory. Rank names fall back to the first rank.
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Guilds: founding, membership, roster and history, funds, notice, grades, skills and siege.
 
+mod siege;
 mod skills;
 use skills::route_skills;
 mod roster;
@@ -236,20 +237,7 @@ pub fn route(
             with_char(state, sess, |c| c.guild_dismissal = false);
             sess.reply(&GuildDismissalStopAck { result: 0 }, corr);
         }
-        GuildPersonSiegeTeamIdxModifyReq::OPCODE => {
-            let req = GuildPersonSiegeTeamIdxModifyReq::from_bytes(body).unwrap_or_default();
-            let mut teams: BTreeMap<i16, SiegeTeamMembers> = BTreeMap::new();
-            for (&uid, &idx) in &req.team_changes {
-                teams.entry(idx).or_default().member_uids.push(uid);
-            }
-            sess.reply(
-                &GuildPersonSiegeTeamIdxModifyAck {
-                    result: 0,
-                    team_char_list: teams,
-                },
-                corr,
-            );
-        }
+        GuildPersonSiegeTeamIdxModifyReq::OPCODE => siege::teams(state, sess, corr, body),
         GuildPersonArenaGradeModifyReq::OPCODE => {
             let req = GuildPersonArenaGradeModifyReq::from_bytes(body).unwrap_or_default();
             sess.reply(
@@ -261,17 +249,7 @@ pub fn route(
                 corr,
             );
         }
-        GuildSiegeChangeOfficerReq::OPCODE => {
-            let uid = GuildSiegeChangeOfficerReq::from_bytes(body).map_or(0, |r| r.change_char_uid);
-            sess.reply(
-                &GuildSiegeChangeOfficerAck {
-                    result: 0,
-                    change_char_uid: uid,
-                    changed_chars: BTreeMap::new(),
-                },
-                corr,
-            );
-        }
+        GuildSiegeChangeOfficerReq::OPCODE => siege::officer(state, sess, corr, body),
         GuildBrokerListReq::OPCODE => sess.reply(
             &GuildBrokerListAck {
                 result: 0,

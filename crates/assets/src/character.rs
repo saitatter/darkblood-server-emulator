@@ -36,8 +36,18 @@ pub struct TutorialReward {
     pub count: u16,
 }
 
+#[derive(Debug, Clone)]
+pub struct GuildSkillRule {
+    pub guild_level: u16,
+    pub ar: i64,
+    pub points: i64,
+    pub requires: Vec<(u16, u8)>,
+    pub effect: String,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct CharacterAssets {
+    pub guild_skills: HashMap<(u16, u8), GuildSkillRule>,
     pub achievements: Vec<AchievementDef>,
     pub char_stats: HashMap<(u8, u16), CharStatRow>,
     pub levelup_ap: HashMap<u16, i32>,
@@ -49,6 +59,44 @@ impl CharacterAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
+        let invalid = || io::Error::other("Invalid guild skill rule");
+        for row in read_tsv_rows(&dir.join("guild_skills.tsv"))? {
+            let [id, level, guild_level, ar, points, deps, effect] = row.as_slice() else {
+                return Err(invalid());
+            };
+            let key = (
+                id.parse().map_err(|_| invalid())?,
+                level.parse().map_err(|_| invalid())?,
+            );
+            let mut requires = Vec::new();
+            if deps != "-" {
+                for dep in deps.split(',') {
+                    let (id, rank) = dep.split_once(':').ok_or_else(invalid)?;
+                    requires.push((
+                        id.parse().map_err(|_| invalid())?,
+                        rank.parse().map_err(|_| invalid())?,
+                    ));
+                }
+            }
+            let rule = GuildSkillRule {
+                guild_level: guild_level.parse().map_err(|_| invalid())?,
+                ar: ar.parse().map_err(|_| invalid())?,
+                points: points.parse().map_err(|_| invalid())?,
+                requires,
+                effect: effect.clone(),
+            };
+            if rule.ar < 0 || rule.points < 0 || out.guild_skills.insert(key, rule).is_some() {
+                return Err(invalid());
+            }
+        }
+        if out
+            .guild_skills
+            .values()
+            .flat_map(|r| &r.requires)
+            .any(|k| !out.guild_skills.contains_key(k))
+        {
+            return Err(invalid());
+        }
         for row in read_tsv_rows(&dir.join("achievements.tsv"))? {
             if row.len() != 7 {
                 return Err(io::Error::other("Missing achievement conditions"));

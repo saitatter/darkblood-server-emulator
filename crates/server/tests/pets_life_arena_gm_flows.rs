@@ -439,32 +439,65 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     assert_eq!(g_ack.result, 0);
     assert_eq!(g_ack.guild_name, "ParityGuild");
 
-    c.send_event(
-        guild::GuildLearnSkillReq::OPCODE,
-        &guild::GuildLearnSkillReq {
-            skill_id: 101,
-            skill_level: 2,
+    let mut guild = srv.state.db.get_guild(g_ack.guild_uid).unwrap().unwrap();
+    guild.level = 4;
+    guild.money = 1_000_000;
+    let mut member = srv.state.db.get_character(char_id).unwrap().unwrap();
+    member.guild_points = 20_000;
+    srv.state
+        .db
+        .save_characters_with_guild(&[&member], &guild)
+        .unwrap();
+    for (skill_id, skill_level, allowed) in [
+        (1000, 1, false),
+        (1002, 2, false),
+        (1002, 1, true),
+        (1002, 1, false),
+    ] {
+        let learn = guild::GuildLearnSkillReq {
+            skill_id,
+            skill_level,
             ..Default::default()
-        }
-        .to_bytes(),
-        18,
-    )
-    .await
-    .unwrap();
-    let gs_not = guild::GuildSkillNot::from_bytes(
-        &c.recv_opcode(guild::GuildSkillNot::OPCODE)
+        };
+        c.send_event(guild::GuildLearnSkillReq::OPCODE, &learn.to_bytes(), 18)
             .await
+            .unwrap();
+        let ack = guild::GuildLearnSkillAck::from_bytes(
+            &c.recv_opcode(guild::GuildLearnSkillAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap();
+        assert_eq!(ack.result == 0, allowed);
+        if allowed {
+            let notice = guild::GuildSkillNot::from_bytes(
+                &c.recv_opcode(guild::GuildSkillNot::OPCODE)
+                    .await
+                    .unwrap()
+                    .body,
+            )
+            .unwrap();
+            assert_eq!(notice.skills[0].skill_id, 1002);
+        }
+    }
+    assert_eq!(
+        srv.state.db.get_guild(guild.id).unwrap().unwrap().money,
+        872000
+    );
+    assert_eq!(
+        srv.state
+            .db
+            .get_character(char_id)
             .unwrap()
-            .body,
-    )
-    .unwrap();
-    assert_eq!(gs_not.skills.len(), 1);
-    assert_eq!(gs_not.skills[0].skill_id, 101);
-
+            .unwrap()
+            .guild_points,
+        19200
+    );
     c.send_event(
         guild::GuildSkillChangeUseStateReq::OPCODE,
         &guild::GuildSkillChangeUseStateReq {
-            skill_id: 101,
+            skill_id: 1002,
             ..Default::default()
         }
         .to_bytes(),

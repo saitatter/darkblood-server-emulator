@@ -1304,3 +1304,13 @@ checks for one record before rendering that result.
 ## Attendance and exploration
 
 Headless tests cover stress thresholds, 10-day attendance, ticket payment, early claims, rejoining the reward list and duplicate claims. Cronos uses zero-based period and choice indices. The 28-byte status and stamp records remain opaque. Explore currently sends the selected character only, interprets durations as hours and uses six local date components, completion state 2 and a random positive key per box. Cancellation before expiry forfeits the cost. Base box counts apply without equipment bonuses. These interpretations still need client observation.
+
+## Gameplay data and multiplayer checks
+
+The monster dictionary has two ability loads. The 3,749 abilities include 3,370 AI references. All resolve against 923 targeting profiles. The previous monster table counted AI rows as zero-HP creatures. Missing threat caps stay absent. The three stat revision functions have no confirmed global application context. The room host remains responsible for simulating attacks.
+
+Guild learning uses the skill name index and rank. Prerequisites come from the skill definitions. The tree describes presentation. The implementation charges guild AR and the master's contribution points together, retains the existing character skill storage and records the linked effect key. Verify currency ownership and effect semantics before applying stat modifiers. The decomposition table has 120 rules and 30 option-change rows. The six smelting sections contain no rows. Class smelting has its own dictionary.
+
+Siege officer and team changes require guild membership and authorization. A negative team index clears assignment. The local GM bridge accepts `siege c1 start`, `siege c1 breach`, `siege c1 capture` and `siege c1 withdraw` for a guild master or delegated officer. The same flow applies to the sixteen castle codes. Each castle admits one challenger, and capture requires a breached gate. These are local test rules. Native room entry, gate damage, flag interaction and settlement packets remain unverified.
+
+Town relay tests cover switching characters on one connection and isolation after a layer change. The decrypted payload dispatcher now handles both relay frame families. Map-click interpolation and latency require two desktop clients.

@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
+
 Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.
 
 [Datasheet coverage](docs/DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls. Run --check after regeneration. Unmatched headers and test names are review leads. Only manual checkboxes record client passes.
@@ -76,7 +78,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Live-check implemented fishing boost items (`AddGroup`) and fishing permits (Type 47 items, `2541`/`2542`); `DictKairo:LoadRegenrevision` meaning; `2281` cheat init proficiency.
 - [x] Constructor defaults in the 2007 details (24-byte options block) and non-zero `nAuthLevel` in 5020 (`gm_mode`).
 - [ ] Live-check the random-box success notification (`2196`) and confirm the expected learned-skill map after subclass promotion.
-- [ ] Monster AI aggro and damage calculation from the client property tables.
+- [ ] Verify authoritative monster aggro and damage. Attack, defence, critical, threat and target range inputs now load. The room host still simulates combat.
 - [ ] Live checks for the 11-20/21 work: gate history and quest variants, EXP bar, town AR, chest names,
   counter achievements, revive layer, floor gold, stress, 6012 View Info, 5022 host promotion, 2134 memo.
 - [ ] Zero-filled fields in the result (5018) and gate (5044) messages, remaining non-achievement group conditions (`2331`/`2332`, Type 2/3), item dyes (see `docs/UNMAPPED_FIELDS.md`).
@@ -99,7 +101,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Multiplayer (P6)
 - [ ] Town send throttle (limit 8/2 selects a 2000 ms per-peer branch) and remote-position drift handling
   (`peer+0x108`, path request): see `docs/CLIENT_LEADS.md` lead 1.
-- [ ] Town movement desync/latency (worst with world-map click-to-move): decode relayed P2P messages with the
+- [ ] Retest town movement after relay fixes for character switches and encrypted frames. Investigate remaining desync/latency (worst with world-map click-to-move): decode relayed P2P messages with the
   server-generated keys and compare against the peer view.
 - [x] Answer 5060 (room member info) and 5088 (party looting mode).
 - [ ] Validate the corrected 5051 invitation notice in the client dialog.
@@ -115,7 +117,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 ### Guild (P8)
 - [x] Send guild funds, roster channel locations, persistent history and grade updates.
 - [ ] Check funds, history, channel locations and rank changes in native guild windows.
-- [ ] Guild war declaration and castle siege (gate destruction, flag capture).
+- [ ] Guild war declaration and native castle combat. Officer and team packets plus GM-driven gate and flag transitions have headless coverage.
 - [ ] Mount summoning (`ridecall`) and pet items (`PetCall`) live checks.
 
 ### Architecture (P9)

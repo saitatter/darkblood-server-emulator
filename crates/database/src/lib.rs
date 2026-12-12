@@ -99,6 +99,7 @@ impl Database {
             set_aside_python_store(path)?;
         }
         let conn = Connection::open(path)?;
+        conn.pragma_update(None, "foreign_keys", true)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
@@ -142,6 +143,13 @@ impl Database {
                 name TEXT UNIQUE NOT NULL,
                 leader_id INTEGER NOT NULL,
                 data TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS castles (
+                code TEXT PRIMARY KEY,
+                owner INTEGER REFERENCES guilds(id) ON DELETE SET NULL,
+                challenger INTEGER REFERENCES guilds(id) ON DELETE SET NULL,
+                breached INTEGER NOT NULL DEFAULT 0,
+                captures INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS broker_listings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -435,6 +443,41 @@ impl Database {
             params![g.name, g.master_id, json, g.id],
         )?;
         Ok(())
+    }
+
+    /// One guarded update per objective. A second capture cannot increment the counter.
+    pub fn siege_objective(&self, castle: &str, guild: i64, action: &str) -> Result<bool, DbError> {
+        let sql = match action {
+            "start" => {
+                "INSERT INTO castles(code,challenger) VALUES (?1,?2)
+            ON CONFLICT(code) DO UPDATE SET challenger=?2, breached=0
+            WHERE challenger IS NULL AND owner IS NOT ?2"
+            }
+            "breach" => {
+                "UPDATE castles SET breached=1 WHERE code=?1 AND challenger=?2 AND breached=0"
+            }
+            "capture" => {
+                "UPDATE castles SET owner=?2, challenger=NULL, breached=0,captures=captures+1
+            WHERE code=?1 AND challenger=?2 AND breached=1"
+            }
+            "withdraw" => {
+                "UPDATE castles SET challenger=NULL,breached=0 WHERE code=?1 AND challenger=?2"
+            }
+            _ => return Ok(false),
+        };
+        Ok(self.conn.lock().execute(sql, params![castle, guild])? == 1)
+    }
+
+    pub fn castle_owner(&self, castle: &str) -> Result<Option<(i64, i64)>, DbError> {
+        Ok(self
+            .conn
+            .lock()
+            .query_row(
+                "SELECT owner,captures FROM castles WHERE code=?1 AND owner IS NOT NULL",
+                params![castle],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?)
     }
 
     pub fn delete_guild(&self, id: i64) -> Result<bool, DbError> {

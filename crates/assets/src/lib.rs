@@ -135,6 +135,17 @@ mod tests {
         assert!(!data.skills.formulas.is_empty());
         assert_eq!(data.world.citadel_rounds.len(), 10);
         assert_eq!(data.world.citadel_rounds.last(), Some(&(7, 1)));
+        assert_eq!(data.world.monster_ai.len(), 923);
+        assert_eq!(data.world.monsters.len(), 3749);
+        let profile = &data.world.monsters[&darkblood_protocol::jhash("1npi01n0")];
+        assert_eq!(profile.aggro_max, Some(10.0));
+        assert_eq!(profile.aggro_value, Some(1.5));
+        assert!(profile.attack > 20.0);
+        assert!(
+            data.world
+                .monster_ai
+                .contains_key(profile.ai.as_ref().unwrap())
+        );
         assert_eq!(data.world.cronos_periods, [1, 10, 30, 100]);
         assert_eq!(data.world.explore_durations[&20].boxes, 10);
         assert_eq!(data.world.explore_durations[&2].tickets, 1);

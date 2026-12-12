@@ -8,6 +8,8 @@ Source families are investigation leads. See section counts below for the origin
 
 | Table | Related source | Extracted | Loaded | Area | Test leads | Client |
 |---|---|---:|---:|---|---|---|
+| character/guild_skills | guildskill | 119 | 119 | Social | 3 e.g. guild_founding_funds_siege_and_membership_flow | 0/17 |
+| world/castles | siege | 16 | 16 | Siege | 1 e.g. guild_founding_funds_siege_and_membership_flow | 0/7 |
 | character/achievements | achieve | 448 | 448 | Achievements | 3 e.g. achievement_group_requires_both_members_and_unlocks_title_once | 0/402 |
 | character/char_stats | charstat | 343 | 343 | Classes | - | 0/49 |
 | character/levelup_ap | levelup | 50 | 50 | Level-up | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/343 |
@@ -61,20 +63,21 @@ Source families are investigation leads. See section counts below for the origin
 | world/citadel_prizes | dungeonreward | 770 | 770 | Citadel-ranks | 5 e.g. citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice | 0/32 |
 | world/citadel_rank_rewards | dungeonseason | 40 | 40 | Citadel-ranks | 5 e.g. citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice | 0/32 |
 | world/citadel_rounds | citadel | 10 | 10 | Citadel-ranks | 5 e.g. citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice | 0/32 |
-| world/cronos_choices | cronos | 13 | 200 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
-| world/cronos_periods | cronos | 1 | 4 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
+| world/cronos_choices | cronos | 13 | 200 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | 0/8 |
+| world/cronos_periods | cronos | 1 | 4 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | 0/8 |
 | world/dungeon_entry_rules | maplist | 16 | 16 | Entry-rules | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/32 |
 | world/dungeon_maps | maplist | 245 | 245 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
 | world/dungeon_reward_dungeons | dungeonreward | 613 | 613 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
 | world/dungeon_reward_prizes | dungeonreward | 218 | 218 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
-| world/explore_durations | explore | 4 | 4 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
-| world/explore_prizes | explore | 19 | 19 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
+| world/explore_durations | explore | 4 | 4 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | 0/7 |
+| world/explore_prizes | explore | 19 | 19 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | 0/7 |
 | world/looting_groups | itemlooting | 146 | 578 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/looting_items | itemlooting | 549 | 549 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/looting_monsters | itemlooting | 2745 | 2745 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/map_gates | maplist | 9 | 44 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
 | world/money_drops | item_moneysetting | 300 | 300 | Monsters | - | 0/3412 |
-| world/monsters | monster | 4672 | 4672 | Monsters | 2 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
+| world/monster_ai | monster | 923 | 923 | Monsters | 2 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
+| world/monsters | monster | 3749 | 3749 | Monsters | 2 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/waypoint_costs | waypoint | 110 | 110 | Waypoints | - | 0/11 |
 | world/waypoint_level_ratios | waypoint | 60 | 60 | Waypoints | - | 0/11 |
 | world/waypoints | waypoint | 11 | 11 | Waypoints | - | 0/11 |
@@ -207,7 +210,7 @@ Counts include every literal top-level record inside a Load table, including rep
 | guild | LoadLvData | 7 | ClassDemandLv, DemandMoney, DemandPoint, GuildLv, LeaderMemberMax, LearnSkillMax, LvUpEffect, MasterEffect, MemberMax, MemberMin, UseSkillMax |
 | guild | LoadValidGuild | 1 | AvgPointRate, MinHavePointRate, MinWeeklyPoint |
 | guildskill | LoadEffect | 133 | Division, EffectID, EffectName, Generator, GeneratorCoolTime, GeneratorEffectID, GeneratorTarget, GeneratorValue, GuildParty, Icon, IconToolTip, MaintainTime, SkillItemToolTip |
-| guildskill | LoadSkill | 119 | Activation, Chaos, Coolness, DemandAr, DemandLv, DemandPoint, DemandSkill, ID, IconImgFilePath, Lv, Name, NameIndex, PCBang, Part, Passion, ReuseDelay, SkillEffect, ToolTip, Type, WasteHP, WasteMP |
+| guildskill | LoadSkill | 119 | Activation, Chaos, Coolness, ID, IconImgFilePath, Name, PCBang, Part, Passion, ReuseDelay, ToolTip, Type, WasteHP, WasteMP |
 | guildskilltree | LoadGuildSkillTree | 19 | Dir01, Dir02, Dir03, Dir04, Dir05, Line01, Line02, Line03, Line04, Line05 |
 | helpmaptool | LoadHelpMapTool | 23 | Image, desc, img_h, img_w, img_x, img_y, name, shortkey |
 | item_avatar | LoadAttribute | 0 |  |
@@ -325,8 +328,8 @@ Counts include every literal top-level record inside a Load table, including rep
 | mark | LoadItem | 181 | BuyPCPoint, BuyPoint, BuyPrice, BuyPvPPoint, Demand1Class, DemandBClass, DemandLv, DemandPlayState, DropImgFilePath, EnableReward, GSavePrice, GSaved, Grade, Hold, IconImgFilePath, Name, PSavePrice, PSaved, ReTraded, SellPCPoint, SellPoint, SellPrice, SellPvPPoint, Selled, ToolTip, UserUsed |
 | mark | LoadPenalty | 10 | Division, EffectID, ImgPath |
 | mark | LoadSlot | 8 | ActiveValue, EnableSlot, EquipIdx, SlotCnt |
-| monster | LoadAI | 923 | Atk, AtkTotalTimeMax, AtkTotalTimeMin, Atk_N, Atk_R, Atk_S, BackAtkProb, FixTarget, ID, InitAtkDelayRate, LimitRangeX, LimitRangeY, MoveType, RigidTimeMax, RigidTimeMin, StandAtkRate, StruckMove_N, StruckMove_R, StruckMove_S, StruckMove_U, TargetingRange |
-| monster | LoadAbility | 3749 | AI, AggroMax, AggroValue, Alpha, AtkSpeedRate, Attack, BackAtkPenaltyProb, BaseEffect, BloodScale, BreakDefProb, BreakProb, Chaos, ChaosResist, Cloaking, CntDunClear, ContractHP, ContractProb, Coolness, CoolnessResist, CriticalPowUPRate, CriticalProb, CtrlType, Defence, DyeColorSkin, DyeColorTypeA, DyeColorTypeB, DyingExpression, EnableCatch, ExceptDrop, FaceImageFilePath, Grade, HPRecoverPoint, HPgauge, HeavyLv, ID, IgnoreWarFlag, ImmunDeBuffGroup, InforceColor, InforceColorB, InforceColorG, InforceColorR, IsSneaky, ItemPart, MagicAtk, MagicDef, MainSpirit, MoveSpeedRate, Name, OverHitRate, Passion, PassionResist, Race, RandomBuffGroup, ResistRate, ResourceNum, ScaleRate, SummonScaleRate, TotalAtkDelayRate, Type, UseDye, UseInforceColor, WeaponResist |
+| monster | LoadAI | 923 | Atk, Atk_N, Atk_R, Atk_S, BackAtkProb, FixTarget, LimitRangeX, LimitRangeY, MoveType, RigidTimeMax, RigidTimeMin, StandAtkRate, StruckMove_N, StruckMove_R, StruckMove_S, StruckMove_U |
+| monster | LoadAbility | 3749 | Alpha, AtkSpeedRate, BackAtkPenaltyProb, BaseEffect, BloodScale, BreakDefProb, BreakProb, Chaos, ChaosResist, Cloaking, CntDunClear, ContractHP, ContractProb, Coolness, CoolnessResist, CtrlType, DyeColorSkin, DyeColorTypeA, DyeColorTypeB, DyingExpression, EnableCatch, ExceptDrop, FaceImageFilePath, Grade, HPRecoverPoint, HPgauge, HeavyLv, IgnoreWarFlag, ImmunDeBuffGroup, InforceColor, InforceColorB, InforceColorG, InforceColorR, IsSneaky, ItemPart, MainSpirit, MoveSpeedRate, Name, OverHitRate, Passion, PassionResist, Race, RandomBuffGroup, ResistRate, ResourceNum, ScaleRate, SummonScaleRate, TotalAtkDelayRate, Type, UseDye, UseInforceColor, WeaponResist |
 | monster | LoadEffect | 407 | Aura, AuraEffect, AuraMaintainTime, BreakDamageRate, Command1, Command2, Division, EffectID, EffectName, Generator, GeneratorEffectID, GeneratorTarget, GeneratorValue, GroupID, Icon, IconToolTip, InforceColorB, InforceColorG, InforceColorR, InputCount, LinkMasterAnim, MaintainTime, ReleaseEffect, Repeat, SkillItemToolTip, UnitToolTip, UseInforceColor, VisualEffect |
 | monster | LoadFamilySet | 4 | MomDiePatternID, PatternValue |
 | monster | LoadMutant | 1 |  |
@@ -401,7 +404,7 @@ Counts include every literal top-level record inside a Load table, including rep
 | roulette | LoadReward | 12 | ID, Notify, Rate, RewardType, Value |
 | roulette | LoadRoulettePoint | 4 | SavingPointType, Value |
 | roulette | LoadSavingAr | 1 | SavingArType, Value |
-| siege | LoadCastle | 16 | GuildSkill, ID, Name, Tex, Type |
+| siege | LoadCastle | 16 | GuildSkill, Name, Tex |
 | skill | LoadCombat | 5 | BuffList, ID |
 | skill | LoadDynamicLinkData | 375 | ActivateCategory, AnimCategory, Command, EnableCancel, EnableLink, NeedSkill, Property, QuickDir, TargetSkill |
 | skill | LoadMotionLinkData | 501 | Anim, ChangeAnim, ChangeAnimType, Command, Count, Type, UseMP |

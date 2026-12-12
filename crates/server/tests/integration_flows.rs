@@ -10,7 +10,7 @@ use darkblood_server::handlers::gm::execute_gm_command;
 use darkblood_server::handlers::square::OPCODE_JOIN_LAYER_ACK;
 
 #[tokio::test]
-async fn guild_founding_funds_and_membership_flow() {
+async fn guild_founding_funds_siege_and_membership_flow() {
     let srv = start_gm_server().await;
     let (mut c1, _id1) = login_select(&srv, "G1", "GuildLeader", 0).await;
     let (mut c2, id2) = login_select(&srv, "G2", "GuildMember", 3).await;
@@ -56,6 +56,66 @@ async fn guild_founding_funds_and_membership_flow() {
         0
     );
 
+    // Only the master can delegate. The officer can assign members and progress objectives.
+    let req = guild::GuildSiegeChangeOfficerReq {
+        change_char_uid: id2,
+        ..Default::default()
+    };
+    for (client, allowed) in [(&mut c2, false), (&mut c1, true)] {
+        client
+            .send_event(
+                guild::GuildSiegeChangeOfficerReq::OPCODE,
+                &req.to_bytes(),
+                32,
+            )
+            .await
+            .unwrap();
+        let ack = guild::GuildSiegeChangeOfficerAck::from_bytes(
+            &client
+                .recv_opcode(guild::GuildSiegeChangeOfficerAck::OPCODE)
+                .await
+                .unwrap()
+                .body,
+        )
+        .unwrap();
+        assert_eq!(ack.result == 0, allowed);
+    }
+    let req = guild::GuildPersonSiegeTeamIdxModifyReq {
+        team_changes: [(id2, 2)].into(),
+        ..Default::default()
+    };
+    c2.send_event(
+        guild::GuildPersonSiegeTeamIdxModifyReq::OPCODE,
+        &req.to_bytes(),
+        33,
+    )
+    .await
+    .unwrap();
+    let ack = guild::GuildPersonSiegeTeamIdxModifyAck::from_bytes(
+        &c2.recv_opcode(guild::GuildPersonSiegeTeamIdxModifyAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.team_char_list[&2].member_uids, [id2]);
+    assert_eq!(
+        srv.state.db.get_guild(gid).unwrap().unwrap().siege_teams[&id2],
+        2
+    );
+    for (action, ok) in [
+        ("start", true),
+        ("capture", false),
+        ("breach", true),
+        ("capture", true),
+        ("capture", false),
+    ] {
+        assert_eq!(
+            execute_gm_command(&srv.state, "GuildMember", &format!("siege c1 {action}")).0,
+            ok
+        );
+    }
+    assert_eq!(srv.state.db.castle_owner("c1").unwrap(), Some((gid, 1)));
     // Deposit 5000 AR into guild bank
     let dep = guild::GuildMoneyInReq {
         amount: 5000,

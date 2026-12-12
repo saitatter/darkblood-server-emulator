@@ -65,7 +65,8 @@ fn valid(value: &str) -> bool {
 fn named(labels: &Labels, group: &str, case: &str) -> Option<String> {
     let (key, action) = case.strip_prefix('`')?.split_once("` ")?;
     let label = match group {
-        "Session" | "Social" | "Party" | "Inventory" | "Combat" | "Launcher" => key.to_owned(),
+        "Session" | "Social" | "Party" | "Inventory" | "Combat" | "Launcher" | "Explore"
+        | "Siege" | "Cronos" => key.to_owned(),
         _ => lookup(labels, group, key)?,
     };
     let label = label.replace('|', "/");
@@ -208,6 +209,22 @@ fn main() -> Result<()> {
     std::env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
     let mut c = Cases::new();
     for (group, checks) in [
+        (
+            "Cronos",
+            "Verify attendance at twenty stress|Claim daily reward at one hundred seventy stress|Select an alternative reward|Prevent duplicate claims after reconnect|Claim ten day reward|Claim thirty day reward|Claim one hundred day reward|Reset streak after missing a day",
+        ),
+        (
+            "Explore",
+            "Reject entry without a ticket|Charge tickets and stress once|Cancel before completion|Verify completion time in Forest of Oblivion|Rejoin and claim remaining boxes|Retry with free inventory space|Reject duplicate reward claims",
+        ),
+        (
+            "Siege",
+            "Appoint a guild siege officer|Assign guild teams|Restore teams after relog|Reject assignment by ordinary members|Breach the gate|Capture the flag|Verify castle ownership after restart",
+        ),
+        (
+            "Party",
+            "Race for the same floor item|Continue after the dungeon host disconnects|Reconnect to town without stale floor drops|Switch characters in the same town layer|Follow a peer after world map movement",
+        ),
         (
             "Session",
             "Create a character|Reject duplicate name|Delete a character|Return to character select|Reconnect after network loss|Restore position on login|Restart server and restore character|Switch channels|Log out during combat",
