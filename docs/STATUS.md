@@ -1,5 +1,7 @@
 # Research status and handoff
 
+Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.
+
 [Datasheet coverage](DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls. Run --check after regeneration. Unmatched headers and test names are review leads. Only manual checkboxes record client passes.
 
 Cronos and Forest of Oblivion now persist claims and inventory together. Headless regression covers replay and early claims. Check selection indices, dates, status display and multi-character dispatch in the client. See PROTOCOL.md.

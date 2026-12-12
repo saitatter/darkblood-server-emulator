@@ -600,6 +600,8 @@ pub struct CharacterRecord {
     pub pets: Vec<PetRecord>,
     #[serde(default)]
     pub tamed_monsters: Vec<(i32, i32)>,
+    #[serde(default)]
+    pub selected_title: i32,
     /// Completed achievements: id -> completion time (unix seconds).
     #[serde(default)]
     pub achievements: BTreeMap<String, i64>,
@@ -805,6 +807,7 @@ impl CharacterRecord {
             pets: Vec::new(),
             tamed_monsters: Vec::new(),
             achievements: BTreeMap::new(),
+            selected_title: 0,
             achieve_divisions: BTreeMap::new(),
             achieve_best: BTreeMap::new(),
             skill_speeches: BTreeMap::new(),

@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.
+
 [Datasheet coverage](docs/DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls. Run --check after regeneration. Unmatched headers and test names are review leads. Only manual checkboxes record client passes.
 
 ## Implementation and client checks
@@ -7,7 +9,7 @@
 | System | Implemented | Desktop evidence still needed |
 |---|---|---|
 | Fishing | Cast loop, permit expiry, boost consumption | Permit renewal, expiry and bonus catch |
-| Shared dungeons | Room members, shared drops, party results | Two-player loot, disconnect, rejoin and host departure |
+| Shared dungeons | Two headless sessions, kill deduplication, contested pickup, host handover, town reconnect, party results | Desktop clients and relay routing |
 | Citadel | Round prizes, clear times, weekly seasons, rank mail | Box display, rollover, party delivery |
 | Equipment | Costume gem sockets and magic enchants | Effect, removal and persistence |
 | Mounts | Dye storage and updates | Recolor and reconnect |
@@ -77,8 +79,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Monster AI aggro and damage calculation from the client property tables.
 - [ ] Live checks for the 11-20/21 work: gate history and quest variants, EXP bar, town AR, chest names,
   counter achievements, revive layer, floor gold, stress, 6012 View Info, 5022 host promotion, 2134 memo.
-- [ ] Zero-filled fields in the result (5018) and gate (5044) messages, achievement rewards and group
-  achievements (`2331`/`2332`, Type 2/3), item dyes (see `docs/UNMAPPED_FIELDS.md`).
+- [ ] Zero-filled fields in the result (5018) and gate (5044) messages, remaining non-achievement group conditions (`2331`/`2332`, Type 2/3), item dyes (see `docs/UNMAPPED_FIELDS.md`).
 
 ### Assets and configuration (P4)
 - [x] Parse skill damage formulas and cooldowns (`Data/Dict/skill.lua` -> `assets/skill_formulas.tsv`, `progression.skill_formulas()` / `estimate_skill_damage()`).
@@ -105,7 +106,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 - [ ] Profile client revision eligibility and playback separately from relay forwarding; per-instance command
   ownership for shared room work.
 - [ ] **Shared dungeon instances**:
-  - Test shared runs, loot ownership and reconnects with two clients. Complete the 5004 member fields and verify relay routing.
+  - Two headless sessions cover contested loot, host departure and town reconnect. Test shared runs, loot ownership and reconnects with two clients. Complete the 5004 member fields and verify relay routing.
   - Live-check the manual host handover (5021 -> 5022, headless-verified 2026-11-26) in the party room UI.
   - Live-check party 5014 (`player_count`, shared `rand_seed`, `peer_skills`, headless-verified 2026-11-26); the pet map's key and consumer remain open.
   - Synchronize monster health, damage numbers and boss cinematics (party death/revive `5093`/`5094` broadcast and teammate revive headless-verified 2026-11-30).

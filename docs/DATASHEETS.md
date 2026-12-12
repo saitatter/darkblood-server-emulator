@@ -8,7 +8,7 @@ Source families are investigation leads. See section counts below for the origin
 
 | Table | Related source | Extracted | Loaded | Area | Test leads | Client |
 |---|---|---:|---:|---|---|---|
-| character/achievements | achieve | 448 | 448 | Achievements | 2 e.g. friends_mail_party_and_achievements_flow | 0/402 |
+| character/achievements | achieve | 448 | 448 | Achievements | 3 e.g. achievement_group_requires_both_members_and_unlocks_title_once | 0/402 |
 | character/char_stats | charstat | 343 | 343 | Classes | - | 0/49 |
 | character/levelup_ap | levelup | 50 | 50 | Level-up | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/343 |
 | character/starter_equipment | defaultequipitem | 64 | 64 | Classes | 1 e.g. starter_gear_and_knight_appearance | 0/49 |
@@ -63,16 +63,16 @@ Source families are investigation leads. See section counts below for the origin
 | world/citadel_rounds | citadel | 10 | 10 | Citadel-ranks | 5 e.g. citadel_boxes_are_incremental_and_replayed_rounds_do_not_pay_twice | 0/32 |
 | world/cronos_choices | cronos | 13 | 200 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
 | world/cronos_periods | cronos | 1 | 4 | Cronos | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
-| world/dungeon_entry_rules | maplist | 16 | 16 | Entry-rules | 3 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/32 |
-| world/dungeon_maps | maplist | 245 | 245 | Dungeon-maps | 3 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
-| world/dungeon_reward_dungeons | dungeonreward | 613 | 613 | Dungeon-maps | 3 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
-| world/dungeon_reward_prizes | dungeonreward | 218 | 218 | Dungeon-maps | 3 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
+| world/dungeon_entry_rules | maplist | 16 | 16 | Entry-rules | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/32 |
+| world/dungeon_maps | maplist | 245 | 245 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
+| world/dungeon_reward_dungeons | dungeonreward | 613 | 613 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
+| world/dungeon_reward_prizes | dungeonreward | 218 | 218 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
 | world/explore_durations | explore | 4 | 4 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
 | world/explore_prizes | explore | 19 | 19 | Explore | 1 e.g. cronos_and_forest_claims_persist_and_reject_replays | - |
 | world/looting_groups | itemlooting | 146 | 578 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/looting_items | itemlooting | 549 | 549 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/looting_monsters | itemlooting | 2745 | 2745 | Monsters | 1 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
-| world/map_gates | maplist | 9 | 44 | Dungeon-maps | 3 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
+| world/map_gates | maplist | 9 | 44 | Dungeon-maps | 4 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/1470 |
 | world/money_drops | item_moneysetting | 300 | 300 | Monsters | - | 0/3412 |
 | world/monsters | monster | 4672 | 4672 | Monsters | 2 e.g. dungeon_combat_monster_exp_level_up_loot_pickup_and_finish_rewards | 0/3412 |
 | world/waypoint_costs | waypoint | 110 | 110 | Waypoints | - | 0/11 |
@@ -85,7 +85,7 @@ Counts include every literal top-level record inside a Load table, including rep
 
 | Dictionary | Section | Records | Unmatched top-level fields |
 |---|---|---:|---|
-| achieve | LoadAchieveInfo | 448 | AchieveDivision, AchievePoint, AchieveReward, Category, GoalAmount, GroupCondition, IconFile, Name, NextAchieveID, SubCategory, Summary |
+| achieve | LoadAchieveInfo | 448 | AchieveDivision, AchievePoint, AchieveReward, Category, GoalAmount, IconFile, Name, NextAchieveID, SubCategory, Summary |
 | achieve | LoadCategory | 7 | Category, CategoryName, UIOrder |
 | achieve | LoadRewardInfo | 37 | AchieveRewardID, RewardObjID, RewardType |
 | achieve | LoadSubCategory | 8 | Category, SubCategory, SubCategoryName, UIOrder |

@@ -10,10 +10,10 @@ use darkblood_protocol::messages::social::{
     RequestItemInfoAck, RequestItemInfoReq, WatchEventSeenAck, WatchEventSeenReq,
 };
 use darkblood_protocol::messages::system::{
-    AchieveCompletion, AchieveDivUpdateReq, AchieveGetListAck, AchieveGetListReq, AchieveUpdateReq,
-    CharNickChangeAck, CharNickChangeReq, KeyboardSetCustomKeyAck, KeyboardSetCustomKeyReq,
-    SecondPassAuthAck, SecondPassAuthReq, SecondPassCreateAck, SecondPassCreateReq,
-    SecondPassModifyAck, SecondPassModifyReq, TitleChangeAck, TitleChangeReq,
+    AchieveDivUpdateReq, AchieveGetListAck, AchieveGetListReq, AchieveUpdateReq, CharNickChangeAck,
+    CharNickChangeReq, KeyboardSetCustomKeyAck, KeyboardSetCustomKeyReq, SecondPassAuthAck,
+    SecondPassAuthReq, SecondPassCreateAck, SecondPassCreateReq, SecondPassModifyAck,
+    SecondPassModifyReq, TitleChangeAck, TitleChangeReq,
 };
 use darkblood_protocol::results;
 use darkblood_protocol::types::EQUIPPED_CONTAINER;
@@ -100,13 +100,12 @@ pub fn handle_keyboard_set_custom_key(
 
 /// `2327 AchieveGetListReq` -> `2328`.
 pub fn handle_achieve_get_list(state: &ServerState, sess: &GameSession, corr: u64) {
-    let (divisions, completed) = current(state, sess)
-        .map(|c| achieve_total_info(&c))
+    let ch = current(state, sess);
+    let (divisions, completed) = ch.as_ref().map(achieve_total_info).unwrap_or_default();
+    let completions = ch
+        .as_ref()
+        .map(|ch| achievements::titles(&state.game_data, ch.achievements.keys()))
         .unwrap_or_default();
-    let completions = completed
-        .keys()
-        .map(|&h| AchieveCompletion { achieve_hash: h })
-        .collect();
     sess.reply(
         &AchieveGetListAck {
             result: 0,
@@ -129,7 +128,11 @@ pub fn handle_achieve_update(state: &ServerState, sess: &GameSession, corr: u64,
     }
     sess.reply(&AchieveUpdateAck::default(), corr);
     if let (Some(c), false) = (ch, completed.is_empty()) {
-        sess.send(&achievements::complete_not(&c, &completed));
+        sess.send(&achievements::complete_not(
+            &state.game_data,
+            &c,
+            &completed,
+        ));
     }
 }
 
@@ -148,7 +151,11 @@ pub fn handle_achieve_div_update(state: &ServerState, sess: &GameSession, corr: 
     }
     sess.reply(&AchieveDivUpdateAck::default(), corr);
     if let (Some(c), false) = (ch, completed.is_empty()) {
-        sess.send(&achievements::complete_not(&c, &completed));
+        sess.send(&achievements::complete_not(
+            &state.game_data,
+            &c,
+            &completed,
+        ));
     }
 }
 
@@ -295,14 +302,24 @@ pub fn route(
         CharNickChangeReq::OPCODE => handle_char_nick_change(state, sess, corr, body),
         KeyboardSetCustomKeyReq::OPCODE => handle_keyboard_set_custom_key(state, sess, corr, body),
         TitleChangeReq::OPCODE => {
-            let title_id = TitleChangeReq::from_bytes(body).map_or(0, |r| r.title_id);
-            sess.reply(
-                &TitleChangeAck {
-                    result: 0,
-                    title_id,
-                },
-                corr,
-            );
+            let mut ack = TitleChangeAck {
+                result: results::INVALID_STATE as _,
+                ..Default::default()
+            };
+            if let (Ok(req), Some(mut ch)) =
+                (TitleChangeReq::from_bytes(body), current(state, sess))
+                && (req.title_id == 0
+                    || achievements::titles(&state.game_data, ch.achievements.keys())
+                        .iter()
+                        .any(|t| t.achieve_hash == req.title_id as u32))
+            {
+                ch.selected_title = req.title_id;
+                if state.db.save_character(&ch).is_ok() {
+                    ack.result = 0;
+                    ack.title_id = req.title_id;
+                }
+            }
+            sess.reply(&ack, corr);
         }
         AchieveGetListReq::OPCODE => handle_achieve_get_list(state, sess, corr),
         AchieveUpdateReq::OPCODE => handle_achieve_update(state, sess, corr, body),

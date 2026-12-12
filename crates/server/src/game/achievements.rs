@@ -21,7 +21,11 @@ pub fn apply_division_report(
     }
     let mut completed = Vec::new();
     for a in &gd.character.achievements {
-        if a.kind != 0 || a.goal <= 0 || ch.achievements.contains_key(&a.achieve_id) {
+        if a.kind != 0
+            || !a.requires.is_empty()
+            || a.goal <= 0
+            || ch.achievements.contains_key(&a.achieve_id)
+        {
             continue;
         }
         let source = if a.accumulate {
@@ -34,6 +38,7 @@ pub fn apply_division_report(
             completed.push(a.achieve_id.clone());
         }
     }
+    resolve_groups(gd, ch, at, &mut completed);
     completed
 }
 
@@ -51,17 +56,19 @@ pub fn apply_client_completions(
             .achievements
             .iter()
             .find(|a| a.achieve_hash == h)
+            && a.requires.is_empty()
             && !ch.achievements.contains_key(&a.achieve_id)
         {
             ch.achievements.insert(a.achieve_id.clone(), at);
             completed.push(a.achieve_id.clone());
         }
     }
+    resolve_groups(gd, ch, at, &mut completed);
     completed
 }
 
 /// `2445 AchieveCompleteNot` for newly completed ids.
-pub fn complete_not(ch: &CharacterRecord, ids: &[String]) -> AchieveCompleteNot {
+pub fn complete_not(gd: &GameData, ch: &CharacterRecord, ids: &[String]) -> AchieveCompleteNot {
     let entries: Vec<AchieveEntry> = ids
         .iter()
         .map(|id| AchieveEntry {
@@ -69,14 +76,41 @@ pub fn complete_not(ch: &CharacterRecord, ids: &[String]) -> AchieveCompleteNot 
             completed_at: ch.achievements.get(id).copied().unwrap_or(0),
         })
         .collect();
-    let completions = entries
-        .iter()
-        .map(|e| AchieveCompletion {
-            achieve_hash: e.achieve_hash,
-        })
-        .collect();
+    let completions = titles(gd, ids.iter());
     AchieveCompleteNot {
         entries,
         completions,
     }
+}
+
+fn resolve_groups(gd: &GameData, ch: &mut CharacterRecord, at: i64, completed: &mut Vec<String>) {
+    loop {
+        let before = completed.len();
+        for a in &gd.character.achievements {
+            if !a.requires.is_empty()
+                && !ch.achievements.contains_key(&a.achieve_id)
+                && a.requires.iter().all(|id| ch.achievements.contains_key(id))
+            {
+                ch.achievements.insert(a.achieve_id.clone(), at);
+                completed.push(a.achieve_id.clone());
+            }
+        }
+        if completed.len() == before {
+            return;
+        }
+    }
+}
+
+/// The completion vector carries titles, while the entry map carries achievements.
+pub fn titles<'a>(gd: &GameData, ids: impl Iterator<Item = &'a String>) -> Vec<AchieveCompletion> {
+    let ids: std::collections::HashSet<_> = ids.collect();
+    gd.character
+        .achievements
+        .iter()
+        .filter(|a| ids.contains(&a.achieve_id))
+        .filter_map(|a| a.title)
+        .map(|title| AchieveCompletion {
+            achieve_hash: title,
+        })
+        .collect()
 }

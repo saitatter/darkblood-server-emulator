@@ -547,3 +547,68 @@ async fn secondary_handlers_parity_taming_bulk_durability_proficiency_guild_aren
     assert_eq!(ach_not.entries.len(), 1);
     assert_eq!(ach_not.entries[0].achieve_hash, ach_hash);
 }
+
+#[tokio::test]
+async fn achievement_group_requires_both_members_and_unlocks_title_once() {
+    use darkblood_protocol::jhash;
+    use darkblood_server::game::achievements::{apply_client_completions, titles};
+    let srv = start_server().await;
+    let (mut client, id) = login_select(&srv, "AwardAccount", "AwardHero", 0).await;
+    let gd = &srv.state.game_data;
+    let mut ch = srv.state.db.get_character(id).unwrap().unwrap();
+    let group = "OSACHV10042Lv9";
+    let title = gd
+        .character
+        .achievements
+        .iter()
+        .find(|a| a.achieve_id == group)
+        .unwrap()
+        .title
+        .unwrap();
+    let change = system::TitleChangeReq {
+        title_id: title as i32,
+        ..Default::default()
+    };
+    client
+        .send_event(system::TitleChangeReq::OPCODE, &change.to_bytes(), 9)
+        .await
+        .unwrap();
+    let ack = system::TitleChangeAck::from_bytes(
+        &client
+            .recv_opcode(system::TitleChangeAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_ne!(ack.result, 0);
+    let first = apply_client_completions(gd, &mut ch, &[jhash(group), jhash("OSACHV7Lv3")], 1);
+    assert_eq!(first, ["OSACHV7Lv3"]);
+    let second = apply_client_completions(gd, &mut ch, &[jhash("OSACHV8Lv3")], 2);
+    assert_eq!(second, ["OSACHV8Lv3", group]);
+    assert_eq!(titles(gd, second.iter())[0].achieve_hash, title);
+    assert!(apply_client_completions(gd, &mut ch, &[jhash(group)], 3).is_empty());
+    srv.state.db.save_character(&ch).unwrap();
+    client
+        .send_event(system::TitleChangeReq::OPCODE, &change.to_bytes(), 10)
+        .await
+        .unwrap();
+    let ack = system::TitleChangeAck::from_bytes(
+        &client
+            .recv_opcode(system::TitleChangeAck::OPCODE)
+            .await
+            .unwrap()
+            .body,
+    )
+    .unwrap();
+    assert_eq!(ack.result, 0);
+    assert_eq!(
+        srv.state
+            .db
+            .get_character(id)
+            .unwrap()
+            .unwrap()
+            .selected_title,
+        title as i32
+    );
+}

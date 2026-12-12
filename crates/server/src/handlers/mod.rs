@@ -33,6 +33,15 @@ pub fn char_id_from_uid(uid: i64) -> i64 {
 
 /// Release everything a closing game connection holds (`GameSession.on_disconnect`).
 pub fn on_disconnect(state: &ServerState, sess: &mut GameSession) {
+    if let Some(id) = sess.char_id {
+        if state
+            .online_player(id)
+            .is_some_and(|p| p.handle.host_id != sess.handle.host_id)
+        {
+            return;
+        }
+        state.runs.lock().remove(&id);
+    }
     life::stop_fishing(state, sess);
     arena::leave_room(state, sess);
     if let Some(char_id) = sess.char_id {

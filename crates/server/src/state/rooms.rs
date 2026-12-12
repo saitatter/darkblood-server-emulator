@@ -14,6 +14,8 @@ pub struct DungeonRoom {
     pub started: bool,
     /// Monster kills already credited this run: `(monster id, instance)`.
     pub dead: HashSet<(u32, u32)>,
+    /// Serialize pickup through persistence across the room's sessions.
+    pub pickup: std::sync::Arc<parking_lot::Mutex<()>>,
     pub floor_drops: HashMap<u32, String>,
     pub floor_gold: HashMap<u32, i64>,
     pub next_drop_uid: u32,

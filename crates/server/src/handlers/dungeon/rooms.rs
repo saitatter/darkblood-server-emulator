@@ -259,6 +259,7 @@ pub fn create_room(state: &ServerState, host: i64, info: RoomInfo) {
             members: vec![host],
             started: false,
             dead: HashSet::new(),
+            pickup: Default::default(),
             floor_drops: HashMap::new(),
             floor_gold: HashMap::new(),
             next_drop_uid: 0,

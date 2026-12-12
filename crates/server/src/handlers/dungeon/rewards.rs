@@ -450,6 +450,8 @@ pub fn handle_pick_up_item(state: &ServerState, sess: &GameSession, body: &[u8])
     let (Some(char_id), Ok(req)) = (sess.char_id, PickUpItemReq::from_bytes(body)) else {
         return;
     };
+    let gate = shared_run(state, char_id).map(|room| room.pickup);
+    let _guard = gate.as_ref().map(|gate| gate.lock());
     let holder = loot_holder(state, char_id);
     let Some(code) = holder
         .with(state, |d, _, _| d.get(&req.drop_uid).cloned())
@@ -470,17 +472,20 @@ pub fn handle_pick_up_item(state: &ServerState, sess: &GameSession, body: &[u8])
             char_id
         };
         let amount = holder
-            .with(state, |d, g, _| {
-                d.remove(&req.drop_uid);
-                g.remove(&req.drop_uid)
-            })
+            .with(state, |_, g, _| g.get(&req.drop_uid).copied())
             .flatten()
             .unwrap_or_else(|| rng.gen_range(lo as i64..=(lo as i64).max(hi as i64)));
         let Some(mut wch) = load(state, winner) else {
             return;
         };
         add_gold(&mut wch, amount);
-        let _ = state.db.save_character(&wch);
+        if state.db.save_character(&wch).is_err() {
+            return;
+        }
+        holder.with(state, |d, g, _| {
+            d.remove(&req.drop_uid);
+            g.remove(&req.drop_uid);
+        });
         let mk = |result| GetDropArNot {
             result,
             gold: amount as i32,
@@ -526,9 +531,16 @@ pub fn handle_pick_up_item(state: &ServerState, sess: &GameSession, body: &[u8])
         }
         ch
     };
-    holder.with(state, |d, _, _| d.remove(&req.drop_uid));
     let mut wch = winner;
     let stored = add_reward_items(&state.game_data, &mut wch, &reward);
+    if stored.is_empty() {
+        return;
+    }
+    quests::check_quest_item_objectives(state, &mut wch);
+    if state.db.save_character(&wch).is_err() {
+        return;
+    }
+    holder.with(state, |d, _, _| d.remove(&req.drop_uid));
     let items = stored
         .iter()
         .map(|&i| wch.items[i].to_wire(&state.game_data, UPDATE_OWNER))
@@ -547,8 +559,6 @@ pub fn handle_pick_up_item(state: &ServerState, sess: &GameSession, body: &[u8])
         state.send_msg_to(m, &result);
     }
     state.send_msg_to(wch.id, &DragItemAck { result: 0, items });
-    quests::check_quest_item_objectives(state, &mut wch);
-    let _ = state.db.save_character(&wch);
 }
 
 pub fn route(

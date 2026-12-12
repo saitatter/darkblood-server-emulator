@@ -668,3 +668,113 @@ async fn cronos_and_forest_claims_persist_and_reject_replays() {
     }
     assert!(get().expedition.is_none());
 }
+
+#[tokio::test]
+async fn shared_dungeon_single_pickup_host_disconnect_and_town_reconnect() {
+    use darkblood_server::game::inventory::bag_item_count;
+    use dungeon::*;
+    use inventory::{PickUpItemReq, PickUpItemResultAck};
+    let srv = start_server().await;
+    let (mut host, h) = login_select(&srv, "RunFirst", "RunAlpha", 0).await;
+    let (mut peer, p) = login_select(&srv, "RunSecond", "RunBeta", 1).await;
+    macro_rules! receive {
+        ($c:ident,$ty:ident) => {{ $ty::from_bytes(&$c.recv_opcode($ty::OPCODE).await.unwrap().body).unwrap() }};
+    }
+    macro_rules! send {
+        ($c:ident,$ty:ident,$req:expr) => {{
+            $c.send_event($ty::OPCODE, &$req.to_bytes(), 12)
+                .await
+                .unwrap()
+        }};
+    }
+    send!(
+        host,
+        CreateRoomReq,
+        CreateRoomReq {
+            name: "Party".into(),
+            ..Default::default()
+        }
+    );
+    let room_id = receive!(host, CreateRoomAck).room.room_id;
+    let join = JoinRoomReq {
+        room_id,
+        ..Default::default()
+    };
+    send!(peer, JoinRoomReq, join);
+    assert_eq!(receive!(peer, JoinRoomAck).result, 0);
+    send!(
+        host,
+        StartGameReq,
+        StartGameReq {
+            map_code: "Act1_G1_A10".into(),
+            ..Default::default()
+        }
+    );
+    assert_eq!(receive!(host, StartGameAck).result, 0);
+    assert_eq!(receive!(peer, StartGameAck).result, 0);
+    let kill = MonsterDeadReq {
+        monster_id: jhash("110Aihm9"),
+        param: 43,
+        ..Default::default()
+    };
+    send!(host, MonsterDeadReq, kill);
+    send!(peer, MonsterDeadReq, kill);
+    for c in [&mut host, &mut peer] {
+        send!(c, JoinRoomReq, join);
+        assert_eq!(receive!(c, JoinRoomAck).result, 0);
+    }
+    for id in [h, p] {
+        assert_eq!(srv.state.with_run(id, |r| r.kill_count), 1);
+    }
+    let amount = |id| bag_item_count(&srv.state.db.get_character(id).unwrap().unwrap(), "IticR1");
+    let before = amount(h) + amount(p);
+    let drop_uid = 9999;
+    srv.state
+        .dungeon_rooms
+        .lock()
+        .get_mut(&room_id)
+        .unwrap()
+        .floor_drops
+        .insert(drop_uid, "IticR1".into());
+    let pick = PickUpItemReq {
+        drop_uid,
+        ..Default::default()
+    };
+    send!(host, PickUpItemReq, pick);
+    send!(peer, PickUpItemReq, pick);
+    let winner = receive!(host, PickUpItemResultAck).picker_uid;
+    assert_eq!(receive!(peer, PickUpItemResultAck).picker_uid, winner);
+    assert!([h, p].contains(&winner));
+    drop(host);
+    assert_eq!(receive!(peer, ChangeRoomHostAck).new_host_uid, p);
+    assert_eq!(amount(h) + amount(p), before + 1);
+    assert!(srv.state.in_dungeon(p));
+    assert!(!srv.state.in_dungeon(h));
+    let mut back = connect_and_auth(&srv, "RunFirst").await;
+    let sel = lobby::SelectCharacterReq {
+        char_id: h as u64,
+        ..Default::default()
+    };
+    back.send_event(lobby::SelectCharacterReq::OPCODE, &sel.to_bytes(), 13)
+        .await
+        .unwrap();
+    back.recv_opcode(lobby::SelectCharacterAck::OPCODE)
+        .await
+        .unwrap();
+    back.recv_opcode(quests::QuestHistoryNot::OPCODE)
+        .await
+        .unwrap();
+    town_ready(&mut back).await;
+    send!(back, JoinRoomReq, join);
+    assert_ne!(receive!(back, JoinRoomAck).result, 0);
+    assert_eq!(srv.state.dungeon_rooms.lock()[&room_id].members, [p]);
+    send!(
+        peer,
+        FinishGameReq,
+        FinishGameReq {
+            is_clear: true,
+            ..Default::default()
+        }
+    );
+    assert_eq!(receive!(peer, FinishGameAck).result, 0);
+}

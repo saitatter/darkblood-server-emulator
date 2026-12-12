@@ -17,6 +17,8 @@ pub struct AchievementDef {
     pub division: i32,
     pub goal: i64,
     pub accumulate: bool,
+    pub requires: Vec<String>,
+    pub title: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -48,7 +50,10 @@ impl CharacterAssets {
         let mut out = Self::default();
 
         for row in read_tsv_rows(&dir.join("achievements.tsv"))? {
-            if row.len() >= 5 {
+            if row.len() != 7 {
+                return Err(io::Error::other("Missing achievement conditions"));
+            }
+            {
                 let id = row[0].clone();
                 let hash = jhash(&id);
                 out.achievements.push(AchievementDef {
@@ -58,10 +63,25 @@ impl CharacterAssets {
                     division: parse_i32(&row[2]),
                     goal: parse_i64(&row[3]),
                     accumulate: row[4] == "1",
+                    requires: if row[5] == "-" {
+                        vec![]
+                    } else {
+                        row[5].split(',').map(str::to_owned).collect()
+                    },
+                    title: (row[6] != "-").then(|| jhash(&row[6])),
                 });
             }
         }
 
+        let known: std::collections::HashSet<_> =
+            out.achievements.iter().map(|a| &a.achieve_id).collect();
+        if out
+            .achievements
+            .iter()
+            .any(|a| a.requires.iter().any(|id| !known.contains(id)))
+        {
+            return Err(io::Error::other("Unknown achievement prerequisite"));
+        }
         for row in read_tsv_rows(&dir.join("char_stats.tsv"))? {
             if row.len() >= 5 {
                 let class_id = parse_i32(&row[0]) as u8;
